@@ -135,7 +135,8 @@ struct SearchView: View {
             .navigationDestination(for: VenueDirectory.self) { directory in
                 switch directory {
                 case .browse: VenueDirectoryView()
-                case .prefecture(let prefecture): VenuePrefectureView(prefecture: prefecture)
+                case .prefecture(let prefecture):
+                    VenuePrefectureView(prefecture: prefecture) { path.append(VenueLink.place($0)) }
                 }
             }
             .venueDestination()

@@ -502,26 +502,40 @@ struct PerformerRow: View {
 /// its directory. Opening one reads its own page.
 struct VenueRow: View {
     let place: PlaceListing
+    /// What a tap does in a `List`, which draws a chevron of its own beside a
+    /// `NavigationLink`'s: pushes the hall through the stack's path, as
+    /// Following's rows push a performer. Nil elsewhere, where the row is the
+    /// link.
+    var open: (() -> Void)?
 
     var body: some View {
-        NavigationLink(value: VenueLink.place(place)) {
-            HStack(spacing: 13) {
-                Image(systemName: "mappin.and.ellipse")
-                    .scalingFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Color.brandTint)
-                    .frame(width: 18)
-                Text(place.name)
-                    .scalingFont(size: 14.5, weight: .semibold)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+        Group {
+            if let open {
+                Button(action: open) { label }
+            } else {
+                NavigationLink(value: VenueLink.place(place)) { label }
             }
-            .padding(13)
         }
         .buttonStyle(.plain)
         .panel()
+    }
+
+    private var label: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "mappin.and.ellipse")
+                .scalingFont(size: 13, weight: .semibold)
+                .foregroundStyle(Color.brandTint)
+                .frame(width: 18)
+            Text(place.name)
+                .scalingFont(size: 14.5, weight: .semibold)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right")
+                .scalingFont(size: 11, weight: .semibold)
+                .foregroundStyle(.tertiary)
+        }
+        .padding(13)
+        .contentShape(.rect)
     }
 }
 

@@ -79,16 +79,29 @@ struct VenueDirectoryView: View {
     }
 }
 
-/// Every hall the site files under one prefecture, in the site's order — the
-/// whole of it on one page, as the site prints it.
+/// Every hall the site files under one prefecture — the whole of it on one
+/// page, as the site prints it — filed as Contacts files names: by the kana
+/// each is read with, then the letter, then #, with the system's index down
+/// the trailing edge (``VenueIndex``).
 struct VenuePrefectureView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
 
     let prefecture: PrefectureListing
+    /// Pushes a hall onto the stack this page is on — see ``VenueRow/open``.
+    let open: (PlaceListing) -> Void
     @State private var page: DirectoryPage
+    /// The copy on screen filed, worked out off the main actor whenever a
+    /// read lands — 東京都's six thousand halls are read name by name.
+    @State private var filed: Filed?
 
-    init(prefecture: PrefectureListing) {
+    private struct Filed {
+        let readAt: Date
+        let index: VenueIndex
+    }
+
+    init(prefecture: PrefectureListing, open: @escaping (PlaceListing) -> Void) {
         self.prefecture = prefecture
+        self.open = open
         _page = State(initialValue: DirectoryPage(key: "directory/prefecture/\(prefecture.id)",
                                                   read: Self.reader(of: prefecture.id)))
     }
@@ -97,21 +110,43 @@ struct VenuePrefectureView: View {
         { CachedDirectory(places: try await EventernoteClient.shared.venues(inPrefecture: id)) }
     }
 
+    @concurrent private nonisolated static func file(_ places: [PlaceListing]) async -> VenueIndex {
+        VenueIndex(places: places)
+    }
+
     var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 9) {
-                DirectoryContent(page: page) { content in
+        List {
+            DirectoryContent(page: page) { content in
+                if let filed, filed.readAt == content.readAt {
                     SectionLabel(label: "^[\(content.places.count) venue](inflect: true)")
-                    ForEach(content.places) { VenueRow(place: $0) }
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 2, trailing: 16))
+                    ForEach(filed.index.sections) { section in
+                        Section {
+                            ForEach(section.places) { place in
+                                VenueRow(place: place) { open(place) }
+                                    .listRowInsets(GroupHeader.rowInsets)
+                            }
+                        } header: {
+                            GroupHeader(label: Text(verbatim: section.label),
+                                        count: Text("^[\(section.places.count) venue](inflect: true)"))
+                                .listRowInsets(GroupHeader.insets)
+                        }
+                        .sectionIndexLabel(section.label)
+                    }
                     Footnote(Text("Every venue on Eventernote in \(prefecture.name), from its public pages."),
                              updated: content.readAt)
-                        .padding(.horizontal, 10)
-                        .padding(.top, 6)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 26, bottom: 8, trailing: 26))
+                } else {
+                    SearchProgress()
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .listSectionIndexVisibility(.visible)
+        .monthSections()
         .washBackground()
         .navigationTitle(Text(verbatim: prefecture.name))
         .navigationBarTitleDisplayMode(.inline)
@@ -130,6 +165,11 @@ struct VenuePrefectureView: View {
         }
         .task {
             if let notice = await page.open() { notices?.report(notice, byHand: false) }
+        }
+        .task(id: page.content?.readAt) {
+            guard let content = page.content else { return }
+            let index = await Self.file(content.places)
+            filed = Filed(readAt: content.readAt, index: index)
         }
     }
 }
