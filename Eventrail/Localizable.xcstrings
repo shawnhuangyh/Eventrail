@@ -4,6 +4,29 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ +%lld" : {
+      "comment" : "What a list is held to by area: the first place picked, and how many more are picked beside it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ +%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ +%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ +%lld"
+          }
+        }
+      }
+    },
     "%@ left" : {
       "comment" : "How long until a ticket deadline. The argument is a span such as 2 days, 6 hours.",
       "localizations" : {
@@ -848,6 +871,28 @@
         }
       }
     },
+    "%@, ^[%lld event](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、%lld件のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%lld 场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%lld 場活動"
+          }
+        }
+      }
+    },
     "%@, ^[%lld performer](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -1376,28 +1421,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中選 %lld 次"
-          }
-        }
-      }
-    },
-    "^[%lld area](inflect: true)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld地域"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个地区"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個地區"
           }
         }
       }
@@ -3061,6 +3084,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部"
+          }
+        }
+      }
+    },
+    "All Dates" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての日程"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有日期"
           }
         }
       }
@@ -4773,6 +4818,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貨幣"
+          }
+        }
+      }
+    },
+    "Custom Range" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期間を指定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义区间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂區間"
           }
         }
       }
@@ -8458,6 +8525,29 @@
         }
       }
     },
+    "Japanese Place Names" : {
+      "comment" : "A switch in Settings › Locale, shown only in English: areas and prefectures written as Eventernote spells them (関東, 東京都) rather than in English.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地名を日本語で表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日语显示地名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日文顯示地名"
+          }
+        }
+      }
+    },
     "Just Added" : {
       "localizations" : {
         "ja" : {
@@ -10966,6 +11056,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未關注任何人"
+          }
+        }
+      }
+    },
+    "None of your events here are in the area picked. Nothing has been removed — widen it to see the rest." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ地域で開催されるイベントはありません。何も削除されていません。条件を広げると残りが表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选地区没有你的活动。没有删除任何内容，放宽条件即可看到其余活动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所選地區沒有你的活動。沒有刪除任何內容，放寬條件即可看到其餘活動。"
           }
         }
       }
@@ -13778,6 +13890,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在讀取其活動…"
+          }
+        }
+      }
+    },
+    "Reading these venues from Eventernote…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernoteで会場を確認しています…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在从 Eventernote 读取这些场馆…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在從 Eventernote 讀取這些場館…"
           }
         }
       }

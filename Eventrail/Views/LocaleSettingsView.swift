@@ -12,6 +12,8 @@ struct LocaleSettingsView: View {
     @AppStorage(TranslationTarget.storageKey) private var target = ""
     /// Per device — see ``Currencies/storageKey``.
     @AppStorage(Currencies.storageKey) private var currency = Currencies.yen
+    /// Per device — see ``PlaceNames``.
+    @AppStorage(PlaceNames.storageKey) private var japanesePlaceNames = false
     /// What the system can translate into, minus Japanese. Asked for as the
     /// screen opens; empty on a device with no translation at all.
     @State private var languages: [Locale.Language] = []
@@ -21,12 +23,17 @@ struct LocaleSettingsView: View {
             VStack(alignment: .leading, spacing: 8) {
                 SectionLabel(label: "Language")
                     .padding(.top, 14)
-                // One card: both rows answer "what language do I read this
-                // in", and the second's default is the first.
+                // One card: every row answers "what language do I read this
+                // in", and the second's default is the first. Place names
+                // only in English, the one language they are a choice in.
                 VStack(spacing: 0) {
                     appLanguageRow
                     SettingRowDivider()
                     translationRow
+                    if PlaceNames.offersChoice {
+                        SettingRowDivider()
+                        placeNamesRow
+                    }
                 }
                 .panel()
 
@@ -88,6 +95,16 @@ struct LocaleSettingsView: View {
     }
 
     private static let systemSettings = URL(string: UIApplication.openSettingsURLString)!
+
+    /// Areas and prefectures as Eventernote spells them (関東, 東京都) rather
+    /// than in English — see ``PlaceNames``.
+    private var placeNamesRow: some View {
+        Toggle(isOn: $japanesePlaceNames) {
+            SettingRowLabel("character.ja", "Japanese Place Names")
+        }
+        .settingSwitch()
+        .settingRowPadding()
+    }
 
     /// The language descriptions are translated into, chosen from a menu
     /// on the row. The menu hangs off the value alone — never the whole row

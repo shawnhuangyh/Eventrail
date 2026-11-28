@@ -63,10 +63,20 @@ private struct ScalingFont: ViewModifier {
 /// what lines the word up with the text inside the card beneath it, and that
 /// relationship is the same wherever the label is used.
 struct SectionLabel: View {
-    let label: LocalizedStringKey
+    let text: Text
+
+    init(label: LocalizedStringKey) {
+        text = Text(label)
+    }
+
+    /// A label worked out rather than written — a place, named as
+    /// ``PlaceNames`` names it.
+    init(text: Text) {
+        self.text = text
+    }
 
     var body: some View {
-        Text(label)
+        text
             .kerning(0.35)
             .scalingFont(size: 11.5, weight: .semibold)
             .textCase(.uppercase)

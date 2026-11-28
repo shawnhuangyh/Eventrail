@@ -52,6 +52,18 @@ enum Region: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// The area as the site spells it, from the table above — what every
+    /// language but English prints (``PlaceNames``).
+    nonisolated var japaneseName: String {
+        switch self {
+        case .kanto: "関東"
+        case .kansai: "関西"
+        case .tokai: "東海"
+        case .north: "北海道・東北・甲信・北陸"
+        case .west: "中国・四国・九州・沖縄"
+        }
+    }
+
     /// What the area amounts to, for the reader who has not learnt the site's
     /// groupings by heart.
     var detail: LocalizedStringKey {
@@ -114,11 +126,62 @@ enum Region: String, CaseIterable, Identifiable, Hashable {
     /// kept by a build that left one there — after 〒 and a space — is read as
     /// the hall's prefecture, not as an address abroad.
     nonisolated static func containing(address: String) -> Region? {
-        let address = droppingPostalCode(address)
-        return allCases.first { region in
-            region.prefectures.contains { address.hasPrefix($0) }
-        }
+        prefecture(inAddress: address).flatMap(containing(prefecture:))
     }
+
+    /// The area the site files a prefecture under, spelled as ``prefectures``
+    /// spells it.
+    nonisolated static func containing(prefecture: String) -> Region? {
+        allCases.first { $0.prefectures.contains(prefecture) }
+    }
+
+    /// The prefecture an address Eventernote published opens with, spelled as
+    /// ``prefectures`` spells it — nil where it names none, for the reason
+    /// ``containing(address:)`` gives. Past a postal code at its head.
+    ///
+    /// Asked of every event on a list held to an area each time it is drawn,
+    /// so the head of the address is looked up rather than every prefecture
+    /// compared against it: each name is three characters or four (神奈川県),
+    /// and none of three is the start of one of four.
+    nonisolated static func prefecture(inAddress address: String) -> String? {
+        let address = droppingPostalCode(address)
+        for length in [3, 4] {
+            let head = String(address.prefix(length))
+            if allPrefectures.contains(head) { return head }
+        }
+        return nil
+    }
+
+    /// A prefecture's name in English — what an English reader sees unless
+    /// they ask for the site's spelling (``PlaceNames``). Without 都, 府 or
+    /// 県, as English names them, and with the long vowels the areas' own
+    /// names mark (Hyōgo, Kōchi, Ōita), but for the three English already
+    /// spells without: Tokyo, Kyoto and Osaka. Nil for a name that is not one
+    /// of the 47.
+    nonisolated static func englishName(ofPrefecture prefecture: String) -> String? {
+        englishNames[prefecture]
+    }
+
+    nonisolated private static let englishNames: [String: String] = [
+        "茨城県": "Ibaraki", "栃木県": "Tochigi", "群馬県": "Gunma", "埼玉県": "Saitama",
+        "千葉県": "Chiba", "東京都": "Tokyo", "神奈川県": "Kanagawa",
+        "滋賀県": "Shiga", "京都府": "Kyoto", "大阪府": "Osaka", "兵庫県": "Hyōgo",
+        "奈良県": "Nara", "和歌山県": "Wakayama",
+        "岐阜県": "Gifu", "静岡県": "Shizuoka", "愛知県": "Aichi", "三重県": "Mie",
+        "北海道": "Hokkaidō", "青森県": "Aomori", "岩手県": "Iwate", "宮城県": "Miyagi",
+        "秋田県": "Akita", "山形県": "Yamagata", "福島県": "Fukushima", "新潟県": "Niigata",
+        "富山県": "Toyama", "石川県": "Ishikawa", "福井県": "Fukui", "山梨県": "Yamanashi",
+        "長野県": "Nagano",
+        "鳥取県": "Tottori", "島根県": "Shimane", "岡山県": "Okayama", "広島県": "Hiroshima",
+        "山口県": "Yamaguchi", "徳島県": "Tokushima", "香川県": "Kagawa", "愛媛県": "Ehime",
+        "高知県": "Kōchi", "福岡県": "Fukuoka", "佐賀県": "Saga", "長崎県": "Nagasaki",
+        "熊本県": "Kumamoto", "大分県": "Ōita", "宮崎県": "Miyazaki", "鹿児島県": "Kagoshima",
+        "沖縄県": "Okinawa",
+    ]
+
+    /// The 47, read flat — what ``prefecture(inAddress:)`` looks an
+    /// address's head up in.
+    nonisolated private static let allPrefectures = Set(allCases.flatMap(\.prefectures))
 
     /// `address` without the Japanese postal code at its head, trimmed — three
     /// figures and four, after a 〒 or none, a space or a dash of any width

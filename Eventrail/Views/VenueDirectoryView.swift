@@ -15,6 +15,7 @@ nonisolated enum VenueDirectory: Hashable {
 /// read as the performers' directory is. Nothing is written back.
 struct VenueDirectoryView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
+    @PlaceNaming private var places
 
     @State private var page = DirectoryPage(key: "directory/places", read: Self.read)
 
@@ -26,15 +27,16 @@ struct VenueDirectoryView: View {
     /// order — or, last, whatever the site files outside them: 海外.
     private struct Area: Identifiable {
         let id: String
-        let label: LocalizedStringKey
+        /// Named as ``PlaceNames`` names it.
+        let label: Text
         let prefectures: [PrefectureListing]
 
-        static func areas(of prefectures: [PrefectureListing]) -> [Area] {
+        static func areas(of prefectures: [PrefectureListing], named places: PlaceNames) -> [Area] {
             let placed = Set(Region.allCases.flatMap(\.prefectures))
             let areas = Region.allCases.map { region in
-                Area(id: region.rawValue, label: region.label,
+                Area(id: region.rawValue, label: places.name(of: region),
                      prefectures: prefectures.filter { region.prefectures.contains($0.name) })
-            } + [Area(id: "overseas", label: "Overseas",
+            } + [Area(id: "overseas", label: places.overseas,
                       prefectures: prefectures.filter { !placed.contains($0.name) })]
             return areas.filter { !$0.prefectures.isEmpty }
         }
@@ -44,8 +46,8 @@ struct VenueDirectoryView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 9) {
                 DirectoryContent(page: page) { content in
-                    ForEach(Area.areas(of: content.prefectures)) { area in
-                        SectionLabel(label: area.label)
+                    ForEach(Area.areas(of: content.prefectures, named: places)) { area in
+                        SectionLabel(text: area.label)
                             .padding(.top, area.id == Region.allCases.first?.rawValue ? 0 : 8)
                         PrefectureGrid(prefectures: area.prefectures)
                     }
@@ -85,6 +87,7 @@ struct VenueDirectoryView: View {
 /// the trailing edge (``VenueIndex``).
 struct VenuePrefectureView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
+    @PlaceNaming private var places
 
     let prefecture: PrefectureListing
     /// Pushes a hall onto the stack this page is on — see ``VenueRow/open``.
@@ -133,7 +136,7 @@ struct VenuePrefectureView: View {
                         }
                         .sectionIndexLabel(section.label)
                     }
-                    Footnote(Text("Every venue on Eventernote in \(prefecture.name), from its public pages."),
+                    Footnote(Text("Every venue on Eventernote in \(places.spelling(ofPrefecture: prefecture.name)), from its public pages."),
                              updated: content.readAt)
                         .listRowInsets(EdgeInsets(top: 12, leading: 26, bottom: 8, trailing: 26))
                 } else {
@@ -148,7 +151,7 @@ struct VenuePrefectureView: View {
         .listSectionIndexVisibility(.visible)
         .monthSections()
         .washBackground()
-        .navigationTitle(Text(verbatim: prefecture.name))
+        .navigationTitle(places.name(ofPrefecture: prefecture.name))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -176,6 +179,7 @@ struct VenuePrefectureView: View {
 
 /// An area's prefectures as tiles, each with how many halls it holds.
 private struct PrefectureGrid: View {
+    @PlaceNaming private var places
     let prefectures: [PrefectureListing]
 
     var body: some View {
@@ -183,7 +187,7 @@ private struct PrefectureGrid: View {
             ForEach(prefectures) { prefecture in
                 NavigationLink(value: VenueDirectory.prefecture(prefecture)) {
                     VStack(spacing: 3) {
-                        Text(verbatim: prefecture.name)
+                        places.name(ofPrefecture: prefecture.name)
                             .font(.system(size: 15, weight: .semibold))
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
@@ -199,7 +203,7 @@ private struct PrefectureGrid: View {
                 }
                 .buttonStyle(.plain)
                 .panel(cornerRadius: 16)
-                .accessibilityLabel(Text("\(prefecture.name), ^[\(prefecture.count) venue](inflect: true)"))
+                .accessibilityLabel(Text("\(places.spelling(ofPrefecture: prefecture.name)), ^[\(prefecture.count) venue](inflect: true)"))
             }
         }
     }

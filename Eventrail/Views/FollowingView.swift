@@ -17,6 +17,7 @@ struct FollowingView: View {
     @Environment(\.today) private var today
     @Environment(FollowedDates.self) private var followed
     @Environment(VenueRegions.self) private var venues
+    @PlaceNaming private var places
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -29,6 +30,10 @@ struct FollowingView: View {
     /// different question from whose dates they are — hence the second
     /// control.
     @State private var filter = FollowingFilter()
+    /// Whether the Area sheet is open — see ``AreaFilterSheet``.
+    @State private var isPickingArea = false
+    /// Whether the Date sheet is open — see ``DateFilterSheet``.
+    @State private var isPickingDate = false
     @State private var openEvent: Event?
     /// When the list was last pulled down, so the flyers on it are asked about
     /// again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
@@ -80,7 +85,7 @@ struct FollowingView: View {
     /// when the list comes up empty.
     private func filtered(_ events: [Event]) -> [Event] {
         guard filter.isNarrowing else { return events }
-        return events.filter { filter.matches($0, in: venues.region(of: $0)) }
+        return events.filter { filter.matches($0, in: venues.prefecture(of: $0)) }
     }
 
     /// What the tab shows, worked out once a drawing and handed down: each of
@@ -171,7 +176,7 @@ struct FollowingView: View {
             // its field: the tab's own content stops short of the bar, so the
             // capsule rests just above it, and the dates scroll clear of it.
             .safeAreaInset(edge: .bottom) {
-                if !performers.isEmpty, !isSelecting { filterCapsule(listing.published) }
+                if !performers.isEmpty, !isSelecting { filterCapsule }
             }
             .monthSections()
             .pickingEditMode(isSelecting)
@@ -183,20 +188,23 @@ struct FollowingView: View {
             .toolbar { toolbar(listing) }
             .venueDestination()
             .eventPane($openEvent)
-            // The tab's own load places a ration of halls, which a list held
-            // to areas can outrun: what nothing has placed is under Not Placed
-            // until it is. So while the list is held to any, halls go on
-            // being placed for as long as each run gets somewhere. A run that
-            // placed nothing means the site stopped answering, and pressing it
-            // further would only make that worse.
-            .task(id: filter.holdsAreas) {
-                while filter.holdsAreas, !Task.isCancelled {
-                    let waiting = venues.pendingCount(published)
-                    guard waiting > 0 else { return }
-                    await venues.settle(published)
-                    guard venues.pendingCount(published) < waiting else { return }
-                }
+            // Each counted over what the other leaves.
+            .sheet(isPresented: $isPickingArea) {
+                AreaFilterSheet(filter: $filter.area,
+                                events: listing.published.filter { filter.date.contains($0) })
+                    .macSheetSize(.form)
             }
+            .sheet(isPresented: $isPickingDate) {
+                // Every date here is ahead, so a range starts no earlier
+                // than today.
+                DateFilterSheet(filter: $filter.date,
+                                events: listing.published.filter {
+                                    filter.area.matches(prefecture: venues.prefecture(of: $0))
+                                },
+                                earliest: CalendarDay(today, in: .gregorian()))
+                    .macSheetSize(.form)
+            }
+            .placingHalls(while: filter.area.isNarrowing || isPickingArea) { published }
             // Following someone on their page should show their dates here on
             // the way back, so this follows the list rather than only the first
             // appearance of the screen — and the cache's generation with it,
@@ -296,55 +304,13 @@ struct FollowingView: View {
     /// The capsule over the tab bar — see ``ListMenu`` — holding the filter,
     /// without the order the Search tab's holds: the dates here run one way,
     /// soonest first. Its face says what the list is held to.
-    private func filterCapsule(_ published: [Event]) -> some View {
-        // How the dates inside the window break down by area, with the halls
-        // nothing has placed counted under nil — what each area in the menu
-        // would leave.
-        let tally = venues.tally(published.filter { filter.window.contains($0) })
-        return ListMenu(describes: "Filter", value: filterSummary) {
-            // In each submenu the choice that holds nothing back stands above
-            // a divider and the ones that do below it, as on the Search tab.
+    private var filterCapsule: some View {
+        ListMenu(describes: "Filter", value: filterSummary) {
+            // Each a sheet of its own, the choice that holds nothing back
+            // alone at its head.
             Section("Filter") {
-                Menu {
-                    Toggle(isOn: menuChoice($filter.window, .any)) { Text(FollowingFilter.Window.any.label) }
-                    Section {
-                        ForEach(FollowingFilter.Window.allCases.filter { $0 != .any }, id: \.self) { window in
-                            Toggle(isOn: menuChoice($filter.window, window)) { Text(window.label) }
-                        }
-                    }
-                } label: {
-                    Label("Date", systemImage: "calendar")
-                    Text(filter.window.label)
-                }
-                Menu {
-                    // Several can be picked, so the menu stays open while
-                    // they are.
-                    Toggle(isOn: Binding(get: { !filter.holdsAreas },
-                                         set: { if $0 { filter.areas = []; filter.unplaced = false } })) {
-                        Text("Anywhere")
-                    }
-                    Section {
-                        ForEach(Region.allCases) { region in
-                            Toggle(isOn: picking(region)) {
-                                Text(region.label)
-                                Text("^[\(tally[region] ?? 0) event](inflect: true)")
-                            }
-                            .menuActionDismissBehavior(.disabled)
-                        }
-                        // Only while it has anything, or is picked: it empties
-                        // as the halls are read.
-                        if (tally[Region?.none] ?? 0) > 0 || filter.unplaced {
-                            Toggle(isOn: $filter.unplaced) {
-                                Text("Not Placed")
-                                Text("^[\(tally[Region?.none] ?? 0) event](inflect: true)")
-                            }
-                            .menuActionDismissBehavior(.disabled)
-                        }
-                    }
-                } label: {
-                    Label("Area", systemImage: "map")
-                    areaSummary
-                }
+                DateMenuItem(filter: filter.date) { isPickingDate = true }
+                AreaMenuItem(filter: filter.area) { isPickingArea = true }
             }
         } face: {
             FilterMenuFace(summary: filterSummary, isNarrowing: filter.isNarrowing)
@@ -355,29 +321,10 @@ struct FollowingView: View {
     /// ahead, and where.
     private var filterSummary: Text {
         var parts: [Text] = []
-        if filter.window != .any { parts.append(Text(filter.window.label)) }
-        if filter.holdsAreas { parts.append(areaSummary) }
+        if filter.date.isNarrowing { parts.append(filter.date.summary) }
+        if filter.area.isNarrowing { parts.append(filter.area.summary(in: places)) }
         guard let first = parts.first else { return Text("All") }
         return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
-    }
-
-    /// One area, picked or let go of beside the others.
-    private func picking(_ region: Region) -> Binding<Bool> {
-        Binding(get: { filter.areas.contains(region) },
-                set: { isOn in
-                    if isOn { filter.areas.insert(region) } else { filter.areas.remove(region) }
-                })
-    }
-
-    /// The areas picked, in as few words as will say them.
-    private var areaSummary: Text {
-        var names = Region.allCases.filter(filter.areas.contains).map { Text($0.label) }
-        if filter.unplaced { names.append(Text("Not Placed")) }
-        switch names.count {
-        case 0: return Text("Anywhere")
-        case 1: return names[0]
-        default: return Text("^[\(names.count) area](inflect: true)")
-        }
     }
 
     // MARK: - Read and unread
@@ -626,71 +573,24 @@ private extension View {
 // MARK: - What the list is held to
 
 /// What the Following tab is narrowed to beyond the performer chips: how far
-/// ahead, and whichever parts of the country the reader picked.
+/// ahead, and whichever parts of the country the reader picked
+/// (``AreaFilter``).
 ///
 /// It starts empty, and empty narrows nothing: the tab opens on everything
 /// that is coming, which is what it is for.
 struct FollowingFilter: Equatable {
-    /// How far ahead the list reaches, from today. A few fixed spans rather
-    /// than a range picked on a calendar, which a menu has no room for; and
-    /// rolling ones rather than "this week" or "this month", which near their
-    /// end hold almost nothing.
-    enum Window: CaseIterable, Hashable {
-        case any, week, month, threeMonths, sixMonths
+    /// How far ahead the list reaches — a span from today, or days picked.
+    var date = DateFilter.any
+    /// The prefectures the list is held to, and whether the halls nothing has
+    /// placed are kept too. Empty means anywhere.
+    var area = AreaFilter()
 
-        var label: LocalizedStringKey {
-            switch self {
-            case .any: "All"
-            case .week: "Next 7 Days"
-            case .month: "Next 30 Days"
-            case .threeMonths: "Next 3 Months"
-            case .sixMonths: "Next 6 Months"
-            }
-        }
+    var isNarrowing: Bool { date.isNarrowing || area.isNarrowing }
 
-        /// Whether `event` falls inside the window. Counted in written dates,
-        /// as ``Event/daysAway`` counts them — today and the next six days are
-        /// the next seven, whatever the hour — and the months as the calendar
-        /// has them, so three months from 30 November is the end of February.
-        func contains(_ event: Event, asOf now: Date = .now) -> Bool {
-            let reader = Calendar.gregorian()
-            let today = reader.startOfDay(for: now)
-            let end: Date? = switch self {
-            case .any: nil
-            case .week: reader.date(byAdding: .day, value: 7, to: today)
-            case .month: reader.date(byAdding: .day, value: 30, to: today)
-            case .threeMonths: reader.date(byAdding: .month, value: 3, to: today)
-            case .sixMonths: reader.date(byAdding: .month, value: 6, to: today)
-            }
-            guard let end else { return true }
-            return event.localDay < end
-        }
-    }
-
-    var window = Window.any
-    /// The areas the list is held to. Empty means anywhere — which is not the
-    /// same as every case of ``Region``, because a hall nothing has placed is
-    /// in none of them.
-    var areas: Set<Region> = []
-    /// Whether the halls nothing has placed are shown too. Kept apart from
-    /// ``areas`` because "nowhere the site names" is not an area: it is a hall
-    /// whose page has not been read yet, or one abroad, and an event is never
-    /// filed under an area it might not be in.
-    var unplaced = false
-
-    /// Whether the list is held to any area — the half that needs the halls
-    /// placed.
-    var holdsAreas: Bool { !areas.isEmpty || unplaced }
-
-    var isNarrowing: Bool { window != .any || holdsAreas }
-
-    /// Whether an event survives the filter, given whatever is known about
-    /// where its hall is.
-    func matches(_ event: Event, in region: Region?) -> Bool {
-        guard window.contains(event) else { return false }
-        guard holdsAreas else { return true }
-        guard let region else { return unplaced }
-        return areas.contains(region)
+    /// Whether an event survives the filter, given the prefecture its hall is
+    /// known to stand in — nil where nothing has placed it.
+    func matches(_ event: Event, in prefecture: String?) -> Bool {
+        date.contains(event) && area.matches(prefecture: prefecture)
     }
 }
 

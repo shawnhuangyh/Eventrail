@@ -11,6 +11,7 @@ import SwiftUI
 /// ``SearchFilter`` for which of that the site answers and which is held here.
 struct SearchView: View {
     @Environment(EventStore.self) private var store
+    @PlaceNaming private var places
     @Query private var settingsRows: [LibrarySettings]
 
     /// A term handed in from outside the app — Spotlight's Search in App, or
@@ -426,7 +427,7 @@ struct SearchView: View {
     /// and the order. Its face says what the results are held to while they are
     /// held to anything, so a short list is never a mystery.
     private var controls: some View {
-        ListMenu(describes: "Filter and Sort", value: Text("\(filter.summary), \(Text(order.label))")) {
+        ListMenu(describes: "Filter and Sort", value: Text("\(filter.summary(in: places)), \(Text(order.label))")) {
             // Both halves of the filter a level down, each a row with its
             // icon and what it is set to, beside the order's own rows. In
             // each, the choice that holds nothing back stands above a divider
@@ -443,7 +444,7 @@ struct SearchView: View {
                 }
             }
         } face: {
-            FilterMenuFace(summary: filter.summary, isNarrowing: filter.isNarrowing, sorts: true)
+            FilterMenuFace(summary: filter.summary(in: places), isNarrowing: filter.isNarrowing, sorts: true)
         }
     }
 
@@ -714,6 +715,7 @@ struct SearchDateMenu: View {
 ///
 /// Shared by the search results and today's events behind the Search tab.
 struct SearchAreaMenu: View {
+    @PlaceNaming private var places
     @Binding var area: SearchFilter.Area?
 
     var body: some View {
@@ -721,12 +723,12 @@ struct SearchAreaMenu: View {
             Toggle(isOn: menuChoice($area, nil)) { Text("Anywhere") }
             Section {
                 ForEach(SearchFilter.Area.all, id: \.self) { option in
-                    Toggle(isOn: menuChoice($area, option)) { Text(option.label) }
+                    Toggle(isOn: menuChoice($area, option)) { option.name(in: places) }
                 }
             }
         } label: {
             Label("Area", systemImage: "map")
-            Text(area?.label ?? "Anywhere")
+            area?.name(in: places) ?? Text("Anywhere")
         }
     }
 }

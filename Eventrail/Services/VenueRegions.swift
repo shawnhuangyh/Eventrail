@@ -82,10 +82,14 @@ final class VenueRegions {
     /// and a permanent no would leave that event out of every area for good.
     private static let patience: TimeInterval = 30 * 24 * 60 * 60
 
-    init(client: EventernoteClient = .shared, placed: [String: Region]? = nil) {
+    /// `placed`, for a preview: the address each hall's page would publish,
+    /// keyed by the hall's name.
+    init(client: EventernoteClient = .shared, placed: [String: String]? = nil) {
         self.client = client
         if let placed {
-            answers = placed.mapValues { Answer(region: $0.rawValue, asked: .now) }
+            answers = placed.mapValues { address in
+                Answer(region: Region.containing(address: address)?.rawValue, address: address, asked: .now)
+            }
             file = nil
         } else {
             let file = KeptFile<String, Answer>(named: "venueRegions.json", in: .caches, formerKey: "venueRegions")
@@ -116,12 +120,25 @@ final class VenueRegions {
         answers[Self.key(event)]?.timeZone.flatMap(TimeZone.init(identifier:))
     }
 
-    /// How a list of events breaks down by area, with whatever nothing has
-    /// placed yet counted under nil — what the filter sheet puts beside each
-    /// area, and what it says about the rest.
-    func tally(_ events: [Event]) -> [Region?: Int] {
+    /// Which prefecture an event's hall stands in, spelled as
+    /// ``Region/prefectures`` spells it — what the Area filter holds a list to
+    /// (``AreaFilter``). Off the event's own address where it carries one,
+    /// else off the address the hall's page published; nil until something
+    /// has, and for a hall abroad.
+    func prefecture(of event: Event) -> String? {
+        if let address = event.publishedAddress,
+           let prefecture = Region.prefecture(inAddress: address) {
+            return prefecture
+        }
+        return answers[Self.key(event)]?.address.flatMap(Region.prefecture(inAddress:))
+    }
+
+    /// How a list of events breaks down by prefecture, with whatever nothing
+    /// has placed yet counted under nil — what the Area filter puts beside
+    /// each prefecture, and what it says about the rest.
+    func tally(_ events: [Event]) -> [String?: Int] {
         events.reduce(into: [:]) { tally, event in
-            tally[region(of: event), default: 0] += 1
+            tally[prefecture(of: event), default: 0] += 1
         }
     }
 
@@ -145,8 +162,10 @@ final class VenueRegions {
             let zone = region == nil && event.timeZone != Event.publishedZone
                 ? event.timeZone.identifier : nil
             let known = answers[key]
-            guard known?.region == nil,
-                  known?.address?.isEmpty != false || (zone != nil && known?.timeZone == nil)
+            // Nothing known, an area kept with no address — which names no
+            // prefecture — or a hall abroad with no clock yet.
+            guard known?.address?.isEmpty != false
+                    || (known?.region == nil && zone != nil && known?.timeZone == nil)
             else { continue }
             answers[key] = Answer(region: region?.rawValue, address: address,
                                   timeZone: zone ?? known?.timeZone, asked: .now)
@@ -273,12 +292,14 @@ final class VenueRegions {
         return events.compactMap { event in
             // Not a stream or a room nobody named (``Event/isAtHall``): its
             // page publishes no address, and asking cost two requests of the
-            // run's ration, again every month.
-            guard event.isAtHall, region(of: event) == nil else { return nil }
+            // run's ration, again every month. A hall placed in an area but
+            // in no prefecture is asked once more below, for the address.
+            guard event.isAtHall, prefecture(of: event) == nil else { return nil }
             let key = Self.key(event)
             guard !key.isEmpty, seen.insert(key).inserted else { return nil }
             guard let answer = answers[key] else { return key }
-            // Asked before the address was kept: once more, for the address.
+            // Asked before the address was kept: once more, for the address —
+            // its area alone names no prefecture for the Area filter.
             guard let address = answer.address else { return key }
             // An address abroad is an answer for good — a hall does not move.
             guard address.isEmpty else { return nil }

@@ -82,15 +82,27 @@ struct LibraryHalfPicker: View {
     }
 }
 
-/// The capsule at the foot of a list of events: how the list is broken up.
+/// The capsule at the foot of a list of events: where in the country it is
+/// held to, where it can be, and how it is broken up.
 ///
-/// Sort only, for now: which half is on screen is chosen at the head of the
-/// list — see ``LibraryHalfPicker``.
+/// Which half is on screen is chosen at the head of the list — see
+/// ``LibraryHalfPicker``.
 struct EventListMenu: View {
+    @PlaceNaming private var places
     @Binding var grouping: Grouping
+    /// What the list is held to by area, and what opens the sheet that picks
+    /// it (``AreaFilterSheet``) — My Events'. Nil where the capsule only sorts,
+    /// as Favorite Events' does.
+    var area: AreaFilter?
+    var chooseArea: () -> Void = {}
 
     var body: some View {
-        ListMenu(describes: "Sort events", value: Text(grouping.label)) {
+        ListMenu(describes: area == nil ? "Sort events" : "Filter and Sort", value: value) {
+            if let area {
+                Section("Filter") {
+                    AreaMenuItem(filter: area, choose: chooseArea)
+                }
+            }
             Section("Sort") {
                 ForEach(Grouping.allCases) { option in
                     Toggle(isOn: menuChoice($grouping, option)) {
@@ -99,8 +111,18 @@ struct EventListMenu: View {
                 }
             }
         } face: {
-            SortMenuFace(label: Text(grouping.label))
+            if let area {
+                FilterMenuFace(summary: area.isNarrowing ? area.summary(in: places) : Text("All"),
+                               isNarrowing: area.isNarrowing, sorts: true)
+            } else {
+                SortMenuFace(label: Text(grouping.label))
+            }
         }
+    }
+
+    private var value: Text {
+        guard let area else { return Text(grouping.label) }
+        return Text("\(area.isNarrowing ? area.summary(in: places) : Text("All")), \(Text(grouping.label))")
     }
 }
 

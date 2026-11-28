@@ -68,6 +68,7 @@ extension SiteListing {
 /// area and has a past in it.
 struct SiteListingView: View {
     @Environment(EventStore.self) private var store
+    @PlaceNaming private var places
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -372,7 +373,7 @@ struct SiteListingView: View {
     /// of the filter this list can be narrowed by, and no order: today's runs
     /// by the start, and the newest by when each was added.
     private var controls: some View {
-        ListMenu(describes: "Filter", value: filter.summary) {
+        ListMenu(describes: "Filter", value: filter.summary(in: places)) {
             Section("Filter") {
                 switch listing {
                 case .today: SearchAreaMenu(area: $filter.area)
@@ -380,7 +381,7 @@ struct SiteListingView: View {
                 }
             }
         } face: {
-            FilterMenuFace(summary: filter.summary, isNarrowing: filter.isNarrowing)
+            FilterMenuFace(summary: filter.summary(in: places), isNarrowing: filter.isNarrowing)
         }
     }
 

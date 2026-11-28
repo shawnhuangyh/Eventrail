@@ -48,10 +48,11 @@ struct SearchFilter: Hashable {
             }
         }
 
-        var label: LocalizedStringKey {
+        /// Named as `places` names it.
+        func name(in places: PlaceNames) -> Text {
             switch self {
-            case .region(let region): region.label
-            case .overseas: "Overseas"
+            case .region(let region): places.name(of: region)
+            case .overseas: places.overseas
             }
         }
     }
@@ -98,12 +99,12 @@ struct SearchFilter: Hashable {
     }
 
     /// What the filter holds a list to, in as few words as will say it: when,
-    /// and where — "All" while it holds nothing back. The face of the capsule
-    /// over every list it narrows.
-    var summary: Text {
+    /// and where, named as `places` names it — "All" while it holds nothing
+    /// back. The face of the capsule over every list it narrows.
+    func summary(in places: PlaceNames) -> Text {
         var parts: [Text] = []
         if when != .any { parts.append(Text(when.label)) }
-        if let area { parts.append(Text(area.label)) }
+        if let area { parts.append(area.name(in: places)) }
         guard let first = parts.first else { return Text("All") }
         return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
     }

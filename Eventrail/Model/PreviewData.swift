@@ -163,7 +163,7 @@ extension VenueRegions {
     /// an address place themselves; this is the third, so the filter sheet has
     /// nothing left to look up and never reaches Eventernote.
     @MainActor static var preview: VenueRegions {
-        VenueRegions(placed: ["ユナイテッド・シネマ豊洲": .kanto])
+        VenueRegions(placed: ["ユナイテッド・シネマ豊洲": "東京都江東区豊洲2-4-9"])
     }
 }
 
