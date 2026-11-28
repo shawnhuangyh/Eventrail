@@ -277,16 +277,22 @@ struct TicketTodoTests {
     }
 
     /// A scheduled copy is left alone; another moment, page or lead is not.
+    ///
+    /// On the real clock, since a request is scheduled from it: the payment
+    /// five days on and the show a month on, both counted from today. With
+    /// the show fixed at 28 November, the payment came after it on that day
+    /// and was owed nothing.
     @Test func aScheduledCopyIsKnownByItsMomentWordsAndButtons() throws {
+        let ahead = Fixtures.event(id: "liella", date: Fixtures.day(fromToday: 30))
         var entry = Self.wonRound
         entry.payment = TicketMoment(day: CalendarDay(Fixtures.day(fromToday: 5), in: .gregorian(in: Fixtures.tokyo)))
-        let alert = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 24 * 60))
+        let alert = try #require(TicketStageAlert(row(entry, for: ahead), stage: .payment, lead: 24 * 60))
         #expect(alert.isScheduled(as: alert.request))
         #expect(!alert.isScheduled(as: nil))
-        let sooner = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 60))
+        let sooner = try #require(TicketStageAlert(row(entry, for: ahead), stage: .payment, lead: 60))
         #expect(!sooner.isScheduled(as: alert.request))
         entry.payment?.link = URL(string: "https://eplus.jp/")
-        let linked = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 24 * 60))
+        let linked = try #require(TicketStageAlert(row(entry, for: ahead), stage: .payment, lead: 24 * 60))
         #expect(!linked.isScheduled(as: alert.request))
     }
 
