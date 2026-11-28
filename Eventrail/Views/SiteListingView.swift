@@ -68,6 +68,9 @@ extension SiteListing {
 /// area and has a past in it.
 struct SiteListingView: View {
     @Environment(EventStore.self) private var store
+    /// Where each row's hall stands, for an area held here — see
+    /// ``SearchFilter/holdsArea``.
+    @Environment(VenueRegions.self) private var regions
     @PlaceNaming private var places
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.scenePhase) private var scenePhase
@@ -106,6 +109,8 @@ struct SiteListingView: View {
     /// about again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
     @State private var imagesCheckedSince: Date?
     @State private var openEvent: Event?
+    /// Whether the Area sheet is open — see ``AreaFilterSheet``.
+    @State private var isPickingArea = false
 
     /// Which list is on screen: changing any of it shows another.
     private struct Shown: Hashable {
@@ -119,7 +124,7 @@ struct SiteListingView: View {
     /// day does not push today's out.
     private var cacheKey: String {
         switch listing {
-        case .today: "site/\(isPickedDay ? "day" : "today")/\(filter.area?.areaID ?? 0)"
+        case .today: "site/\(isPickedDay ? "day" : "today")/\(filter.siteAreaID ?? 0)"
         case .justAdded: "site/new"
         }
     }
@@ -129,7 +134,7 @@ struct SiteListingView: View {
         switch listing {
         case .today:
             let day = day
-            let areaID = filter.area?.areaID
+            let areaID = filter.siteAreaID
             return { page in try await EventernoteClient.shared.events(on: day, areaID: areaID, page: page) }
         case .justAdded:
             // One page, and nothing behind it: never asked for a second.
@@ -139,15 +144,22 @@ struct SiteListingView: View {
 
     private var pageURL: URL? {
         switch listing {
-        case .today: EventernoteClient.pageURL(forEventsOn: day, areaID: filter.area?.areaID)
+        case .today: EventernoteClient.pageURL(forEventsOn: day, areaID: filter.siteAreaID)
         case .justAdded: EventernoteClient.newestEventsURL
         }
     }
 
-    /// The rows the filter leaves, in the site's order. An area was already
-    /// applied by the site.
+    /// The rows the filter leaves, in the site's order. Only what is held here
+    /// is applied: what the site was asked it already applied.
     private var shownEvents: [Event] {
-        filter.holdsRows ? feed.items.filter(filter.matches) : feed.items
+        guard filter.holdsRows else { return feed.items }
+        return feed.items.filter { filter.matches($0, in: regions.prefecture(of: $0)) }
+    }
+
+    /// Whether nothing is on screen only because the halls of what has been
+    /// read are still being placed — not yet a list with nothing in the area.
+    private var isPlacingFirstHalls: Bool {
+        filter.holdsArea && regions.isPlacing && shownEvents.isEmpty
     }
 
     var body: some View {
@@ -169,6 +181,19 @@ struct SiteListingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { menu }
         .eventPane($openEvent)
+        .sheet(isPresented: $isPickingArea) {
+            AreaFilterSheet(filter: $filter.area, events: nil, elsewhere: .overseas).macSheetSize(.form)
+        }
+        // A row is shown only once its hall is placed, while the area is held
+        // here, so the halls on the list go on being placed — and the day's
+        // pages are read through, since rows held back may never reach the
+        // foot that reads the next one. A day in one area is a few pages.
+        .placingHalls(while: filter.holdsArea) { feed.items }
+        .task(id: filter.holdsArea ? feed.items.count : -1) {
+            guard filter.holdsArea, hasRead, feed.hasMore, !feed.isLoadingMore else { return }
+            await feed.loadMore()
+            store.remember(feed.items)
+        }
         .task(id: Shown(key: cacheKey, day: day)) { await open() }
         // A list left open while the reader was away is owed the check it
         // made as it opened — and today's is owed the day it now is.
@@ -312,6 +337,8 @@ struct SiteListingView: View {
             } else {
                 SearchProgress()
             }
+        } else if isPlacingFirstHalls {
+            SearchProgress()
         } else if shownEvents.isEmpty, filter.isNarrowing {
             nothingMatches
         } else if feed.items.isEmpty {
@@ -376,8 +403,8 @@ struct SiteListingView: View {
         ListMenu(describes: "Filter", value: filter.summary(in: places)) {
             Section("Filter") {
                 switch listing {
-                case .today: SearchAreaMenu(area: $filter.area)
-                case .justAdded: SearchDateMenu(when: $filter.when)
+                case .today: AreaMenuItem(filter: filter.area) { isPickingArea = true }
+                case .justAdded: SearchWhenMenu(when: $filter.when)
                 }
             }
         } face: {

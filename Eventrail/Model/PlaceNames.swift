@@ -13,7 +13,7 @@ import SwiftUI
 ///
 /// Read by every screen that names an area or a prefecture: the Area sheet
 /// and the capsules of My Events and Following (``AreaFilter``), Search's
-/// Area menu (``SearchFilter/Area``) and the Venues directory. A view reads it
+/// Area sheet (``AreaFilterSheet``) and the Venues directory. A view reads it
 /// through ``PlaceNaming``.
 struct PlaceNames: Equatable {
     /// Whether names are printed as the site spells them.

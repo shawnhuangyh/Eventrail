@@ -15,17 +15,23 @@ struct DateFilterSheet: View {
 
     @Binding var filter: DateFilter
     /// What every count in here is counted out of: the list as the rest of
-    /// its filter leaves it.
-    let events: [Event]
+    /// its filter leaves it. Nil for a search, read from the site a page at a
+    /// time, whose whole nothing here knows: no counts.
+    let events: [Event]?
     /// The first day a range may start on, where days before it hold
-    /// nothing to find — today, on Following, whose dates are all ahead.
+    /// nothing to find — today, on Following, whose dates are all ahead and
+    /// where a day before it is a show still running, counted as today's.
     var earliest: CalendarDay?
 
     var body: some View {
-        let days = events.map(DateFilter.day(of:))
-        let matching = days.count { filter.contains($0) }
-        FilterSheetFrame(title: "Date", matching: matching, total: events.count, detent: $detent) {
-            FilterChoiceRow(isOn: filter == .any, title: Text("All Dates"), count: days.count) {
+        let days = events?.map { event in
+            let day = DateFilter.day(of: event)
+            return earliest.map { max(day, $0) } ?? day
+        }
+        let matching = days?.count { filter.contains($0) }
+        FilterSheetFrame(title: "Date", counts: days.map { (matching: matching ?? 0, total: $0.count) },
+                         detent: $detent) {
+            FilterChoiceRow(isOn: filter == .any, title: Text("All Dates"), count: days?.count) {
                 filter = .any
             }
             .padding(.bottom, 8)
@@ -34,7 +40,7 @@ struct DateFilterSheet: View {
                       spacing: 8) {
                 ForEach(DateFilter.Window.allCases, id: \.self) { window in
                     FilterChoiceTile(name: Text(window.label),
-                                     count: days.count { DateFilter.next(window).contains($0) },
+                                     count: days?.count { DateFilter.next(window).contains($0) },
                                      isOn: filter == .next(window)) {
                         filter = filter == .next(window) ? .any : .next(window)
                     }
@@ -45,7 +51,7 @@ struct DateFilterSheet: View {
                             detail: range.map { Text(verbatim: DateFilter.written($0)) },
                             count: range == nil ? nil : matching) {
                 if range == nil {
-                    filter = .days(opening(over: days))
+                    filter = .days(opening(over: days ?? []))
                     detent = .large
                 } else {
                     filter = .any

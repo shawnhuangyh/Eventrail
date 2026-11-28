@@ -191,7 +191,7 @@ struct FollowingView: View {
             // Each counted over what the other leaves.
             .sheet(isPresented: $isPickingArea) {
                 AreaFilterSheet(filter: $filter.area,
-                                events: listing.published.filter { filter.date.contains($0) })
+                                events: listing.published.filter { filter.date.holds(stillOn: $0) })
                     .macSheetSize(.form)
             }
             .sheet(isPresented: $isPickingDate) {
@@ -590,7 +590,7 @@ struct FollowingFilter: Equatable {
     /// Whether an event survives the filter, given the prefecture its hall is
     /// known to stand in — nil where nothing has placed it.
     func matches(_ event: Event, in prefecture: String?) -> Bool {
-        date.contains(event) && area.matches(prefecture: prefecture)
+        date.holds(stillOn: event) && area.matches(prefecture: prefecture)
     }
 }
 

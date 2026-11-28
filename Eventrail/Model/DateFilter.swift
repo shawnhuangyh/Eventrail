@@ -63,14 +63,35 @@ enum DateFilter: Hashable {
         contains(Self.day(of: event), asOf: now)
     }
 
-    /// Whether `day` is one of the days. A span from today holds whatever is
-    /// still listed from before it too — a show running past midnight is
-    /// still on, and was never held back by one.
+    /// Whether `day` is one of the days: a span runs from today.
     func contains(_ day: CalendarDay, asOf now: Date = .now) -> Bool {
+        !isBefore(day, asOf: now) && !isAfter(day, asOf: now)
+    }
+
+    /// The same for an event on a list of what is still on — Following's —
+    /// where a day before today is a show running past midnight, still on,
+    /// and so counted as today's.
+    func holds(stillOn event: Event, asOf now: Date = .now) -> Bool {
+        let today = CalendarDay(now, in: .gregorian())
+        return contains(max(Self.day(of: event), today), asOf: now)
+    }
+
+    /// Whether `day` falls before every day the filter covers — what a
+    /// listing in date order is read past, or stops at.
+    func isBefore(_ day: CalendarDay, asOf now: Date = .now) -> Bool {
         switch self {
-        case .any: true
-        case .next(let window): day <= window.days(asOf: now).upperBound
-        case .days(let days): days.contains(day)
+        case .any: false
+        case .next: day < CalendarDay(now, in: .gregorian())
+        case .days(let days): day < days.lowerBound
+        }
+    }
+
+    /// Whether `day` falls after every day the filter covers.
+    func isAfter(_ day: CalendarDay, asOf now: Date = .now) -> Bool {
+        switch self {
+        case .any: false
+        case .next(let window): day > window.days(asOf: now).upperBound
+        case .days(let days): day > days.upperBound
         }
     }
 

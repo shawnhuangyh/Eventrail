@@ -11,9 +11,9 @@ struct FilterSheetFrame<Content: View>: View {
 
     let title: LocalizedStringKey
     /// How much of the list the filter leaves, out of how much there is —
-    /// "12 of 40 events" under the title.
-    let matching: Int
-    let total: Int
+    /// "12 of 40 events" under the title. Nil where the list is read a page
+    /// at a time from the site, and nothing here knows its whole.
+    let counts: (matching: Int, total: Int)?
     /// Where the sheet stands on an iPhone, bound so a choice that needs the
     /// room — a calendar — can open it out.
     @Binding var detent: PresentationDetent
@@ -31,7 +31,7 @@ struct FilterSheetFrame<Content: View>: View {
             }
             .washBackground()
             .navigationTitle(title)
-            .navigationSubtitle(Text("\(matching) of \(Text("^[\(total) event](inflect: true)"))"))
+            .navigationSubtitle(ifAny: counts.map { Text("\($0.matching) of \(Text("^[\($0.total) event](inflect: true)"))") })
             .navigationBarTitleDisplayMode(.inline)
             .padNavigationBarOnMac()
             .toolbar {
@@ -100,7 +100,8 @@ struct FilterChoiceRow: View {
 struct FilterChoiceTile: View {
     /// Spelled out, since a tile's name is a place or a span, not a key.
     let name: Text
-    let count: Int
+    /// Nil where nothing here knows it — see ``FilterSheetFrame/counts``.
+    let count: Int?
     let isOn: Bool
     let choose: () -> Void
 
@@ -113,10 +114,12 @@ struct FilterChoiceTile: View {
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                Text(count, format: .number)
-                    .font(.system(size: 10.5, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(isOn ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.secondary))
+                if let count {
+                    Text(count, format: .number)
+                        .font(.system(size: 10.5, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(isOn ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.secondary))
+                }
             }
             .foregroundStyle(isOn ? AnyShapeStyle(Color.brandTint)
                              : count == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
@@ -133,7 +136,16 @@ struct FilterChoiceTile: View {
                     .strokeBorder(Color.brandTint, lineWidth: 1.5)
             }
         }
-        .accessibilityLabel(Text("\(name), ^[\(count) event](inflect: true)"))
+        .accessibilityLabel(count.map { Text("\(name), ^[\($0) event](inflect: true)") } ?? name)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+private extension View {
+    /// A subtitle where there is one, and none at all where there is not —
+    /// an empty one still stands a line under the title.
+    @ViewBuilder
+    func navigationSubtitle(ifAny subtitle: Text?) -> some View {
+        if let subtitle { navigationSubtitle(subtitle) } else { self }
     }
 }

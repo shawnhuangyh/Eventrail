@@ -23,41 +23,63 @@ struct AreaFilterSheet: View {
 
     @Binding var filter: AreaFilter
     /// What every count in here is counted out of: the list as the rest of
-    /// its filter leaves it.
-    let events: [Event]
+    /// its filter leaves it. Nil for a search, read from the site a page at a
+    /// time, whose whole nothing here knows: no counts.
+    let events: [Event]?
+    /// What stands at the foot, outside every area.
+    var elsewhere = Elsewhere.notPlaced
+
+    enum Elsewhere {
+        /// The halls nothing has placed — a list held to areas here.
+        case notPlaced
+        /// The site's 海外, asked of it as its own `area_id` — Search's.
+        /// Never beside a prefecture: one `area_id` can't hold both.
+        case overseas
+    }
 
     var body: some View {
-        let tally = venues.tally(events)
-        let matching = events.count { filter.matches(prefecture: venues.prefecture(of: $0)) }
-        FilterSheetFrame(title: "Area", matching: matching, total: events.count, detent: $detent) {
-            FilterChoiceRow(isOn: !filter.isNarrowing, title: Text("Anywhere"), count: events.count) {
+        let tally = events.map(venues.tally)
+        let counts = events.map { events in
+            (matching: events.count { filter.matches(prefecture: venues.prefecture(of: $0)) }, total: events.count)
+        }
+        FilterSheetFrame(title: "Area", counts: counts, detent: $detent) {
+            FilterChoiceRow(isOn: !filter.isNarrowing, title: Text("Anywhere"), count: events?.count) {
                 filter = AreaFilter()
             }
             .padding(.bottom, 8)
 
             ForEach(Region.allCases) { region in
-                heading(region, count: region.prefectures.reduce(0) { $0 + (tally[$1] ?? 0) })
+                heading(region, count: tally.map { tally in region.prefectures.reduce(0) { $0 + (tally[$1] ?? 0) } })
                     .padding(.top, region == Region.allCases.first ? 0 : 8)
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: 8)], spacing: 8) {
                     ForEach(region.prefectures, id: \.self) { prefecture in
                         FilterChoiceTile(name: places.name(ofPrefecture: prefecture),
-                                         count: tally[prefecture] ?? 0,
+                                         count: tally.map { $0[prefecture] ?? 0 },
                                          isOn: filter.prefectures.contains(prefecture)) {
+                            filter.overseas = false
                             filter.toggle(prefecture: prefecture)
                         }
                     }
                 }
             }
 
-            // Only while it has anything, or is picked: it empties as the
-            // halls are read. At the foot, so nothing above it moves as it
-            // goes.
-            let unplaced = tally[String?.none] ?? 0
-            if unplaced > 0 || filter.unplaced {
-                FilterChoiceRow(isOn: filter.unplaced, title: Text("Not Placed"),
-                                detail: venues.isPlacing ? Text("Reading these venues from Eventernote…") : nil,
-                                count: unplaced) {
-                    filter.unplaced.toggle()
+            switch elsewhere {
+            case .notPlaced:
+                // Only while it has anything, or is picked: it empties as the
+                // halls are read. At the foot, so nothing above it moves as
+                // it goes.
+                let unplaced = tally?[String?.none] ?? 0
+                if unplaced > 0 || filter.unplaced {
+                    FilterChoiceRow(isOn: filter.unplaced, title: Text("Not Placed"),
+                                    detail: venues.isPlacing ? Text("Reading these venues from Eventernote…") : nil,
+                                    count: tally == nil ? nil : unplaced) {
+                        filter.unplaced.toggle()
+                    }
+                    .padding(.top, 16)
+                }
+            case .overseas:
+                FilterChoiceRow(isOn: filter.overseas, title: places.overseas, count: nil) {
+                    filter = filter.overseas ? AreaFilter() : AreaFilter(overseas: true)
                 }
                 .padding(.top, 16)
             }
@@ -66,16 +88,21 @@ struct AreaFilterSheet: View {
 
     /// The area's name and how many events are in it, with what picks the
     /// whole of it — or lets it go, once it is all picked.
-    private func heading(_ region: Region, count: Int) -> some View {
+    private func heading(_ region: Region, count: Int?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             SectionLabel(text: places.name(of: region))
-            Text(count, format: .number)
-                .scalingFont(size: 11.5, weight: .semibold)
-                .monospacedDigit()
-                .foregroundStyle(.tertiary)
+            if let count {
+                Text(count, format: .number)
+                    .scalingFont(size: 11.5, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
+            }
             Spacer(minLength: 12)
             Button(filter.holdsWhole(region) ? "Deselect All" : "Select All") {
-                withAnimation(.snappy) { filter.toggle(region) }
+                withAnimation(.snappy) {
+                    filter.overseas = false
+                    filter.toggle(region)
+                }
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(Color.brandTint)

@@ -18436,6 +18436,29 @@
         }
       }
     },
+    "Upcoming / Past" : {
+      "comment" : "The filter that holds a list of the site's events to those still ahead or those gone, beside Date and Area.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後 / 過去"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未开始 / 已结束"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未開始 / 已結束"
+          }
+        }
+      }
+    },
     "Upcoming dates" : {
       "localizations" : {
         "ja" : {

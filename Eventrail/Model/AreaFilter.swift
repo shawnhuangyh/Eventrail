@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Which parts of the country a list of events is held to — Following's and
-/// My Events' alike, picked in ``AreaFilterSheet``.
+/// Which parts of the country a list of events is held to — Following's, My
+/// Events' and Search's alike, picked in ``AreaFilterSheet``.
 ///
 /// Prefectures, picked one at a time or an area (``Region``) at a time: an
 /// area picked whole is every one of its prefectures, so there is one set to
@@ -10,7 +10,7 @@ import SwiftUI
 /// not splitting an area.
 ///
 /// It starts empty, and empty narrows nothing.
-struct AreaFilter: Equatable {
+struct AreaFilter: Hashable {
     /// The prefectures the list is held to, spelled as ``Region/prefectures``
     /// spells them.
     var prefectures: Set<String> = []
@@ -19,10 +19,17 @@ struct AreaFilter: Equatable {
     /// a hall whose page has not been read yet, or one abroad, and an event is
     /// never filed anywhere it might not be.
     var unplaced = false
+    /// The site's sixth area, 海外 — offered on Search alone, where the site
+    /// files a hall abroad and is asked for it as its own `area_id`; never
+    /// beside a prefecture (``SearchFilter/siteAreaID``).
+    var overseas = false
 
     /// Whether the list is held to anywhere — the half of a filter that needs
     /// the halls placed.
-    var isNarrowing: Bool { !prefectures.isEmpty || unplaced }
+    var isNarrowing: Bool { !prefectures.isEmpty || unplaced || overseas }
+
+    /// The areas the picked prefectures fall in.
+    var regions: Set<Region> { Set(prefectures.compactMap(Region.containing(prefecture:))) }
 
     /// Whether an event whose hall stands in `prefecture` — nil where nothing
     /// has placed it — survives the filter.
@@ -56,6 +63,7 @@ struct AreaFilter: Equatable {
         case region(Region)
         case prefecture(String)
         case unplaced
+        case overseas
     }
 
     /// What is picked, each named once and in the site's order: an area
@@ -67,6 +75,7 @@ struct AreaFilter: Equatable {
             return region.prefectures.filter(prefectures.contains).map(Pick.prefecture)
         }
         if unplaced { picks.append(.unplaced) }
+        if overseas { picks.append(.overseas) }
         return picks
     }
 
@@ -79,6 +88,7 @@ struct AreaFilter: Equatable {
         case .region(let region): places.name(of: region)
         case .prefecture(let prefecture): places.name(ofPrefecture: prefecture)
         case .unplaced: Text("Not Placed")
+        case .overseas: places.overseas
         }
         return picks.count == 1 ? name : Text("\(name) +\(picks.count - 1)")
     }

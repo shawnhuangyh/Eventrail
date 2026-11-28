@@ -43,7 +43,9 @@ struct FollowingFilterTests {
     /// A span from today keeps a show still listed from before it — one
     /// running past midnight — as it always has.
     @Test func aSpanKeepsWhatIsStillListedFromBefore() {
-        #expect(DateFilter.next(.week).contains(event(inDays: -1)))
+        #expect(DateFilter.next(.week).holds(stillOn: event(inDays: -1)))
+        // On a listing that reaches back, a day gone is gone.
+        #expect(!DateFilter.next(.week).contains(event(inDays: -1)))
     }
 
     /// Both ends of a picked range are in it.

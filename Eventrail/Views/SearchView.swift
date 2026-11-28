@@ -11,6 +11,9 @@ import SwiftUI
 /// ``SearchFilter`` for which of that the site answers and which is held here.
 struct SearchView: View {
     @Environment(EventStore.self) private var store
+    /// Where each row's hall stands, for an area held here — see
+    /// ``SearchFilter/holdsArea``.
+    @Environment(VenueRegions.self) private var regions
     @PlaceNaming private var places
     @Query private var settingsRows: [LibrarySettings]
 
@@ -32,6 +35,10 @@ struct SearchView: View {
     /// What event results are narrowed to. Kept across searches, as a search
     /// form keeps its fields, until the reader clears it.
     @State private var filter = SearchFilter()
+    /// Which of the filter's sheets is open — see ``DateFilterSheet`` and
+    /// ``AreaFilterSheet``.
+    @State private var isPickingDate = false
+    @State private var isPickingArea = false
     /// Which way round the event results run. Kept across searches with the
     /// filter.
     @State private var order = SearchOrder.newestFirst
@@ -69,12 +76,13 @@ struct SearchView: View {
     }
 
     /// Everything a search is made of: any of it changing starts a new one.
-    /// The filter as a whole, not only what the site is asked: what is held
-    /// here decides which page the reading starts on.
+    /// Not only what the site is asked: what is held here by date decides
+    /// which page the reading starts on. Prefectures held here are not in it
+    /// — they narrow what has been read without reading it again.
     private struct Request: Hashable {
         let term: String
         let scope: SearchScope
-        let filter: SearchFilter
+        let reading: SearchFilter.Reading
         let order: SearchOrder
     }
 
@@ -143,7 +151,19 @@ struct SearchView: View {
             .venueDestination()
             // Beside the results on an open iPhone Duo.
             .eventPane($openEvent)
-            .task(id: Request(term: term, scope: scope, filter: filter, order: order)) { await search() }
+            .task(id: Request(term: term, scope: scope, reading: filter.reading, order: order)) { await search() }
+            .sheet(isPresented: $isPickingDate) {
+                DateFilterSheet(filter: $filter.date, events: nil).macSheetSize(.form)
+            }
+            .sheet(isPresented: $isPickingArea) {
+                AreaFilterSheet(filter: $filter.area, events: nil, elsewhere: .overseas).macSheetSize(.form)
+            }
+            // A row is shown only once its hall is placed, while the area is
+            // held here, so the halls of what has been read go on being placed.
+            .placingHalls(while: scope == .events && filter.holdsArea) { events.items }
+            // Prefectures changed here read nothing again, so the count of
+            // fruitless pages starts over for what they now leave.
+            .onChange(of: filter.area) { fruitlessPages = 0 }
             .task(id: link) { await readLink(link) }
             .onChange(of: request.wrappedValue, initial: true) { takeRequest() }
         }
@@ -192,7 +212,7 @@ struct SearchView: View {
 
         switch scope {
         case .events:
-            let areaID = filter.area?.areaID
+            let areaID = filter.siteAreaID
             let source: Feed<Event>.Source = { page in
                 try await EventernoteClient.shared.searchEvents(keyword: term, areaID: areaID,
                                                                 order: order, page: page)
@@ -297,7 +317,7 @@ struct SearchView: View {
 
     @ViewBuilder
     private var eventResults: some View {
-        if events.isLoading || isSkipping {
+        if events.isLoading || isSkipping || isPlacingFirstHalls {
             SearchProgress()
         } else if let failure = events.failure {
             SearchFailure(message: failure) { await search() }
@@ -341,9 +361,16 @@ struct SearchView: View {
     // MARK: - Narrowing
 
     /// The rows the filter leaves, in the site's order. Only what is held here
-    /// is applied: an area was already applied by the site.
+    /// is applied: what the site was asked it already applied.
     private var shownEvents: [Event] {
-        filter.holdsRows ? events.items.filter(filter.matches) : events.items
+        guard filter.holdsRows else { return events.items }
+        return events.items.filter { filter.matches($0, in: regions.prefecture(of: $0)) }
+    }
+
+    /// Whether nothing is on screen only because the halls of what has been
+    /// read are still being placed — not yet a search that found nothing.
+    private var isPlacingFirstHalls: Bool {
+        filter.holdsArea && regions.isPlacing && shownEvents.isEmpty
     }
 
     /// Whether every row that could survive the filter has been read: the site
@@ -433,8 +460,9 @@ struct SearchView: View {
             // each, the choice that holds nothing back stands above a divider
             // and the ones that do below it.
             Section("Filter") {
-                SearchDateMenu(when: $filter.when)
-                SearchAreaMenu(area: $filter.area)
+                SearchWhenMenu(when: $filter.when)
+                DateMenuItem(filter: filter.date) { isPickingDate = true }
+                AreaMenuItem(filter: filter.area) { isPickingArea = true }
             }
             Section("Sort") {
                 ForEach(SearchOrder.allCases, id: \.self) { choice in
@@ -685,13 +713,14 @@ struct SearchResultRow: View {
     }
 }
 
-/// The Date submenu of the capsule over a list of the site's events — whether
-/// an event is still ahead, held here over the rows read. The choice that
+/// The Upcoming / Past submenu of the capsule over a list of the site's
+/// events — whether an event is still ahead, held here over the rows read. A
+/// choice of its own, beside the days (``DateMenuItem``). The choice that
 /// holds nothing back stands above a divider, and the ones that do below it.
 ///
 /// Shared by the search results and the newest events behind the Search tab,
 /// so the two cannot drift apart.
-struct SearchDateMenu: View {
+struct SearchWhenMenu: View {
     @Binding var when: SearchFilter.When
 
     var body: some View {
@@ -703,32 +732,8 @@ struct SearchDateMenu: View {
                 }
             }
         } label: {
-            Label("Date", systemImage: "calendar")
+            Label("Upcoming / Past", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
             Text(when.label)
-        }
-    }
-}
-
-/// The Area submenu of the capsule over a list of the site's events — one of
-/// its areas, asked of the site as its `area_id`. Laid out as
-/// ``SearchDateMenu`` is.
-///
-/// Shared by the search results and today's events behind the Search tab.
-struct SearchAreaMenu: View {
-    @PlaceNaming private var places
-    @Binding var area: SearchFilter.Area?
-
-    var body: some View {
-        Menu {
-            Toggle(isOn: menuChoice($area, nil)) { Text("Anywhere") }
-            Section {
-                ForEach(SearchFilter.Area.all, id: \.self) { option in
-                    Toggle(isOn: menuChoice($area, option)) { option.name(in: places) }
-                }
-            }
-        } label: {
-            Label("Area", systemImage: "map")
-            area?.name(in: places) ?? Text("Anywhere")
         }
     }
 }
