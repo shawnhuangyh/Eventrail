@@ -109,8 +109,8 @@ struct SiteListingView: View {
     /// about again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
     @State private var imagesCheckedSince: Date?
     @State private var openEvent: Event?
-    /// Whether the Area sheet is open — see ``AreaFilterSheet``.
-    @State private var isPickingArea = false
+    /// Whether the filter sheet is open — see ``FilterSheet``.
+    @State private var isFiltering = false
 
     /// Which list is on screen: changing any of it shows another.
     private struct Shown: Hashable {
@@ -170,20 +170,16 @@ struct SiteListingView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        // Inside the room the capsule leaves, so a notice stands above the
-        // capsule rather than over it — see ``refreshNotices(aboveBar:showing:)``.
+        // So a notice stands above the tab bar — see
+        // ``refreshNotices(aboveBar:showing:)``.
         .refreshNotices(aboveBar: true)
-        // Over the tab bar, in the middle, as Following's stands.
-        .safeAreaInset(edge: .bottom) { controls }
         .washBackground()
         .navigationTitle(title)
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { menu }
         .eventPane($openEvent)
-        .sheet(isPresented: $isPickingArea) {
-            AreaFilterSheet(filter: $filter.area, events: nil, elsewhere: .overseas).macSheetSize(.form)
-        }
+        .sheet(isPresented: $isFiltering) { filterSheet.macSheetSize(.form) }
         // A row is shown only once its hall is placed, while the area is held
         // here, so the halls on the list go on being placed — and the day's
         // pages are read through, since rows held back may never reach the
@@ -340,6 +336,7 @@ struct SiteListingView: View {
         } else if isPlacingFirstHalls {
             SearchProgress()
         } else if shownEvents.isEmpty, filter.isNarrowing {
+            tokenRow
             nothingMatches
         } else if feed.items.isEmpty {
             ContentUnavailableView {
@@ -350,6 +347,7 @@ struct SiteListingView: View {
             .padding(.top, 48)
             failureNote
         } else {
+            tokenRow
             SectionLabel(label: countLabel)
 
             ForEach(shownEvents) { event in
@@ -379,45 +377,49 @@ struct SiteListingView: View {
         }
     }
 
+    /// What the list is held to, at its head, while it is held to anything.
+    @ViewBuilder
+    private var tokenRow: some View {
+        if filter.isNarrowing {
+            FilterTokens(tokens: filter.tokens(in: places, editing: $filter), open: { isFiltering = true }) {
+                filter = SearchFilter()
+            }
+            .padding(.horizontal, -16)
+            .padding(.bottom, 4)
+        }
+    }
+
     /// Nothing on the list falls within the filter.
     private var nothingMatches: some View {
-        ContentUnavailableView {
-            Label("No Matching Events", systemImage: "line.3.horizontal.decrease.circle")
-        } description: {
-            Text("Nothing on this list falls within the filter. Widen it to see the rest.")
-        } actions: {
-            Button("Clear Filter") {
-                withAnimation(.snappy) { filter = SearchFilter() }
-            }
-            .buttonStyle(.bordered)
-        }
-        .padding(.top, 48)
+        FilterNoMatches(active: filter.tokens(in: places, editing: $filter).count,
+                        ways: filter.loosenings(in: places, editing: $filter))
     }
 
     // MARK: - Controls
 
-    /// The capsule over the tab bar — see ``ListMenu`` — holding the one half
-    /// of the filter this list can be narrowed by, and no order: today's runs
-    /// by the start, and the newest by when each was added.
-    private var controls: some View {
-        ListMenu(describes: "Filter", value: filter.summary(in: places)) {
-            Section("Filter") {
-                switch listing {
-                case .today: AreaMenuItem(filter: filter.area) { isPickingArea = true }
-                case .justAdded: SearchWhenMenu(when: $filter.when)
-                }
+    /// The one half of the filter this list can be narrowed by: today's the
+    /// area, which the site's search answers; the newest whether a date is
+    /// still ahead, held here over its hundred rows.
+    private var filterSheet: some View {
+        FilterSheet(scope: title, isPristine: !filter.isNarrowing,
+                    reset: { filter = SearchFilter() }) {
+            switch listing {
+            case .today: AreaFilterSection(filter: $filter.area, events: nil, overseas: .askedOfSite)
+            case .justAdded: UpcomingPastSection(when: $filter.when)
             }
-        } face: {
-            FilterMenuFace(summary: filter.summary(in: places), isNarrowing: filter.isNarrowing)
         }
     }
 
-    /// The page this list was read from, and reading it again — the group a
-    /// performer's or a hall's ⋯ menu ends on. In the navigation bar, since
-    /// the foot of the screen is the capsule's and the tab bar's. Before it,
-    /// on the dated list, the calendar that picks its day.
+    /// The filter, then — on the dated list — the calendar that picks its
+    /// day, then the page this list was read from and reading it again, the
+    /// group a performer's or a hall's ⋯ menu ends on.
     @ToolbarContentBuilder
     private var menu: some ToolbarContent {
+        // No order: today's runs by the start, and the newest by when each
+        // was added.
+        ToolbarItem(placement: .primaryAction) {
+            FilterButton(active: filter.tokens(in: places, editing: $filter).count) { isFiltering = true }
+        }
         if listing == .today {
             ToolbarItem(placement: .primaryAction) {
                 Button("Choose Date", systemImage: "calendar") {

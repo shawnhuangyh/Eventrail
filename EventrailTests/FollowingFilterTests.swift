@@ -22,6 +22,17 @@ struct FollowingFilterTests {
         #expect(!week.contains(event(inDays: 7)))
     }
 
+    /// Whose dates they are is part of the filter, counted among what it
+    /// holds back — and left to the screen, which reads their listings, so a
+    /// date matches whoever is picked.
+    @Test func peoplePickedNarrowTheList() {
+        var filter = FollowingFilter()
+        #expect(!filter.isNarrowing)
+        filter.people = [26044]
+        #expect(filter.isNarrowing)
+        #expect(filter.matches(event(inDays: 3), in: nil))
+    }
+
     @Test func thirtyDaysStopsAtTheThirtieth() {
         let month = DateFilter.next(.month)
         #expect(month.contains(event(inDays: 29)))
@@ -168,5 +179,21 @@ struct AreaFilterTests {
         var filter = AreaFilter(prefectures: ["沖縄県", "大阪府"], unplaced: true)
         filter.toggle(.tokai)
         #expect(filter.picks == [.prefecture("大阪府"), .region(.tokai), .prefecture("沖縄県"), .unplaced])
+    }
+
+    /// A hall abroad is kept by Overseas alone — not by Not Placed, which is
+    /// for what nothing has placed — and Overseas stands beside a prefecture
+    /// on a list held here.
+    @Test func overseasKeepsTheHallsAbroad() {
+        var filter = AreaFilter(overseas: true)
+        #expect(filter.matches(prefecture: AreaFilter.abroad))
+        #expect(!filter.matches(prefecture: "東京都"))
+        #expect(!filter.matches(prefecture: nil))
+        #expect(!AreaFilter(unplaced: true).matches(prefecture: AreaFilter.abroad))
+        filter.toggle(prefecture: "東京都")
+        #expect(filter.matches(prefecture: "東京都"))
+        #expect(filter.matches(prefecture: AreaFilter.abroad))
+        filter.unplaced = true
+        #expect(filter.picks == [.prefecture("東京都"), .overseas, .unplaced])
     }
 }

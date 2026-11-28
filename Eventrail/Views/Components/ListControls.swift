@@ -1,8 +1,9 @@
 import SwiftUI
 
 /// The capsule over the foot of a list, holding one menu — the ways the list
-/// can be narrowed or put in order, as the system's own lists keep theirs. Over
-/// the tab bar on a tab, over the search field on Search, in the middle.
+/// can be put in order, as the system's own lists keep theirs. Over the tab
+/// bar on a tab, in the middle. A list that is narrowed opens its
+/// ``FilterSheet`` from a ``FilterButton`` in its bar instead.
 ///
 /// The face is the caller's: it says what the list is held to now, so a short
 /// list is never a mystery. Everything else — the type, the glass, the room
@@ -52,12 +53,12 @@ func menuChoice<Value: Equatable>(_ selection: Binding<Value>,
 /// Which half of a list of events is on screen: the events still ahead, or the
 /// ones gone.
 ///
-/// At the head of the list rather than in the capsule at its foot, because it
-/// is not a narrowing of one list but a choice between two — each read in its
-/// own order, and only the first counting down and carrying a read state — and
-/// it is always one or the other, so it has no All to set apart. The head of a
-/// list is where every screen keeps the choice of which list it is: Search its
-/// scopes, Following its performers.
+/// At the head of the list rather than in the filter sheet at its foot,
+/// because it is not a narrowing of one list but a choice between two — each
+/// read in its own order, and only the first counting down and carrying a read
+/// state — and it is always one or the other, so it has no All to set apart.
+/// The head of a list is where every screen keeps the choice of which list it
+/// is, as Search keeps its scopes.
 ///
 /// Shared by My Events and by the full Favorite Events list behind the Me card,
 /// so that the two cannot drift apart.
@@ -82,27 +83,18 @@ struct LibraryHalfPicker: View {
     }
 }
 
-/// The capsule at the foot of a list of events: where in the country it is
-/// held to, where it can be, and how it is broken up.
+/// The capsule at the foot of a list of events that only puts it in order —
+/// Favorite Events': how it is broken up. A list that is narrowed too opens a
+/// ``FilterSheet`` from a ``FilterButton`` in its bar instead, its order in
+/// the sheet.
 ///
 /// Which half is on screen is chosen at the head of the list — see
 /// ``LibraryHalfPicker``.
 struct EventListMenu: View {
-    @PlaceNaming private var places
     @Binding var grouping: Grouping
-    /// What the list is held to by area, and what opens the sheet that picks
-    /// it (``AreaFilterSheet``) — My Events'. Nil where the capsule only sorts,
-    /// as Favorite Events' does.
-    var area: AreaFilter?
-    var chooseArea: () -> Void = {}
 
     var body: some View {
-        ListMenu(describes: area == nil ? "Sort events" : "Filter and Sort", value: value) {
-            if let area {
-                Section("Filter") {
-                    AreaMenuItem(filter: area, choose: chooseArea)
-                }
-            }
+        ListMenu(describes: "Sort events", value: Text(grouping.label)) {
             Section("Sort") {
                 ForEach(Grouping.allCases) { option in
                     Toggle(isOn: menuChoice($grouping, option)) {
@@ -111,24 +103,14 @@ struct EventListMenu: View {
                 }
             }
         } face: {
-            if let area {
-                FilterMenuFace(summary: area.isNarrowing ? area.summary(in: places) : Text("All"),
-                               isNarrowing: area.isNarrowing, sorts: true)
-            } else {
-                SortMenuFace(label: Text(grouping.label))
-            }
+            SortMenuFace(label: Text(grouping.label))
         }
-    }
-
-    private var value: Text {
-        guard let area else { return Text(grouping.label) }
-        return Text("\(area.isNarrowing ? area.summary(in: places) : Text("All")), \(Text(grouping.label))")
     }
 }
 
 /// The face of a ``ListMenu`` that only puts its list in order: the sort
-/// arrows, the order it is in, and the menu's chevron — My Events' and the
-/// Lotteries screen's alike.
+/// arrows, the order it is in, and the menu's chevron — Favorite Events' and
+/// the Lotteries screen's alike.
 struct SortMenuFace: View {
     let label: Text
 
@@ -141,47 +123,6 @@ struct SortMenuFace: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(.secondary)
         }
-    }
-}
-
-/// The face of a ``ListMenu`` that narrows its list — Following's, the site's
-/// lists' and Search's alike: the filter's symbol and what it holds the list
-/// to, in the app's tint while it holds anything back, then the menu's
-/// chevron — and between them the sort arrows where the menu orders the list
-/// too (`sorts`, Search's).
-struct FilterMenuFace: View {
-    let summary: Text
-    let isNarrowing: Bool
-    var sorts = false
-
-    var body: some View {
-        HStack(spacing: sorts ? 10 : 8) {
-            HStack(spacing: 8) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .foregroundStyle(isNarrowing ? Color.brandTint : .secondary)
-                summary
-                    .foregroundStyle(isNarrowing ? Color.brandTint : .primary)
-                    .lineLimit(1)
-            }
-            if sorts {
-                Circle()
-                    .fill(.tertiary)
-                    .frame(width: 3, height: 3)
-                HStack(spacing: 6) {
-                    Image(systemName: "arrow.up.arrow.down")
-                    chevron
-                }
-                .foregroundStyle(.secondary)
-            } else {
-                chevron
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private var chevron: some View {
-        Image(systemName: "chevron.down")
-            .font(.system(size: 11, weight: .bold))
     }
 }
 

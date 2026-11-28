@@ -140,6 +140,28 @@
         }
       }
     },
+    "%@ · %lld unread" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@・未読%2$lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 条未读"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 則未讀"
+          }
+        }
+      }
+    },
     "%@ · ^[%lld event](inflect: true) across ^[%lld year](inflect: true)" : {
       "comment" : "The On This Day screen's subtitle: today's date, how many events the reader went to on it in earlier years, and over how many different years — “Saturday, October 10 · 2 events across 2 years”.",
       "localizations" : {
@@ -1669,6 +1691,28 @@
         }
       }
     },
+    "^[%lld filter](inflect: true) on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件のフィルターを適用中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已启用 %lld 个筛选条件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已啟用 %lld 個篩選條件"
+          }
+        }
+      }
+    },
     "^[%lld past event](inflect: true) without a ticket" : {
       "localizations" : {
         "ja" : {
@@ -3088,28 +3132,6 @@
         }
       }
     },
-    "All Dates" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべての日程"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有日期"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有日期"
-          }
-        }
-      }
-    },
     "All Time" : {
       "localizations" : {
         "ja" : {
@@ -3218,6 +3240,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還有 %lld 個"
+          }
+        }
+      }
+    },
+    "Any Time" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての日程"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何時間"
           }
         }
       }
@@ -3418,28 +3462,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已申請"
-          }
-        }
-      }
-    },
-    "Area" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地域"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地区"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "地區"
           }
         }
       }
@@ -4315,6 +4337,50 @@
         }
       }
     },
+    "Clear All" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部清除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部清除"
+          }
+        }
+      }
+    },
+    "Clear All Filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのフィルターを解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除所有筛选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除所有篩選"
+          }
+        }
+      }
+    },
     "Clear Cache" : {
       "localizations" : {
         "ja" : {
@@ -4822,24 +4888,46 @@
         }
       }
     },
-    "Custom Range" : {
+    "Custom" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "期間を指定"
+            "value" : "カスタム"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自定义区间"
+            "value" : "自定义"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "自訂區間"
+            "value" : "自訂"
+          }
+        }
+      }
+    },
+    "Custom…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂…"
           }
         }
       }
@@ -6930,6 +7018,28 @@
         }
       }
     },
+    "Events per week over the next six months" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後6か月の週ごとのイベント数"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未来六个月每周的活动数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未來六個月每週的活動數"
+          }
+        }
+      }
+    },
     "Events you track appear here. Find them in Search." : {
       "localizations" : {
         "ja" : {
@@ -7081,6 +7191,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 上的全部場館，依所在都道府縣分類。"
+          }
+        }
+      }
+    },
+    "Everyone" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全員"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有人"
           }
         }
       }
@@ -7393,7 +7525,7 @@
         }
       }
     },
-    "Filter and Sort" : {
+    "Filter & Sort" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -7411,6 +7543,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "篩選與排序"
+          }
+        }
+      }
+    },
+    "Filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルター"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选条件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "篩選條件"
           }
         }
       }
@@ -7722,6 +7876,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "對應輪次"
+          }
+        }
+      }
+    },
+    "From" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始"
           }
         }
       }
@@ -8124,6 +8300,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在中國大陸期間定位的場館，會保持當時得到的街區或建築位置。離開大陸後點擊「重新整理場館位置」，就會重新用 Apple 地圖查詢，得到準確定位。"
+          }
+        }
+      }
+    },
+    "Hides its prefectures" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都道府県を隠します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起其中的都道府县"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起其中的都道府縣"
           }
         }
       }
@@ -9118,6 +9316,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語言與貨幣"
+          }
+        }
+      }
+    },
+    "Location" : {
+      "comment" : "The filter sheet's heading over the site's areas, their prefectures and 海外.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地域"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地区"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地區"
           }
         }
       }
@@ -10594,6 +10815,72 @@
         }
       }
     },
+    "No events match all three filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3つのフィルターすべてに該当するイベントはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有同时符合三个筛选条件的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有同時符合三個篩選條件的活動"
+          }
+        }
+      }
+    },
+    "No events match both filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両方のフィルターに該当するイベントはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有同时符合两个筛选条件的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有同時符合兩個篩選條件的活動"
+          }
+        }
+      }
+    },
+    "No events match the filter" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルターに該当するイベントはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有符合筛选条件的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有符合篩選條件的活動"
+          }
+        }
+      }
+    },
     "No events published yet" : {
       "localizations" : {
         "ja" : {
@@ -10704,28 +10991,6 @@
         }
       }
     },
-    "No Matching Events" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "該当するイベントはありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有符合条件的活动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有符合條件的活動"
-          }
-        }
-      }
-    },
     "No Past Events" : {
       "localizations" : {
         "ja" : {
@@ -10767,28 +11032,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未記錄價格"
-          }
-        }
-      }
-    },
-    "No published date matches the filter. Nothing has been removed — widen it to see the rest." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "絞り込みの条件に合う日程はありません。何も削除されていません。条件を広げると残りが表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有符合筛选条件的日程。没有删除任何内容，放宽条件即可看到其余日程。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有符合篩選條件的日程。沒有刪除任何內容，放寬條件即可看到其餘日程。"
           }
         }
       }
@@ -11060,28 +11303,6 @@
         }
       }
     },
-    "None of your events here are in the area picked. Nothing has been removed — widen it to see the rest." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだ地域で開催されるイベントはありません。何も削除されていません。条件を広げると残りが表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所选地区没有你的活动。没有删除任何内容，放宽条件即可看到其余活动。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所選地區沒有你的活動。沒有刪除任何內容，放寬條件即可看到其餘活動。"
-          }
-        }
-      }
-    },
     "Northern Japan" : {
       "localizations" : {
         "ja" : {
@@ -11306,6 +11527,28 @@
         }
       }
     },
+    "Not picked" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選擇"
+          }
+        }
+      }
+    },
     "Not Placed" : {
       "localizations" : {
         "ja" : {
@@ -11507,24 +11750,24 @@
         }
       }
     },
-    "Nothing Eventernote found for this search falls within the filter. Widen it to see the rest." : {
+    "Nothing has been removed. Loosen one filter to see events again:" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この検索でEventernoteから見つかったイベントは、どれも絞り込みの条件に合いません。条件を広げると残りが表示されます。"
+            "value" : "何も削除されていません。フィルターをひとつ緩めると、イベントがまた表示されます："
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eventernote 为这次搜索找到的活动都不符合筛选条件。放宽条件即可看到其余活动。"
+            "value" : "没有删除任何内容。放宽一个筛选条件即可再次看到活动："
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eventernote 為這次搜尋找到的活動都不符合篩選條件。放寬條件即可看到其餘活動。"
+            "value" : "沒有刪除任何內容。放寬一個篩選條件即可再次看到活動："
           }
         }
       }
@@ -11613,28 +11856,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有這類待辦。"
-          }
-        }
-      }
-    },
-    "Nothing on this list falls within the filter. Widen it to see the rest." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このリストのイベントは、どれも絞り込みの条件に合いません。条件を広げると残りが表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此列表中的活动都不符合筛选条件。放宽条件即可看到其余活动。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此列表中的活動都不符合篩選條件。放寬條件即可看到其餘活動。"
           }
         }
       }
@@ -11901,6 +12122,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已開獎的 %lld 輪中"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
           }
         }
       }
@@ -13043,6 +13286,28 @@
         }
       }
     },
+    "Partly picked" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分選擇"
+          }
+        }
+      }
+    },
     "Past" : {
       "localizations" : {
         "ja" : {
@@ -13510,6 +13775,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇這張票目前的進度。到達的每一步都會停止對應的通知，與「票務待辦」相同。"
+          }
+        }
+      }
+    },
+    "Picked" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已選擇"
           }
         }
       }
@@ -14224,6 +14511,28 @@
         }
       }
     },
+    "Remove %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除「%@」"
+          }
+        }
+      }
+    },
     "Remove %@ Choice" : {
       "localizations" : {
         "ja" : {
@@ -14463,6 +14772,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回報問題"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リセット"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重設"
           }
         }
       }
@@ -16043,6 +16374,28 @@
         }
       }
     },
+    "Shows its prefectures" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都道府県を表示します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开其中的都道府县"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開其中的都道府縣"
+          }
+        }
+      }
+    },
     "Shows the events counted here" : {
       "localizations" : {
         "ja" : {
@@ -16285,6 +16638,28 @@
         }
       }
     },
+    "Sort By" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "並べ替え"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排序方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排序方式"
+          }
+        }
+      }
+    },
     "Sort events" : {
       "localizations" : {
         "ja" : {
@@ -16326,6 +16701,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "排序抽選"
+          }
+        }
+      }
+    },
+    "Sorted by %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@順"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按%@排序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依%@排序"
           }
         }
       }
@@ -17841,6 +18238,28 @@
         }
       }
     },
+    "To" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结束"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束"
+          }
+        }
+      }
+    },
     "To Do" : {
       "comment" : "The first half of the Ticket To-Dos screen.",
       "localizations" : {
@@ -18432,29 +18851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未開始"
-          }
-        }
-      }
-    },
-    "Upcoming / Past" : {
-      "comment" : "The filter that holds a list of the site's events to those still ahead or those gone, beside Date and Area.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今後 / 過去"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未开始 / 已结束"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未開始 / 已結束"
           }
         }
       }
@@ -19186,6 +19582,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "為什麼需要這項設定"
+          }
+        }
+      }
+    },
+    "Widen to %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に広げる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放宽至%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放寬至%@"
           }
         }
       }

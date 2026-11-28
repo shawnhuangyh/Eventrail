@@ -41,7 +41,7 @@ struct PlaceNames: Equatable {
 
     /// The site's sixth area, abroad.
     var overseas: Text {
-        isJapanese ? Text(verbatim: Self.overseasName) : Text("Overseas")
+        isJapanese ? Text(verbatim: AreaFilter.abroad) : Text("Overseas")
     }
 
     /// A prefecture, handed over as the site spells it. A name that is not
@@ -49,16 +49,13 @@ struct PlaceNames: Equatable {
     /// directory lists as though it were one.
     func spelling(ofPrefecture prefecture: String) -> String {
         guard !isJapanese else { return prefecture }
-        if prefecture == Self.overseasName { return "Overseas" }
+        if prefecture == AreaFilter.abroad { return "Overseas" }
         return Region.englishName(ofPrefecture: prefecture) ?? prefecture
     }
 
     func name(ofPrefecture prefecture: String) -> Text {
         Text(verbatim: spelling(ofPrefecture: prefecture))
     }
-
-    /// The site's own name for abroad.
-    private static let overseasName = "海外"
 }
 
 /// ``PlaceNames`` as a view reads them, kept current as the setting changes:

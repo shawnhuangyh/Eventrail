@@ -80,6 +80,33 @@ struct RegionTests {
     }
 }
 
+struct VenueRegionsTests {
+    /// A hall's page that published an address naming no prefecture is a
+    /// hall abroad, filed under 海外 as the site's directory files one; one
+    /// whose page published nothing is still nowhere.
+    @Test func anAddressNamingNoPrefectureIsAbroad() {
+        let regions = VenueRegions(placed: [
+            "Legacy MaX": "台北市中正區八德路一段1號",
+            "Kアリーナ横浜": "神奈川県横浜市西区みなとみらい6-2-14",
+            "名前だけの会場": "",
+        ])
+        #expect(regions.prefecture(of: Fixtures.event(venue: "Legacy MaX")) == AreaFilter.abroad)
+        #expect(regions.prefecture(of: Fixtures.event(venue: "Kアリーナ横浜")) == "神奈川県")
+        #expect(regions.prefecture(of: Fixtures.event(venue: "名前だけの会場")) == nil)
+        #expect(regions.prefecture(of: Fixtures.event(venue: "誰も知らない会場")) == nil)
+        #expect(regions.prefecture(of: Fixtures.event(venue: "誰も知らない会場",
+                                                      venueAddress: "1600 Pennsylvania Ave NW, Washington")) == AreaFilter.abroad)
+    }
+
+    /// Halls abroad are counted apart from what nothing has placed.
+    @Test func abroadIsTalliedApartFromNotPlaced() {
+        let regions = VenueRegions(placed: ["Legacy MaX": "台北市中正區八德路一段1號"])
+        let tally = regions.tally([Fixtures.event(id: "1", venue: "Legacy MaX"), Fixtures.event(id: "2", venue: "未知")])
+        #expect(tally[AreaFilter.abroad] == 1)
+        #expect(tally[String?.none] == 1)
+    }
+}
+
 struct PlaceNamesTests {
     /// Every language but English prints the site's spelling, whatever the
     /// switch — which only English offers.

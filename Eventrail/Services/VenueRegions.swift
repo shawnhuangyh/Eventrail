@@ -124,8 +124,22 @@ final class VenueRegions {
     /// ``Region/prefectures`` spells it — what the Area filter holds a list to
     /// (``AreaFilter``). Off the event's own address where it carries one,
     /// else off the address the hall's page published; nil until something
-    /// has, and for a hall abroad.
+    /// has.
+    ///
+    /// A published address that names no prefecture is a hall abroad — what
+    /// ``Answer/abroadAddress`` and the clocks it settles read it as — filed
+    /// as the site's directory files one, under 海外 (``AreaFilter/abroad``).
     func prefecture(of event: Event) -> String? {
+        if let prefecture = placedPrefecture(of: event) { return prefecture }
+        let own = event.publishedAddress ?? ""
+        let answered = answers[Self.key(event)]?.address ?? ""
+        return own.isEmpty && answered.isEmpty ? nil : AreaFilter.abroad
+    }
+
+    /// The prefecture an address names, off the event's own or its hall
+    /// page's — nil for a hall abroad as for one nothing has placed, which is
+    /// what tells ``pending(in:)`` a hall may still be worth asking about.
+    private func placedPrefecture(of event: Event) -> String? {
         if let address = event.publishedAddress,
            let prefecture = Region.prefecture(inAddress: address) {
             return prefecture
@@ -133,9 +147,9 @@ final class VenueRegions {
         return answers[Self.key(event)]?.address.flatMap(Region.prefecture(inAddress:))
     }
 
-    /// How a list of events breaks down by prefecture, with whatever nothing
-    /// has placed yet counted under nil — what the Area filter puts beside
-    /// each prefecture, and what it says about the rest.
+    /// How a list of events breaks down by prefecture, halls abroad under 海外
+    /// and whatever nothing has placed yet under nil — what the Area filter
+    /// puts beside each prefecture, and what it says about the rest.
     func tally(_ events: [Event]) -> [String?: Int] {
         events.reduce(into: [:]) { tally, event in
             tally[prefecture(of: event), default: 0] += 1
@@ -294,7 +308,7 @@ final class VenueRegions {
             // page publishes no address, and asking cost two requests of the
             // run's ration, again every month. A hall placed in an area but
             // in no prefecture is asked once more below, for the address.
-            guard event.isAtHall, prefecture(of: event) == nil else { return nil }
+            guard event.isAtHall, placedPrefecture(of: event) == nil else { return nil }
             let key = Self.key(event)
             guard !key.isEmpty, seen.insert(key).inserted else { return nil }
             guard let answer = answers[key] else { return key }

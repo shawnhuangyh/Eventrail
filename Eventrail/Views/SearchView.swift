@@ -6,8 +6,8 @@ import SwiftUI
 /// and the page a link pasted into the field points at. Nothing tagged here is
 /// written back to Eventernote.
 ///
-/// Event results can be narrowed — ahead or past, an area — and run either way
-/// round by date, from the menu in the capsule over the search field; see
+/// Event results can be narrowed — ahead or past, the days, an area — and run
+/// either way round by date, from the filter sheet the bar's filter opens; see
 /// ``SearchFilter`` for which of that the site answers and which is held here.
 struct SearchView: View {
     @Environment(EventStore.self) private var store
@@ -35,10 +35,8 @@ struct SearchView: View {
     /// What event results are narrowed to. Kept across searches, as a search
     /// form keeps its fields, until the reader clears it.
     @State private var filter = SearchFilter()
-    /// Which of the filter's sheets is open — see ``DateFilterSheet`` and
-    /// ``AreaFilterSheet``.
-    @State private var isPickingDate = false
-    @State private var isPickingArea = false
+    /// Whether the filter sheet is open — see ``FilterSheet``.
+    @State private var isFiltering = false
     /// Which way round the event results run. Kept across searches with the
     /// filter.
     @State private var order = SearchOrder.newestFirst
@@ -109,12 +107,12 @@ struct SearchView: View {
                     results
                 }
             }
-            // Over the search field, in the middle: the tab's own content
-            // stops short of the field, so the capsule rests just above it,
-            // and the rows scroll clear of it rather than under it.
-            .safeAreaInset(edge: .bottom) {
+            // Event results are narrowed and ordered from the bar.
+            .toolbar {
                 if scope == .events, !term.isEmpty, link == nil {
-                    controls
+                    ToolbarItem(placement: .primaryAction) {
+                        FilterButton(title: "Filter & Sort", active: tokens.count) { isFiltering = true }
+                    }
                 }
             }
             // Beside an open iPhone Duo's fold, events, performers or venues
@@ -152,12 +150,7 @@ struct SearchView: View {
             // Beside the results on an open iPhone Duo.
             .eventPane($openEvent)
             .task(id: Request(term: term, scope: scope, reading: filter.reading, order: order)) { await search() }
-            .sheet(isPresented: $isPickingDate) {
-                DateFilterSheet(filter: $filter.date, events: nil).macSheetSize(.form)
-            }
-            .sheet(isPresented: $isPickingArea) {
-                AreaFilterSheet(filter: $filter.area, events: nil, elsewhere: .overseas).macSheetSize(.form)
-            }
+            .sheet(isPresented: $isFiltering) { filterSheet.macSheetSize(.form) }
             // A row is shown only once its hall is placed, while the area is
             // held here, so the halls of what has been read go on being placed.
             .placingHalls(while: scope == .events && filter.holdsArea) { events.items }
@@ -182,13 +175,13 @@ struct SearchView: View {
         if link == nil { store.remember(search: term) }
     }
 
-    /// The bar keeps its title while a search is up on an iPad. Left to hide
-    /// it there, the bar took the large title's leading margin away and left
-    /// the title standing — on the edge of the screen, half off it, whether
-    /// or not the screen was parted beside the results (iPadOS 27.1).
-    private var searchToolbarBehavior: SearchPresentationToolbarBehavior {
-        UIDevice.current.userInterfaceIdiom == .pad ? .avoidHidingContent : .automatic
-    }
+    /// The bar keeps its title, and its filter, while a search is up. Left to
+    /// hide it, an iPhone took the filter away for as long as the results
+    /// were on screen — the bar is the only way to it but the tokens — and
+    /// an iPad took the large title's leading margin away and left the title
+    /// standing on the edge of the screen, half off it, whether or not the
+    /// screen was parted beside the results (iPadOS 27.1).
+    private var searchToolbarBehavior: SearchPresentationToolbarBehavior { .avoidHidingContent }
 
     /// Runs the search the field currently describes.
     ///
@@ -325,7 +318,11 @@ struct SearchView: View {
             ContentUnavailableView.search(text: term)
                 .padding(.top, 48)
         } else if events.page > 0, shownEvents.isEmpty, hasEveryMatch {
-            nothingMatches
+            VStack(spacing: 14) {
+                tokenRow
+                nothingMatches
+            }
+            .padding(.vertical, 8)
         } else if shownEvents.isEmpty, !isWaitingOnReader, events.moreFailure == nil {
             // Reading on towards the first row the filter wants. With nothing
             // on screen there is no row to read on from, so it is done here.
@@ -333,6 +330,9 @@ struct SearchView: View {
                 .task(id: events.items.count) { await readOn() }
         } else {
             LazyVStack(alignment: .leading, spacing: 9) {
+                tokenRow
+                    .padding(.horizontal, -16)
+                    .padding(.bottom, 4)
                 SectionLabel(label: resultsLabel)
 
                 ForEach(shownEvents) { event in
@@ -450,45 +450,39 @@ struct SearchView: View {
         return low
     }
 
-    /// The capsule over the search field — see ``ListMenu`` — holding the filter
-    /// and the order. Its face says what the results are held to while they are
-    /// held to anything, so a short list is never a mystery.
-    private var controls: some View {
-        ListMenu(describes: "Filter and Sort", value: Text("\(filter.summary(in: places)), \(Text(order.label))")) {
-            // Both halves of the filter a level down, each a row with its
-            // icon and what it is set to, beside the order's own rows. In
-            // each, the choice that holds nothing back stands above a divider
-            // and the ones that do below it.
-            Section("Filter") {
-                SearchWhenMenu(when: $filter.when)
-                DateMenuItem(filter: filter.date) { isPickingDate = true }
-                AreaMenuItem(filter: filter.area) { isPickingArea = true }
-            }
-            Section("Sort") {
-                ForEach(SearchOrder.allCases, id: \.self) { choice in
-                    Toggle(isOn: menuChoice($order, choice)) {
-                        Label(choice.label, systemImage: choice.systemImage)
-                    }
-                }
-            }
-        } face: {
-            FilterMenuFace(summary: filter.summary(in: places), isNarrowing: filter.isNarrowing, sorts: true)
+    /// Ahead or past, the days, the location, and the order — no counts, since only
+    /// the pages read are known here.
+    private var filterSheet: some View {
+        FilterSheet(scope: Text("\(Text("Search")) · \(Text(verbatim: term))"),
+                    isPristine: !filter.isNarrowing, reset: { filter = SearchFilter() }) {
+            UpcomingPastSection(when: $filter.when)
+            // The site's listing reaches back, so the days do too.
+            DateFilterSection(filter: $filter.date, events: nil)
+            AreaFilterSection(filter: $filter.area, events: nil, overseas: .askedOfSite)
+            SortSection(selection: $order, options: SearchOrder.allCases, label: \.label)
         }
     }
 
-    /// Nothing the site sent survives the filter.
-    private var nothingMatches: some View {
-        ContentUnavailableView {
-            Label("No Matching Events", systemImage: "line.3.horizontal.decrease.circle")
-        } description: {
-            Text("Nothing Eventernote found for this search falls within the filter. Widen it to see the rest.")
-        } actions: {
-            Button("Clear Filter") {
-                withAnimation(.snappy) { filter = SearchFilter() }
+    /// What the results are held to, under the field's scopes, while they are
+    /// held to anything.
+    @ViewBuilder
+    private var tokenRow: some View {
+        if filter.isNarrowing {
+            FilterTokens(tokens: tokens,
+                         note: order == .newestFirst ? nil : Text(order.label),
+                         open: { isFiltering = true }) {
+                filter = SearchFilter()
             }
-            .buttonStyle(.bordered)
         }
-        .padding(.top, 48)
+    }
+
+    private var tokens: [FilterToken] { filter.tokens(in: places, editing: $filter) }
+
+    /// Nothing the site sent survives the filter: a way back for each part of
+    /// it, then all of it.
+    private var nothingMatches: some View {
+        FilterNoMatches(active: tokens.count, ways: filter.loosenings(in: places, editing: $filter))
+            .padding(.horizontal, 16)
     }
 
     /// Where the reading stopped short of the end, and the way on.
@@ -710,31 +704,6 @@ struct SearchResultRow: View {
         .onTapGesture(perform: open)
         .marksEventBeside(event.id)
         .panel()
-    }
-}
-
-/// The Upcoming / Past submenu of the capsule over a list of the site's
-/// events — whether an event is still ahead, held here over the rows read. A
-/// choice of its own, beside the days (``DateMenuItem``). The choice that
-/// holds nothing back stands above a divider, and the ones that do below it.
-///
-/// Shared by the search results and the newest events behind the Search tab,
-/// so the two cannot drift apart.
-struct SearchWhenMenu: View {
-    @Binding var when: SearchFilter.When
-
-    var body: some View {
-        Menu {
-            Toggle(isOn: menuChoice($when, .any)) { Text(SearchFilter.When.any.label) }
-            Section {
-                ForEach(SearchFilter.When.allCases.filter { $0 != .any }, id: \.self) { option in
-                    Toggle(isOn: menuChoice($when, option)) { Text(option.label) }
-                }
-            }
-        } label: {
-            Label("Upcoming / Past", systemImage: "clock.arrow.trianglehead.counterclockwise.rotate.90")
-            Text(when.label)
-        }
     }
 }
 

@@ -15,14 +15,20 @@ struct AreaFilter: Hashable {
     /// spells them.
     var prefectures: Set<String> = []
     /// Whether the halls nothing has placed are shown too. Kept apart from
-    /// ``prefectures`` because "nowhere the site names" is not a place: it is
-    /// a hall whose page has not been read yet, or one abroad, and an event is
-    /// never filed anywhere it might not be.
+    /// ``prefectures`` because "nowhere yet" is not a place: it is a hall
+    /// whose page has not been read, or that published no address, and an
+    /// event is never filed anywhere it might not be.
     var unplaced = false
-    /// The site's sixth area, 海外 — offered on Search alone, where the site
-    /// files a hall abroad and is asked for it as its own `area_id`; never
-    /// beside a prefecture (``SearchFilter/siteAreaID``).
+    /// The site's sixth area, 海外. On Search the site is asked for it as its
+    /// own `area_id`, never beside a prefecture (``SearchFilter/siteAreaID``);
+    /// on a list held here it is every hall whose published address names no
+    /// prefecture (``abroad``), and stands beside any.
     var overseas = false
+
+    /// Where a hall abroad is filed — the site's own name for its sixth area,
+    /// which its directory of halls lists beside the prefectures as though it
+    /// were one (``VenueRegions/prefecture(of:)``).
+    static let abroad = "海外"
 
     /// Whether the list is held to anywhere — the half of a filter that needs
     /// the halls placed.
@@ -36,6 +42,7 @@ struct AreaFilter: Hashable {
     func matches(prefecture: String?) -> Bool {
         guard isNarrowing else { return true }
         guard let prefecture else { return unplaced }
+        if prefecture == Self.abroad { return overseas }
         return prefectures.contains(prefecture)
     }
 
@@ -67,15 +74,15 @@ struct AreaFilter: Hashable {
     }
 
     /// What is picked, each named once and in the site's order: an area
-    /// picked whole by the area, any other prefecture by itself, then Not
-    /// Placed.
+    /// picked whole by the area, any other prefecture by itself, then 海外,
+    /// then Not Placed.
     var picks: [Pick] {
         var picks: [Pick] = Region.allCases.flatMap { region -> [Pick] in
             if holdsWhole(region) { return [.region(region)] }
             return region.prefectures.filter(prefectures.contains).map(Pick.prefecture)
         }
-        if unplaced { picks.append(.unplaced) }
         if overseas { picks.append(.overseas) }
+        if unplaced { picks.append(.unplaced) }
         return picks
     }
 
