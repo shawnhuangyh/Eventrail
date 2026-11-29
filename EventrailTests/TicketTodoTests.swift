@@ -306,7 +306,7 @@ struct TicketTodoTests {
 
     // MARK: - The list
 
-    @Test func theListRunsSoonestFirstAndCutsByHowFarOff() throws {
+    @Test func theListRunsSoonestFirst() throws {
         var later = Self.wonRound
         later.id = UUID()
         later.round = LotteryRound.first.rawValue
@@ -319,8 +319,6 @@ struct TicketTodoTests {
         let records = ["liella": won, "tour": Tracking(lotteries: [later, latest])]
         let list = TicketTodoList(events: [tour, show], at: now) { records[$0.id] ?? Tracking() }
         #expect(list.open.map(\.event.id) == ["liella", "tour", "tour"])
-        #expect(list.groups(of: nil, at: now).map(\.bucket) == [.dueSoon, .thisWeek, .later])
-        #expect(list.groups(of: .pay, at: now).map(\.todos.count) == [1, 1, 1])
         // Only the first payment is under three days off.
         #expect(list.urgent(at: now).map(\.event.id) == ["liella"])
         #expect(list.done.isEmpty)
@@ -344,8 +342,6 @@ struct TicketTodoTests {
         #expect(TicketTodoList(events: [show], at: after) { _ in self.won }.open.isEmpty)
         let list = TicketTodoList(events: [show], at: after) { _ in issued }
         #expect(list.done.count == 1)
-        #expect(list.stoppedReminders == 2)
-        #expect(list.doneByMonth(in: .gregorian(in: Fixtures.tokyo)).map(\.todos.count) == [1])
     }
 
     // MARK: - Taking a mark back

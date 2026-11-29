@@ -212,7 +212,7 @@ struct GroupHeader: View {
     /// A formatted month, an imported artist name, or the filter's own name.
     let label: Text
     /// How many are under it, said in what they are — events, or rounds on
-    /// the Lotteries screen.
+    /// the Tickets screen.
     let count: Text
     /// The label's own colour, where the header says how what is under it
     /// stands — Won in green — rather than only when it falls.

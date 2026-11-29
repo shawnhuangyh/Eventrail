@@ -45,7 +45,7 @@ struct TicketTodoSheet: View {
                     ContentUnavailableView("No Longer a To-Do", systemImage: "checklist")
                 }
             }
-            .navigationTitle(todo.map { Text(TicketTodoText.name(of: $0.kind)) } ?? Text("Ticket To-Dos"))
+            .navigationTitle(todo.map { Text(TicketTodoText.name(of: $0.kind)) } ?? Text(TicketsView.title))
             .navigationBarTitleDisplayMode(.inline)
             .padNavigationBarOnMac()
             .toolbar {
@@ -443,7 +443,7 @@ struct TicketTodoSheet: View {
             Text("Marking it paid stops the Payment Deadline reminder. Ticket Pickup keeps its alert until the ticket is issued.")
         case .awaitingPayment: Text("Marking it paid stops the Payment Deadline reminder.")
         case .paid, .awaitingPickup: Text("Marking it issued stops the Ticket Pickup reminder too.")
-        case .issued, .notPaid: Text("Nothing more will be said about this. Back to To Do brings back a reminder whose time is still ahead.")
+        case .issued, .notPaid: Text("Nothing more will be said about this. Back a Step brings back a reminder whose time is still ahead.")
         }
     }
 
@@ -481,7 +481,7 @@ struct TicketTodoSheet: View {
                         store.stepBack(todo)
                     }
                 } label: {
-                    Label("Back to To Do", systemImage: "arrow.uturn.backward")
+                    Label("Back a Step", systemImage: "arrow.uturn.backward")
                         .font(.system(size: 16, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)

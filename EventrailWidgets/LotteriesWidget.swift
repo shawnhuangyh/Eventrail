@@ -8,11 +8,11 @@ import WidgetKit
 /// or how many days until they are — two on the medium, and on the Lock
 /// Screen how many are out, or the next.
 ///
-/// Read off the same rounds the Lotteries screen lists as Awaiting (the
-/// lottery rounds of events still ahead, by results day), so a round leaves
-/// once it is given a result or its event is over. On the medium widget a
-/// round whose results are out is given Won or Lost where it stands
-/// (``GiveLotteryResult``), as the list's swipes give it — Won opens the app
+/// Read off the lottery rounds the Tickets screen lists as waiting on their
+/// results (of events still ahead, by results day), so a round leaves once
+/// it is given a result or its event is over. On the medium widget a round
+/// whose results are out is given Won or Lost where it stands
+/// (``GiveLotteryResult``), as the card's buttons give it — Won opens the app
 /// instead where the round applied with several choices, since which one
 /// was won is the reader's to say.
 struct LotteriesWidget: Widget {

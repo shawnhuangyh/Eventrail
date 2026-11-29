@@ -365,10 +365,10 @@ struct RootView: View {
         followed.events(for: store.followedProfiles).count(where: store.isUnread)
     }
 
-    /// How many deadlines of the ticket sale — to apply, to pay — are close
-    /// (``TicketTodo/isUrgent(at:)``): the count the Me tab's Ticket To-Dos
-    /// card leads with in red, carried on the tab's item so it is seen from
-    /// every tab. None leaves the item without a badge.
+    /// How many payments for tickets won are close (``TicketTodo/isUrgent(at:)``):
+    /// what the Me tab's Tickets card says in red beside the results out,
+    /// carried on the tab's item so it is seen from every tab. None leaves the
+    /// item without a badge.
     private var urgentTodos: Int {
         TicketTodoList(events: store.upcoming) { store.tracking(for: $0) }.urgent().count
     }

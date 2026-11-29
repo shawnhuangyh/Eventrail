@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Which of the Me tab's lists has been opened in full.
 enum MeList: Hashable {
-    case onThisDay, todos, lotteries, favorites, following, notOnAccount
+    case onThisDay, tickets, favorites, following, notOnAccount
 }
 
 /// The reader's own library at a glance: what it holds, when it was last
@@ -26,8 +26,11 @@ struct MeView: View {
     @Query private var settingsRows: [LibrarySettings]
 
     @State private var openEvent: Event?
-    /// The to-do whose own sheet is open, from its row on the card.
+    /// The to-do whose own sheet is open, from its row on the Tickets card.
     @State private var openTodo: TicketTodoLink?
+    /// The round whose page the ticket sheet is open on, from its row on the
+    /// Tickets card.
+    @State private var editingRound: TicketRound?
     /// Which clock the card's deadlines are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     @State private var isLinking = false
@@ -39,10 +42,6 @@ struct MeView: View {
     /// that the two cards below the account cannot push each other off the
     /// bottom as the library grows.
     private static let cardLimit = 5
-    /// The Lotteries card shows fewer, as the design draws it: the rounds
-    /// next to be decided, which is what the card is for, rather than a
-    /// sample of a list.
-    private static let lotteryLimit = 3
 
     private var library: [Event] { store.events(of: kept, where: \.inLibrary) }
     private var favorites: [Event] { store.events(of: hearted, where: \.isFavorite).upcomingFirst() }
@@ -80,8 +79,7 @@ struct MeView: View {
             .navigationDestination(for: MeList.self) { list in
                 switch list {
                 case .onThisDay: OnThisDayView()
-                case .todos: TicketTodosView()
-                case .lotteries: LotteriesView()
+                case .tickets: TicketsView()
                 case .favorites: FavoriteEventsView()
                 case .following: FollowedPerformersView()
                 case .notOnAccount: NotOnAccountView()
@@ -95,6 +93,10 @@ struct MeView: View {
             .eventSheet($openEvent)
             .sheet(item: $openTodo) { link in
                 TicketTodoSheet(todo: link.id)
+                    .macSheetSize(.form)
+            }
+            .sheet(item: $editingRound) { round in
+                TicketDetailsView(event: round.event, tracking: store.tracking(for: round.event), opening: round.entry)
                     .macSheetSize(.form)
             }
             .sheet(isPresented: $isLinking) {
@@ -120,7 +122,7 @@ struct MeView: View {
     private static let verticalPadding: CGFloat = 10
     private static let spacing: CGFloat = 14
 
-    /// The six cards in one scrolling column — or, on an open iPhone Duo,
+    /// The cards in one scrolling column — or, on an open iPhone Duo,
     /// laid out around the fold, and on an iPad on its side around its
     /// middle, as the Duo open on its side.
     ///
@@ -138,10 +140,13 @@ struct MeView: View {
     /// which left both mostly empty panel, nor a gap kept over the fold,
     /// which read as a hole.
     ///
+    /// The Passport stands over the tickets wherever the two share a column
+    /// (Shawn).
+    ///
     /// On a Mac whose window is wide enough, two columns, each scrolling on
-    /// its own: the account, today's memories, the Passport and the
-    /// lotteries, then the two lists — on Shawn's word, where the Mac design
-    /// draws three, with the Passport and the lotteries a column of their own.
+    /// its own: the account, the Passport, the tickets and today's memories,
+    /// then the two lists — on Shawn's word, where the Mac design draws
+    /// three, with the Passport a column of its own.
     @ViewBuilder
     private var cards: some View {
         // Once a drawing, over the whole library: read twice in the grid.
@@ -151,10 +156,9 @@ struct MeView: View {
             HStack(alignment: .top, spacing: -16) {
                 column {
                     accountCard
-                    todosCard
-                    onThisDayCard(today)
                     passportCard
-                    lotteriesCard
+                    ticketsCard
+                    onThisDayCard(today)
                 }
                 column {
                     favoritesCard
@@ -173,8 +177,7 @@ struct MeView: View {
         case let fold? where fold.axis == .vertical:
             FoldSplitLayout(fold: fold) {
                 column {
-                    todosCard
-                    lotteriesCard
+                    ticketsCard
                     favoritesCard
                     followingCard
                 }
@@ -192,20 +195,17 @@ struct MeView: View {
             ScrollView {
                 VStack(spacing: 12) {
                     accountCard
-                    todosCard
                     passportCard
-                    // On a day with no memories the followed performers take
-                    // a row of their own rather than leave a hole beside them.
+                    ticketsCard
+                    // On a day with memories the followed performers take a
+                    // row of their own rather than leave a hole beside them.
                     Grid(horizontalSpacing: 12, verticalSpacing: 12) {
                         GridRow {
-                            if hasMemories { onThisDayCard(today) } else { lotteriesCard }
-                            if hasMemories { lotteriesCard } else { favoritesCard }
+                            if hasMemories { onThisDayCard(today) } else { favoritesCard }
+                            if hasMemories { favoritesCard } else { followingCard }
                         }
-                        GridRow {
-                            if hasMemories {
-                                favoritesCard
-                                followingCard
-                            } else {
+                        if hasMemories {
+                            GridRow {
                                 followingCard.gridCellColumns(2)
                             }
                         }
@@ -217,10 +217,9 @@ struct MeView: View {
         case nil:
             column {
                 accountCard
-                todosCard
-                onThisDayCard(today)
                 passportCard
-                lotteriesCard
+                ticketsCard
+                onThisDayCard(today)
                 favoritesCard
                 followingCard
             }
@@ -613,38 +612,40 @@ struct MeView: View {
         .accessibilityElement(children: .combine)
     }
 
-    // MARK: - Ticket to-dos
+    // MARK: - Tickets
 
-    /// How many of the to-dos the card shows, as the design draws it: the
-    /// next to deal with, the rest a line under them.
-    private static let todoLimit = 3
+    /// How many rounds the card shows, as the design draws it: the next to
+    /// deal with, the rest a line under them.
+    private static let ticketLimit = 3
 
-    /// What a ticket still asks of the reader — apply, pay, pick up — the
-    /// soonest first, each with the button that marks it done, and the way
-    /// into the whole list (``TicketTodosView``), which holds the done ones
-    /// and the way to add one.
+    /// Every round in progress — a lottery waiting on its result, a win to
+    /// pay for or pick up — the ones that need the reader first, then the
+    /// soonest, each with the button for its next step: Record for a result,
+    /// a round check for a step, which marks it with no pill. The way into
+    /// the whole list (``TicketsView``), which holds the done ones too, as
+    /// `Me.dc.html` on the Tickets page draws it.
     ///
-    /// Always there, See All with it, even with nothing written yet: the
-    /// screen behind it is where a deadline is added, and left out until the
-    /// first one the card could not be found at all (Shawn looked for it).
-    private var todosCard: some View {
-        let list = TicketTodoList(events: library) { store.tracking(for: $0) }
-        let urgent = list.urgent().count
-        let shown = Array(list.open.prefix(isGrid ? 2 : Self.todoLimit))
+    /// Always there, even with nothing in progress: what the card is for is
+    /// said where its rows would be. See All stands wherever there is a round
+    /// at all, those of events that are over included: those are the
+    /// screen's to look back on (Show Past).
+    private var ticketsCard: some View {
+        let list = TicketRoundList(events: library) { store.tracking(for: $0) }
+        let open = list.inProgress
+        let shown = Array(open.prefix(isGrid ? 2 : Self.ticketLimit))
         return VStack(alignment: .leading, spacing: 0) {
-            CardHeader(title: "Ticket To-Dos", count: list.open.isEmpty ? nil : list.open.count,
-                       caption: urgent > 0
-                           ? Text("^[\(urgent) deadline](inflect: true) due soon")
-                               .fontWeight(.semibold).foregroundStyle(.red)
-                           : nil) {
-                seeAll(.todos)
+            CardHeader(title: TicketsView.title, count: open.isEmpty ? nil : open.count,
+                       caption: ticketsCaption(list)) {
+                if !list.rounds.isEmpty {
+                    seeAll(.tickets)
+                }
             }
             .padding(.horizontal, 16)
             .padding(.top, 16)
-            .padding(.bottom, list.open.isEmpty ? 6 : 12)
+            .padding(.bottom, open.isEmpty ? 6 : 12)
 
-            if list.open.isEmpty {
-                Text(TicketTodoCardRow.emptyNote)
+            if open.isEmpty {
+                Text(TicketCardRow.emptyNote)
                     .scalingFont(size: 12)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -653,26 +654,39 @@ struct MeView: View {
                     .padding(.bottom, 16)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, todo in
-                        TicketTodoCardRow(todo: todo, clock: timeDisplay, showsDivider: index > 0) {
-                            openTodo = TicketTodoLink(id: todo.id)
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, round in
+                        TicketCardRow(round: round, clock: timeDisplay, showsDivider: index > 0) {
+                            if let todo = round.todo {
+                                openTodo = TicketTodoLink(id: todo.id)
+                            } else {
+                                editingRound = round
+                            }
                         } mark: {
-                            withAnimation(.snappy) { _ = store.advance(todo) }
+                            if let todo = round.todo {
+                                withAnimation(.snappy) { _ = store.advance(todo) }
+                            }
                         }
                     }
                     // The ones the card has no room for, by the next of them.
-                    if list.open.count > shown.count, let next = list.open[shown.count].current {
-                        NavigationLink(value: MeList.todos) {
-                            Text("\(list.open.count - shown.count) more · \(TicketTodoText.when(next, of: list.open[shown.count], on: timeDisplay))")
-                                .scalingFont(size: 13, weight: .medium)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.leading, 70)
-                                .padding(.trailing, 16)
-                                .padding(.vertical, 11)
-                                .contentShape(.rect)
+                    if open.count > shown.count {
+                        let next = open[shown.count]
+                        NavigationLink(value: MeList.tickets) {
+                            Group {
+                                if let line = next.next {
+                                    Text("\(open.count - shown.count) more · \(TicketRoundText.line(line, of: next, on: timeDisplay))")
+                                } else {
+                                    Text("\(open.count - shown.count) more")
+                                }
+                            }
+                            .scalingFont(size: 13, weight: .medium)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.leading, 70)
+                            .padding(.trailing, 16)
+                            .padding(.vertical, 11)
+                            .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .overlay(alignment: .top) { Divider().padding(.leading, 70) }
@@ -685,51 +699,19 @@ struct MeView: View {
         .panel()
     }
 
-    // MARK: - Lotteries
-
-    /// The rounds awaiting a result, for the events still ahead — the next
-    /// three by the day their results are out, so the one to write down next
-    /// is on top — and the way into the whole list (``LotteriesView``), which
-    /// holds the decided ones too.
-    ///
-    /// See All stands wherever there is a round at all, the rounds of events
-    /// that are over included: those are the screen's to look back on (Show
-    /// Past), and a library whose lotteries are all behind it had no way in.
-    private var lotteriesCard: some View {
-        let list = LotteryList(events: library, includingPast: true) { store.tracking(for: $0) }
-        let waiting = list.next
-        return VStack(alignment: .leading, spacing: 0) {
-            CardHeader(title: "Lotteries", count: waiting.isEmpty ? nil : waiting.count) {
-                if !list.rows.isEmpty {
-                    seeAll(.lotteries)
-                }
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, waiting.isEmpty ? 6 : 12)
-
-            if waiting.isEmpty {
-                Text(LotteryCardRow.emptyNote)
-                    .scalingFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 16)
-            } else {
-                VStack(spacing: 0) {
-                    let shown = Array(waiting.prefix(isGrid ? 2 : Self.lotteryLimit))
-                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, row in
-                        LotteryCardRow(row: row, showsDivider: index > 0) {
-                            openEvent = row.event
-                        }
-                    }
-                }
-                .padding(.bottom, 6)
-            }
+    /// What needs the reader now, in red under the title: results out to be
+    /// written down, and payments due within three days.
+    private func ticketsCaption(_ list: TicketRoundList) -> Text? {
+        var parts: [Text] = []
+        if list.resultsOut > 0 {
+            parts.append(Text("^[\(list.resultsOut) result](inflect: true) to record"))
         }
-        .frame(maxHeight: cardHeight, alignment: .top)
-        .panel()
+        if list.paymentsDueSoon > 0 {
+            parts.append(Text("^[\(list.paymentsDueSoon) payment](inflect: true) due soon"))
+        }
+        guard var caption = parts.first else { return nil }
+        for part in parts.dropFirst() { caption = Text("\(caption) · \(part)") }
+        return caption.fontWeight(.semibold).foregroundStyle(.red)
     }
 
     // MARK: - Favorites

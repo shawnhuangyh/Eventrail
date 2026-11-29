@@ -110,7 +110,7 @@ struct EventListMenu: View {
 
 /// The face of a ``ListMenu`` that only puts its list in order: the sort
 /// arrows, the order it is in, and the menu's chevron — Favorite Events' and
-/// the Lotteries screen's alike.
+/// the Tickets screen's alike.
 struct SortMenuFace: View {
     let label: Text
 

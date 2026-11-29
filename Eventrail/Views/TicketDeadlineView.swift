@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// A step of a won round's ticket — when it is paid by, or from when it can
-/// be picked up — written from Ticket To-Dos, as `TodoAdd.dc.html` draws it:
-/// which event, which round won, which of the two, when, and what is owed,
-/// where and on which page.
+/// be picked up — as `TodoAdd.dc.html` draws it: which of the two, when, and
+/// what is owed, where and on which page. Written from a won round's card on
+/// Tickets (Add Payment Deadline), or changed from a to-do's sheet.
 ///
 /// It writes the round's own ``LotteryEntry/payment`` or
 /// ``LotteryEntry/pickup`` and nothing else, so the same step stands on the
@@ -21,13 +21,12 @@ struct TicketDeadlineView: View {
     /// What an amount with no currency of its own starts in — see ``Currencies/storageKey``.
     @AppStorage(Currencies.storageKey) private var defaultCurrency = Currencies.yen
 
-    /// The events a new step can be written on, soonest first — each with a
-    /// round won; empty where it is one round's step being changed.
-    private let events: [Event]
+    private let event: Event
+    private let entryID: LotteryEntry.ID
+    /// Whether the step is written for the first time: which of the two it
+    /// is can still be chosen, and there is nothing to delete.
     private let isNew: Bool
 
-    @State private var event: Event
-    @State private var entryID: LotteryEntry.ID?
     @State private var stage: TicketStage
     @State private var draft: TicketMoment
     @State private var amount: Decimal?
@@ -43,17 +42,15 @@ struct TicketDeadlineView: View {
     /// written, as they are printed.
     private static let places = ["セブン-イレブン", "ファミリーマート", "ローソン", "クレジットカード"]
 
-    /// A new step, for a round won on one of `events` — which must hold one.
-    init(events: [Event], tracking: (Event) -> Tracking) {
-        let event = events[0]
-        let entry = Self.wins(in: tracking(event)).first
+    /// A new step for `entry` on `event`, a round won with neither written —
+    /// starting on `stage`.
+    init(event: Event, entry: LotteryEntry, adding stage: TicketStage) {
         let moment = TicketMoment(day: CalendarDay(event.date, in: .gregorian(in: event.timeZone)))
-        self.events = events
+        self.event = event
+        entryID = entry.id
         isNew = true
         opened = moment
-        _event = State(initialValue: event)
-        _entryID = State(initialValue: entry?.id)
-        _stage = State(initialValue: .payment)
+        _stage = State(initialValue: stage)
         _draft = State(initialValue: moment)
         _amount = State(initialValue: nil)
         _place = State(initialValue: "")
@@ -63,21 +60,15 @@ struct TicketDeadlineView: View {
     /// `entry`'s `stage` on `event`, to be changed.
     init(event: Event, entry: LotteryEntry, editing stage: TicketStage) {
         let moment = entry[stage] ?? TicketMoment(day: CalendarDay(event.date, in: .gregorian(in: event.timeZone)))
-        events = []
+        self.event = event
+        entryID = entry.id
         isNew = false
         opened = moment
-        _event = State(initialValue: event)
-        _entryID = State(initialValue: entry.id)
         _stage = State(initialValue: stage)
         _draft = State(initialValue: moment)
         _amount = State(initialValue: moment.owed?.amount)
         _place = State(initialValue: moment.payAt ?? "")
         _page = State(initialValue: moment.link?.absoluteString ?? "")
-    }
-
-    /// The rounds a step can be written for: those won, in sale order.
-    static func wins(in tracking: Tracking) -> [LotteryEntry] {
-        tracking.lotteriesInOrder.filter(\.isWon)
     }
 
     /// A step's name, as a section and a row print it.
@@ -89,7 +80,6 @@ struct TicketDeadlineView: View {
     }
 
     private var tracking: Tracking { store.tracking(for: event) }
-    private var wins: [LotteryEntry] { Self.wins(in: tracking) }
 
     /// The currency an amount is asked in: the one it was written in, then
     /// the ticket's own, then the reader's default.
@@ -117,7 +107,6 @@ struct TicketDeadlineView: View {
     }
 
     private func save() {
-        guard let entryID else { return }
         let moment = settled
         let record = tracking.updatingLottery(entryID) { entry in
             // What was said of it before — reached, given up — stays.
@@ -137,11 +126,7 @@ struct TicketDeadlineView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    if isNew {
-                        eventSection
-                        roundSection
-                        kindSection
-                    }
+                    if isNew { kindSection }
                     whenSection
                     placeSection
                     pageSection
@@ -174,7 +159,7 @@ struct TicketDeadlineView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: save)
-                        .disabled(isPageUnreadable || entryID == nil)
+                        .disabled(isPageUnreadable)
                 }
             }
         }
@@ -182,66 +167,7 @@ struct TicketDeadlineView: View {
         .opensFromOutside()
     }
 
-    // MARK: - Which event, which round, which step
-
-    private var eventSection: some View {
-        TicketForm.section("Event") {
-            Menu {
-                Picker("Event", selection: Binding { event } set: { choose($0) }) {
-                    ForEach(events) { option in
-                        Text(verbatim: "\(option.title) — \(option.dayLine)").tag(option)
-                    }
-                }
-            } label: {
-                HStack(spacing: 11) {
-                    FlyerThumbnail(url: event.imageURL, width: 30, cornerRadius: 7)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(event.title)
-                            .scalingFont(size: 14.5, weight: .semibold)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Text(verbatim: "\(event.dayLine) · \(event.venue)")
-                            .scalingFont(size: 12)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.up.chevron.down")
-                        .scalingFont(size: 11, weight: .semibold)
-                        .foregroundStyle(.tertiary)
-                }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(TicketForm.fieldFill, in: TicketForm.fieldShape)
-                .contentShape(TicketForm.fieldShape)
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    /// Another event: the round goes with it, which was one of the first
-    /// event's, and the day moves to the new one's.
-    private func choose(_ chosen: Event) {
-        event = chosen
-        entryID = Self.wins(in: store.tracking(for: chosen)).first?.id
-        draft.day = CalendarDay(chosen.date, in: .gregorian(in: chosen.timeZone))
-    }
-
-    private var roundSection: some View {
-        TicketForm.section("Round") {
-            TicketForm.field(symbol: "ticket") {
-                Text("For")
-                Spacer(minLength: 8)
-                Picker("For", selection: $entryID) {
-                    ForEach(wins) { entry in
-                        LotteryText.round(of: entry).tag(LotteryEntry.ID?.some(entry.id))
-                    }
-                }
-                .pickerStyle(.menu)
-                .tint(.brandTint)
-            }
-        }
-    }
+    // MARK: - Which step
 
     private var kindSection: some View {
         TicketForm.section("Deadline") {
@@ -452,9 +378,7 @@ struct TicketDeadlineView: View {
     /// Not asked about first, as a reminder's own delete is not.
     private var deleteButton: some View {
         Button(role: .destructive) {
-            if let entryID {
-                store.setTracking(tracking.updatingLottery(entryID) { $0[stage] = nil }, for: event)
-            }
+            store.setTracking(tracking.updatingLottery(entryID) { $0[stage] = nil }, for: event)
             dismiss()
         } label: {
             Label("Delete Deadline", systemImage: "trash")
