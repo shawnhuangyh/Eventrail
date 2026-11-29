@@ -5,8 +5,8 @@ import SwiftUI
 /// General is what a reader sets once and lives with — the language and the
 /// currency, light or dark, the two switches that carry the library
 /// somewhere else of theirs (their other devices and their calendar), and
-/// the reminders — of a results day, and on an iPhone of a Live Activity
-/// ready to start. Backup is the copy they keep themselves. Advanced is what
+/// the notifications, every one of them on a screen of its own behind a
+/// single row. Backup is the copy they keep themselves. Advanced is what
 /// most readers never touch: how halls are placed, on a screen of its own,
 /// and the pages kept from Eventernote, which
 /// are nobody's record and so stay off the cards holding the reader's own.
@@ -27,11 +27,9 @@ struct SettingsView: View {
     @Environment(FollowedDates.self) private var followed
     @Environment(VenueRegions.self) private var venues
     @Environment(\.dismiss) private var dismiss
+    /// Asked how notifications stand, for the Notifications row — see
+    /// ``NotificationSettingsView``.
     private let reminders = LotteryReminders.shared
-    private let activityReminders = ActivityReminders.shared
-    private let eventReminders = EventReminders.shared
-    private let newDateAlerts = NewDateAlerts.shared
-    private let changeAlerts = ChangeAlerts.shared
 
     @State private var isConfirmingDeleteAll = false
     @State private var isConfirmingClearCache = false
@@ -87,26 +85,7 @@ struct SettingsView: View {
                         SettingRowDivider()
                         calendarRow(store: $store)
                         SettingRowDivider()
-                        remindersRow
-                        SettingRowDivider()
-                        deadlineAlertRow
-                        SettingRowDivider()
-                        eventRemindersRow
-                        SettingRowDivider()
-                        goodsAlertRow
-                        // An iPhone's alone: an iPad and a Mac show no Live
-                        // Activities to be reminded of.
-                        if ActivityReminders.isOffered {
-                            SettingRowDivider()
-                            activityRemindersRow
-                        }
-                        SettingRowDivider()
-                        changeAlertsRow
-                        // Not a Mac's, which runs no background refresh.
-                        if NewDateAlerts.isOffered {
-                            SettingRowDivider()
-                            newDateAlertsRow
-                        }
+                        notificationsRow
                     }
                     section("Backup") {
                         exportRow
@@ -332,211 +311,25 @@ struct SettingsView: View {
         return true
     }
 
-    /// On until the reader turns it off — see ``LotteryReminders``. The
-    /// system's prompt comes as a results day is written down; turned back on
-    /// here with nothing asked yet, the switch asks.
-    private var remindersRow: some View {
-        @Bindable var reminders = reminders
-        return Toggle(isOn: $reminders.isEnabled) {
-            SettingRowLabel("bell", "Lottery Reminders",
-                            status: remindersStatus, needsAttention: true) {
-                if remindersStatus != nil {
-                    Link("Open Settings", destination: Self.notificationSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
+    /// Every notification the app sends, on a screen of its own — see
+    /// ``NotificationSettingsView``. Just a chevron, as Locale's: seven
+    /// answers behind it, none of them the row's to name. It speaks up only
+    /// where a switch behind it is on and the system refuses the app
+    /// notifications, so the refusal isn't hidden one screen down.
+    private var notificationsRow: some View {
+        let isRefused = NotificationSettingsView.isRefused
+        return NavigationLink {
+            NotificationSettingsView()
+        } label: {
+            SettingRowLabel("app.badge", "Notifications",
+                            status: isRefused ? Text("Notifications are off in Settings") : nil,
+                            needsAttention: true) {
+                SettingRowChevron()
             }
+            .settingRowPadding()
         }
-        .settingSwitch()
-        .settingRowPadding()
+        .buttonStyle(.plain)
         .task { await reminders.refreshAuthorization() }
-    }
-
-    private static let notificationSettings = URL(string: UIApplication.openNotificationSettingsURLString)!
-
-    /// How long before a lottery round's application deadline, or a won
-    /// round's payment deadline, its notification comes — one answer for
-    /// every round, rather than one asked on each
-    /// (``LotteryReminders/deadlineLead``). Chosen from a menu
-    /// on the value, as Translate Into is, for the same reason; dimmed while
-    /// the switch above it, which governs it, is off.
-    private var deadlineAlertRow: some View {
-        @Bindable var reminders = reminders
-        return SettingRowLabel("hourglass", "Deadline Alert") {
-            Menu {
-                Picker("Deadline Alert", selection: $reminders.deadlineLead) {
-                    Text("No Alert").tag(Int?.none)
-                    Divider()
-                    ForEach(LotteryReminders.deadlineLeads, id: \.self) { lead in
-                        Text(verbatim: ReminderLead.label(of: lead)).tag(Int?.some(lead))
-                    }
-                }
-                // The choices in the menu itself, as Translate Into's are.
-                .pickerStyle(.inline)
-            } label: {
-                SettingRowValue(deadlineLeadName, accessory: "chevron.up.chevron.down")
-                    .fixedSize()
-            }
-            .buttonStyle(.plain)
-        }
-        .settingRowPadding()
-        .disabled(!reminders.isEnabled)
-        .opacity(reminders.isEnabled ? 1 : 0.4)
-        .sensoryFeedback(.selection, trigger: reminders.deadlineLead)
-    }
-
-    private var deadlineLeadName: Text {
-        reminders.deadlineLead.map { Text(verbatim: ReminderLead.label(of: $0)) } ?? Text("No Alert")
-    }
-
-    /// On until the reader turns it off — see ``EventReminders``: the times
-    /// of the goods sale at the hall. Asks, turned back on with nothing asked
-    /// yet, as the results-day switch does.
-    private var eventRemindersRow: some View {
-        @Bindable var eventReminders = eventReminders
-        let isRefused = eventReminders.isEnabled && reminders.authorization == .denied
-        return Toggle(isOn: $eventReminders.isEnabled) {
-            SettingRowLabel("bag", "Goods Sale Reminders",
-                            status: isRefused ? Text("Notifications are off in Settings") : nil,
-                            needsAttention: true) {
-                if isRefused {
-                    Link("Open Settings", destination: Self.notificationSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// How long before a time of the goods sale its notification comes — one
-    /// answer for every time (``EventReminders/goodsLead``), as Deadline Alert
-    /// is for the rounds; dimmed while the switch above it is off.
-    private var goodsAlertRow: some View {
-        @Bindable var eventReminders = eventReminders
-        return SettingRowLabel("alarm", "Goods Sale Alert") {
-            Menu {
-                Picker("Goods Sale Alert", selection: $eventReminders.goodsLead) {
-                    Text("No Alert").tag(Int?.none)
-                    Divider()
-                    ForEach(EventReminders.goodsLeads, id: \.self) { lead in
-                        Text(verbatim: ReminderLead.label(of: lead)).tag(Int?.some(lead))
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                SettingRowValue(eventReminders.goodsLead.map { Text(verbatim: ReminderLead.label(of: $0)) }
-                                    ?? Text("No Alert"),
-                                accessory: "chevron.up.chevron.down")
-                    .fixedSize()
-            }
-            .buttonStyle(.plain)
-        }
-        .settingRowPadding()
-        .disabled(!eventReminders.isEnabled)
-        .opacity(eventReminders.isEnabled ? 1 : 0.4)
-        .sensoryFeedback(.selection, trigger: eventReminders.goodsLead)
-    }
-
-    /// On until the reader turns it off — see ``ActivityReminders``. Asks,
-    /// turned back on with nothing asked yet, as the results-day switch does.
-    private var activityRemindersRow: some View {
-        @Bindable var activityReminders = activityReminders
-        let refusal = activityRemindersRefusal
-        return Toggle(isOn: $activityReminders.isEnabled) {
-            SettingRowLabel("clock.badge", "Live Activity Reminders",
-                            status: refusal?.status, needsAttention: true) {
-                if let refusal {
-                    Link("Open Settings", destination: refusal.mend)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// Only a refusal the reader can mend, and where: notifications off, on
-    /// the app's notification page, or Live Activities off, on the app's own
-    /// page, where their switch is.
-    private var activityRemindersRefusal: (status: Text, mend: URL)? {
-        guard activityReminders.isEnabled else { return nil }
-        if reminders.authorization == .denied {
-            return (Text("Notifications are off in Settings"), Self.notificationSettings)
-        }
-        if !EventActivities.shared.isEnabled {
-            return (Text("Live Activities are off in Settings"), Self.appSettings)
-        }
-        return nil
-    }
-
-    private static let appSettings = URL(string: UIApplication.openSettingsURLString)!
-
-    /// On until the reader turns it off — see ``ChangeAlerts``. Asks, turned
-    /// back on with nothing asked yet, as the results-day switch does.
-    private var changeAlertsRow: some View {
-        @Bindable var changeAlerts = changeAlerts
-        let isRefused = changeAlerts.isEnabled && reminders.authorization == .denied
-        return Toggle(isOn: $changeAlerts.isEnabled) {
-            SettingRowLabel("calendar.badge.exclamationmark", "Change Alerts",
-                            status: isRefused ? Text("Notifications are off in Settings") : nil,
-                            needsAttention: true) {
-                if isRefused {
-                    Link("Open Settings", destination: Self.notificationSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// Off until the reader turns it on — see ``NewDateAlerts``. Asks for
-    /// notifications as it is turned on, where nobody has answered yet.
-    private var newDateAlertsRow: some View {
-        @Bindable var newDateAlerts = newDateAlerts
-        let refusal = newDateAlertsRefusal
-        return Toggle(isOn: $newDateAlerts.isEnabled) {
-            SettingRowLabel("bell.badge", "New Date Alerts",
-                            status: refusal?.status, needsAttention: true) {
-                if let refusal {
-                    Link("Open Settings", destination: refusal.mend)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// Only a refusal the reader can mend, and where: notifications off, on
-    /// the app's notification page, or Background App Refresh off, on the
-    /// app's own page, where its switch is.
-    private var newDateAlertsRefusal: (status: Text, mend: URL)? {
-        guard newDateAlerts.isEnabled else { return nil }
-        if reminders.authorization == .denied {
-            return (Text("Notifications are off in Settings"), Self.notificationSettings)
-        }
-        if newDateAlerts.backgroundRefresh != .available {
-            return (Text("Background App Refresh is off in Settings"), Self.appSettings)
-        }
-        return nil
-    }
-
-    /// Only a refusal the reader can mend: the switch on and the system
-    /// saying no.
-    private var remindersStatus: Text? {
-        guard reminders.isEnabled, reminders.authorization == .denied else { return nil }
-        return Text("Notifications are off in Settings")
     }
 
     // MARK: - Backup

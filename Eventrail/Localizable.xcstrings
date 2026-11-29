@@ -12675,6 +12675,29 @@
         }
       }
     },
+    "Notifications" : {
+      "comment" : "A Settings row opening the screen of every notification the app sends, and that screen's title.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        }
+      }
+    },
     "Notifications are off in Settings" : {
       "localizations" : {
         "ja" : {
