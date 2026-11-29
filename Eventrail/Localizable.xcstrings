@@ -20155,6 +20155,29 @@
         }
       }
     },
+    "Venue name" : {
+      "comment" : "The prompt in the field that narrows a prefecture's venues by name.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会場名"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场馆名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場館名稱"
+          }
+        }
+      }
+    },
     "Venue Time" : {
       "localizations" : {
         "ja" : {

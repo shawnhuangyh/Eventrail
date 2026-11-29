@@ -85,6 +85,11 @@ struct VenueDirectoryView: View {
 /// page, as the site prints it — filed as Contacts files names: by the kana
 /// each is read with, then the letter, then #, with the system's index down
 /// the trailing edge (``VenueIndex``).
+///
+/// A field under the title narrows it to the halls whose name, or the reading
+/// they are filed by, holds every word typed, folded as My Events' search
+/// folds (``LibrarySearch``). Only what was read is searched; nothing is asked
+/// of the site, and the words aren't remembered.
 struct VenuePrefectureView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @PlaceNaming private var places
@@ -96,6 +101,7 @@ struct VenuePrefectureView: View {
     /// The copy on screen filed, worked out off the main actor whenever a
     /// read lands — 東京都's six thousand halls are read name by name.
     @State private var filed: Filed?
+    @State private var query = ""
 
     private struct Filed {
         let readAt: Date
@@ -121,9 +127,17 @@ struct VenuePrefectureView: View {
         List {
             DirectoryContent(page: page) { content in
                 if let filed, filed.readAt == content.readAt {
-                    SectionLabel(label: "^[\(content.places.count) venue](inflect: true)")
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 2, trailing: 16))
-                    ForEach(filed.index.sections) { section in
+                    let search = LibrarySearch(query)
+                    let sections = filed.index.sections(matching: search)
+                    let count = search.isEmpty ? content.places.count : sections.reduce(0) { $0 + $1.places.count }
+                    if count > 0 {
+                        SectionLabel(label: "^[\(count) venue](inflect: true)")
+                            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 2, trailing: 16))
+                    } else if !search.isEmpty {
+                        ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespacesAndNewlines))
+                            .padding(.top, 40)
+                    }
+                    ForEach(sections) { section in
                         Section {
                             ForEach(section.places) { place in
                                 VenueRow(place: place) { open(place) }
@@ -136,9 +150,11 @@ struct VenuePrefectureView: View {
                         }
                         .sectionIndexLabel(section.label)
                     }
-                    Footnote(Text("Every venue on Eventernote in \(places.spelling(ofPrefecture: prefecture.name)), from its public pages."),
-                             updated: content.readAt)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 26, bottom: 8, trailing: 26))
+                    if search.isEmpty {
+                        Footnote(Text("Every venue on Eventernote in \(places.spelling(ofPrefecture: prefecture.name)), from its public pages."),
+                                 updated: content.readAt)
+                            .listRowInsets(EdgeInsets(top: 12, leading: 26, bottom: 8, trailing: 26))
+                    }
                 } else {
                     SearchProgress()
                 }
@@ -153,6 +169,10 @@ struct VenuePrefectureView: View {
         .washBackground()
         .navigationTitle(places.name(ofPrefecture: prefecture.name))
         .navigationBarTitleDisplayMode(.inline)
+        // Under the title, where the page is: the field at the foot is the
+        // Search tab's own, which asks Eventernote.
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text("Venue name"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {

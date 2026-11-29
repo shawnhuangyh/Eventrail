@@ -25,8 +25,14 @@ nonisolated struct LibrarySearch: Hashable, Sendable {
         guard !isEmpty else { return true }
         // A line apart, so no word is found straddling two of them.
         let fields = [event.title, event.artist, event.venue, note] + event.performers.map(\.name)
-        let text = Self.folded(fields.joined(separator: "\n"))
-        return words.allSatisfy(text.contains)
+        return matches(folded: Self.folded(fields.joined(separator: "\n")))
+    }
+
+    /// Whether every word is somewhere in `text`, already folded as
+    /// ``folded(_:)`` folds it — a venue directory's halls, folded once as
+    /// they are filed.
+    func matches(folded text: String) -> Bool {
+        words.allSatisfy(text.contains)
     }
 
     /// `text` as it is compared: compatibility-composed (full-width letters

@@ -19,11 +19,29 @@ nonisolated struct VenueIndex: Sendable {
         /// prints.
         let label: String
         let places: [PlaceListing]
+        /// Each hall's name and the reading it is filed by, folded as a
+        /// search folds them (``LibrarySearch/folded(_:)``), in the order of
+        /// ``places``.
+        fileprivate let searched: [String]
 
         var id: String { label }
     }
 
     let sections: [Section]
+
+    /// The halls whose name, or the reading it is filed by, holds every word
+    /// of `search`, each in its own section, a section left with none dropped.
+    /// The reading is what a name led by kanji is found by in kana (あおやま
+    /// for 青山劇場), as far as the device read it: its first word.
+    func sections(matching search: LibrarySearch) -> [Section] {
+        guard !search.isEmpty else { return sections }
+        return sections.compactMap { section in
+            let kept = section.searched.indices.filter { search.matches(folded: section.searched[$0]) }
+            guard !kept.isEmpty else { return nil }
+            return Section(label: section.label, places: kept.map { section.places[$0] },
+                           searched: kept.map { section.searched[$0] })
+        }
+    }
 
     /// The kana rows, in the syllabary's order, each by its first kana.
     static let kanaRows = ["あ", "か", "さ", "た", "な", "は", "ま", "や", "ら", "わ"]
@@ -50,7 +68,9 @@ nonisolated struct VenueIndex: Sendable {
                     case .orderedSame: (a.place.name, a.place.id) < (b.place.name, b.place.id)
                     }
                 }
-                return Section(label: label, places: sorted.map(\.place))
+                // A line apart, so no word is found straddling the two.
+                return Section(label: label, places: sorted.map(\.place),
+                               searched: sorted.map { LibrarySearch.folded($0.place.name + "\n" + $0.key) })
             }
     }
 
