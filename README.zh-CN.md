@@ -1,4 +1,4 @@
-<p align="center"><a href="README.md">English</a> · 简体中文</p>
+<p align="center"><a href="README.md">English</a> · 简体中文 · <a href="README.zh-TW.md">繁體中文</a></p>
 
 <p align="center">
   <img src="Design/AppIcon.png" alt="Eventrail 应用图标：蓝色背景上一张象牙白的门票，缺口沿 E 字形穿过三个活动站点" width="128">

@@ -1,4 +1,4 @@
-<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center">English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
 <p align="center">
   <img src="Design/AppIcon.png" alt="Eventrail app icon: an ivory ticket with an E-shaped trail and three event stops, on a blue background" width="128">
