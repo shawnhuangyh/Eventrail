@@ -150,6 +150,20 @@ struct TicketRoundTests {
         #expect(months.map { $0.rounds.map(\.stage) } == [[.paid], [.lost]])
     }
 
+    /// A round lost on the 1st is filed under the month its results day is
+    /// in at the hall, not under the evening before on a reader's clock west
+    /// of Tokyo.
+    @Test func aRoundLostOnTheFirstStaysInItsMonthWestOfTokyo() throws {
+        let first = LotteryEntry(round: LotteryRound.earliest.rawValue, day: Self.day(11, 1), result: .lost)
+        let fifth = LotteryEntry(round: LotteryRound.first.rawValue, day: Self.day(11, 5), result: .lost)
+        let list = list(["show": Tracking(lotteries: [first, fifth])])
+        let shanghai = try #require(TimeZone(identifier: "Asia/Shanghai"))
+        let months = list.doneGroups(by: .step, in: .gregorian(in: shanghai))
+        let november = Fixtures.date(2026, 11, 1).formatted(.gregorian(in: Fixtures.tokyo).month(.wide).year())
+        #expect(months.map(\.kind) == [.month(november.localizedUppercase)])
+        #expect(months.first?.rounds.count == 2)
+    }
+
     // MARK: - From the list
 
     func kept(_ record: Tracking) -> EventStore {

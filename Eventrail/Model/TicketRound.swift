@@ -174,13 +174,28 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
 
     /// When it was finished, for Done: the last step reached; for a round
     /// lost, or looked back on, its results day; else the event's day.
-    var finished: Date {
+    var finished: Date { finish.date }
+
+    /// The month ``finished`` falls in, as Done's months are headed: a step
+    /// reached on the reader's clock (`zone`), where it was marked; a results
+    /// day or an event's day on the hall's, where it is written. Read on the
+    /// reader's, midnight at a hall in Tokyo is the evening before anywhere
+    /// west of it, and a round lost on the 1st went under the month before.
+    func finishedMonth(on zone: TimeZone) -> String {
+        let finish = finish
+        return finish.date.formatted(.gregorian(in: finish.isMarked ? zone : event.timeZone).month(.wide).year())
+            .localizedUppercase
+    }
+
+    /// When it was finished, and whether that is a moment the reader marked
+    /// rather than a day written.
+    private var finish: (date: Date, isMarked: Bool) {
         switch stage {
         case .paid, .issued, .notPaid:
-            if let finished = todo?.finished { return finished }
+            if let finished = todo?.finished { return (finished, true) }
         default: break
         }
-        return entry.day?.date(in: .gregorian(in: event.timeZone)) ?? event.date
+        return (entry.day?.date(in: .gregorian(in: event.timeZone)) ?? event.date, false)
     }
 
     /// The steps from the entry to the ticket, as the card's bar draws them:
@@ -362,9 +377,7 @@ nonisolated struct TicketRoundList {
             let sorted = shown.sorted { lhs, rhs in
                 lhs.finished != rhs.finished ? lhs.finished > rhs.finished : Self.byEvent(lhs, rhs)
             }
-            return TicketRoundGroup.bucketed(sorted) { round in
-                round.finished.formatted(.gregorian(in: calendar.timeZone).month(.wide).year()).localizedUppercase
-            }
+            return TicketRoundGroup.bucketed(sorted) { $0.finishedMonth(on: calendar.timeZone) }
         case .event:
             let sorted = showingPast ? shown.sorted { Self.byEvent($1, $0) } : shown.sorted(by: Self.byEvent)
             return TicketRoundGroup.bucketed(sorted) { $0.event.monthGroupLabel }

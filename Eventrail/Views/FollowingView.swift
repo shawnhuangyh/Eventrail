@@ -299,10 +299,13 @@ struct FollowingView: View {
     // MARK: - The filter
 
     /// The days, the location and the performers, each counted over what
-    /// the other two leave.
+    /// the other two leave — and the subtitle over what all three leave,
+    /// read or not, as every count in the sheet is: Show Unread Only is the
+    /// bar's, not the filter's, and counted in, the subtitle said 3 of 37
+    /// over chips that added up to 18.
     private func filterSheet(_ listing: Listing) -> some View {
         let published = listing.published
-        return FilterSheet(scope: Text("Following"), counts: (listing.events.count, listing.everyone.count),
+        return FilterSheet(scope: Text("Following"), counts: (filtered(published).count, listing.everyone.count),
                            isPristine: !filter.isNarrowing, reset: { filter = FollowingFilter() }) {
             // Every date here is ahead, so a range starts no earlier than
             // today.

@@ -111,6 +111,10 @@ struct SiteListingView: View {
     @State private var openEvent: Event?
     /// Whether the filter sheet is open — see ``FilterSheet``.
     @State private var isFiltering = false
+    /// How many of the day's pages are read through by themselves while an
+    /// area is held here — see ``isReadingThrough`` — moved on a run at a
+    /// time by Keep Looking.
+    @State private var readThrough = ListingCache.pageLimit
 
     /// Which list is on screen: changing any of it shows another.
     private struct Shown: Hashable {
@@ -157,9 +161,19 @@ struct SiteListingView: View {
     }
 
     /// Whether nothing is on screen only because the halls of what has been
-    /// read are still being placed — not yet a list with nothing in the area.
+    /// read are still being placed, or the day's pages still read through —
+    /// not yet a list with nothing in the area.
     private var isPlacingFirstHalls: Bool {
-        filter.holdsArea && regions.isPlacing && shownEvents.isEmpty
+        filter.holdsArea && shownEvents.isEmpty && (regions.isPlacing || isReadingThrough || feed.isLoadingMore)
+    }
+
+    /// Whether the day's pages are still being read through by themselves,
+    /// for an area held here: rows held back may never reach the foot that
+    /// reads the next page. A run at a time, as a listing is read
+    /// (``ListingCache/pageLimit``) — a day in one area is a few pages, the
+    /// whole country's many more — then Keep Looking.
+    private var isReadingThrough: Bool {
+        filter.holdsArea && hasRead && feed.hasMore && feed.page < readThrough && feed.moreFailure == nil
     }
 
     var body: some View {
@@ -182,11 +196,13 @@ struct SiteListingView: View {
         .sheet(isPresented: $isFiltering) { filterSheet.macSheetSize(.form) }
         // A row is shown only once its hall is placed, while the area is held
         // here, so the halls on the list go on being placed — and the day's
-        // pages are read through, since rows held back may never reach the
-        // foot that reads the next one. A day in one area is a few pages.
+        // pages are read through (``isReadingThrough``), paced as a listing's
+        // pages are.
         .placingHalls(while: filter.holdsArea) { feed.items }
-        .task(id: filter.holdsArea ? feed.items.count : -1) {
-            guard filter.holdsArea, hasRead, feed.hasMore, !feed.isLoadingMore else { return }
+        .task(id: filter.holdsArea ? [feed.page, readThrough] : []) {
+            guard isReadingThrough, !feed.isLoadingMore else { return }
+            try? await Task.sleep(for: ListingCache.pace)
+            guard !Task.isCancelled, isReadingThrough, !feed.isLoadingMore else { return }
             await feed.loadMore()
             store.remember(feed.items)
         }
@@ -234,6 +250,8 @@ struct SiteListingView: View {
     /// when that is stale, of another day, or not there at all.
     private func open() async {
         refreshFailure = nil
+        // Another day or area is read through from its own first run.
+        readThrough = ListingCache.pageLimit
         if let cached = ListingCache.shared.entry(for: cacheKey, as: Date.self),
            listing != .today || cached.subject == day {
             show(cached)
@@ -338,6 +356,7 @@ struct SiteListingView: View {
         } else if shownEvents.isEmpty, filter.isNarrowing {
             tokenRow
             nothingMatches
+            keepLooking
         } else if feed.items.isEmpty {
             ContentUnavailableView {
                 Label("No Events", systemImage: listing.symbol)
@@ -356,6 +375,7 @@ struct SiteListingView: View {
             }
 
             FeedFooter(feed: feed) { store.remember(feed.items) }
+            keepLooking
             failureNote
             Footnote(listing.footnote, updated: readAt)
                 .padding(.horizontal, 10)
@@ -374,6 +394,29 @@ struct SiteListingView: View {
     private var failureNote: some View {
         if let refreshFailure {
             RefreshFailureNote(message: refreshFailure)
+        }
+    }
+
+    /// Where reading the day through stopped of itself short of its end, and
+    /// the way on: another run of pages.
+    @ViewBuilder
+    private var keepLooking: some View {
+        if filter.holdsArea, hasRead, feed.hasMore, feed.page >= readThrough, feed.moreFailure == nil,
+           !feed.isLoadingMore {
+            HStack(spacing: 10) {
+                Text("^[\(feed.items.count) result](inflect: true) read so far. The rest may hold more.")
+                    .scalingFont(size: 12.5, weight: .semibold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Keep Looking") {
+                    readThrough = feed.page + ListingCache.pageLimit
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .panel()
         }
     }
 

@@ -43,6 +43,14 @@ struct SearchView: View {
     /// Pages read in a row without one more row surviving the filter — see
     /// ``readOn()``.
     @State private var fruitlessPages = 0
+    /// The reading on going now — see ``readOn()``. A task of its own rather
+    /// than the asking row's: while an area is held here it waits on the
+    /// halls of what it read, and the row that asked can be redrawn, or give
+    /// way to a spinner, meanwhile.
+    @State private var readingOn: Task<Void, Never>?
+    /// Counts each reading on, finished or let go, so the rows at the foot
+    /// ask again for the next.
+    @State private var readOnTurn = 0
     /// Whether the search is still finding the first page worth reading — see
     /// ``firstPage(of:pages:reading:filter:)``.
     @State private var isSkipping = false
@@ -193,6 +201,10 @@ struct SearchView: View {
         let order = order
         fruitlessPages = 0
         isSkipping = false
+        // A reading on of the last search's results has nothing to say here.
+        readingOn?.cancel()
+        readingOn = nil
+        readOnTurn += 1
         // A link is opened rather than searched for — see ``readLink(_:)``.
         guard !term.isEmpty, EventernoteLink(in: term) == nil else {
             events.clear()
@@ -327,7 +339,7 @@ struct SearchView: View {
             // Reading on towards the first row the filter wants. With nothing
             // on screen there is no row to read on from, so it is done here.
             SearchProgress()
-                .task(id: events.items.count) { await readOn() }
+                .task(id: [events.items.count, readOnTurn]) { readOn() }
         } else {
             LazyVStack(alignment: .leading, spacing: 9) {
                 tokenRow
@@ -339,11 +351,11 @@ struct SearchView: View {
                     SearchResultRow(event: event) { openEvent = event }
                         // Held back here, the rows on screen are not the rows
                         // read, so the last few of them read on — and again
-                        // with each page, for as long as they are in view and
-                        // a page adds nothing to them.
-                        .task(id: events.items.count) {
+                        // with each reading on, for as long as they are in
+                        // view and a page adds nothing to them.
+                        .task(id: [events.items.count, readOnTurn]) {
                             if filter.holdsRows {
-                                if shownEvents.suffix(4).contains(where: { $0.id == event.id }) { await readOn() }
+                                if shownEvents.suffix(4).contains(where: { $0.id == event.id }) { readOn() }
                             } else {
                                 await store.pageOn(events, after: event)
                             }
@@ -351,6 +363,11 @@ struct SearchView: View {
                 }
 
                 FeedFooter(feed: events) { store.remember(events.items) }
+                // Waiting on the halls of the page just read, which are
+                // placed before it is judged.
+                if readingOn != nil, !events.isLoadingMore, events.moreFailure == nil {
+                    SearchProgress(compact: true)
+                }
                 if isWaitingOnReader { keepLooking }
             }
             .padding(.horizontal, 16)
@@ -385,7 +402,7 @@ struct SearchView: View {
     /// reader to say whether to go on.
     private var isWaitingOnReader: Bool {
         filter.holdsRows && !hasEveryMatch && fruitlessPages >= Self.fruitlessLimit
-            && events.moreFailure == nil && !events.isLoadingMore
+            && events.moreFailure == nil && !events.isLoadingMore && readingOn == nil
     }
 
     /// The site's count, or — while rows are held back here — how many of them
@@ -409,14 +426,49 @@ struct SearchView: View {
     /// pages not, the reading stops after ``fruitlessLimit`` of them and waits
     /// on Keep Looking: a site asked too fast stops answering the app
     /// altogether.
-    private func readOn() async {
-        guard filter.holdsRows, !isSkipping, !hasEveryMatch, fruitlessPages < Self.fruitlessLimit,
+    ///
+    /// While the area is held here a page is judged only once the halls on it
+    /// are placed (``placedHalls()``), since a row is shown only once its hall
+    /// is: judged as it landed, every page looked fruitless, and the reading
+    /// raced five pages ahead of the placing and stopped on Keep Looking.
+    ///
+    /// One at a time, in a task of its own (``readingOn``); a reading on
+    /// finished moves ``readOnTurn`` on, and the rows at the foot ask again.
+    private func readOn() {
+        guard readingOn == nil, filter.holdsRows, !isSkipping, !hasEveryMatch,
+              fruitlessPages < Self.fruitlessLimit,
               events.moreFailure == nil, !events.isLoading, !events.isLoadingMore
         else { return }
-        let shown = shownEvents.count
-        await events.loadMore()
-        store.remember(events.items)
-        fruitlessPages = shownEvents.count > shown ? 0 : fruitlessPages + 1
+        let turn = readOnTurn
+        readingOn = Task {
+            let shown = shownEvents.count
+            await events.loadMore()
+            store.remember(events.items)
+            await placedHalls()
+            // A new search has taken over, and owns what is said of it.
+            guard turn == readOnTurn else { return }
+            fruitlessPages = shownEvents.count > shown ? 0 : fruitlessPages + 1
+            readingOn = nil
+            readOnTurn += 1
+        }
+    }
+
+    /// While the area is held here, waits for the halls of the rows read to
+    /// be placed (``SwiftUI/View/placingHalls(while:of:)``) — for as long as
+    /// the placing gets somewhere. A second with none placed and nothing
+    /// placing means it has stopped: the site has stopped answering, or the
+    /// rest can't be placed.
+    private func placedHalls() async {
+        guard filter.holdsArea else { return }
+        var pending = regions.pendingCount(events.items)
+        var stillFor = 0
+        while pending > 0, stillFor < 2 {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            let now = regions.pendingCount(events.items)
+            stillFor = now < pending || regions.isPlacing ? 0 : stillFor + 1
+            pending = now
+        }
     }
 
     /// The first page of a listing in date order that can hold a row the
@@ -494,7 +546,7 @@ struct SearchView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Keep Looking") {
                 fruitlessPages = 0
-                Task { await readOn() }
+                readOn()
             }
             .buttonStyle(.bordered)
             .controlSize(.small)

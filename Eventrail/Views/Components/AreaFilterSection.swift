@@ -267,14 +267,21 @@ private struct PrefectureChip: View {
 
 extension View {
     /// Goes on placing halls (``VenueRegions``) for as long as `isOn` holds
-    /// and each run gets somewhere — while the list is held to an area, or
-    /// its filter sheet is open.
+    /// — while the list is held to an area, or its filter sheet is open —
+    /// run after run while each gets somewhere, and again whenever the halls
+    /// still to place change.
     ///
     /// A screen's own load places a ration of halls, which a list held to an
     /// area can outrun: what nothing has placed is under Not Placed until it
-    /// is. A run that placed nothing means the site stopped answering, and
-    /// pressing it further would only make that worse. `events` is read again
-    /// before every run, so what it places follows the list.
+    /// is. `events` is read again before every run, so what it places follows
+    /// the list — which on Search and the site's lists grows a page at a
+    /// time. So a run with nothing left to place waits for more rather than
+    /// ending: ended, the halls of every page read after it went unplaced,
+    /// and their rows, held back until placed, never showed. A run that
+    /// placed nothing means the site stopped answering, and pressing it
+    /// further would only make that worse: it waits too, for the list to
+    /// change. And another run already placing — a screen's own load — is
+    /// waited out rather than taken for one that got nowhere.
     func placingHalls(while isOn: Bool, of events: @escaping () -> [Event]) -> some View {
         modifier(HallPlacing(isOn: isOn, events: events))
     }
@@ -284,17 +291,65 @@ private struct HallPlacing: ViewModifier {
     @Environment(VenueRegions.self) private var venues
     let isOn: Bool
     let events: () -> [Event]
+    /// What wakes a run with nothing to do: the halls still to place
+    /// changing — a page read on, a listing come in, another run's placing.
+    @State private var changes = Wakeups()
 
     func body(content: Content) -> some View {
-        content.task(id: isOn) {
-            guard isOn else { return }
-            while !Task.isCancelled {
-                let events = events()
-                let waiting = venues.pendingCount(events)
-                guard waiting > 0 else { return }
+        // Counted only while placing is on: it goes over the whole list.
+        let pending = isOn ? venues.pendingCount(events()) : 0
+        content
+            .task(id: isOn) { await place() }
+            .onChange(of: pending) { changes.wake() }
+    }
+
+    private func place() async {
+        guard isOn else { return }
+        while !Task.isCancelled {
+            let events = events()
+            let waiting = venues.pendingCount(events)
+            if waiting > 0 {
+                guard !venues.isPlacing else {
+                    // ``VenueRegions/place(_:)`` asks nothing while a run is
+                    // going, so this one would get nowhere: the other is
+                    // waited out instead, a second at a time.
+                    try? await Task.sleep(for: .seconds(1))
+                    continue
+                }
                 await venues.settle(events)
-                guard venues.pendingCount(events) < waiting else { return }
+                if venues.pendingCount(events) < waiting { continue }
             }
+            await changes.next()
+        }
+    }
+}
+
+/// A run waiting for something to change, and what wakes it: a wake that
+/// comes while the run is busy is kept for its next wait, so none is missed.
+private final class Wakeups {
+    private var waiting: CheckedContinuation<Void, Never>?
+    private var isOwed = false
+
+    func wake() {
+        if let waiting {
+            self.waiting = nil
+            waiting.resume()
+        } else {
+            isOwed = true
+        }
+    }
+
+    /// Returns at the next wake — at once where one came meanwhile — or as
+    /// the task waiting is cancelled.
+    func next() async {
+        if isOwed {
+            isOwed = false
+            return
+        }
+        await withTaskCancellationHandler {
+            await withCheckedContinuation { waiting = $0 }
+        } onCancel: {
+            Task { @MainActor in self.wake() }
         }
     }
 }
