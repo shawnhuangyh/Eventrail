@@ -3,6 +3,9 @@ import Foundation
 /// A prefecture's halls filed as Contacts files names in Japanese: under the
 /// row of the kana a name is read from (あ か さ た な は ま や ら わ), then
 /// under the letter a Latin name starts with (A–Z), and the rest under #.
+/// Following's performers are filed the same way by its Sort By Performer
+/// (``EventGroup/byPerformer(_:performer:)``), each by the reading the site
+/// prints beside the name where there is one.
 ///
 /// The site prints a prefecture by its characters' codes — Latin, then
 /// hiragana, katakana, and the kanji by radical — and publishes no reading,
@@ -49,24 +52,39 @@ nonisolated struct VenueIndex: Sendable {
     /// and the site's `!_…` placeholders with it.
     static let elsewhere = "#"
 
+    /// Every row of the index in order: the kana rows, A to Z, then #.
+    static let rows = kanaRows + (UInt8(ascii: "A") ... UInt8(ascii: "Z")).map { String(UnicodeScalar($0)) }
+        + [elsewhere]
+
+    /// Where a row stands in ``rows``.
+    static func position(ofRow label: String) -> Int {
+        rows.firstIndex(of: label) ?? rows.count
+    }
+
+    /// Whether one name comes before another filed in the same row: by how
+    /// each is read, as the syllabary runs, width and case aside — nil where
+    /// they read the same, for the caller to settle.
+    static func precedes(_ key: String, _ other: String) -> Bool? {
+        switch key.compare(other, options: [.caseInsensitive, .widthInsensitive], locale: japanese) {
+        case .orderedAscending: true
+        case .orderedDescending: false
+        case .orderedSame: nil
+        }
+    }
+
+    private static let japanese = Locale(identifier: "ja")
+
     init(places: [PlaceListing]) {
         let reader = Reader()
         let filed = places.map { place in
             let filing = reader.filing(of: place.name)
             return (place: place, label: filing.label, key: filing.key)
         }
-        let order = Self.kanaRows + (UInt8(ascii: "A") ... UInt8(ascii: "Z")).map { String(UnicodeScalar($0)) }
-            + [Self.elsewhere]
-        let japanese = Locale(identifier: "ja")
         sections = Dictionary(grouping: filed, by: \.label)
-            .sorted { (order.firstIndex(of: $0.key) ?? order.count) < (order.firstIndex(of: $1.key) ?? order.count) }
+            .sorted { Self.position(ofRow: $0.key) < Self.position(ofRow: $1.key) }
             .map { label, rows in
                 let sorted = rows.sorted { a, b in
-                    switch a.key.compare(b.key, options: [.caseInsensitive, .widthInsensitive], locale: japanese) {
-                    case .orderedAscending: true
-                    case .orderedDescending: false
-                    case .orderedSame: (a.place.name, a.place.id) < (b.place.name, b.place.id)
-                    }
+                    Self.precedes(a.key, b.key) ?? ((a.place.name, a.place.id) < (b.place.name, b.place.id))
                 }
                 // A line apart, so no word is found straddling the two.
                 return Section(label: label, places: sorted.map(\.place),

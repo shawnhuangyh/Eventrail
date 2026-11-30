@@ -121,6 +121,56 @@ struct FollowingFilterTests {
         #expect(!filter.matches(event(inDays: 3), in: nil))
         #expect(!filter.matches(event(inDays: 45), in: "大阪府"))
     }
+
+    // MARK: - Sort By Performer
+
+    /// Each date once, under the first followed performer billed on it, the
+    /// soonest first within each; the performers filed as Contacts files
+    /// names — by the reading the site prints, under its kana row, then A–Z —
+    /// the index's row on the first of each; and a date nobody followed is
+    /// found on stays, under its own artist.
+    @MainActor
+    @Test func byPerformerFilesEachDateOnceByReading() {
+        func performer(_ id: Int, _ name: String, _ reading: String?) -> PerformerProfile {
+            PerformerProfile(id: id, name: name, reading: reading, fanCount: nil, slug: "\(id)")
+        }
+        let aoki = performer(1, "青木陽菜", "あおきひな")
+        let aiba = performer(2, "相羽あいな", "アイバアイナ")
+        let sakura = performer(3, "櫻川めぐ", "さくらがわめぐ")
+        let mygo = performer(4, "MyGO!!!!!", "まいごー")
+        let roselia = performer(5, "Roselia", nil)
+        let soon = Fixtures.event(id: "1", date: Fixtures.date(2026, 12, 5))
+        let shared = Fixtures.event(id: "2", date: Fixtures.date(2026, 12, 9))
+        let later = Fixtures.event(id: "3", date: Fixtures.date(2026, 12, 20))
+        let stray = Fixtures.event(id: "6", date: Fixtures.date(2026, 12, 22), performers: ["Guest"])
+        let billing: [Event.ID: PerformerProfile] = [
+            "1": sakura, "2": aoki, "3": aoki, "4": aiba, "5": mygo, "7": roselia,
+        ]
+        let dates = [soon, shared, later, Fixtures.event(id: "4", date: Fixtures.date(2026, 12, 10)),
+                     Fixtures.event(id: "5", date: Fixtures.date(2026, 12, 11)), stray,
+                     Fixtures.event(id: "7", date: Fixtures.date(2026, 12, 23))]
+        let groups = EventGroup.byPerformer(dates) { billing[$0.id] }
+        #expect(groups.map(\.label) == ["相羽あいな", "青木陽菜", "櫻川めぐ", "MyGO!!!!!", "Guest", "Roselia"])
+        #expect(groups.map(\.indexLabel) == ["あ", nil, "さ", "ま", "G", "R"])
+        #expect(groups[1].events.map(\.id) == ["2", "3"])
+        #expect(groups.flatMap(\.events).count == dates.count)
+        #expect(Set(groups.map(\.id)).count == groups.count)
+    }
+
+    /// My Events' Sort By Performer files the first name billed the same
+    /// way, read by the device where the listing prints no reading, and
+    /// indexes the first of each row.
+    @MainActor
+    @Test func theLibraryFilesItsPerformersTheSameWay() {
+        let names = ["Roselia", "さくら", "あおい", "あいな", "あおい"]
+        let library = names.enumerated().map { index, name in
+            Fixtures.event(id: "\(index)", date: Fixtures.date(2027, 5, 9 + index), performers: [name])
+        }
+        let groups = EventGroup.groups(of: library, filter: .upcoming, grouping: .performer)
+        #expect(groups.map(\.label) == ["あいな", "あおい", "さくら", "Roselia"])
+        #expect(groups.map(\.indexLabel) == ["あ", nil, "さ", "R"])
+        #expect(groups[1].events.map(\.id) == ["2", "4"])
+    }
 }
 
 struct AreaFilterTests {

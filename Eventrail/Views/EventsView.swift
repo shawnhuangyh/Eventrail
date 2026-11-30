@@ -124,13 +124,20 @@ struct EventsView: View {
                         prompt: Text("Title, performer, venue or note"))
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar {
+                // As on Following: picking rows is a different act from
+                // finding or narrowing them, so the pencil stands apart from
+                // the search and the filter.
                 if !isSelecting {
                     ToolbarItem(placement: .primaryAction) {
+                        // Plain, as the filter is while nothing is held back:
+                        // in its group the tint says something is on.
                         Button("Search", systemImage: "magnifyingglass") { isSearching = true }
+                            .tint(nil)
                     }
                     ToolbarItem(placement: .primaryAction) {
                         FilterButton(title: "Filter & Sort", active: tokens.count) { isFiltering = true }
                     }
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
                 }
                 PencilToolbar(isSelecting: $isSelecting, title: "Select Events",
                               canSelect: shown.count > 0)
@@ -305,10 +312,14 @@ struct EventsView: View {
                     GroupHeader(label: Text(group.label), count: group.events.count)
                         .listRowInsets(GroupHeader.insets)
                 }
+                // By performer, the kana row or letter on the first performer
+                // filed under it, as on Following and a prefecture's venues.
+                .sectionIndexLabel(group.indexLabel)
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .listSectionIndexVisibility(grouping == .performer ? .visible : .hidden)
         // Drawn here rather than by the tab, so a notice stands above the
         // tab bar.
         .refreshNotices(aboveBar: true)

@@ -54,21 +54,20 @@ extension Sequence where Element == Event {
 }
 
 extension EventGroup {
-    /// One list broken down the way the toolbar says: the half the filter
-    /// picks, grouped by month or by the billed artist.
+    /// One list broken down the way the sheet says: the half the filter
+    /// picks, grouped by month or under the first performer billed, the
+    /// performers ``filedByName(_:)`` — a listing prints no reading for a
+    /// bill, so each name as the device reads it.
     static func groups(of pool: some Sequence<Event>, filter: LibraryFilter,
                        grouping: Grouping) -> [EventGroup] {
         let events = filter.rows(of: pool)
         switch grouping {
         case .date:
             return byMonth(events)
-        case .artist:
+        case .performer:
             var buckets: [String: [Event]] = [:]
             for event in events { buckets[event.artist, default: []].append(event) }
-            return buckets
-                .map { EventGroup(id: $0.key, label: $0.key, events: $0.value) }
-                // Busiest artist first, then alphabetically so the order is stable.
-                .sorted { ($0.events.count, $1.label) > ($1.events.count, $0.label) }
+            return filedByName(buckets.map { (EventGroup(id: $0.key, label: $0.key, events: $0.value), nil) })
         }
     }
 }

@@ -36,16 +36,17 @@ enum LibraryFilter: String, CaseIterable, Identifiable, Hashable {
 ///
 /// By date means by month: the library reads as a run of months, and an
 /// ungrouped list of everything was the same thing with its signposts taken
-/// away.
+/// away. By performer is under the first name billed (`Event.artist`), named
+/// Performer as Following's is (Shawn) — it was Artist.
 enum Grouping: String, CaseIterable, Identifiable, Hashable {
-    case date, artist
+    case date, performer
 
     var id: Self { self }
 
     var label: LocalizedStringKey {
         switch self {
         case .date: "Date"
-        case .artist: "Artist"
+        case .performer: "Performer"
         }
     }
 
@@ -54,7 +55,7 @@ enum Grouping: String, CaseIterable, Identifiable, Hashable {
     var symbol: String {
         switch self {
         case .date: "calendar"
-        case .artist: "music.mic"
+        case .performer: "music.mic"
         }
     }
 }
@@ -80,6 +81,10 @@ struct EventGroup: Identifiable {
     /// Imported names (artists) and formatted dates, so not a localizable key.
     let label: String
     let events: [Event]
+    /// What the index down the list's edge prints for this section — set on
+    /// the first section of each of its rows, nil on the rest and on a list
+    /// with no index. See ``byPerformer(_:performer:)``.
+    var indexLabel: String?
 
     /// A date-ordered run of events broken into the months it spans.
     ///
@@ -99,6 +104,80 @@ struct EventGroup: Identifiable {
             buckets[key, default: []].append(event)
         }
         return order.map { EventGroup(id: $0, label: $0, events: buckets[$0] ?? []) }
+    }
+
+    /// Following's dates broken up by whom they are followed for — its Sort
+    /// By Performer.
+    ///
+    /// Each date once, under `performer(event)`: the first followed performer
+    /// billed on it, the name its caption leads with. Listed under each, a date
+    /// shared by two would be two rows to pick and two sections adding up to
+    /// more than the list holds. A date nobody followed is found on (none
+    /// should be) stands under its own artist rather than dropping out.
+    ///
+    /// Within each, the order the dates came in, soonest first; the
+    /// performers ``filedByName(_:)``, each by the reading the site prints
+    /// beside the name where there is one.
+    static func byPerformer(_ events: [Event], performer: (Event) -> PerformerProfile?) -> [EventGroup] {
+        var names: [String: (name: String, reading: String?)] = [:]
+        var buckets: [String: [Event]] = [:]
+        for event in events {
+            let key: String
+            if let performer = performer(event) {
+                key = "performer/\(performer.id)"
+                names[key] = (performer.name, performer.reading)
+            } else {
+                key = "artist/\(event.artist)"
+                names[key] = (event.artist, nil)
+            }
+            buckets[key, default: []].append(event)
+        }
+        return filedByName(buckets.map { key, events in
+            let (name, reading) = names[key] ?? ("", nil)
+            return (EventGroup(id: key, label: name, events: events), reading)
+        })
+    }
+
+    /// Sections named for performers, put in the order Contacts files names
+    /// in Japanese, as a prefecture's halls are (``VenueIndex``): under the
+    /// kana row each is read from — by `reading` where one is given, else its
+    /// label as the device reads it — then A–Z, then #, in reading order. So
+    /// the index down the list's edge runs as the list does, its row set on
+    /// the first section filed under it (`indexLabel`). My Events' and
+    /// Following's Sort By Performer alike.
+    static func filedByName(_ groups: [(group: EventGroup, reading: String?)]) -> [EventGroup] {
+        let reader = VenueIndex.Reader()
+        let filed = groups.map { entry in
+            let reading = entry.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
+            return (group: entry.group, filing: reader.filing(of: reading ?? entry.group.label))
+        }
+        .sorted { a, b in
+            let (row, otherRow) = (VenueIndex.position(ofRow: a.filing.label), VenueIndex.position(ofRow: b.filing.label))
+            if row != otherRow { return row < otherRow }
+            // The id last, so two performers of one name keep their places.
+            return VenueIndex.precedes(a.filing.key, b.filing.key)
+                ?? ((a.group.label, a.group.id) < (b.group.label, b.group.id))
+        }
+        var indexed: Set<String> = []
+        return filed.map { entry in
+            var group = entry.group
+            if indexed.insert(entry.filing.label).inserted { group.indexLabel = entry.filing.label }
+            return group
+        }
+    }
+}
+
+/// How Following's dates are put in order, under Sort By in its filter sheet:
+/// soonest first by month, or under each followed performer. Not a
+/// narrowing, so Reset leaves it; not remembered, as My Events' is not.
+enum FollowingOrder: CaseIterable, Hashable {
+    case date, performer
+
+    var label: LocalizedStringKey {
+        switch self {
+        case .date: "Date"
+        case .performer: "Performer"
+        }
     }
 }
 

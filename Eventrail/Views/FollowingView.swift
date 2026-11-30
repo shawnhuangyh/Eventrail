@@ -25,6 +25,14 @@ struct FollowingView: View {
     @State private var filter = FollowingFilter()
     /// Whether the filter sheet is open — see ``FilterSheet``.
     @State private var isFiltering = false
+    /// By month, or by performer — see ``FollowingOrder``.
+    @State private var order = FollowingOrder.date
+    /// What the search field holds — see ``LibrarySearch``. Not remembered,
+    /// as My Events' is not.
+    @State private var query = ""
+    /// Whether the search field is up — by the magnifying glass in the bar,
+    /// or by pulling the list down to it.
+    @State private var isSearching = false
     @State private var openEvent: Event?
     /// When the list was last pulled down, so the flyers on it are asked about
     /// again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
@@ -61,10 +69,22 @@ struct FollowingView: View {
         return picked.isEmpty ? performers : picked
     }
 
-    /// Everything published for whoever is on screen, before the filter has
-    /// its say — what the halls are placed over while the list is held to an
-    /// area. A drawing reads it through ``listing`` instead.
+    /// Everything published for whoever is on screen, before the search and
+    /// the filter have their say — what the halls are placed over while the
+    /// list is held to an area. A drawing reads it through ``listing`` instead.
     private var published: [Event] { followed.events(for: shown) }
+
+    private var search: LibrarySearch { LibrarySearch(query) }
+
+    /// `events` as the search field leaves them: every word somewhere in the
+    /// title, the bill, the hall or — for a date kept — the reader's note, as
+    /// My Events searches. Only the dates already read; nothing is asked of
+    /// Eventernote.
+    private func searched(_ events: [Event]) -> [Event] {
+        let search = self.search
+        guard !search.isEmpty else { return events }
+        return events.filter { search.matches($0, note: store.tracking(for: $0).note) }
+    }
 
     /// Holds a list to the chosen window and areas, then to the unread ones if
     /// that is asked for. An untouched filter narrows nothing, so this is the
@@ -86,10 +106,11 @@ struct FollowingView: View {
         return events.filter { filter.matches($0, in: venues.prefecture(of: $0)) }
     }
 
-    /// How many dates `filter` would leave on the list, unread or not — what
-    /// a way out of a filter that leaves nothing would bring back.
+    /// How many dates `filter` would leave on the list as the search stands,
+    /// unread or not — what a way out of a filter that leaves nothing would
+    /// bring back.
     private func count(with filter: FollowingFilter) -> Int {
-        filtered(followed.events(for: shown(picking: filter.people)), by: filter).count
+        filtered(searched(followed.events(for: shown(picking: filter.people))), by: filter).count
     }
 
     /// What the tab shows, worked out once a drawing and handed down: each of
@@ -98,13 +119,15 @@ struct FollowingView: View {
     private struct Listing {
         /// Every date of everyone followed — what the subtitle counts.
         let everyone: [Event]
-        /// Everything published for whoever is on screen, before the filter.
+        /// Everything published for whoever is on screen that the search
+        /// finds, before the filter — what the filter sheet counts over.
         let published: [Event]
         /// What the list shows: `published` held to the filter.
         let events: [Event]
         /// Broken into months the same way the library's own list is —
         /// `events` is already date-ordered, which is all
-        /// ``EventGroup/byMonth(_:)`` asks of its caller.
+        /// ``EventGroup/byMonth(_:)`` asks of its caller — or under each
+        /// performer, as ``order`` says.
         let groups: [EventGroup]
         /// Selecting reaches what is on screen and no further, as it does in
         /// My Events.
@@ -113,10 +136,16 @@ struct FollowingView: View {
 
     private var listing: Listing {
         let everyone = followed.events(for: performers)
-        let published = shown == performers ? everyone : followed.events(for: shown)
+        let published = searched(shown == performers ? everyone : followed.events(for: shown))
         let events = narrowed(published)
+        let groups = switch order {
+        case .date: EventGroup.byMonth(events)
+        // Among those on screen: a date shared with someone the filter leaves
+        // out goes under the one picked.
+        case .performer: EventGroup.byPerformer(events) { followed.billed(on: $0, among: shown).first }
+        }
         return Listing(everyone: everyone, published: published, events: events,
-                       groups: EventGroup.byMonth(events), ids: Set(events.map(\.id)))
+                       groups: groups, ids: Set(events.map(\.id)))
     }
 
     var body: some View {
@@ -132,7 +161,12 @@ struct FollowingView: View {
                     // the tokens.
                     if filter.isNarrowing {
                         Section {
-                            FilterTokens(tokens: tokens, open: { isFiltering = true }) {
+                            // How the list is broken up after what holds it
+                            // back, where that is not by month, as My Events
+                            // says it.
+                            FilterTokens(tokens: tokens,
+                                         note: order == .date ? nil : Text("Sorted by \(Text(order.label))"),
+                                         open: { isFiltering = true }) {
                                 filter = FollowingFilter()
                             }
                             .disabled(isSelecting)
@@ -149,6 +183,12 @@ struct FollowingView: View {
                         Group {
                             if followed.isLoading {
                                 SearchProgress()
+                            } else if !search.isEmpty, listing.published.isEmpty {
+                                // The search found nothing at all; where it
+                                // found dates the filter then held back, the
+                                // filter's card says so and offers its ways back.
+                                ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespacesAndNewlines))
+                                    .padding(.top, 40)
                             } else if filter.isNarrowing, filtered(listing.published).isEmpty {
                                 nothingMatches
                             } else if unreadOnly, !listing.published.isEmpty {
@@ -160,7 +200,7 @@ struct FollowingView: View {
                         .bareRow()
                         failureNote
                     } else {
-                        months(listing.groups)
+                        sections(listing.groups)
                         if followed.isLoading { SearchProgress(compact: true).bareRow() }
                         failureNote
                         footnote
@@ -169,6 +209,9 @@ struct FollowingView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Down the trailing edge while the dates stand under their
+            // performers.
+            .listSectionIndexVisibility(order == .performer ? .visible : .hidden)
             // On the list itself, inside the destinations and the sheet below.
             // A `.refreshable` is carried down the environment into whatever is
             // pushed or presented from beneath it, and a performer's page or an
@@ -185,6 +228,11 @@ struct FollowingView: View {
             .navigationTitle("Following")
             .navigationSubtitle(subtitle)
             .largeTitleOnMac(Text("Following"), subtitle: subtitle)
+            // As on My Events: the dates already read, searched here alone,
+            // under the title and tucked away until asked for.
+            .searchable(text: $query, isPresented: $isSearching,
+                        placement: .navigationBarDrawer(displayMode: .automatic),
+                        prompt: Text("Title, performer, venue or note"))
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar { toolbar(listing) }
             .venueDestination()
@@ -216,9 +264,9 @@ struct FollowingView: View {
     }
 
     /// What the tab adds up to: how many people, and how much they have coming.
-    /// While the filter is narrowing, how much of it is on screen — a count
-    /// that dropped without saying what it dropped out of would read as dates
-    /// having gone missing.
+    /// While the filter or the search is narrowing, how much of it is on
+    /// screen — a count that dropped without saying what it dropped out of
+    /// would read as dates having gone missing.
     private func subtitle(_ listing: Listing) -> Text {
         guard !performers.isEmpty else { return Text("Nobody followed yet") }
         if isSelecting {
@@ -227,7 +275,7 @@ struct FollowingView: View {
                 : Text("^[\(selection.count) event](inflect: true) selected")
         }
         let people = Text("^[\(performers.count) performer](inflect: true)")
-        guard filter.isNarrowing || unreadOnly else {
+        guard filter.isNarrowing || unreadOnly || !search.isEmpty else {
             let dates = Text("^[\(listing.everyone.count) event](inflect: true)")
             let unread = listing.everyone.count(where: store.isUnread)
             guard unread > 0 else { return Text("\(people) · \(dates)") }
@@ -261,11 +309,17 @@ struct FollowingView: View {
                     Spacer()
                 }
             } else {
-                // Picking rows is a different act from narrowing them, and
-                // stands apart: the filter and the envelope together, then
-                // the pencil.
+                // Picking rows is a different act from finding or narrowing
+                // them, and stands apart: the search, the filter and the
+                // envelope together, then the pencil.
                 ToolbarItem(placement: .primaryAction) {
-                    FilterButton(active: tokens.count) { isFiltering = true }
+                    // Plain, as the filter and the envelope are while off: in
+                    // this group the tint says something is on.
+                    Button("Search", systemImage: "magnifyingglass") { isSearching = true }
+                        .tint(nil)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    FilterButton(title: "Filter & Sort", active: tokens.count) { isFiltering = true }
                 }
                 ToolbarItem(placement: .primaryAction) { unreadButton }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -321,6 +375,7 @@ struct FollowingView: View {
                 everyone.people = followee.map { Set([$0.id]) } ?? []
                 return count(with: everyone)
             }
+            SortSection(selection: $order, options: FollowingOrder.allCases, label: \.label)
         }
     }
 
@@ -474,9 +529,9 @@ struct FollowingView: View {
     // MARK: - The dates themselves
 
     /// Sectioned, and so pinned the way the library tab's own months are: a
-    /// long list of published dates is read by month, so the month being read
-    /// stays on screen while it is being read.
-    @ViewBuilder private func months(_ groups: [EventGroup]) -> some View {
+    /// long list of published dates is read by month, or by performer, so the
+    /// month or the name being read stays on screen while it is being read.
+    @ViewBuilder private func sections(_ groups: [EventGroup]) -> some View {
         ForEach(groups) { group in
             Section {
                 ForEach(group.events) { event in
@@ -513,14 +568,17 @@ struct FollowingView: View {
                 GroupHeader(label: Text(group.label), count: group.events.count)
                     .listRowInsets(GroupHeader.insets)
             }
+            // By performer, the kana row or letter on the first performer
+            // filed under it, as a prefecture's venues are indexed.
+            .sectionIndexLabel(group.indexLabel)
         }
     }
 
     // MARK: - When there is nothing to show
 
-    /// Four different silences, told apart: nobody to follow dates for, nobody
-    /// who has any, a filter that has left none of them on screen, and nothing
-    /// left unread.
+    /// Five different silences, told apart: nobody to follow dates for, nobody
+    /// who has any, a search that finds none of them (the system's own view),
+    /// a filter that has left none of them on screen, and nothing left unread.
     private var nobodyFollowed: some View {
         ContentUnavailableView {
             Label("Nobody Followed", systemImage: "person.2")

@@ -3668,28 +3668,6 @@
         }
       }
     },
-    "Artist" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アーティスト"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "艺人"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "藝人"
-          }
-        }
-      }
-    },
     "As the ticket prints it, such as SS席 or 注釈付き指定席." : {
       "localizations" : {
         "ja" : {
@@ -14307,6 +14285,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待結果"
+          }
+        }
+      }
+    },
+    "Performer" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人"
           }
         }
       }

@@ -36,7 +36,7 @@ struct FilterToken: Identifiable {
 /// What a list is held to, under its title, each part a token: a tap on it
 /// opens the sheet, its ✕ lets that part go. Clear All after them where there
 /// are several, and after that anything else the list is put in order by that
-/// is not its own (`note`: "Sorted by Artist").
+/// is not its own (`note`: "Sorted by Performer").
 ///
 /// So a short list is never a mystery, and nothing narrowing it is more than
 /// a tap from gone.

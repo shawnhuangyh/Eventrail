@@ -1,7 +1,7 @@
 import Foundation
 
-/// What a search of the reader's own library looks for — My Events' search
-/// field, which asks nothing of Eventernote.
+/// What a search of the reader's own dates looks for — the search fields of
+/// My Events and Following, which ask nothing of Eventernote.
 ///
 /// Every word typed has to turn up somewhere in the event: its title, the
 /// names billed on it, its hall, or the reader's own note. So 武道館 TrySail
