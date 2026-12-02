@@ -488,6 +488,15 @@ final class FollowedDates {
         dates[performer.id]?.count { !isOver(onHallClock($0)) }
     }
 
+    /// How many of one performer's dates are among `ids` — what a search and
+    /// a filter left of everyone's dates — or nil while their listing has not
+    /// been read. A pass over their listing alone, where narrowing it again
+    /// would retime and sort it: Following's title menu counts every
+    /// performer it names this way at every redraw.
+    func count(for performer: PerformerProfile, among ids: Set<Event.ID>) -> Int? {
+        dates[performer.id]?.count { ids.contains($0.id) }
+    }
+
     /// Every date published for the given performers, soonest first and each
     /// event once however many of them share the bill.
     func events(for performers: [PerformerProfile]) -> [Event] {

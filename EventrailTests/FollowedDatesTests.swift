@@ -108,3 +108,28 @@ extension FollowedDatesTests {
         #expect(followed.dates[performer.id]?.map(\.id) == ["on"])
     }
 }
+
+extension FollowedDatesTests {
+    /// The title menu's counts: each performer's dates among what a search
+    /// and a filter left of everyone's — what narrowing their listing alone
+    /// would leave — and nothing yet for someone not read.
+    @Test func aPerformerIsCountedAmongWhatTheFilterLeftOfEveryone() {
+        let ahead = Date.now.addingTimeInterval(7 * 86400)
+        let other = PerformerProfile(id: 2, name: "B", reading: nil, fanCount: nil, slug: "b")
+        let unread = PerformerProfile(id: 3, name: "C", reading: nil, fanCount: nil, slug: "c")
+        let tokyo = Fixtures.event(id: "tokyo", venue: "Tokyo Hall", date: ahead)
+        let osaka = Fixtures.event(id: "osaka", venue: "Osaka Hall", date: ahead.addingTimeInterval(86400))
+        let shared = Fixtures.event(id: "shared", venue: "Tokyo Dome", date: ahead.addingTimeInterval(2 * 86400))
+        let followed = FollowedDates(dates: [performer.id: [tokyo, osaka, shared], other.id: [shared]])
+        followed.hallZone = { _ in Event.publishedZone }
+
+        let held = { (event: Event) in event.venue.hasPrefix("Tokyo") }
+        let left = Set(followed.events(for: [performer, other]).filter(held).map(\.id))
+        #expect(left == ["tokyo", "shared"])
+        for followee in [performer, other] {
+            let narrowed = followed.events(for: [followee]).count(where: held)
+            #expect(followed.count(for: followee, among: left) == narrowed)
+        }
+        #expect(followed.count(for: unread, among: left) == nil)
+    }
+}

@@ -37,13 +37,27 @@ extension View {
         _ title: Text, subtitle: Text? = nil,
         @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) -> some View {
-        modifier(MacLargeTitle(title: title, subtitle: subtitle, trailing: trailing()))
+        modifier(MacLargeTitle(title: title, subtitle: subtitle, titleMenu: EmptyView?.none, trailing: trailing()))
+    }
+
+    /// ``largeTitleOnMac(_:subtitle:trailing:)`` for a screen whose large
+    /// title is a menu (``TitleMenuLabel``, as Following's): on a Mac, where
+    /// the system's title is taken out, the title drawn over the content
+    /// opens `menu`, with the chevron an iPhone or an iPad draws beside its
+    /// own. Plain where it is not `offered`. `menu` is built only on a Mac.
+    func largeTitleMenuOnMac<Menu: View>(
+        _ title: Text, subtitle: Text? = nil, offered: Bool = true,
+        @ViewBuilder menu: () -> Menu
+    ) -> some View {
+        modifier(MacLargeTitle(title: title, subtitle: subtitle, titleMenu: isMac && offered ? menu() : nil,
+                               trailing: EmptyView()))
     }
 }
 
-private struct MacLargeTitle<Trailing: View>: ViewModifier {
+private struct MacLargeTitle<TitleMenu: View, Trailing: View>: ViewModifier {
     let title: Text
     let subtitle: Text?
+    let titleMenu: TitleMenu?
     let trailing: Trailing
 
     func body(content: Content) -> some View {
@@ -55,10 +69,20 @@ private struct MacLargeTitle<Trailing: View>: ViewModifier {
             .safeAreaBar(edge: .top, spacing: 0) {
                 HStack(alignment: .center, spacing: 20) {
                     VStack(alignment: .leading, spacing: 2) {
-                        title
-                            .font(.system(size: 30, weight: .bold))
-                            .kerning(-0.4)
-                            .lineLimit(1)
+                        if let titleMenu {
+                            Menu {
+                                titleMenu
+                            } label: {
+                                TitleMenuLabel(title: title, font: .system(size: 30, weight: .bold))
+                                    .kerning(-0.4)
+                            }
+                            .menuStyle(.button)
+                            .buttonStyle(.plain)
+                            .menuIndicator(.hidden)
+                            .fixedSize()
+                        } else {
+                            largeTitle
+                        }
                         if let subtitle {
                             subtitle
                                 .font(.system(size: 12, weight: .medium))
@@ -79,6 +103,13 @@ private struct MacLargeTitle<Trailing: View>: ViewModifier {
         #else
         content
         #endif
+    }
+
+    private var largeTitle: some View {
+        title
+            .font(.system(size: 30, weight: .bold))
+            .kerning(-0.4)
+            .lineLimit(1)
     }
 }
 

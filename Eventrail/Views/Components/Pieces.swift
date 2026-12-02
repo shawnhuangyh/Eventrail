@@ -866,3 +866,38 @@ extension View {
             .listRowSeparator(.hidden)
     }
 }
+
+/// A screen's large title as the label of a menu: the title, then a chevron
+/// in a grey circle beside it, as the design's Following · Performers Menu
+/// draws it.
+///
+/// For a menu in the large title's own place (`ToolbarItemPlacement.largeTitle`)
+/// in the system's large-title type, or, given `font`, in the title a Mac
+/// draws over its content (``SwiftUI/View/largeTitleMenuOnMac(_:subtitle:offered:menu:)``).
+struct TitleMenuLabel: View {
+    @Environment(\.isEnabled) private var isEnabled
+    let title: Text
+    var font: Font = .largeTitle.bold()
+
+    var body: some View {
+        HStack(spacing: 8) {
+            title
+                .font(font)
+                .lineLimit(1)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 12, weight: .heavy))
+                // The system's own colours rather than the hierarchical
+                // styles, which a bar's title place drew twice as dark.
+                .foregroundStyle(Color(uiColor: .secondaryLabel))
+                .frame(width: 26, height: 26)
+                .background(Color(uiColor: .tertiarySystemFill), in: .circle)
+                .padding(.top, 4)
+                // A menu that can't be opened now (dates being picked) keeps
+                // its title and lets the chevron go faint.
+                .opacity(isEnabled ? 1 : 0.4)
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(.primary)
+        .contentShape(.rect)
+    }
+}

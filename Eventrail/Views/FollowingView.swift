@@ -227,7 +227,11 @@ struct FollowingView: View {
             .washBackground()
             .navigationTitle("Following")
             .navigationSubtitle(subtitle)
-            .largeTitleOnMac(Text("Following"), subtitle: subtitle)
+            // The title is the performer menu there too, drawn by the app
+            // where a Mac draws no title of its own.
+            .largeTitleMenuOnMac(Text("Following"), subtitle: subtitle, offered: offersTitleMenu) {
+                titleMenu(listing)
+            }
             // As on My Events: the dates already read, searched here alone,
             // under the title and tucked away until asked for.
             .searchable(text: $query, isPresented: $isSearching,
@@ -236,6 +240,7 @@ struct FollowingView: View {
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar { toolbar(listing) }
             .venueDestination()
+            .navigationDestination(for: FollowingPage.self) { _ in FollowedPerformersView() }
             .eventPane($openEvent)
             .sheet(isPresented: $isFiltering) { filterSheet(listing).macSheetSize(.form) }
             .placingHalls(while: filter.area.isNarrowing || isFiltering) { published }
@@ -293,6 +298,13 @@ struct FollowingView: View {
     @ToolbarContentBuilder
     private func toolbar(_ listing: Listing) -> some ToolbarContent {
         if !performers.isEmpty {
+            // The title is the performer menu, drawn where the system draws
+            // its large title. Not `ToolbarTitleMenu`: beside a large title
+            // it drew no chevron and folded the bar's buttons into a ⋯
+            // (iOS 27). Collapsed, the bar's own inline title stands.
+            if !isMac {
+                ToolbarItem(placement: .largeTitle) { titleMenuButton(listing) }
+            }
             if isSelecting {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Done", systemImage: "checkmark") { isSelecting = false }
@@ -351,6 +363,54 @@ struct FollowingView: View {
     }
 
     // MARK: - The filter
+
+    /// How much lower than the placement's own place the system draws a
+    /// large title, and how much nearer its subtitle — see
+    /// ``titleMenuButton(_:)``. Scaled with the title's type.
+    @ScaledMetric(relativeTo: .largeTitle) private var titleDrop: CGFloat = 25
+    @ScaledMetric(relativeTo: .largeTitle) private var titleTuck: CGFloat = 8
+
+    /// Whether the title opens the performer menu: not before anybody is
+    /// followed, nor while dates are being picked, when the tokens stand
+    /// down too.
+    private var offersTitleMenu: Bool { !performers.isEmpty && !isSelecting }
+
+    /// The large title, opening the performer menu — still the title while
+    /// dates are picked, its menu standing down with the tokens.
+    private func titleMenuButton(_ listing: Listing) -> some View {
+        Menu {
+            titleMenu(listing)
+        } label: {
+            TitleMenuLabel(title: Text("Following"))
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .disabled(!offersTitleMenu)
+        // At the leading edge, where the system's own title stands: the
+        // placement centres what it is handed.
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // And at its height. The placement stands what it is handed right
+        // under the bar's buttons, its subtitle a line's leading below it;
+        // the system's own title stands lower and nearer its subtitle, and
+        // switching tabs moved the title (iOS 27).
+        .padding(.top, titleDrop)
+        .padding(.bottom, -titleTuck)
+    }
+
+    /// Whose dates the list is held to, from the title — see
+    /// ``PerformerTitleMenu``. Everyone's dates are held to the search and
+    /// the rest of the filter once, and each name counted over its own
+    /// listing against them: as many full narrowings as there are people
+    /// followed, at every redraw, would be the filter sheet's way of counting
+    /// paid while the menu is shut.
+    private func titleMenu(_ listing: Listing) -> PerformerTitleMenu {
+        let left = filtered(searched(listing.everyone))
+        let ids = Set(left.map(\.id))
+        return PerformerTitleMenu(people: $filter.people, performers: performers, everyone: left.count,
+                                  count: { followed.count(for: $0, among: ids) }) {
+            path.append(FollowingPage.performers)
+        }
+    }
 
     /// The days, the location and the performers, each counted over what
     /// the other two leave — and the subtitle over what all three leave,
@@ -691,6 +751,65 @@ private struct PeopleFilterSection: View {
             }
         }
     }
+}
+
+/// Whose dates Following is held to, from its title (the design's Following ·
+/// Performers Menu): Everyone, then each followed performer, ticked while
+/// picked and counted as the rest of the filter leaves them — the people of
+/// the filter sheet's Performers, counted the same way, a tap away rather
+/// than a sheet away. It stays open while names are ticked, so several are
+/// picked in one go. Then everyone followed, in full
+/// (``FollowedPerformersView``).
+///
+/// Picks here are the filter's (``FollowingFilter/people``): the token under
+/// the title says them, the filter fills in the tint, and the sheet shows the
+/// same chips on.
+private struct PerformerTitleMenu: View {
+    @Binding var people: Set<PerformerProfile.ID>
+    let performers: [PerformerProfile]
+    /// How many dates everyone's leave as the rest of the filter stands.
+    let everyone: Int
+    /// How many dates a performer's leave as the rest of the filter stands;
+    /// nil while their listing is still to read.
+    let count: (PerformerProfile) -> Int?
+    let showPerformers: () -> Void
+
+    var body: some View {
+        Group {
+            Section {
+                Toggle(isOn: Binding(get: { people.isEmpty }, set: { _ in people = [] })) {
+                    Text("Everyone")
+                    dates(everyone)
+                }
+            }
+            Section {
+                ForEach(performers) { followee in
+                    Toggle(isOn: Binding(get: { people.contains(followee.id) },
+                                         set: { _ in people.toggle(followee.id) })) {
+                        Text(verbatim: followee.name)
+                        if let count = count(followee) { dates(count) }
+                    }
+                }
+            }
+        }
+        .menuActionDismissBehavior(.disabled)
+        Section {
+            Button("Following Performers", systemImage: "person.2", action: showPerformers)
+        }
+    }
+
+    /// How many dates a name leaves, as the item's subtitle: the second text
+    /// of a menu item's label. A menu item has no trailing value of its own
+    /// for the design's count to stand in, and takes no badge.
+    private func dates(_ count: Int) -> Text {
+        Text("^[\(count) event](inflect: true)")
+    }
+}
+
+/// What Following pushes besides a performer or a hall.
+private enum FollowingPage: Hashable {
+    /// Everyone followed, in full, from the title menu's foot.
+    case performers
 }
 
 /// One published date, captioned with whichever followed performers are billed
