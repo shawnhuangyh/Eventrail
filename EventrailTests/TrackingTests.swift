@@ -339,6 +339,15 @@ struct TrackingTests {
         #expect(CalendarDay(text: "2026-13-01") == nil)
     }
 
+    /// A day its month does not have — only in a record damaged or written
+    /// by hand — reads as the month's last, not as a day of the next.
+    @Test func aDayPastItsMonthReadsAsTheMonthsLast() {
+        #expect(CalendarDay(text: "2026-02-31") == CalendarDay(year: 2026, month: 2, day: 28))
+        #expect(CalendarDay(text: "2028-02-30") == CalendarDay(year: 2028, month: 2, day: 29))
+        #expect(CalendarDay(text: "2026-04-31") == CalendarDay(year: 2026, month: 4, day: 30))
+        #expect(CalendarDay(text: "2026-12-31") == CalendarDay(year: 2026, month: 12, day: 31))
+    }
+
     /// A round is written as the site prints it and read in the reader's
     /// language; one a later build wrote reads as itself.
     @Test func aRoundIsReadInTheReadersLanguage() {

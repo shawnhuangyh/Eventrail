@@ -111,6 +111,26 @@ struct WidgetLibraryTests {
         #expect(library.memories[0].note == "Arena seats!")
     }
 
+    /// A results time written beside the day goes with the round, and the
+    /// widget turns it out at that moment rather than at the day's start;
+    /// a copy an older build wrote, with none, reads by the day alone.
+    @Test func aRoundTurnsOutAtItsResultsTime() throws {
+        let store = store()
+        let entry = LotteryEntry(round: "最速先行抽選", day: Self.day(2), minute: 18 * 60, choices: [Self.choice])
+        let event = keep(entry, in: store)
+        let round = try #require(WidgetLibrary(store, display: .venue).rounds.first)
+        let announced = try #require(entry.resultsDate(in: event.timeZone))
+        #expect(round.announced == announced)
+        #expect(!round.isOut(asOf: announced.addingTimeInterval(-60)))
+        #expect(round.isOut(asOf: announced))
+
+        var copy = try JSONSerialization.jsonObject(with: JSONEncoder().encode(round)) as! [String: Any]
+        copy["announced"] = nil
+        let older = try JSONDecoder().decode(WidgetRound.self, from: JSONSerialization.data(withJSONObject: copy))
+        #expect(older.announced == nil)
+        #expect(older.isOut(asOf: Calendar.current.date(byAdding: .day, value: 2, to: .now)!))
+    }
+
     /// An element this build cannot read leaves out that one, not the rest:
     /// the copy outlives the build that wrote it until the app next runs.
     @Test func anElementThatCannotBeReadIsLeftOut() throws {

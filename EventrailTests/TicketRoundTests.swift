@@ -42,6 +42,52 @@ struct TicketRoundTests {
         #expect(round(out).waiting == .results)
     }
 
+    /// A time written beside the results day is when they are out: until
+    /// then the round is still awaiting them, as its reminder waits.
+    @Test func aResultsTimeIsWhenTheyAreOut() {
+        let entry = LotteryEntry(round: LotteryRound.earliest.rawValue, day: Self.day(11, 11), minute: 18 * 60)
+        let before = TicketRound(event: show, entry: entry, cost: nil, at: now)
+        #expect(before.stage == .awaitingResults)
+        #expect(before.urgency != .needsYou)
+        let after = TicketRound(event: show, entry: entry, cost: nil, at: Fixtures.date(2026, 11, 11, 18, 1))
+        #expect(after.stage == .resultsOut)
+        #expect(after.urgency == .needsYou)
+    }
+
+    /// On a clock behind the hall's, results announced in the hall's morning
+    /// are out the evening before: Won and Lost are offered from that moment.
+    @Test func aResultsTimePassedCanBeAnsweredOnAnEarlierDayHere() {
+        let entry = LotteryEntry(round: LotteryRound.earliest.rawValue, day: Self.day(11, 12), minute: 10 * 60)
+        let hall = Fixtures.tokyo
+        // 10:30 at the hall: out, whatever this device's day.
+        #expect(entry.canBeDrawn(asOf: Fixtures.date(2026, 11, 12, 10, 30), in: hall))
+        #expect(entry.resultsAreOut(asOf: Fixtures.date(2026, 11, 12, 10, 30), in: hall))
+        // The evening before at the hall: neither.
+        #expect(!entry.resultsAreOut(asOf: now, in: hall))
+    }
+
+    /// What the Me tab's badge waits for between midnights: a results time,
+    /// or a payment coming under 72 hours — the soonest still to come.
+    @Test func theNextTurnIsTheSoonestResultsTimeOrUrgentPayment() {
+        let results = LotteryEntry(round: LotteryRound.earliest.rawValue, day: Self.day(11, 14), minute: 12 * 60)
+        let payment = won(payment: TicketMoment(day: Self.day(11, 20), minute: 21 * 60))
+        let records: [Event.ID: Tracking] = [
+            "show": Tracking(lotteries: [results]),
+            "tour": Tracking(lotteries: [payment]),
+        ]
+        let turn = TicketRoundList.nextTurn(in: [show, tour], after: now) { records[$0.id] ?? Tracking() }
+        // The results at noon on the 14th, before the payment turns urgent
+        // at 21:00 on the 17th.
+        #expect(turn == Fixtures.date(2026, 11, 14, 12, 0))
+        let later = TicketRoundList.nextTurn(in: [show, tour], after: Fixtures.date(2026, 11, 14, 12, 0)) {
+            records[$0.id] ?? Tracking()
+        }
+        #expect(later == Fixtures.date(2026, 11, 17, 21, 0))
+        // A day alone turns at midnight, which the root already counts.
+        let dayAlone = LotteryEntry(round: LotteryRound.earliest.rawValue, day: Self.day(11, 14))
+        #expect(TicketRoundList.nextTurn(in: [show], after: now) { _ in Tracking(lotteries: [dayAlone]) } == nil)
+    }
+
     @Test func aWinMovesOnThroughItsSteps() {
         let payment = TicketMoment(day: Self.day(11, 20))
         var paid = payment

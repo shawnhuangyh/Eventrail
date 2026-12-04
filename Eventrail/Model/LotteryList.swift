@@ -44,12 +44,11 @@ nonisolated struct LotteryRow: Identifiable, Hashable {
     /// than out.
     var isOver: Bool { !event.isUpcoming }
 
-    /// Whether the round is still waiting and its results day has come —
-    /// today included, since results out today can be in already — for an
-    /// event still ahead.
+    /// Whether the round is still waiting and its results are out
+    /// (``LotteryEntry/resultsAreOut(asOf:in:)``), for an event still ahead.
     func isResultsOut(asOf now: Date = .now) -> Bool {
-        guard !isOver, entry.isPending, let day = entry.day else { return false }
-        return day.daysAway(from: now) <= 0
+        guard !isOver, entry.isPending else { return false }
+        return entry.resultsAreOut(asOf: now, in: event.timeZone)
     }
 
     /// The results day, soonest first and no day last, then the event.
@@ -78,8 +77,31 @@ nonisolated extension LotteryEntry {
     /// Whether a result can be given yet: not while the results day written
     /// down is still to come, since nothing has been drawn to win or lose.
     /// Pending can always be given.
-    func canBeDrawn(asOf now: Date = .now) -> Bool {
-        (day?.daysAway(from: now) ?? 0) <= 0
+    ///
+    /// From the start of the day on this device's clock, since a reader can
+    /// hear early — or, where a time is written beside the day, from that
+    /// moment on `zone`'s clock (the hall's) if it comes first: on a clock
+    /// behind the hall's, results announced in the hall's morning are out the
+    /// evening before.
+    func canBeDrawn(asOf now: Date = .now, in zone: TimeZone? = nil) -> Bool {
+        guard let day else { return true }
+        if let zone, let announced = resultsDate(in: zone), announced <= now { return true }
+        return day.daysAway(from: now) <= 0
+    }
+
+    /// Whether its results are out by `now`: from the moment written beside
+    /// the results day, on `zone`'s clock — the hall's — or, where only the
+    /// day is written, from its start on this device's clock, since they may
+    /// come at any hour of it. False with no results day. Whether the round
+    /// is still waiting is the caller's to ask.
+    ///
+    /// What makes a round Results Out (``TicketRound/Stage/resultsOut``) and
+    /// puts it under Needs You: a round whose results come at 18:00 is still
+    /// awaiting them at noon, as its reminder (``LotteryReminder``) says.
+    func resultsAreOut(asOf now: Date = .now, in zone: TimeZone) -> Bool {
+        guard let day else { return false }
+        if let announced = resultsDate(in: zone) { return announced <= now }
+        return day.daysAway(from: now) <= 0
     }
 }
 

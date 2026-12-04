@@ -101,7 +101,7 @@ final class WidgetLink {
         guard let event = store.event(id: answer.eventID), store.isInLibrary(event) else { return }
         let before = store.tracking(for: event)
         guard let entry = before.lotteries.first(where: { $0.id == answer.entryID }),
-              entry.isLottery, entry.isPending, entry.canBeDrawn()
+              entry.isLottery, entry.isPending, entry.canBeDrawn(in: event.timeZone)
         else { return }
         let result: LotteryResult
         if !answer.won {
@@ -173,6 +173,7 @@ extension WidgetRound {
                 : LotteryRound.label(of: entry.round),
             applications: entry.applications,
             day: entry.day,
+            announced: entry.resultsDate(in: row.event.timeZone),
             choices: entry.choices.count,
             onlyChoice: entry.choices.count == 1 ? entry.choices[0].id : nil,
             eventEnds: row.event.dayEnds

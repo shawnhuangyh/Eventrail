@@ -81,6 +81,9 @@ struct RootView: View {
     @State private var wasInBackground = false
     /// The day it is, moved on as it turns — see ``EnvironmentValues/today``.
     @State private var today = EnvironmentValues.startOfToday
+    /// The last moment a round turned between midnights, moved on as each
+    /// comes — see ``EnvironmentValues/ticketsTurn``.
+    @State private var ticketsTurn = Date.now
 
     var body: some View {
         followingTheLibrary(root)
@@ -145,6 +148,18 @@ struct RootView: View {
             today = EnvironmentValues.startOfToday
         }
         .environment(\.today, today)
+        // A round turning between midnights — its results out at the time
+        // written, or a payment coming under 72 hours — which the Me tab's
+        // badge and the Tickets card count. Asked again as each comes, and
+        // as the library moves the next one.
+        .task(id: nextTicketsTurn) {
+            guard let next = nextTicketsTurn else { return }
+            // A second past it, so the moment itself is behind the count.
+            try? await Task.sleep(for: .seconds(max(0, next.timeIntervalSinceNow) + 1))
+            guard !Task.isCancelled else { return }
+            ticketsTurn = .now
+        }
+        .environment(\.ticketsTurn, ticketsTurn)
         // The store and the rest, the app's tint and its text sizes.
         .rootEnvironment(rootEnvironment)
         // A cold launch is a change of scene phase to nobody: `onChange` only
@@ -371,6 +386,12 @@ struct RootView: View {
     /// item without a badge.
     private var urgentTodos: Int {
         TicketTodoList(events: store.upcoming) { store.tracking(for: $0) }.urgent().count
+    }
+
+    /// When a round next turns between midnights, which ``ticketsTurn`` is
+    /// moved on at — see ``TicketRoundList/nextTurn(in:after:tracking:)``.
+    private var nextTicketsTurn: Date? {
+        TicketRoundList.nextTurn(in: store.upcoming) { store.tracking(for: $0) }
     }
 
     /// Opens the round a results-day reminder was tapped for, in this window
@@ -601,6 +622,17 @@ extension EnvironmentValues {
     @Entry var today = startOfToday
 
     static var startOfToday: Date { Calendar.gregorian().startOfDay(for: .now) }
+
+    /// The last moment a round of the library turned by the clock alone,
+    /// between midnights — its results out at the time written beside its
+    /// day, or a payment coming under 72 hours
+    /// (``TicketRoundList/nextTurn(in:after:tracking:)``) — moved on by the
+    /// root as each comes.
+    ///
+    /// Declared, as ``today`` is, by what counts them from `.now` as it
+    /// draws: the Tickets card on Me, its caption in red, and the Tickets
+    /// screen's Needs You, which kept a payment out of red until midnight.
+    @Entry var ticketsTurn = Date.distantPast
 }
 
 extension View {

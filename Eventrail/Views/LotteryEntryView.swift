@@ -714,7 +714,7 @@ struct LotteryEntryView: View {
             }
             .sensoryFeedback(.selection, trigger: isResultGiven ? entry.result : nil)
 
-            if isAhead(entry.day) {
+            if isAhead(entry) {
                 Text("Won and Lost can be picked once the results are out.")
                     .scalingFont(size: 13)
                     .foregroundStyle(.secondary)
@@ -727,7 +727,7 @@ struct LotteryEntryView: View {
     }
 
     private func resultChip(_ label: Text, _ result: LotteryResult, in entry: LotteryEntry) -> some View {
-        let isLocked = result != .pending && isAhead(entry.day)
+        let isLocked = result != .pending && isAhead(entry)
         return TicketForm.chip(isOn: isResultGiven && entry.outcome == result) {
             isResultGiven = true
             change { $0.result = result }
@@ -738,10 +738,11 @@ struct LotteryEntryView: View {
         .opacity(isLocked ? 0.4 : 1)
     }
 
-    /// Whether a results day is still to come — after today, since results
-    /// out today can be in already.
-    private func isAhead(_ day: CalendarDay?) -> Bool {
-        (day?.daysAway() ?? 0) > 0
+    /// Whether the results are still to come — the day after today, since
+    /// results out today can be in already, unless the time written beside
+    /// it has passed at the hall (``LotteryEntry/canBeDrawn(asOf:in:)``).
+    private func isAhead(_ entry: LotteryEntry) -> Bool {
+        !entry.canBeDrawn(in: event.timeZone)
     }
 
     /// What was won and with which choice.

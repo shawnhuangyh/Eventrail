@@ -15,6 +15,8 @@ struct MeView: View {
     @Environment(EventStore.self) private var store
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
+    /// And as a round turns between midnights — see ``EnvironmentValues/ticketsTurn``.
+    @Environment(\.ticketsTurn) private var ticketsTurn
     @Environment(FollowedDates.self) private var followed
     @Environment(VenueRegions.self) private var venues
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?

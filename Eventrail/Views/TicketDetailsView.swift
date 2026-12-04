@@ -127,7 +127,7 @@ struct TicketDetailsView: View {
                     || $0.pickup?.day != entry.pickup?.day || $0.pickup?.minute != entry.pickup?.minute
                     || $0.isWon != entry.isWon
             } ?? true
-        }, in: event.timeZone)
+        }, of: event)
         // And a ticket now held for an event ahead, the moment to ask whether
         // the reader wants to hear when its Live Activity can start.
         if record.hasTicket, !original.hasTicket {

@@ -28,6 +28,8 @@ struct TicketsView: View {
     @Environment(EventStore.self) private var store
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
+    /// And as a round turns between midnights — see ``EnvironmentValues/ticketsTurn``.
+    @Environment(\.ticketsTurn) private var ticketsTurn
     @Query(LibraryEntry.library) private var kept: [LibraryEntry]
     /// Which clock the dates are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
@@ -999,7 +1001,9 @@ enum TicketRoundText {
         switch round.stage {
         case .resultsOut:
             guard let day = round.entry.day else { return Text("Results Out") }
-            return day.daysAway(from: now) == 0 ? Text("Out today") : Text("Out since \(LotteryText.short(day))")
+            // Ahead on this clock where the hall's is ahead of it and the
+            // time written has passed: out today here, all the same.
+            return day.daysAway(from: now) >= 0 ? Text("Out today") : Text("Out since \(LotteryText.short(day))")
         case .awaitingResults:
             guard let day = round.next?.day else { return Text("Not announced") }
             return Text(verbatim: LotteryText.relativeStandalone(day))

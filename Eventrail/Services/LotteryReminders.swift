@@ -156,14 +156,13 @@ final class LotteryReminders: NSObject {
     }
 
     /// Asks the system for the right to notify, where nobody has answered yet
-    /// and one of `entries` is a lottery saved with a results day whose
-    /// moment is still to come, or a deadline whose alert is — the moment the
-    /// reader shows they want to hear about it. `zone` is the hall's, which
-    /// both are written on. Asks nothing with the switch off, or where the
-    /// system has already been answered either way.
-    func askIfNeeded(for entries: some Sequence<LotteryEntry>, in zone: TimeZone) {
+    /// and one of `entries` of `event` is owed a notification as this
+    /// schedules them (``wantsReminding(_:of:deadlineLead:)``) — the moment
+    /// the reader shows they want to hear about it. Asks nothing with the
+    /// switch off, or where the system has already been answered either way.
+    func askIfNeeded(for entries: some Sequence<LotteryEntry>, of event: Event) {
         guard isEnabled,
-              entries.contains(where: { Self.wantsReminding($0, in: zone, deadlineLead: deadlineLead) })
+              entries.contains(where: { Self.wantsReminding($0, of: event, deadlineLead: deadlineLead) })
         else { return }
         Task {
             guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
@@ -171,22 +170,24 @@ final class LotteryReminders: NSObject {
         }
     }
 
-    /// A lottery still waiting, with a results day whose moment is to come,
+    /// Whether `entry` of `event` is owed a notification, built as
+    /// ``reconcile()`` builds them: a lottery still waiting with a results
+    /// day whose moment is to come (``LotteryReminder/owed(_:asOf:calendar:)``)
     /// or a deadline whose alert, `deadlineLead` ahead of it, is — or a round
-    /// won with a payment or a pickup still to come.
-    private static func wantsReminding(_ entry: LotteryEntry, in zone: TimeZone, deadlineLead: Int?) -> Bool {
+    /// won with a payment whose alert, as far ahead, or a pickup still to
+    /// come. So nothing is asked for what never notifies: a payment while
+    /// Deadline Alert says No Alert, or a step past the event's day.
+    private static func wantsReminding(_ entry: LotteryEntry, of event: Event, deadlineLead: Int?) -> Bool {
+        let row = LotteryRow(event: event, entry: entry)
         if entry.isWon {
             return TicketStage.allCases.contains { stage in
-                entry[stage]?.done == nil && (entry.date(of: stage, in: zone) ?? .distantPast) > .now
+                TicketStageAlert.lead(of: stage, paymentLead: deadlineLead)
+                    .flatMap { TicketStageAlert(row, stage: stage, lead: $0) } != nil
             }
         }
         guard entry.isLottery, entry.isPending else { return false }
-        if let deadline = entry.deadline, let deadlineLead,
-           deadline.alertDate(in: zone, lead: deadlineLead) > .now { return true }
-        guard let day = entry.day,
-              let moment = entry.resultsDate(in: zone) ?? LotteryReminder.evening(of: day)
-        else { return false }
-        return moment > .now
+        if let deadlineLead, LotteryDeadlineAlert(row, lead: deadlineLead) != nil { return true }
+        return LotteryReminder.owed(row) != nil
     }
 
     private func requestAuthorization() async {
@@ -412,15 +413,32 @@ nonisolated struct LotteryReminder: Hashable {
         announced ?? Self.evening(of: day, in: calendar)
     }
 
-    /// The reminders owed: every round in `list` still waiting on a result
-    /// with a results day whose moment has not yet come, the soonest first,
-    /// up to ``limit``.
+    /// The reminder owed `row`'s round at `now`, and when it comes on
+    /// `calendar`'s clock: nil where the round is not waiting on a result,
+    /// has no results day, or its moment has been.
+    ///
+    /// Nil too for a results day after the event's, as the deadlines,
+    /// payments and pickups are not owed one (``LotteryDeadlineAlert``,
+    /// ``TicketStageAlert``): only an event moved to an earlier day leaves
+    /// one there, and scheduled, it would come after the event is over, with
+    /// no way for the app to take it back. Held by the day, on the hall's
+    /// calendar, rather than by the moment: a day alone comes at eight on the
+    /// reader's clock, which on a clock behind the hall's falls past the end
+    /// of its day.
+    static func owed(_ row: LotteryRow, asOf now: Date = .now,
+                     calendar: Calendar = .current) -> (fires: Date, reminder: LotteryReminder)? {
+        guard row.entry.isPending, let reminder = LotteryReminder(row),
+              reminder.day <= CalendarDay(row.event.date, in: .gregorian(in: row.event.timeZone)),
+              let fires = reminder.fires(in: calendar), fires > now
+        else { return nil }
+        return (fires, reminder)
+    }
+
+    /// The reminders owed (``owed(_:asOf:calendar:)``) for the rounds in
+    /// `list`, the soonest first, up to ``limit``.
     static func due(in list: LotteryList, asOf now: Date = .now, calendar: Calendar = .current) -> [LotteryReminder] {
         let dated = list.rows.compactMap { row -> (fires: Date, row: LotteryRow, reminder: LotteryReminder)? in
-            guard row.entry.isPending, let reminder = LotteryReminder(row),
-                  let fires = reminder.fires(in: calendar), fires > now
-            else { return nil }
-            return (fires, row, reminder)
+            owed(row, asOf: now, calendar: calendar).map { ($0.fires, row, $0.reminder) }
         }
         return dated
             .sorted { $0.fires != $1.fires ? $0.fires < $1.fires : LotteryRow.byResultsDay($0.row, $1.row) }

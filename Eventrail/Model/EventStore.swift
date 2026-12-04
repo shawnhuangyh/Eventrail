@@ -216,8 +216,9 @@ final class EventStore {
     private var planRows: [Event.ID: [String: LibraryPlanItem]] = [:]
     /// Every Following date's read, by event id, kept the same way.
     private var readMarks: [Event.ID: FollowingReadMark] = [:]
-    /// The library by day, as ``upcoming(onDayOf:)`` last made it.
-    @ObservationIgnored private var libraryByDay: (revision: Int, days: [Date: [Event]])?
+    /// The library by day, as ``upcoming(onDayOf:)`` last made it — by the
+    /// day each hall prints, which no clock moves (``writtenDay(of:)``).
+    @ObservationIgnored private var libraryByDay: (revision: Int, days: [CalendarDay: [Event]])?
     /// What ``unread(_:)`` last answered for each event — see there.
     @ObservationIgnored private var unreadAnswers: [Event.ID: (event: Event, read: FollowingRead?, answer: FollowingUnread?)] = [:]
     /// The copy each Updated date had been read as, for the dates the reader
@@ -746,11 +747,23 @@ final class EventStore {
     /// card is drawn with every redraw of an event's sheet, and finding the
     /// day of every event in the library each time was a calendar's work per
     /// event.
+    ///
+    /// Keyed by the written day rather than by ``Event/localDay``, which is
+    /// that day's midnight on this device's clock: kept across a change of
+    /// zone — travel, or Settings — every key was the old zone's midnight,
+    /// no event found its day, and the card stood empty until the library
+    /// was next written.
     func upcoming(onDayOf event: Event) -> [Event] {
         if libraryByDay?.revision != revision {
-            libraryByDay = (revision, Dictionary(grouping: library, by: \.localDay))
+            libraryByDay = (revision, Dictionary(grouping: library, by: Self.writtenDay(of:)))
         }
-        return libraryByDay?.days[event.localDay]?.filter(\.isUpcoming) ?? []
+        return libraryByDay?.days[Self.writtenDay(of: event)]?.filter(\.isUpcoming) ?? []
+    }
+
+    /// The day `event`'s hall prints it on, as a day of no clock: what
+    /// ``Event/localDay`` names, without this device's midnight in it.
+    private static func writtenDay(of event: Event) -> CalendarDay {
+        CalendarDay(event.date, in: .gregorian(in: event.timeZone))
     }
 
     /// Every event in the library the reader went to (``hasAttended(_:)``),

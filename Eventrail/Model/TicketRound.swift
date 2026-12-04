@@ -34,11 +34,13 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
 
     /// Where a round stands.
     nonisolated enum Stage: Hashable, Sendable {
-        /// A lottery waiting on its result, its results day still to come or
-        /// not written.
+        /// A lottery waiting on its result, its results still to come — the
+        /// day, or the time written beside it — or no day written.
         case awaitingResults
-        /// A lottery waiting on its result with its results day come — today
-        /// included, since results out today can be in already.
+        /// A lottery waiting on its result with its results out: the time
+        /// written beside the day passed, or with none, the day come — today
+        /// included, since results out today can be in already
+        /// (``LotteryEntry/resultsAreOut(asOf:in:)``).
         case resultsOut
         /// Won, with no payment or pickup written — or, once its event is
         /// over, won and nothing more said of it.
@@ -126,7 +128,7 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
         self.isOver = isOver
         let todo = entry.isWon && (entry.payment != nil || entry.pickup != nil)
             ? TicketTodo(event: event, entry: entry, cost: cost) : nil
-        let stage = Self.stage(of: entry, todo: todo, isOver: isOver, at: now)
+        let stage = Self.stage(of: entry, todo: todo, isOver: isOver, in: event.timeZone, at: now)
         self.stage = stage
         let plan = isOver ? [] : Self.plan(of: entry, at: stage, in: event.timeZone, at: now)
         self.plan = plan
@@ -165,7 +167,7 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     /// event still ahead, with its results day come or none written
     /// (``LotteryEntry/canBeDrawn(asOf:)``).
     func canBeDrawn(asOf now: Date = .now) -> Bool {
-        !isOver && entry.isPending && entry.canBeDrawn(asOf: now)
+        !isOver && entry.isPending && entry.canBeDrawn(asOf: now, in: event.timeZone)
     }
 
     /// Whether it is a payment under ``TicketTodo/urgency`` away, or past:
@@ -224,12 +226,13 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
 
     // MARK: - Working it out
 
-    private static func stage(of entry: LotteryEntry, todo: TicketTodo?, isOver: Bool, at now: Date) -> Stage {
+    /// `zone` is the hall's, which a results time is written on.
+    private static func stage(of entry: LotteryEntry, todo: TicketTodo?, isOver: Bool, in zone: TimeZone,
+                              at now: Date) -> Stage {
         switch entry.outcome {
         case .pending:
             if isOver { return .noResult }
-            guard let day = entry.day, day.daysAway(from: now) <= 0 else { return .awaitingResults }
-            return .resultsOut
+            return entry.resultsAreOut(asOf: now, in: zone) ? .resultsOut : .awaitingResults
         case .lost:
             return .lost
         case .won:
@@ -319,6 +322,32 @@ nonisolated struct TicketRoundList {
     /// event gone to would otherwise list.
     static func isTriedFor(_ entry: LotteryEntry) -> Bool {
         entry.isLottery || entry.isFirstCome || entry.payment != nil || entry.pickup != nil
+    }
+
+    /// The next moment after `now` that a round of `events` turns by the
+    /// clock alone, between midnights — its results out at the time written
+    /// beside its day (``LotteryEntry/resultsAreOut(asOf:in:)``), or a
+    /// payment owed coming under ``TicketTodo/urgency`` — or nil where none
+    /// will. What the Me tab's badge and the Tickets card wait for
+    /// (``SwiftUI/EnvironmentValues/ticketsTurn``): nothing else draws them
+    /// again as a payment turns urgent at two in the afternoon.
+    static func nextTurn(in events: some Sequence<Event>, after now: Date = .now,
+                         tracking: (Event) -> Tracking) -> Date? {
+        var next: Date?
+        func consider(_ moment: Date?) {
+            guard let moment, moment > now else { return }
+            next = min(next ?? moment, moment)
+        }
+        for event in events where event.dayEnds > now {
+            let record = tracking(event)
+            for entry in record.lotteries where entry.isLottery && entry.isPending {
+                consider(entry.resultsDate(in: event.timeZone))
+            }
+            for todo in TicketTodoList.todos(for: event, tracking: record) where !todo.isDone && todo.kind == .pay {
+                consider(todo.due?.addingTimeInterval(-TicketTodo.urgency))
+            }
+        }
+        return next
     }
 
     /// The round with this id as it now stands.

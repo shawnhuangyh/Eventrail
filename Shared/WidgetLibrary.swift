@@ -93,6 +93,10 @@ nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
     let applications: Int
     /// The day the results come out, where it was written down.
     let day: CalendarDay?
+    /// The moment they come out, where a time is written beside the day
+    /// (`LotteryEntry.resultsDate(in:)`, on the hall's clock). Nil in a copy
+    /// an older build wrote, which reads by the day alone.
+    var announced: Date? = nil
     /// How many choices the round applied with. With more than one, a win is
     /// given in the app, where the reader says which.
     let choices: Int
@@ -104,10 +108,12 @@ nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
 
     var id: String { ResultsReminderID.of(event: eventID, entry: entryID) }
 
-    /// Whether the results day has come — today included — as the Lotteries
-    /// list reads it (`LotteryRow.isResultsOut(asOf:)`).
+    /// Whether the results are out, as the Tickets list reads it
+    /// (`LotteryEntry.resultsAreOut(asOf:in:)`): from the time written
+    /// beside the day, or with none, from the day — today included.
     func isOut(asOf now: Date) -> Bool {
         guard let day else { return false }
+        if let announced { return announced <= now }
         return day.daysAway(from: now) <= 0
     }
 

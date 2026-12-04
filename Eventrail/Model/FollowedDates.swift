@@ -316,6 +316,7 @@ final class FollowedDates {
         let dropped = dates.values.map(\.count).reduce(0, +) - kept.values.map(\.count).reduce(0, +)
         guard dropped > 0 else { return }
         dates = kept
+        forgetReadings()
         save()
     }
 
@@ -349,6 +350,16 @@ final class FollowedDates {
 
     /// What ``onHallClock(_:)`` last read each row as — see there.
     @ObservationIgnored private var readOnClock: [Event.ID: (listed: Event, zone: TimeZone?, event: Event)] = [:]
+
+    /// Lets go of what ``onHallClock(_:)`` read for a row no listing holds
+    /// any more — over, taken off its performer's listing, or of somebody
+    /// no longer followed — as ``dates`` loses it. Kept, every row drawn in
+    /// a session stayed until Clear Cache.
+    private func forgetReadings() {
+        guard !readOnClock.isEmpty else { return }
+        let held = Set(dates.values.joined().map(\.id))
+        readOnClock = readOnClock.filter { held.contains($0.key) }
+    }
 
     /// Whether a date is over: on a row whose hall's clock is known, its day
     /// gone or its published end gone by. A row on an assumed clock waits for
@@ -400,6 +411,7 @@ final class FollowedDates {
         guard dates.contains(where: { !followed.contains($0.key) }) else { return }
         dates = dates.filter { followed.contains($0.key) }
         readAt = readAt.filter { followed.contains($0.key) }
+        forgetReadings()
         save()
     }
 
@@ -433,6 +445,7 @@ final class FollowedDates {
                 guard generation == self.generation else { return nil }
                 dates[performer.id] = upcoming
                 readAt[performer.id] = .now
+                forgetReadings()
                 landed += 1
             } catch is CancellationError {
                 return nil
