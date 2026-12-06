@@ -38,7 +38,7 @@ struct AttendedHistoryView: View {
     private var events: [Event] {
         store.events(of: kept, where: \.inLibrary).past
             .filter { link.scope.contains($0) && link.subject.includes($0) && store.hasAttended($0) }
-            .sorted { $0.sortDate > $1.sortDate }
+            .sortedIndirectly { $0.sortDate > $1.sortDate }
     }
 
     var body: some View {

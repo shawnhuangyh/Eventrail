@@ -471,7 +471,7 @@ nonisolated struct PassportStats {
     init(events attended: [Event], lotteriesOf applied: [Event]? = nil,
          currency: String = Currencies.yen, rates: CurrencyRates? = nil,
          tracking: (Event) -> Tracking) {
-        let events = attended.sorted { $0.sortDate > $1.sortDate }
+        let events = attended.sortedIndirectly { $0.sortDate > $1.sortDate }
         self.events = events
         totalEvents = events.count
         firstEvent = events.last?.date
@@ -481,7 +481,7 @@ nonisolated struct PassportStats {
         // of this and the longest are the back.
         // Equal lengths fall back on the date and then the id, so a redraw
         // never swaps two of them.
-        spans = events.compactMap(Self.span(of:)).sorted {
+        spans = events.compactMap(Self.span(of:)).sortedIndirectly {
             if $0.duration != $1.duration { return $0.duration < $1.duration }
             if $0.event.sortDate != $1.event.sortDate { return $0.event.sortDate < $1.event.sortDate }
             return $0.event.id < $1.event.id
@@ -520,7 +520,7 @@ nonisolated struct PassportStats {
         var roundEvents: [String: [LotteryEvent]] = [:]
         var seatEvents: [String: [LotteryEvent]] = [:]
         var winEvents: [String: [LotteryEvent]] = [:]
-        let tried = applied.map { $0.sorted { $0.sortDate > $1.sortDate } } ?? events
+        let tried = applied.map { $0.sortedIndirectly { $0.sortDate > $1.sortDate } } ?? events
         let lotteries = tried.compactMap { event -> Lottery? in
             // A lottery round written down at all is an event the reader
             // applied for, as many times as its applications say — see
@@ -593,7 +593,7 @@ nonisolated struct PassportStats {
             return Lottery(event: event, entries: entries.reduce(0) { $0 + $1.applications },
                            outcomes: entries.map(\.outcome), choices: entries.map(Self.choiceMarks(of:)))
         }
-        topLotteries = lotteries.sorted {
+        topLotteries = lotteries.sortedIndirectly {
             $0.entries == $1.entries ? $0.event.sortDate > $1.event.sortDate : $0.entries > $1.entries
         }
         lotteryEntries = lotteries.reduce(0) { $0 + $1.entries }
@@ -622,7 +622,7 @@ nonisolated struct PassportStats {
         // swaps two.
         winTypes = winEvents
             .map { seatClass, wins in
-                WinType(seatClass: seatClass, wins: wins.sorted {
+                WinType(seatClass: seatClass, wins: wins.sortedIndirectly {
                     if $0.entries != $1.entries { return $0.entries > $1.entries }
                     if $0.event.sortDate != $1.event.sortDate { return $0.event.sortDate > $1.event.sortDate }
                     return $0.event.id < $1.event.id
@@ -657,7 +657,7 @@ nonisolated struct PassportStats {
         paidCurrency = paidCurrencies.count == 1 ? paidCurrencies.first : nil
         // Equal prices fall back on the date, newest first, and then the id,
         // so the dearest and the cheapest stay put across a redraw.
-        self.tickets = tickets.sorted {
+        self.tickets = tickets.sortedIndirectly {
             if $0.price != $1.price { return $0.price > $1.price }
             if $0.event.sortDate != $1.event.sortDate { return $0.event.sortDate > $1.event.sortDate }
             return $0.event.id < $1.event.id
@@ -725,7 +725,7 @@ nonisolated struct PassportStats {
         Dictionary(grouping: tickets, by: \.seatClass)
             .map { seatClass, tickets in
                 // Already dearest first, so its two ends are the class's.
-                let sorted = tickets.sorted { $0.price > $1.price }
+                let sorted = tickets.sortedIndirectly { $0.price > $1.price }
                 let dearest = sorted[0], cheapest = sorted[sorted.count - 1]
                 let currencies = Set(tickets.map(\.paid.currency))
                 let paidSpent = currencies.count == 1

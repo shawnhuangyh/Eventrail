@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 
 /// One round of a ticket sale the reader tried for: which round it was, how
 /// many times they applied in it, the day its results come out, what they
@@ -364,10 +365,19 @@ nonisolated extension LotteryChoice {
     /// A choice's place in the order as the reader's language counts it —
     /// 1st, 第1.
     static func ordinal(_ index: Int) -> String {
+        let number = index + 1
+        let key = "\(Locale.current.identifier)|\(number)"
+        if let known = ordinals.withLock({ $0[key] }) { return known }
         let formatter = NumberFormatter()
         formatter.numberStyle = .ordinal
-        return formatter.string(from: NSNumber(value: index + 1)) ?? "\(index + 1)"
+        let ordinal = formatter.string(from: NSNumber(value: number)) ?? "\(number)"
+        ordinals.withLock { $0[key] = ordinal }
+        return ordinal
     }
+
+    /// What ``ordinal(_:)`` printed, in each locale: a formatter for each of
+    /// the three choices on every card of a list was most of drawing one.
+    private static let ordinals = Mutex<[String: String]>([:])
 }
 
 nonisolated extension LotteryEntry {

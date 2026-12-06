@@ -133,3 +133,37 @@ extension FollowedDatesTests {
         #expect(followed.count(for: unread, among: left) == nil)
     }
 }
+
+extension FollowedDatesTests {
+    /// What is merged for the tab is kept between asks, and read again on a
+    /// hall's clock as soon as that clock comes to be known.
+    @Test func theDatesAreReadAgainOnceAHallsClockIsKnown() throws {
+        let losAngeles = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let ahead = Date.now.addingTimeInterval(7 * 86400)
+        let listed = Fixtures.event(id: "la", date: ahead, startsAt: ahead.addingTimeInterval(3600))
+        var zone: TimeZone? = Event.publishedZone
+        let followed = FollowedDates(dates: [performer.id: [listed]])
+        followed.hallZone = { _ in zone }
+        #expect(followed.events(for: [performer]).first?.timeZone == Event.publishedZone)
+        #expect(followed.events(for: [performer]).first?.timeZone == Event.publishedZone)
+        zone = losAngeles
+        #expect(followed.events(for: [performer]).first?.timeZone == losAngeles)
+    }
+
+    /// Who is billed on a date follows the listings as they change.
+    @Test func whoIsBilledFollowsTheListings() {
+        let now = Date.now
+        let other = PerformerProfile(id: 2, name: "B", reading: nil, fanCount: nil, slug: "b")
+        let over = Fixtures.event(id: "over", date: now, startsAt: now.addingTimeInterval(-3 * 3600),
+                                  endsAt: now.addingTimeInterval(-60))
+        let on = Fixtures.event(id: "on", date: now.addingTimeInterval(86400))
+        let followed = FollowedDates(dates: [performer.id: [over, on], other.id: [on]])
+        followed.hallZone = { _ in Event.publishedZone }
+        #expect(followed.billed(on: over, among: [performer, other]).map(\.id) == [performer.id])
+        #expect(followed.billed(on: on, among: [performer, other]).map(\.id) == [performer.id, other.id])
+        #expect(followed.billed(on: on, among: [other]).map(\.id) == [other.id])
+        followed.dropFinished()
+        #expect(followed.billed(on: over, among: [performer, other]).isEmpty)
+        #expect(followed.events(for: [performer, other]).map(\.id) == ["on"])
+    }
+}

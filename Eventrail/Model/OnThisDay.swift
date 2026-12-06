@@ -49,7 +49,7 @@ nonisolated struct OnThisDay {
                 else { return nil }
                 return Memory(event: event, yearsAgo: today.year - written.year)
             }
-            .sorted { ($0.yearsAgo, $0.event.sortDate) < ($1.yearsAgo, $1.event.sortDate) }
+            .sortedIndirectly { ($0.yearsAgo, $0.event.sortDate) < ($1.yearsAgo, $1.event.sortDate) }
     }
 
     /// How many different years the memories come from.

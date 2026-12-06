@@ -68,7 +68,7 @@ extension VenueEntity {
     /// A placeholder the site files streams and undisclosed rooms under is no
     /// hall (``Event/isAtHall``).
     static func all(in store: EventStore) -> [VenueEntity] {
-        let events = store.library.filter(\.isAtHall).sorted { $0.sortDate > $1.sortDate }
+        let events = store.library.filter(\.isAtHall).sortedIndirectly { $0.sortDate > $1.sortDate }
         let placings = VenuePlaces.shared.mapItems(for: events)
         var halls: [String: VenueEntity] = [:]
         var order: [String] = []

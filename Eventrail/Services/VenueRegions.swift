@@ -107,8 +107,8 @@ final class VenueRegions {
     /// waits on ``place(_:)``, and is nowhere until that answers.
     func region(of event: Event) -> Region? {
         if let address = event.publishedAddress,
-           let region = Region.containing(address: address) {
-            return region
+           let prefecture = prefecture(inAddress: address) {
+            return Region.containing(prefecture: prefecture)
         }
         return answers[Self.key(event)]?.region.flatMap(Region.init(rawValue:))
     }
@@ -130,10 +130,11 @@ final class VenueRegions {
     /// ``Answer/abroadAddress`` and the clocks it settles read it as — filed
     /// as the site's directory files one, under 海外 (``AreaFilter/abroad``).
     func prefecture(of event: Event) -> String? {
-        if let prefecture = placedPrefecture(of: event) { return prefecture }
-        let own = event.publishedAddress ?? ""
-        let answered = answers[Self.key(event)]?.address ?? ""
-        return own.isEmpty && answered.isEmpty ? nil : AreaFilter.abroad
+        let own = event.publishedAddress
+        if let own, let prefecture = prefecture(inAddress: own) { return prefecture }
+        let answered = answers[Self.key(event)]?.address
+        if let answered, let prefecture = prefecture(inAddress: answered) { return prefecture }
+        return (own ?? "").isEmpty && (answered ?? "").isEmpty ? nil : AreaFilter.abroad
     }
 
     /// The prefecture an address names, off the event's own or its hall
@@ -141,11 +142,25 @@ final class VenueRegions {
     /// what tells ``pending(in:)`` a hall may still be worth asking about.
     private func placedPrefecture(of event: Event) -> String? {
         if let address = event.publishedAddress,
-           let prefecture = Region.prefecture(inAddress: address) {
+           let prefecture = prefecture(inAddress: address) {
             return prefecture
         }
-        return answers[Self.key(event)]?.address.flatMap(Region.prefecture(inAddress:))
+        return answers[Self.key(event)]?.address.flatMap(prefecture(inAddress:))
     }
+
+    /// ``Region/prefecture(inAddress:)``, read once for each address: the
+    /// Area filter asks it of every date on the list, several times a
+    /// redraw, while the list is held to anywhere or its sheet is open.
+    private func prefecture(inAddress address: String) -> String? {
+        if let known = prefectureOfAddress[address] { return known }
+        let prefecture = Region.prefecture(inAddress: address)
+        prefectureOfAddress[address] = .some(prefecture)
+        return prefecture
+    }
+
+    /// What ``prefecture(inAddress:)`` has read so far — an address names
+    /// the prefecture it names whatever is asked, so nothing makes it stale.
+    @ObservationIgnored private var prefectureOfAddress: [String: String?] = [:]
 
     /// How a list of events breaks down by prefecture, halls abroad under 海外
     /// and whatever nothing has placed yet under nil — what the Area filter

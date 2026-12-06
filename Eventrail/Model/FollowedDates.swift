@@ -38,7 +38,12 @@ final class FollowedDates {
     /// The upcoming dates read for each followed performer, keyed by actor id.
     /// A missing key has not been read yet; an empty one has, and the site
     /// published nothing.
-    private(set) var dates: [PerformerProfile.ID: [Event]] = [:]
+    private(set) var dates: [PerformerProfile.ID: [Event]] = [:] {
+        didSet {
+            listedFor = nil
+            merged = nil
+        }
+    }
     private(set) var isLoading = false
     /// Why the last read stopped short, if it did. What was read before it
     /// stopped is kept: half a listing still tells the reader something.
@@ -328,28 +333,47 @@ final class FollowedDates {
     /// Kept for each row with the row and the clock it was read on, and read
     /// again only where either has moved: every screen showing the dates asks
     /// for every row on every redraw, and the re-reading builds calendars. And
-    /// the clock is asked once, said with the row — ``isOver(_:)`` and
-    /// ``overAt(_:)`` asked it again for each.
+    /// the clock is asked once, said with the row, with the moment the row is
+    /// over (``OnClock/overAt``) — ``isOver(_:at:)`` and the wake set for the
+    /// soonest end each worked it out again.
     private func onHallClock(_ listed: Event) -> OnClock {
         let zone = hallZone(listed)
         if let kept = readOnClock[listed.id], kept.zone == zone, kept.listed == listed {
-            return OnClock(event: kept.event, isClockKnown: zone != nil)
+            return kept.row
         }
-        let event = zone.map(listed.published(in:)) ?? listed
-        readOnClock[listed.id] = (listed, zone, event)
-        return OnClock(event: event, isClockKnown: zone != nil)
+        let row = OnClock(event: zone.map(listed.published(in:)) ?? listed, zone: zone)
+        readOnClock[listed.id] = (listed, zone, row)
+        return row
     }
 
     /// A row as ``onHallClock(_:)`` reads it.
     private struct OnClock {
         let event: Event
-        /// Whether its hall's clock is known, rather than the row read on
+        /// Its hall's clock, nil where it is not known and the row is read on
         /// Tokyo's because nothing says otherwise.
-        let isClockKnown: Bool
+        let zone: TimeZone?
+        /// The moment it is over (``isOver(_:at:)``), worked out once with the
+        /// row: every screen showing the dates asks whether each is over on
+        /// every redraw, and the answer is a day's end on the hall's
+        /// calendar.
+        let overAt: Date
+
+        init(event: Event, zone: TimeZone?) {
+            self.event = event
+            self.zone = zone
+            if zone != nil {
+                // Its day gone, or its published end gone by.
+                let ends = Event.inOrder(event.doorsOpen, event.startsAt, event.endsAt).ends
+                overAt = ends.map { min($0, event.dayEnds) } ?? event.dayEnds
+            } else {
+                // Its day over everywhere — see ``Event/isUpcomingAnywhere``.
+                overAt = event.dayEndsEverywhere ?? event.dayEnds
+            }
+        }
     }
 
     /// What ``onHallClock(_:)`` last read each row as — see there.
-    @ObservationIgnored private var readOnClock: [Event.ID: (listed: Event, zone: TimeZone?, event: Event)] = [:]
+    @ObservationIgnored private var readOnClock: [Event.ID: (listed: Event, zone: TimeZone?, row: OnClock)] = [:]
 
     /// Lets go of what ``onHallClock(_:)`` read for a row no listing holds
     /// any more — over, taken off its performer's listing, or of somebody
@@ -366,18 +390,8 @@ final class FollowedDates {
     /// its day to be over everywhere, since read on Tokyo time its end — and
     /// its day's — could be hours out either way: a Los Angeles event would
     /// go the morning it opens.
-    private func isOver(_ row: OnClock) -> Bool {
-        guard row.isClockKnown else { return !row.event.isUpcomingAnywhere }
-        return !row.event.isUpcoming || row.event.hasEnded
-    }
-
-    /// The moment ``isOver(_:)`` turns true for a row already re-read on its
-    /// hall's clock.
-    private func overAt(_ row: OnClock) -> Date? {
-        let event = row.event
-        guard row.isClockKnown else { return event.dayEndsEverywhere }
-        let ends = Event.inOrder(event.doorsOpen, event.startsAt, event.endsAt).ends
-        return [event.dayEnds, ends].compactMap(\.self).min()
+    private func isOver(_ row: OnClock, at now: Date = .now) -> Bool {
+        row.overAt <= now
     }
 
     /// Bumped as the soonest date on screen goes over. Read by
@@ -387,12 +401,11 @@ final class FollowedDates {
     private var clockTick = 0
     @ObservationIgnored private var pendingTick: (at: Date, task: Task<Void, Never>)?
 
-    /// Wakes at the soonest of `events` to go over, unless a wake is already
-    /// set for sooner. One set too soon — its row unfollowed meanwhile — only
-    /// redraws early and sets the next.
-    private func tick(atSoonestEndOf events: [OnClock]) {
-        let now = Date.now
-        guard let soonest = events.compactMap(overAt).filter({ $0 > now }).min() else { return }
+    /// Wakes at `soonest`, the first date on screen to go over, unless a
+    /// wake is already set for sooner. One set too soon — its row unfollowed
+    /// meanwhile — only redraws early and sets the next.
+    private func tick(at soonest: Date?, now: Date) {
+        guard let soonest, soonest > now, soonest < .distantFuture else { return }
         if let pendingTick, pendingTick.at > now, pendingTick.at <= soonest { return }
         pendingTick?.task.cancel()
         pendingTick = (soonest, Task { [weak self] in
@@ -489,7 +502,7 @@ final class FollowedDates {
             if result.items.contains(where: { !$0.isUpcoming }) { break }
         }
 
-        return collected.sorted { $0.sortDate < $1.sortDate }
+        return collected.sortedIndirectly { $0.sortDate < $1.sortDate }
     }
 
     // MARK: - Reading what was read
@@ -498,7 +511,8 @@ final class FollowedDates {
     /// listing has not been read. Nil rather than zero: "none yet" and "not
     /// asked yet" are different things to say to the reader.
     func count(for performer: PerformerProfile) -> Int? {
-        dates[performer.id]?.count { !isOver(onHallClock($0)) }
+        let now = Date.now
+        return dates[performer.id]?.count { !isOver(onHallClock($0), at: now) }
     }
 
     /// How many of one performer's dates are among `ids` — what a search and
@@ -512,25 +526,60 @@ final class FollowedDates {
 
     /// Every date published for the given performers, soonest first and each
     /// event once however many of them share the bill.
+    ///
+    /// Kept until ``dates`` changes, a date on it goes over, or a hall's
+    /// clock comes to be known (each row's asked again, which is cheap):
+    /// the Following tab and the Me card ask at every redraw, and merging a
+    /// thousand dates again each time was most of what a redraw cost.
     func events(for performers: [PerformerProfile]) -> [Event] {
         _ = clockTick
-        var merged: [OnClock] = []
+        let now = Date.now
+        let ids = performers.map(\.id)
+        if let kept = merged, kept.performers == ids, now < kept.until, holdsClocks(kept.zones, of: ids) {
+            tick(at: kept.until, now: now)
+            return kept.events
+        }
+        var rows: [OnClock] = []
+        var zones: [TimeZone?] = []
         var known: Set<Event.ID> = []
-        for performer in performers {
+        for id in ids {
             // An event whose published end has gone by is over, though its day
             // is not: kept in the cache until the day ends, like every other
             // date, and left out of what the tab shows once it finishes.
             // Checked as the tab reads rather than when the listing was read,
             // so it goes at the tab's next redraw rather than its next read —
-            // and ``tick(atSoonestEndOf:)`` makes one at the moment it ends.
-            for listed in dates[performer.id] ?? [] {
+            // and ``tick(at:now:)`` makes one at the moment it ends.
+            for listed in dates[id] ?? [] {
                 let row = onHallClock(listed)
-                guard !isOver(row), known.insert(listed.id).inserted else { continue }
-                merged.append(row)
+                zones.append(row.zone)
+                guard !isOver(row, at: now), known.insert(listed.id).inserted else { continue }
+                rows.append(row)
             }
         }
-        tick(atSoonestEndOf: merged)
-        return merged.map(\.event).sorted { $0.sortDate < $1.sortDate }
+        let until = rows.lazy.map(\.overAt).filter { $0 > now }.min()
+        tick(at: until, now: now)
+        let events = rows.map(\.event).sortedIndirectly { $0.sortDate < $1.sortDate }
+        merged = (ids, zones, until ?? .distantFuture, events)
+        return events
+    }
+
+    /// What ``events(for:)`` last merged: for whom, the clock each row of
+    /// theirs was read on, when the first of the dates goes over, and the
+    /// dates.
+    @ObservationIgnored private var merged: (performers: [PerformerProfile.ID], zones: [TimeZone?], until: Date,
+                                             events: [Event])?
+
+    /// Whether every row listed for `ids` is still read on the clock it was
+    /// when ``merged`` was made.
+    private func holdsClocks(_ zones: [TimeZone?], of ids: [PerformerProfile.ID]) -> Bool {
+        var index = 0
+        for id in ids {
+            for listed in dates[id] ?? [] {
+                guard index < zones.count, hallZone(listed) == zones[index] else { return false }
+                index += 1
+            }
+        }
+        return index == zones.count
     }
 
     /// A date read for anyone followed, by its id, on its hall's clock — what
@@ -544,10 +593,31 @@ final class FollowedDates {
 
     /// Which of the followed performers are billed on an event — what a row
     /// shows to say whose date it is.
+    ///
+    /// Through an index of who lists each date, made once per change to
+    /// ``dates``: asked for every row drawn, and for every date when the tab
+    /// is sorted by performer, a pass over each performer's listing for each
+    /// was most of what that sort cost.
     func billed(on event: Event, among performers: [PerformerProfile]) -> [PerformerProfile] {
-        performers.filter { performer in
-            dates[performer.id]?.contains { $0.id == event.id } ?? false
+        guard let listing = listings(of: event.id) else { return [] }
+        return performers.filter { listing.contains($0.id) }
+    }
+
+    /// Who lists each date, made from ``dates`` as ``billed(on:among:)``
+    /// first asks after a change — see there.
+    @ObservationIgnored private var listedFor: [Event.ID: Set<PerformerProfile.ID>]?
+
+    /// The performers whose listings hold the date with this id. Reads
+    /// ``dates`` every time, so a screen asking is drawn again when it moves.
+    private func listings(of id: Event.ID) -> Set<PerformerProfile.ID>? {
+        let dates = self.dates
+        if let listedFor { return listedFor[id] }
+        var index: [Event.ID: Set<PerformerProfile.ID>] = [:]
+        for (performer, listing) in dates {
+            for event in listing { index[event.id, default: []].insert(performer) }
         }
+        listedFor = index
+        return index[id]
     }
 
     // MARK: - Where the answers are kept

@@ -75,10 +75,8 @@ nonisolated struct VenueIndex: Sendable {
     private static let japanese = Locale(identifier: "ja")
 
     init(places: [PlaceListing]) {
-        let reader = Reader()
-        let filed = places.map { place in
-            let filing = reader.filing(of: place.name)
-            return (place: place, label: filing.label, key: filing.key)
+        let filed = zip(places, Reader().filings(of: places.map(\.name))).map { place, filing in
+            (place: place, label: filing.label, key: filing.key)
         }
         sections = Dictionary(grouping: filed, by: \.label)
             .sorted { Self.position(ofRow: $0.key) < Self.position(ofRow: $1.key) }
@@ -108,55 +106,116 @@ nonisolated struct VenueIndex: Sendable {
             kCFStringTokenizerUnitWord, Locale(identifier: "ja") as CFLocale)
 
         func filing(of name: String) -> Filing {
-            let folded = VenueIndex.readable(name)
-            guard let first = folded.unicodeScalars.first else {
-                return Filing(label: VenueIndex.elsewhere, key: folded)
-            }
-            if let letter = VenueIndex.latinLetter(first) {
-                return Filing(label: letter, key: folded)
-            }
-            if let row = VenueIndex.kanaRow(of: first) {
-                return Filing(label: row, key: VenueIndex.hiragana(folded))
-            }
-            if VenueIndex.isIdeograph(first) {
-                let (reading, rest) = firstWord(of: folded)
-                if let row = reading.unicodeScalars.first.flatMap(VenueIndex.kanaRow(of:)) {
-                    return Filing(label: row, key: reading + VenueIndex.hiragana(rest))
-                }
-                return Filing(label: VenueIndex.elsewhere, key: folded)
-            }
-            // Another script — hangul, Cyrillic — by the letter it is
-            // written with in Latin, as the system spells it.
-            if first.properties.isAlphabetic,
-               let letter = VenueIndex.latin(folded).unicodeScalars.first.flatMap(VenueIndex.latinLetter) {
-                return Filing(label: letter, key: folded)
-            }
-            return Filing(label: VenueIndex.elsewhere, key: folded)
+            filings(of: [name])[0]
         }
 
-        /// The first word's reading in hiragana, and what follows it as
-        /// written.
-        private func firstWord(of name: String) -> (reading: String, rest: String) {
+        /// Where each of `names` is filed, in their order — read in passes,
+        /// each kind of transliteration done for every name before the next.
+        ///
+        /// The system keeps the last transliterator it used, and making one
+        /// is most of the cost of using it: the dictionary's romaji for a
+        /// name led by kanji is made with one, and turning it into kana takes
+        /// another. Read one name after another, both were made again for
+        /// every name — half a millisecond each, two hundred performers a
+        /// tenth of a second — where in passes the whole list took three
+        /// milliseconds.
+        func filings(of names: [String]) -> [Filing] {
+            // What each name opens with, and the dictionary's word for the
+            // first of each led by kanji.
+            var reads = names.map(firstRead(of:))
+            // Romaji the system writes itself: a word the dictionary has no
+            // reading for, and a name in another script.
+            for index in reads.indices {
+                switch reads[index] {
+                case .word(let folded, let word, let rest, romaji: nil):
+                    reads[index] = .word(folded, word, rest: rest, romaji: VenueIndex.latin(word))
+                case .otherScript(let folded, latin: nil):
+                    reads[index] = .otherScript(folded, latin: VenueIndex.latin(folded))
+                default:
+                    break
+                }
+            }
+            // And the romaji in kana, last.
+            return reads.map { read in
+                switch read {
+                case .filed(let filing):
+                    return filing
+                case .word(let folded, _, let rest, let romaji):
+                    let reading = (romaji ?? "").applyingTransform(.latinToHiragana, reverse: false) ?? ""
+                    return VenueIndex.filing(ofIdeographic: folded, reading: reading.filter { !$0.isWhitespace },
+                                             rest: rest)
+                case .otherScript(let folded, let latin):
+                    if let letter = (latin ?? "").unicodeScalars.first.flatMap(VenueIndex.latinLetter) {
+                        return Filing(label: letter, key: folded)
+                    }
+                    return Filing(label: VenueIndex.elsewhere, key: folded)
+                }
+            }
+        }
+
+        /// How far one name can be filed before any transliteration.
+        private enum FirstRead {
+            case filed(Filing)
+            /// Led by kanji: the name as read, its first word as written, what
+            /// follows it, and the dictionary's romaji for the word — nil
+            /// where it has none.
+            case word(String, String, rest: String, romaji: String?)
+            /// Another script — hangul, Cyrillic — filed by the letter it is
+            /// written with in Latin, as the system spells it.
+            case otherScript(String, latin: String?)
+        }
+
+        private func firstRead(of name: String) -> FirstRead {
+            let folded = VenueIndex.readable(name)
+            guard let first = folded.unicodeScalars.first else {
+                return .filed(Filing(label: VenueIndex.elsewhere, key: folded))
+            }
+            if let letter = VenueIndex.latinLetter(first) {
+                return .filed(Filing(label: letter, key: folded))
+            }
+            if let row = VenueIndex.kanaRow(of: first) {
+                return .filed(Filing(label: row, key: VenueIndex.hiragana(folded)))
+            }
+            if VenueIndex.isIdeograph(first) {
+                guard let (word, rest, romaji) = firstWord(of: folded) else {
+                    return .filed(Filing(label: VenueIndex.elsewhere, key: folded))
+                }
+                return .word(folded, word, rest: rest, romaji: romaji)
+            }
+            if first.properties.isAlphabetic {
+                return .otherScript(folded, latin: nil)
+            }
+            return .filed(Filing(label: VenueIndex.elsewhere, key: folded))
+        }
+
+        /// The first word as written, what follows it, and the dictionary's
+        /// romaji for the word — nil where it has none: a mainland hall's
+        /// simplified characters, which are read as the system reads Han.
+        /// Nil where the tokenizer finds no word at all.
+        private func firstWord(of name: String) -> (word: String, rest: String, romaji: String?)? {
             let text = name as NSString
-            guard let tokenizer else { return ("", name) }
+            guard let tokenizer else { return nil }
             CFStringTokenizerSetString(tokenizer, text, CFRange(location: 0, length: text.length))
-            guard CFStringTokenizerAdvanceToNextToken(tokenizer) != [] else { return ("", name) }
+            guard CFStringTokenizerAdvanceToNextToken(tokenizer) != [] else { return nil }
             let range = CFStringTokenizerGetCurrentTokenRange(tokenizer)
             let end = range.location + range.length
             let word = text.substring(with: NSRange(location: 0, length: end))
             let rest = text.substring(from: end)
-            // A word the Japanese dictionary has no reading for — a mainland
-            // hall's simplified characters — is read as the system reads Han.
             let transcribed = CFStringTokenizerCopyCurrentTokenAttribute(
                 tokenizer, kCFStringTokenizerAttributeLatinTranscription) as? String
-            let romaji = if let transcribed, !transcribed.isEmpty {
-                transcribed.folding(options: .diacriticInsensitive, locale: nil)
-            } else {
-                VenueIndex.latin(word)
-            }
-            let reading = romaji.applyingTransform(.latinToHiragana, reverse: false) ?? ""
-            return (reading.filter { !$0.isWhitespace }, rest)
+            guard let transcribed, !transcribed.isEmpty else { return (word, rest, nil) }
+            return (word, rest, transcribed.folding(options: .diacriticInsensitive, locale: nil))
         }
+    }
+
+    /// A name led by kanji, filed by its first word's reading in hiragana
+    /// under the kana row the reading opens with — or under # where the
+    /// reading is no kana at all.
+    fileprivate static func filing(ofIdeographic folded: String, reading: String, rest: String) -> Filing {
+        if let row = reading.unicodeScalars.first.flatMap(kanaRow(of:)) {
+            return Filing(label: row, key: reading + hiragana(rest))
+        }
+        return Filing(label: elsewhere, key: folded)
     }
 
     // MARK: - Reading a name

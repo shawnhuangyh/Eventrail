@@ -56,23 +56,26 @@ struct FollowingView: View {
     @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
     @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
+    /// Everyone followed. Each read maps every row of the query, and a row's
+    /// columns cost a microsecond a read: a drawing reads it once, into its
+    /// ``Listing``, and hands that down.
     private var performers: [PerformerProfile] { followedRows.profiles }
 
-    /// The performers the list is currently showing dates for.
-    private var shown: [PerformerProfile] { shown(picking: filter.people) }
-
-    /// The performers `people` picks out, or everyone where it picks nobody
-    /// still followed — so unfollowing the one person picked falls back to
-    /// all of them rather than to an empty list of someone no longer there.
-    private func shown(picking people: Set<PerformerProfile.ID>) -> [PerformerProfile] {
+    /// The performers `people` picks out of `performers`, or all of them
+    /// where it picks nobody still followed — so unfollowing the one person
+    /// picked falls back to everyone rather than to an empty list of someone
+    /// no longer there.
+    private func shown(picking people: Set<PerformerProfile.ID>,
+                       among performers: [PerformerProfile]) -> [PerformerProfile] {
         let picked = performers.filter { people.contains($0.id) }
         return picked.isEmpty ? performers : picked
     }
 
     /// Everything published for whoever is on screen, before the search and
     /// the filter have their say — what the halls are placed over while the
-    /// list is held to an area. A drawing reads it through ``listing`` instead.
-    private var published: [Event] { followed.events(for: shown) }
+    /// list is held to an area. A drawing reads it through its ``Listing``
+    /// instead.
+    private var published: [Event] { followed.events(for: shown(picking: filter.people, among: performers)) }
 
     private var search: LibrarySearch { LibrarySearch(query) }
 
@@ -109,14 +112,18 @@ struct FollowingView: View {
     /// How many dates `filter` would leave on the list as the search stands,
     /// unread or not — what a way out of a filter that leaves nothing would
     /// bring back.
-    private func count(with filter: FollowingFilter) -> Int {
-        filtered(searched(followed.events(for: shown(picking: filter.people))), by: filter).count
+    private func count(with filter: FollowingFilter, among performers: [PerformerProfile]) -> Int {
+        filtered(searched(followed.events(for: shown(picking: filter.people, among: performers))), by: filter).count
     }
 
     /// What the tab shows, worked out once a drawing and handed down: each of
     /// these was a property of its own, read ten times a redraw, and every
     /// read went over every followed date again.
     private struct Listing {
+        /// Everyone followed, as the query has them.
+        let performers: [PerformerProfile]
+        /// Whoever's dates are on screen — everyone, or those picked.
+        let shown: [PerformerProfile]
         /// Every date of everyone followed — what the subtitle counts.
         let everyone: [Event]
         /// Everything published for whoever is on screen that the search
@@ -134,7 +141,8 @@ struct FollowingView: View {
         let ids: Set<Event.ID>
     }
 
-    private var listing: Listing {
+    private func listing(of performers: [PerformerProfile]) -> Listing {
+        let shown = shown(picking: filter.people, among: performers)
         let everyone = followed.events(for: performers)
         let published = searched(shown == performers ? everyone : followed.events(for: shown))
         let events = narrowed(published)
@@ -144,12 +152,13 @@ struct FollowingView: View {
         // out goes under the one picked.
         case .performer: EventGroup.byPerformer(events) { followed.billed(on: $0, among: shown).first }
         }
-        return Listing(everyone: everyone, published: published, events: events,
-                       groups: groups, ids: Set(events.map(\.id)))
+        return Listing(performers: performers, shown: shown, everyone: everyone, published: published,
+                       events: events, groups: groups, ids: Set(events.map(\.id)))
     }
 
     var body: some View {
-        let listing = self.listing
+        let performers = self.performers
+        let listing = listing(of: performers)
         let subtitle = subtitle(listing)
         NavigationStack(path: $path) {
             List(selection: $selection.listSelection()) {
@@ -200,7 +209,7 @@ struct FollowingView: View {
                         .bareRow()
                         failureNote
                     } else {
-                        sections(listing.groups)
+                        sections(listing.groups, performers: performers)
                         if followed.isLoading { SearchProgress(compact: true).bareRow() }
                         failureNote
                         footnote
@@ -229,7 +238,7 @@ struct FollowingView: View {
             .navigationSubtitle(subtitle)
             // The title is the performer menu there too, drawn by the app
             // where a Mac draws no title of its own.
-            .largeTitleMenuOnMac(Text("Following"), subtitle: subtitle, offered: offersTitleMenu) {
+            .largeTitleMenuOnMac(Text("Following"), subtitle: subtitle, offered: offersTitleMenu(listing)) {
                 titleMenu(listing)
             }
             // As on My Events: the dates already read, searched here alone,
@@ -273,6 +282,7 @@ struct FollowingView: View {
     /// screen — a count that dropped without saying what it dropped out of
     /// would read as dates having gone missing.
     private func subtitle(_ listing: Listing) -> Text {
+        let performers = listing.performers
         guard !performers.isEmpty else { return Text("Nobody followed yet") }
         if isSelecting {
             return selection.isEmpty
@@ -297,7 +307,7 @@ struct FollowingView: View {
 
     @ToolbarContentBuilder
     private func toolbar(_ listing: Listing) -> some ToolbarContent {
-        if !performers.isEmpty {
+        if !listing.performers.isEmpty {
             // The title is the performer menu, drawn where the system draws
             // its large title. Not `ToolbarTitleMenu`: beside a large title
             // it drew no chevron and folded the bar's buttons into a ⋯
@@ -373,7 +383,7 @@ struct FollowingView: View {
     /// Whether the title opens the performer menu: not before anybody is
     /// followed, nor while dates are being picked, when the tokens stand
     /// down too.
-    private var offersTitleMenu: Bool { !performers.isEmpty && !isSelecting }
+    private func offersTitleMenu(_ listing: Listing) -> Bool { !listing.performers.isEmpty && !isSelecting }
 
     /// The large title, opening the performer menu — still the title while
     /// dates are picked, its menu standing down with the tokens.
@@ -385,7 +395,7 @@ struct FollowingView: View {
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
-        .disabled(!offersTitleMenu)
+        .disabled(!offersTitleMenu(listing))
         // At the leading edge, where the system's own title stands: the
         // placement centres what it is handed.
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -406,7 +416,7 @@ struct FollowingView: View {
     private func titleMenu(_ listing: Listing) -> PerformerTitleMenu {
         let left = filtered(searched(listing.everyone))
         let ids = Set(left.map(\.id))
-        return PerformerTitleMenu(people: $filter.people, performers: performers, everyone: left.count,
+        return PerformerTitleMenu(people: $filter.people, performers: listing.performers, everyone: left.count,
                                   count: { followed.count(for: $0, among: ids) }) {
             path.append(FollowingPage.performers)
         }
@@ -419,6 +429,7 @@ struct FollowingView: View {
     /// over chips that added up to 18.
     private func filterSheet(_ listing: Listing) -> some View {
         let published = listing.published
+        let performers = listing.performers
         return FilterSheet(scope: Text("Following"), counts: (filtered(published).count, listing.everyone.count),
                            isPristine: !filter.isNarrowing, reset: { filter = FollowingFilter() }) {
             // Every date here is ahead, so a range starts no earlier than
@@ -433,7 +444,7 @@ struct FollowingView: View {
                 if let followee, followed.count(for: followee) == nil { return nil }
                 var everyone = filter
                 everyone.people = followee.map { Set([$0.id]) } ?? []
-                return count(with: everyone)
+                return count(with: everyone, among: performers)
             }
             SortSection(selection: $order, options: FollowingOrder.allCases, label: \.label)
         }
@@ -472,6 +483,7 @@ struct FollowingView: View {
     /// The ways back from a filter that leaves nothing: a span widened to the
     /// first that holds anything, each other part let go, then all of it.
     private var loosenings: [FilterLoosening] {
+        let performers = self.performers
         var ways: [FilterLoosening] = []
         var widens = false
         if filter.date.isNarrowing {
@@ -481,7 +493,7 @@ struct FollowingView: View {
                 for candidate in windows.drop(while: { $0 != window }).dropFirst() {
                     var widened = filter
                     widened.date = .next(candidate)
-                    let found = count(with: widened)
+                    let found = count(with: widened, among: performers)
                     if found > 0 { wider = (candidate, found); break }
                 }
             }
@@ -496,7 +508,7 @@ struct FollowingView: View {
                 var loosened = filter
                 loosened.date = .any
                 ways.append(FilterLoosening(id: "date", symbol: "calendar", title: Text("Remove \(filter.date.summary)"),
-                                            count: count(with: loosened)) { filter.date = .any })
+                                            count: count(with: loosened, among: performers)) { filter.date = .any })
             }
         }
         if filter.area.isNarrowing {
@@ -504,18 +516,18 @@ struct FollowingView: View {
             loosened.area = AreaFilter()
             ways.append(FilterLoosening(id: "area", symbol: "map",
                                         title: Text("Remove \(filter.area.summary(in: places))"),
-                                        count: count(with: loosened)) { filter.area = AreaFilter() })
+                                        count: count(with: loosened, among: performers)) { filter.area = AreaFilter() })
         }
         if !filter.people.isEmpty {
             var loosened = filter
             loosened.people = []
             ways.append(FilterLoosening(id: "people", symbol: "person", title: Text("Remove \(peopleSummary)"),
-                                        count: count(with: loosened)) { filter.people = [] })
+                                        count: count(with: loosened, among: performers)) { filter.people = [] })
         }
         if tokens.count > 1 || widens {
             ways.append(FilterLoosening(id: "all", symbol: "xmark",
                                         title: tokens.count > 1 ? Text("Clear All Filters") : Text("Clear Filter"),
-                                        count: count(with: FollowingFilter())) { filter = FollowingFilter() })
+                                        count: count(with: FollowingFilter(), among: performers)) { filter = FollowingFilter() })
         }
         return ways
     }
@@ -591,7 +603,7 @@ struct FollowingView: View {
     /// Sectioned, and so pinned the way the library tab's own months are: a
     /// long list of published dates is read by month, or by performer, so the
     /// month or the name being read stays on screen while it is being read.
-    @ViewBuilder private func sections(_ groups: [EventGroup]) -> some View {
+    @ViewBuilder private func sections(_ groups: [EventGroup], performers: [PerformerProfile]) -> some View {
         ForEach(groups) { group in
             Section {
                 ForEach(group.events) { event in

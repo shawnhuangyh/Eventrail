@@ -47,8 +47,8 @@ extension Sequence where Element == Event {
     /// Upcoming first, soonest first, and then the past, most recent first —
     /// the order the favourites are listed in, the same the library uses.
     func upcomingFirst() -> [Event] {
-        let upcoming = filter(\.isUpcoming).sorted { $0.sortDate < $1.sortDate }
-        let past = filter { !$0.isUpcoming }.sorted { $0.sortDate > $1.sortDate }
+        let upcoming = filter(\.isUpcoming).sortedIndirectly { $0.sortDate < $1.sortDate }
+        let past = filter { !$0.isUpcoming }.sortedIndirectly { $0.sortDate > $1.sortDate }
         return upcoming + past
     }
 }

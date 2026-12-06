@@ -347,8 +347,10 @@ nonisolated extension Event {
 
     /// "OCTOBER 2026" for the group header.
     var monthGroupLabel: String {
-        formatted(.dateTime.month(.wide).year()).localizedUppercase
+        formatted(Self.monthGroupStyle).localizedUppercase
     }
+
+    fileprivate static let monthGroupStyle = Date.FormatStyle.dateTime.month(.wide).year()
 
     var monthGroupKey: DateComponents {
         calendar.dateComponents([.year, .month], from: date)
@@ -524,5 +526,33 @@ nonisolated extension Event {
     static func namesHall(_ venue: String) -> Bool {
         let name = venue.trimmingCharacters(in: .whitespacesAndNewlines)
         return !name.isEmpty && !name.hasPrefix("!_")
+    }
+}
+
+/// Names events' months as ``Event/monthGroupLabel`` does, formatting each
+/// month once: a list grouped by month named every event's month at every
+/// redraw, and formatting a date costs several times reading its month.
+///
+/// Read on the calendar the label is formatted on, in each event's zone, so
+/// two events share a label exactly where their labels would read the same.
+nonisolated struct MonthGroupLabels {
+    private var calendar = Event.monthGroupStyle.calendar
+    private var known: [Month: String] = [:]
+
+    private struct Month: Hashable {
+        let era: Int
+        let year: Int
+        let month: Int
+    }
+
+    mutating func label(of event: Event) -> String {
+        if calendar.timeZone != event.timeZone { calendar.timeZone = event.timeZone }
+        let parts = calendar.dateComponents([.era, .year, .month], from: event.date)
+        guard let year = parts.year, let month = parts.month else { return event.monthGroupLabel }
+        let key = Month(era: parts.era ?? 0, year: year, month: month)
+        if let label = known[key] { return label }
+        let label = event.monthGroupLabel
+        known[key] = label
+        return label
     }
 }

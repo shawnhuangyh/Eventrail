@@ -132,8 +132,12 @@ enum Region: String, CaseIterable, Identifiable, Hashable {
     /// The area the site files a prefecture under, spelled as ``prefectures``
     /// spells it.
     nonisolated static func containing(prefecture: String) -> Region? {
-        allCases.first { $0.prefectures.contains(prefecture) }
+        regionOfPrefecture[prefecture]
     }
+
+    /// Each prefecture's area, for ``containing(prefecture:)``.
+    nonisolated private static let regionOfPrefecture: [String: Region] = Dictionary(
+        uniqueKeysWithValues: allCases.flatMap { region in region.prefectures.map { ($0, region) } })
 
     /// The prefecture an address Eventernote published opens with, spelled as
     /// ``prefectures`` spells it — nil where it names none, for the reason

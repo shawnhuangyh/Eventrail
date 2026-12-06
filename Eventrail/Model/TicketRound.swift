@@ -313,7 +313,7 @@ nonisolated struct TicketRoundList {
             }
         }
         self.rounds = rounds
-        inProgress = rounds.filter(\.isInProgress).sorted(by: Self.byNextStep)
+        inProgress = rounds.filter(\.isInProgress).sortedIndirectly(by: Self.byNextStep)
     }
 
     /// Whether an entry is a round tried for: a lottery or a first-come sale
@@ -391,7 +391,7 @@ nonisolated struct TicketRoundList {
                 return TicketRoundGroup(kind: kind, rounds: rounds)
             }
         case .event:
-            return TicketRoundGroup.bucketed(shown.sorted(by: Self.byEvent)) { $0.event.monthGroupLabel }
+            return TicketRoundGroup.bucketedByEvent(shown.sortedIndirectly(by: Self.byEvent))
         }
     }
 
@@ -403,13 +403,14 @@ nonisolated struct TicketRoundList {
         let shown = done(showingPast: showingPast)
         switch order {
         case .step:
-            let sorted = shown.sorted { lhs, rhs in
+            let sorted = shown.sortedIndirectly { lhs, rhs in
                 lhs.finished != rhs.finished ? lhs.finished > rhs.finished : Self.byEvent(lhs, rhs)
             }
             return TicketRoundGroup.bucketed(sorted) { $0.finishedMonth(on: calendar.timeZone) }
         case .event:
-            let sorted = showingPast ? shown.sorted { Self.byEvent($1, $0) } : shown.sorted(by: Self.byEvent)
-            return TicketRoundGroup.bucketed(sorted) { $0.event.monthGroupLabel }
+            let sorted = showingPast ? shown.sortedIndirectly { Self.byEvent($1, $0) }
+                : shown.sortedIndirectly(by: Self.byEvent)
+            return TicketRoundGroup.bucketedByEvent(sorted)
         }
     }
 
@@ -446,6 +447,12 @@ nonisolated struct TicketRoundGroup: Identifiable {
 
     /// Rounds already in order, cut wherever the month they fall under
     /// changes.
+    /// By the month of each round's event, as ``Event/monthGroupLabel`` names it.
+    static func bucketedByEvent(_ rounds: [TicketRound]) -> [TicketRoundGroup] {
+        var labels = MonthGroupLabels()
+        return bucketed(rounds) { labels.label(of: $0.event) }
+    }
+
     static func bucketed(_ rounds: [TicketRound], by month: (TicketRound) -> String) -> [TicketRoundGroup] {
         var order: [String] = []
         var buckets: [String: [TicketRound]] = [:]

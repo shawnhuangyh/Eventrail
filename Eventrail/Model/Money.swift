@@ -1,4 +1,5 @@
 import SwiftUI
+import Synchronization
 
 /// What a ticket cost: an amount, and the currency it was paid in.
 ///
@@ -52,7 +53,7 @@ nonisolated enum Currencies {
 
     /// The symbol the reader's locale prints the currency with — ¥, CN¥, NT$.
     static func symbol(of code: String) -> String {
-        formatter(for: code).currencySymbol ?? code
+        reading(of: code).symbol
     }
 
     /// The currency's name in the reader's language — "New Taiwan Dollar".
@@ -63,7 +64,7 @@ nonisolated enum Currencies {
     /// How many digits may follow the decimal point: none for yen or won,
     /// two for most others.
     static func fractionDigits(of code: String) -> Int {
-        formatter(for: code).maximumFractionDigits
+        reading(of: code).fractionDigits
     }
 
     /// An amount as the reader wrote it: with its cents where it has any, and
@@ -106,12 +107,22 @@ nonisolated enum Currencies {
         return .currency(code: code).precision(.fractionLength(hasFraction ? 2 : 0))
     }
 
-    private static func formatter(for code: String) -> NumberFormatter {
+    /// The symbol and the digits after the point of a currency, read once
+    /// for each currency in each locale: a formatter is made to read them, a
+    /// few dozen microseconds, and every price printed asks — a Passport's
+    /// ticket list asked once a row at every redraw.
+    private static func reading(of code: String) -> (symbol: String, fractionDigits: Int) {
+        let key = Locale.current.identifier + "|" + code
+        if let known = readings.withLock({ $0[key] }) { return known }
         let formatter = NumberFormatter()
         formatter.numberStyle = .currency
         formatter.currencyCode = code
-        return formatter
+        let reading = (symbol: formatter.currencySymbol ?? code, fractionDigits: formatter.maximumFractionDigits)
+        readings.withLock { $0[key] = reading }
+        return reading
     }
+
+    private static let readings = Mutex<[String: (symbol: String, fractionDigits: Int)]>([:])
 
     /// The currency a country pays in — the region's own, as Foundation has it.
     static func ofCountry(_ code: String) -> String? {

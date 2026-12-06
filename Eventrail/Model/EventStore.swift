@@ -25,9 +25,9 @@ enum LibraryFilter: String, CaseIterable, Identifiable, Hashable {
     func rows(of events: some Sequence<Event>) -> [Event] {
         switch self {
         case .upcoming:
-            events.filter(\.isUpcoming).sorted { $0.sortDate < $1.sortDate }
+            events.filter(\.isUpcoming).sortedIndirectly { $0.sortDate < $1.sortDate }
         case .past:
-            events.filter { !$0.isUpcoming }.sorted { $0.sortDate > $1.sortDate }
+            events.filter { !$0.isUpcoming }.sortedIndirectly { $0.sortDate > $1.sortDate }
         }
     }
 }
@@ -98,8 +98,9 @@ struct EventGroup: Identifiable {
     static func byMonth(_ events: [Event]) -> [EventGroup] {
         var order: [String] = []
         var buckets: [String: [Event]] = [:]
+        var labels = MonthGroupLabels()
         for event in events {
-            let key = event.monthGroupLabel
+            let key = labels.label(of: event)
             if buckets[key] == nil { order.append(key) }
             buckets[key, default: []].append(event)
         }
@@ -146,14 +147,16 @@ struct EventGroup: Identifiable {
     /// the first section filed under it (`indexLabel`). My Events' and
     /// Following's Sort By Performer alike.
     static func filedByName(_ groups: [(group: EventGroup, reading: String?)]) -> [EventGroup] {
-        let reader = VenueIndex.Reader()
-        let filed = groups.map { entry in
-            let reading = entry.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 }
-            return (group: entry.group, filing: reader.filing(of: reading ?? entry.group.label))
+        let names = groups.map { entry in
+            entry.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } ?? entry.group.label
+        }
+        let filings = filings(of: names)
+        let filed = zip(groups, names).map { entry, name in
+            let filing = filings[name] ?? VenueIndex.Filing(label: VenueIndex.elsewhere, key: name)
+            return (group: entry.group, filing: filing, row: VenueIndex.position(ofRow: filing.label))
         }
         .sorted { a, b in
-            let (row, otherRow) = (VenueIndex.position(ofRow: a.filing.label), VenueIndex.position(ofRow: b.filing.label))
-            if row != otherRow { return row < otherRow }
+            if a.row != b.row { return a.row < b.row }
             // The id last, so two performers of one name keep their places.
             return VenueIndex.precedes(a.filing.key, b.filing.key)
                 ?? ((a.group.label, a.group.id) < (b.group.label, b.group.id))
@@ -165,6 +168,22 @@ struct EventGroup: Identifiable {
             return group
         }
     }
+
+    /// How each of `names` is filed (``VenueIndex/Reader/filings(of:)``),
+    /// read once for each name and kept: a name led by kanji is read by the
+    /// device's dictionary and written out in kana, and the list is filed
+    /// again at every redraw while it is sorted by performer. A name is filed
+    /// the same way however often it is asked.
+    private static func filings(of names: [String]) -> [String: VenueIndex.Filing] {
+        let unread = Array(Set(names.filter { filed[$0] == nil }))
+        if !unread.isEmpty {
+            for (name, filing) in zip(unread, reader.filings(of: unread)) { filed[name] = filing }
+        }
+        return filed
+    }
+
+    private static var filed: [String: VenueIndex.Filing] = [:]
+    private static let reader = VenueIndex.Reader()
 }
 
 /// How Following's dates are put in order, under Sort By in its filter sheet:
@@ -520,6 +539,7 @@ final class EventStore {
         records.removeAll(keepingCapacity: true)
         revision += 1
         factsRevision += 1
+        marksRevision += 1
     }
 
     /// The events these entries stand for — what a screen's `@Query` of
@@ -540,8 +560,28 @@ final class EventStore {
     /// it and forgets them all (``reindex()``), so a kept copy never outlives
     /// what its rows say. Reading `revision` here is also what redraws a
     /// screen served from the kept copies.
+    ///
+    /// And the list itself is kept for the entries it was made from, by
+    /// which objects they are rather than what they hold: a row's columns
+    /// cost a microsecond a read, and a screen asking again with the same
+    /// query in the same ``revision`` — every redraw does — is handed the
+    /// same list without one.
     func events(of entries: some Sequence<LibraryEntry>, where flag: KeyPath<LibraryEntry, Bool>) -> [Event] {
         forgetStaleCopies()
+        let queried = entries.map(ObjectIdentifier.init)
+        if let kept = listed[flag], kept.revision == revision, kept.entries == queried {
+            return kept.events
+        }
+        let events = listing(entries, where: flag)
+        listed[flag] = (revision, queried, events)
+        return events
+    }
+
+    /// The events ``events(of:where:)`` last listed for each flag, with the
+    /// revision and the entries they were listed from.
+    @ObservationIgnored private var listed: [KeyPath<LibraryEntry, Bool>: (revision: Int, entries: [ObjectIdentifier], events: [Event])] = [:]
+
+    private func listing(_ entries: some Sequence<LibraryEntry>, where flag: KeyPath<LibraryEntry, Bool>) -> [Event] {
         var listed = Set<Event.ID>()
         return entries.compactMap { queried in
             let id = queried.eventID
@@ -724,19 +764,37 @@ final class EventStore {
     /// read after every write by the calendar, the watch and the reminders
     /// each, building nine hundred events out of their columns every time
     /// was the most of what a write cost.
+    ///
+    /// Kept for the ``revision`` it was made in: every write and every change
+    /// from elsewhere moves it, and nothing else moves the entries.
     var library: [Event] {
-        events(of: entries.values, where: \.inLibrary)
+        if let kept = keptLibrary, kept.revision == revision { return kept.events }
+        let events = events(of: entries.values, where: \.inLibrary)
+        keptLibrary = (revision, events)
+        return events
     }
 
+    @ObservationIgnored private var keptLibrary: (revision: Int, events: [Event])?
+
     /// The library's events still to come, soonest first.
+    ///
+    /// Kept for the ``revision`` it was made in until the first of them is
+    /// over: the Me tab's badge, the Tickets card and the reminders each
+    /// ask for it, and a write is the only other thing that changes it.
     var upcoming: [Event] {
-        library.filter(\.isUpcoming).sorted { $0.sortDate < $1.sortDate }
+        let now = Date.now
+        if let kept = keptUpcoming, kept.revision == revision, now < kept.until { return kept.events }
+        let events = library.filter { $0.dayEnds > now }.sortedIndirectly { $0.sortDate < $1.sortDate }
+        keptUpcoming = (revision, events, events.lazy.map(\.dayEnds).min() ?? .distantFuture)
+        return events
     }
+
+    @ObservationIgnored private var keptUpcoming: (revision: Int, events: [Event], until: Date)?
 
     /// What the watch is sent (``WatchLink``): those still to come, and a show
     /// still running past the end of its day.
     var onTheWatch: [Event] {
-        library.filter { $0.isOnTheWatch() }.sorted { $0.sortDate < $1.sortDate }
+        library.filter { $0.isOnTheWatch() }.sortedIndirectly { $0.sortDate < $1.sortDate }
     }
 
     /// The library's events on the day `event`'s hall prints it on
@@ -861,11 +919,23 @@ final class EventStore {
     /// almost nothing for the record to be read for.
     func awaitingTickets(_ events: some Sequence<Event>, since reviewed: Date) -> [Event] {
         events.filter { event in
-            guard !event.isUpcoming else { return false }
-            let added = entries[event.id]?.changed(.inLibrary) ?? .distantPast
-            return max(added, event.dayEnds) > reviewed && awaitsTicket(event)
+            guard !event.isUpcoming, event.dayEnds > reviewed || added(event.id) > reviewed else { return false }
+            return awaitsTicket(event)
         }
     }
+
+    /// When an event last joined the library, read once a revision: the
+    /// entry's dates are its row's columns, a few microseconds a read, and
+    /// My Events asks for every past event at every redraw.
+    private func added(_ id: Event.ID) -> Date {
+        if joined.revision != revision { joined = (revision, [:]) }
+        if let known = joined.dates[id] { return known }
+        let date = entries[id]?.changed(.inLibrary) ?? .distantPast
+        joined.dates[id] = date
+        return date
+    }
+
+    @ObservationIgnored private var joined: (revision: Int, dates: [Event.ID: Date]) = (-1, [:])
 
     func isInLibrary(_ event: Event) -> Bool { entries[event.id]?.inLibrary == true }
 
@@ -884,8 +954,12 @@ final class EventStore {
     }
 
     /// The freshest copy of an event this app holds, wherever it came from.
+    ///
+    /// Through the copies kept for the rows (``facts(ofRow:)``) rather than
+    /// built from a row's columns each time: a selection of hundreds is
+    /// turned into events this way at every redraw.
     func event(id: Event.ID) -> Event? {
-        rows[id]?.facts ?? entries[id]?.kept ?? seen[id]
+        facts(ofRow: id) ?? entries[id]?.kept ?? seen[id]
     }
 
     /// The clock the library's copy of an event keeps, read through the
@@ -1118,7 +1192,7 @@ final class EventStore {
     /// is held here, so the day the listing changes there is something to
     /// say it changed from.
     func unread(_ event: Event) -> FollowingUnread? {
-        let read = readMarks[event.id]?.read?.value
+        let read = read(of: event.id)
         if let known = unreadAnswers[event.id], known.read == read, known.event == event {
             return known.answer
         }
@@ -1162,7 +1236,11 @@ final class EventStore {
             let before = read ? copyRead(of: event) : nil
             if readBefore[event.id] != before { readBefore[event.id] = before }
             let fingerprint = read ? event.listingFingerprint : nil
-            makeMark(for: event.id).read = Stamped(FollowingRead(fingerprint: fingerprint, day: event.date), at: now)
+            let mark = FollowingRead(fingerprint: fingerprint, day: event.date)
+            makeMark(for: event.id).read = Stamped(mark, at: now)
+            // Said at once, for a date that comes round again before the save
+            // below moves the marks' revision on.
+            if reads.revision == marksRevision { reads.marks[event.id] = .some(mark) }
             if let fingerprint { readCopies?.keep(event, markedAs: fingerprint) }
             changed = true
         }
@@ -1185,8 +1263,27 @@ final class EventStore {
     /// The copy of `event` the reader last read, where this device holds it
     /// (``ReadCopies``) — nil for a date never read, or marked unread.
     func copyRead(of event: Event) -> ListingCopy? {
-        readMarks[event.id]?.read?.value.fingerprint.flatMap { readCopies?.copy(of: event.id, markedAs: $0) }
+        read(of: event.id)?.fingerprint.flatMap { readCopies?.copy(of: event.id, markedAs: $0) }
     }
+
+    /// The read a date's mark holds, or nil where it has none — read off the
+    /// mark once for each ``marksRevision``. Every row of Following and My
+    /// Events, the subtitle and the tab's badge ask for every date at every
+    /// redraw, and the mark's columns cost a microsecond a read.
+    private func read(of id: Event.ID) -> FollowingRead? {
+        if reads.revision != marksRevision { reads = (marksRevision, [:]) }
+        if let known = reads.marks[id] { return known }
+        let read = readMarks[id]?.read?.value
+        reads.marks[id] = .some(read)
+        return read
+    }
+
+    @ObservationIgnored private var reads: (revision: Int, marks: [Event.ID: FollowingRead?]) = (-1, [:])
+
+    /// Counts the writes to the read marks — here, through ``save()``, and
+    /// from elsewhere, through ``reindex()`` — which ``read(of:)`` is kept
+    /// for. Reading it is what draws a screen again when a date is read.
+    private var marksRevision = 0
 
     /// Hands ``onMoved`` an event the reader keeps, still to come, that a
     /// read has put on another day, at another start or in another hall than
@@ -2028,8 +2125,8 @@ final class EventStore {
         }
         save()
 
-        let upcoming = added.filter(\.isUpcoming).sorted { $0.date < $1.date }
-        let past = added.filter { !$0.isUpcoming }.sorted { $0.date > $1.date }
+        let upcoming = added.filter(\.isUpcoming).sortedIndirectly { $0.date < $1.date }
+        let past = added.filter { !$0.isUpcoming }.sortedIndirectly { $0.date > $1.date }
         for event in (upcoming + past).prefix(Self.arrivalPagesRead) { placeAdded(event) }
     }
 
@@ -2263,6 +2360,7 @@ final class EventStore {
         // A note writes on every keystroke: only the rows written go stale,
         // not the nine hundred beside them.
         let context = database.context
+        var marksMoved = false
         for model in context.changedModelsArray + context.insertedModelsArray {
             if let row = model as? LibraryEvent {
                 stale?.insert(row.eventID)
@@ -2275,6 +2373,11 @@ final class EventStore {
                 records[entry.eventID] = nil
             }
             if model is FollowedPerformer { owesFactsRevision = true }
+            if model is FollowingReadMark { marksMoved = true }
+        }
+        // A mark pruned is a mark moved too.
+        if marksMoved || context.deletedModelsArray.contains(where: { $0 is FollowingReadMark }) {
+            marksRevision += 1
         }
         revision += 1
         if owesFactsRevision {
@@ -2430,12 +2533,20 @@ final class EventStore {
     /// Everyone followed whom the app can name, by name — the rows
     /// ``FollowedPerformer/followed`` queries, for the work done here rather
     /// than on a screen: Spotlight, and Siri and Shortcuts asking for one.
+    ///
+    /// Kept for the ``revision`` it was made in, as ``library`` is: the root
+    /// asks for it at every redraw, for the Following tab's badge.
     var followedProfiles: [PerformerProfile] {
-        performerRows.values
+        if let kept = keptFollows, kept.revision == revision { return kept.profiles }
+        let profiles = performerRows.values
             .filter(\.isFollowing)
             .compactMap(\.profile)
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+        keptFollows = (revision, profiles)
+        return profiles
     }
+
+    @ObservationIgnored private var keptFollows: (revision: Int, profiles: [PerformerProfile])?
 
     /// Follows a performer, or stops following them.
     ///

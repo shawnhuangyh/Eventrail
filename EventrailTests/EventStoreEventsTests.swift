@@ -394,6 +394,38 @@ struct EventStoreEventsTests {
         #expect(store.awaitingTickets([past, ahead], since: before).isEmpty)
     }
 
+    /// An event taken out and kept again has arrived again, and is offered
+    /// from then.
+    @Test func anEventKeptAgainAwaitsATicketFromThen() async throws {
+        let store = store()
+        let past = Fixtures.event(id: "1", date: Fixtures.date(2025, 6, 1))
+        store.toggleLibraryMembership(past)
+        try await Task.sleep(for: .milliseconds(20))
+        let between = Date.now
+        #expect(store.awaitingTickets([past], since: between).isEmpty)
+        try await Task.sleep(for: .milliseconds(20))
+        store.toggleLibraryMembership(past)
+        store.toggleLibraryMembership(past)
+        #expect(store.awaitingTickets([past], since: between).map(\.id) == ["1"])
+    }
+
+    /// The library and the performers followed, as the root and Spotlight
+    /// read them, follow a write at once.
+    @Test func theLibraryAndTheFollowedFollowAWriteAtOnce() {
+        let store = store()
+        let performer = PerformerProfile(id: 1, name: "A", reading: nil, fanCount: nil, slug: "a")
+        #expect(store.library.isEmpty)
+        #expect(store.followedProfiles.isEmpty)
+        store.toggleLibraryMembership(Fixtures.event(id: "1"))
+        store.toggleFollow(performer)
+        #expect(store.library.map(\.id) == ["1"])
+        #expect(store.followedProfiles.map(\.id) == [1])
+        store.remove([Fixtures.event(id: "1")])
+        store.toggleFollow(performer)
+        #expect(store.library.isEmpty)
+        #expect(store.followedProfiles.isEmpty)
+    }
+
     /// A lottery written down, lost or not, already says how the event went:
     /// only an event with nothing on its Ticket Details is offered.
     @Test func anEventWithALostLotteryDoesNotAwaitATicket() {
