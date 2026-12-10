@@ -346,11 +346,17 @@ nonisolated extension Event {
     }
 
     /// "OCTOBER 2026" for the group header.
+    ///
+    /// A month and a year printed alone, so on the Gregorian calendar the
+    /// events are grouped by, in the reader's language: on the reader's own
+    /// calendar a phone set to the Japanese one headed October with the year
+    /// 8, a Buddhist one with 2569, and a Chinese one with a lunar month —
+    /// while Tickets' Done, headed by when a round finished, said 2026.
     var monthGroupLabel: String {
         formatted(Self.monthGroupStyle).localizedUppercase
     }
 
-    fileprivate static let monthGroupStyle = Date.FormatStyle.dateTime.month(.wide).year()
+    fileprivate static let monthGroupStyle = Date.FormatStyle.gregorian().month(.wide).year()
 
     var monthGroupKey: DateComponents {
         calendar.dateComponents([.year, .month], from: date)

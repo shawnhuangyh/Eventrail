@@ -92,4 +92,15 @@ struct GregorianTests {
         #expect(Calendar.gregorian().component(.year, from: heisei.localDay) == 2018)
         #expect(heisei.daysAway == nil)
     }
+
+    /// A month header names the Gregorian month and year, whatever calendar
+    /// the phone is set to — on the Japanese one it read the year 8.
+    @Test func aMonthIsHeadedByItsGregorianYear() {
+        let october = Fixtures.event(date: Fixtures.date(2026, 10, 12))
+        #expect(october.monthGroupLabel.contains("2026"))
+        var labels = MonthGroupLabels()
+        #expect(labels.label(of: october) == october.monthGroupLabel)
+        #expect(labels.label(of: Fixtures.event(id: "2", date: Fixtures.date(2026, 10, 30))) == october.monthGroupLabel)
+        #expect(labels.label(of: Fixtures.event(id: "3", date: Fixtures.date(2026, 11, 1))) != october.monthGroupLabel)
+    }
 }
