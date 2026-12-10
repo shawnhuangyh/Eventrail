@@ -480,6 +480,12 @@ struct SearchView: View {
     /// front of them, since the listing is in order; the first page whose last
     /// row is not is where they begin. Page 1 has already been read and is in
     /// front, or this would not be asked.
+    ///
+    /// Paced as every other read of several pages is (``ListingCache/pace``):
+    /// a dozen pages asked back to back, the first of them straight after
+    /// page 1, is the shape of traffic the site stops answering. The pause
+    /// also ends the search as soon as the field moves on, before the next
+    /// page is asked.
     nonisolated private static func firstPage(
         of source: Feed<Event>.Source, pages: Int, reading order: SearchOrder, filter: SearchFilter
     ) async throws -> Int {
@@ -487,6 +493,7 @@ struct SearchView: View {
         var high = max(pages, 2)
         while low < high {
             let middle = (low + high) / 2
+            try await Task.sleep(for: ListingCache.pace)
             let page = try await source(middle)
             guard let last = page.items.last else {
                 // Past the end the site actually holds: look nearer.
