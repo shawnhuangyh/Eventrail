@@ -41,7 +41,7 @@ final class FollowedDates {
     private(set) var dates: [PerformerProfile.ID: [Event]] = [:] {
         didSet {
             listedFor = nil
-            merged = nil
+            merged = [:]
         }
     }
     private(set) var isLoading = false
@@ -531,11 +531,16 @@ final class FollowedDates {
     /// clock comes to be known (each row's asked again, which is cheap):
     /// the Following tab and the Me card ask at every redraw, and merging a
     /// thousand dates again each time was most of what a redraw cost.
+    ///
+    /// Kept for each list of performers asked for, a few at a time: the tab's
+    /// badge asks for everyone in the store's order, the tab in its query's,
+    /// and again for whoever is picked — kept for the last list alone, each
+    /// redraw merged everything two or three times over.
     func events(for performers: [PerformerProfile]) -> [Event] {
         _ = clockTick
         let now = Date.now
         let ids = performers.map(\.id)
-        if let kept = merged, kept.performers == ids, now < kept.until, holdsClocks(kept.zones, of: ids) {
+        if let kept = merged[ids], now < kept.until, holdsClocks(kept.zones, of: ids) {
             tick(at: kept.until, now: now)
             return kept.events
         }
@@ -559,18 +564,28 @@ final class FollowedDates {
         let until = rows.lazy.map(\.overAt).filter { $0 > now }.min()
         tick(at: until, now: now)
         let events = rows.map(\.event).sortedIndirectly { $0.sortDate < $1.sortDate }
-        merged = (ids, zones, until ?? .distantFuture, events)
+        if merged[ids] == nil, merged.count >= Self.mergesKept { merged.removeAll(keepingCapacity: true) }
+        merged[ids] = Merged(zones: zones, until: until ?? .distantFuture, events: events)
         return events
     }
 
-    /// What ``events(for:)`` last merged: for whom, the clock each row of
-    /// theirs was read on, when the first of the dates goes over, and the
-    /// dates.
-    @ObservationIgnored private var merged: (performers: [PerformerProfile.ID], zones: [TimeZone?], until: Date,
-                                             events: [Event])?
+    /// What ``events(for:)`` last merged for each list of performers, by
+    /// their ids in the order asked: the clock each row of theirs was read
+    /// on, when the first of the dates goes over, and the dates.
+    @ObservationIgnored private var merged: [[PerformerProfile.ID]: Merged] = [:]
+
+    private struct Merged {
+        let zones: [TimeZone?]
+        let until: Date
+        let events: [Event]
+    }
+
+    /// How many lists ``merged`` holds before it starts again — more than
+    /// the screens ask for at once.
+    private static let mergesKept = 8
 
     /// Whether every row listed for `ids` is still read on the clock it was
-    /// when ``merged`` was made.
+    /// when their entry in ``merged`` was made.
     private func holdsClocks(_ zones: [TimeZone?], of ids: [PerformerProfile.ID]) -> Bool {
         var index = 0
         for id in ids {

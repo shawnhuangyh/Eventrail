@@ -430,6 +430,11 @@ struct FollowingView: View {
     private func filterSheet(_ listing: Listing) -> some View {
         let published = listing.published
         let performers = listing.performers
+        // What the days and the location leave of everyone's dates, once:
+        // each performer's chip counts their own among them, as the title's
+        // menu does, rather than merging their listing again for each chip.
+        let left = filtered(searched(listing.everyone))
+        let leftIDs = Set(left.map(\.id))
         return FilterSheet(scope: Text("Following"), counts: (filtered(published).count, listing.everyone.count),
                            isPristine: !filter.isNarrowing, reset: { filter = FollowingFilter() }) {
             // Every date here is ahead, so a range starts no earlier than
@@ -441,10 +446,8 @@ struct FollowingView: View {
             PeopleFilterSection(people: $filter.people, performers: performers, summary: peopleSummary) { followee in
                 // Still nil while a listing has not been read: "none of them
                 // match" and "not asked yet" are different things to say.
-                if let followee, followed.count(for: followee) == nil { return nil }
-                var everyone = filter
-                everyone.people = followee.map { Set([$0.id]) } ?? []
-                return count(with: everyone, among: performers)
+                guard let followee else { return left.count }
+                return followed.count(for: followee, among: leftIDs)
             }
             SortSection(selection: $order, options: FollowingOrder.allCases, label: \.label)
         }

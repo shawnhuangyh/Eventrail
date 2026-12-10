@@ -150,6 +150,31 @@ extension FollowedDatesTests {
         #expect(followed.events(for: [performer]).first?.timeZone == losAngeles)
     }
 
+    /// Lists of performers asked for by turns — everyone for the tab's badge,
+    /// everyone in another order for the tab, whoever is picked — are each
+    /// merged as their own, and each read again on a hall's clock once known.
+    @Test func listsAskedForByTurnsAreEachMergedAsTheirOwn() throws {
+        let losAngeles = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let other = PerformerProfile(id: 2, name: "B", reading: nil, fanCount: nil, slug: "b")
+        let ahead = Date.now.addingTimeInterval(7 * 86400)
+        let mine = Fixtures.event(id: "mine", date: ahead, startsAt: ahead.addingTimeInterval(3600))
+        let theirs = Fixtures.event(id: "theirs", date: ahead.addingTimeInterval(86400))
+        let shared = Fixtures.event(id: "shared", date: ahead.addingTimeInterval(2 * 86400))
+        var zone: TimeZone? = Event.publishedZone
+        let followed = FollowedDates(dates: [performer.id: [mine, shared], other.id: [theirs, shared]])
+        followed.hallZone = { $0.id == "mine" ? zone : Event.publishedZone }
+        for _ in 0 ..< 2 {
+            #expect(followed.events(for: [performer, other]).map(\.id) == ["mine", "theirs", "shared"])
+            #expect(followed.events(for: [other, performer]).map(\.id) == ["mine", "theirs", "shared"])
+            #expect(followed.events(for: [performer]).map(\.id) == ["mine", "shared"])
+            #expect(followed.events(for: [other]).map(\.id) == ["theirs", "shared"])
+        }
+        zone = losAngeles
+        #expect(followed.events(for: [other]).map(\.id) == ["theirs", "shared"])
+        #expect(followed.events(for: [performer]).first?.timeZone == losAngeles)
+        #expect(followed.events(for: [other, performer]).first?.timeZone == losAngeles)
+    }
+
     /// Who is billed on a date follows the listings as they change.
     @Test func whoIsBilledFollowsTheListings() {
         let now = Date.now
