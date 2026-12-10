@@ -186,13 +186,31 @@ struct EventPassportView: View {
     /// What the reader went to: the past they held a ticket for.
     private var attended: [Event] { past.filter(store.hasAttended) }
 
+    /// Every figure the cards draw, worked out once for what it is read from.
+    ///
+    /// Kept between redraws while nothing it is read from moves (see
+    /// ``PassportStatsMemo``): the screen is drawn again as its bar settles,
+    /// as a page scrolls under it, as the fold is read, as a drawer or a
+    /// sheet opens — and each time every figure on every card was worked
+    /// out again from the whole library.
     private var stats: PassportStats {
-        PassportStats(events: PassportStats.events(attended, in: scope),
-                      lotteriesOf: PassportStats.events(past, in: scope),
-                      currency: currency, rates: ExchangeRates.shared.rates) {
-            store.tracking(for: $0)
+        let past = self.past
+        let attended = past.filter(store.hasAttended)
+        let currency = currency
+        let rates = ExchangeRates.shared.rates
+        let key = PassportStatsMemo.Key(revision: store.revision, scope: scope, currency: currency, rates: rates,
+                                        past: past.map(\.id), attended: attended.map(\.id))
+        return statsMemo.stats(for: key) {
+            PassportStats(events: PassportStats.events(attended, in: scope),
+                          lotteriesOf: PassportStats.events(past, in: scope),
+                          currency: currency, rates: rates) {
+                store.tracking(for: $0)
+            }
         }
     }
+
+    /// What ``stats`` last worked out — see there.
+    @State private var statsMemo = PassportStatsMemo()
 
     private var currency: String { spendingCurrency ?? defaultCurrency }
 
@@ -1098,6 +1116,34 @@ private func passportReading(_ value: some View, label: LocalizedStringKey) -> s
 ///
 /// "6h 40m", and "45m" for an event under the hour: the leading "0h" is dropped
 /// rather than printed.
+/// The Passport's figures as last worked out, and what they were worked out
+/// from: the library's ``EventStore/revision`` — every write to a record or
+/// to an event's facts moves it — the year, the currency and its rates, and
+/// which events were past and attended, since an event's day ending moves
+/// it across with nothing written.
+///
+/// A class held in `@State`, so keeping a new answer is not a change of
+/// state and draws nothing again.
+private final class PassportStatsMemo {
+    struct Key: Equatable {
+        let revision: Int
+        let scope: PassportScope
+        let currency: String
+        let rates: CurrencyRates?
+        let past: [Event.ID]
+        let attended: [Event.ID]
+    }
+
+    private var kept: (key: Key, stats: PassportStats)?
+
+    func stats(for key: Key, _ make: () -> PassportStats) -> PassportStats {
+        if let kept, kept.key == key { return kept.stats }
+        let stats = make()
+        kept = (key, stats)
+        return stats
+    }
+}
+
 private struct DurationLabel: View {
     let seconds: TimeInterval
     var size: CGFloat = 16
