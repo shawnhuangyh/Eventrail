@@ -34,9 +34,25 @@ struct EventernoteLinkTests {
                 == .event("3"))
     }
 
+    /// Japanese runs words on without a space, and a sentence closes on the
+    /// link with a bracket or a full stop: the address is read from where it
+    /// starts and its id up to the punctuation.
+    @Test func findsTheAddressRunOnWithTheWordsAroundIt() {
+        #expect(EventernoteLink(in: "参加します！https://www.eventernote.com/events/478884") == .event("478884"))
+        #expect(EventernoteLink(in: "「TrySail」www.eventernote.com/actors/TrySail/12566」")
+                == .performer(slug: "TrySail", id: 12566))
+        #expect(EventernoteLink(in: "会場→https://www.eventernote.com/places/949。") == .venue(id: 949))
+        #expect(EventernoteLink(in: "(https://www.eventernote.com/events/3)") == .event("3"))
+        #expect(EventernoteLink(in: "See https://www.eventernote.com/events/4.") == .event("4"))
+        // The first word that is a link, wherever it stands.
+        #expect(EventernoteLink(in: "eventernote.com/users/x https://www.eventernote.com/events/5") == .event("5"))
+    }
+
     /// The site's other pages, and anything else, are searched for as words.
     @Test func anythingElseIsNoLink() {
         for text in ["TrySail", "eventernote", "https://example.com/events/1",
+                     "https://noteventernote.com/events/1", "noteventernote.com/events/1",
+                     "https://www.eventernote.com/events/12ab",
                      "https://www.eventernote.com/events/search?keyword=x",
                      "https://www.eventernote.com/actors/ranking",
                      "https://www.eventernote.com/actors/initial/%E3%81%82",
