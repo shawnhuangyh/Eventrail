@@ -720,6 +720,12 @@ private struct LotteryEntryCard: View {
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                         }
+                        if isEventAhead, let opening = LotteryText.opening(of: entry, at: event, on: timeDisplay) {
+                            opening
+                                .scalingFont(size: 12.5)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
                         if isEventAhead, let closing = LotteryText.closing(of: entry, at: event, on: timeDisplay) {
                             closing
                                 .scalingFont(size: 12.5)
@@ -847,12 +853,13 @@ enum LotteryText {
     }
 
     /// How a round went: a lottery pending, won or lost — and a first-come
-    /// round got, which is all one ever is (``LotteryEntry/outcome``).
+    /// round got, or for one planned (``LotteryEntry/isPlannedSale``) not
+    /// (``LotteryEntry/outcome``).
     static func result(_ result: LotteryResult, firstCome: Bool) -> Text {
         switch result {
         case .pending: Text("Pending")
         case .won: firstCome ? Text("Got Tickets") : Text("Won")
-        case .lost: Text("Lost")
+        case .lost: firstCome ? Text("No Tickets") : Text("Lost")
         }
     }
 
@@ -894,6 +901,19 @@ enum LotteryText {
         guard date > now else { return nil }
         let printed = deadline.minute == nil ? short(deadline.day) : event.printedMoment(date, on: clock)
         return Text("Closes \(Text(verbatim: printed))")
+    }
+
+    /// When a round still waiting starts taking applications, or a
+    /// first-come round goes on sale, while that is still to come — "Opens
+    /// Nov 20, 10:00", "On sale Nov 20, 10:00" — printed as a deadline is,
+    /// and nil otherwise.
+    static func opening(of entry: LotteryEntry, at event: Event, on clock: TimeDisplay,
+                        asOf now: Date = .now) -> Text? {
+        guard entry.isPending, let opens = entry.opens else { return nil }
+        let date = opens.date(in: event.timeZone)
+        guard date > now else { return nil }
+        let printed = Text(verbatim: opens.minute == nil ? short(opens.day) : event.printedMoment(date, on: clock))
+        return entry.isFirstCome ? Text("On sale \(printed)") : Text("Opens \(printed)")
     }
 
     /// "Oct 12", with the year only where it is not this one.

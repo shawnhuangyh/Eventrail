@@ -260,7 +260,7 @@ struct NotificationTestView: View {
             } else {
                 ForEach(forEvent, content: row)
             }
-            line("Lotteries", "\(count(LotteryReminder.prefix) + count(LotteryDeadlineAlert.prefix) + count(TicketStageAlert.prefix)) of \(LotteryReminder.limit)")
+            line("Lotteries", "\(count(LotteryReminder.prefix) + count(LotteryDeadlineAlert.prefix) + count(TicketStageAlert.prefix) + count(LotteryOpeningAlert.prefix)) of \(LotteryReminder.limit)")
             line("Goods Sale", "\(count(ReminderAlert.prefix)) of \(ReminderAlert.limit)")
             line("Live Activity", "\(count(ActivityReminder.prefix)) of \(ActivityReminder.limit)")
             line("All Pending", "\(scheduled.count) of 64")

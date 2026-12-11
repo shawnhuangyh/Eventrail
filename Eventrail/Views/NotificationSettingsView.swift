@@ -25,6 +25,8 @@ struct NotificationSettingsView: View {
                 section(TicketsView.title) {
                     remindersRow
                     SettingRowDivider()
+                    openingAlertRow
+                    SettingRowDivider()
                     deadlineAlertRow
                 }
                 section("Goods Sale") {
@@ -152,6 +154,38 @@ struct NotificationSettingsView: View {
 
     private var deadlineLeadName: Text {
         reminders.deadlineLead.map { Text(verbatim: ReminderLead.label(of: $0)) } ?? Text("No Alert")
+    }
+
+    /// How long before a round starts taking applications, or a first-come
+    /// round goes on sale, its notification comes — one answer for every
+    /// round (``LotteryReminders/openingLead``), chosen as Deadline Alert is
+    /// and dimmed with it.
+    private var openingAlertRow: some View {
+        @Bindable var reminders = reminders
+        return SettingRowLabel("alarm", "Sale Opening Alert") {
+            Menu {
+                Picker("Sale Opening Alert", selection: $reminders.openingLead) {
+                    Text("No Alert").tag(Int?.none)
+                    Divider()
+                    ForEach(LotteryReminders.openingLeads, id: \.self) { lead in
+                        Text(verbatim: ReminderLead.label(of: lead)).tag(Int?.some(lead))
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                SettingRowValue(openingLeadName, accessory: "chevron.up.chevron.down")
+                    .fixedSize()
+            }
+            .buttonStyle(.plain)
+        }
+        .settingRowPadding()
+        .disabled(!reminders.isEnabled)
+        .opacity(reminders.isEnabled ? 1 : 0.4)
+        .sensoryFeedback(.selection, trigger: reminders.openingLead)
+    }
+
+    private var openingLeadName: Text {
+        reminders.openingLead.map { Text(verbatim: ReminderLead.label(of: $0)) } ?? Text("No Alert")
     }
 
     // MARK: - Goods sale

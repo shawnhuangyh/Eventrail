@@ -3691,6 +3691,52 @@
         }
       }
     },
+    "Applications Open" : {
+      "comment" : "A section title on a lottery round's page: the day and time it starts taking applications (受付開始).",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始申請"
+          }
+        }
+      }
+    },
+    "Applications open %@" : {
+      "comment" : "When a lottery round starts taking applications, in a notification. The argument is a date, with a time where one was written, such as Nov 20, 10:00.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 受付開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開始申請"
+          }
+        }
+      }
+    },
     "Applied" : {
       "comment" : "A ticket to-do's step: the reader has applied for the lottery.",
       "localizations" : {
@@ -6723,6 +6769,29 @@
         }
       }
     },
+    "Entries open %@" : {
+      "comment" : "A date line on a Tickets card: when a lottery round starts taking applications. The argument is a date and time, such as Fri, Nov 20 · 10:00.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込開始 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始申请 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始申請 %@"
+          }
+        }
+      }
+    },
     "Entries to Win" : {
       "localizations" : {
         "ja" : {
@@ -8716,6 +8785,29 @@
         }
       }
     },
+    "Got Tickets and No Tickets can be picked once the sale opens." : {
+      "comment" : "Under the result chips of a first-come ticket sale the reader planned, while it has not opened yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「確保」と「確保できず」は発売開始後に選べます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“抢到了”和“没抢到”在开售后才能选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「搶到了」和「沒搶到」在開賣後才能選擇。"
+          }
+        }
+      }
+    },
     "GSI Address Search" : {
       "localizations" : {
         "ja" : {
@@ -10043,6 +10135,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽選即將截止申請"
+          }
+        }
+      }
+    },
+    "Lottery applications open soon" : {
+      "comment" : "A notification's title, ahead of the moment a lottery round starts taking applications.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選の受付がまもなく始まります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选即将开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選即將開始申請"
           }
         }
       }
@@ -11878,6 +11993,52 @@
         }
       }
     },
+    "No Tickets" : {
+      "comment" : "How a first-come ticket sale the reader planned went: they didn't get tickets. The counterpart of Got Tickets.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確保できず"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没抢到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒搶到"
+          }
+        }
+      }
+    },
+    "No Tickets %@" : {
+      "comment" : "How a first-come ticket sale the reader planned went, on a finished round's row: no tickets, and the day it opened, such as Nov 20.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確保できず %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没抢到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒搶到 %@"
+          }
+        }
+      }
+    },
     "No Unread Events" : {
       "localizations" : {
         "ja" : {
@@ -13080,6 +13241,167 @@
         }
       }
     },
+    "On Sale" : {
+      "comment" : "When a first-come ticket sale opens (発売開始): a section title on a round's page, and the line over a round on the Me tab's Tickets card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発売開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開賣"
+          }
+        }
+      }
+    },
+    "On sale %@" : {
+      "comment" : "When a first-come ticket sale opens, on a Tickets card, a round's card, the event's ticket tile or a notification. The argument is a date, with a time where one was written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 発売"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開賣"
+          }
+        }
+      }
+    },
+    "On sale %@ — record it" : {
+      "comment" : "A date line on a Tickets card: the first-come sale opened at this moment, and the reader should record whether they got tickets. The argument is a date and time, such as Fri, Nov 20 · 10:00.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 発売 — 結果を記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开售 — 记录结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開賣 — 記錄結果"
+          }
+        }
+      }
+    },
+    "On Sale Now" : {
+      "comment" : "A Tickets card's badge: a first-come ticket sale the reader planned is open; they record whether they got tickets.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発売中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在發售"
+          }
+        }
+      }
+    },
+    "On sale since %@" : {
+      "comment" : "How long a first-come ticket sale the reader planned has been open. The argument is a short date, such as Nov 20.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ から発売中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 起发售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 起發售"
+          }
+        }
+      }
+    },
+    "On Sale Soon" : {
+      "comment" : "A Tickets card's badge: a first-come ticket sale the reader plans to join, not open yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発売前"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即將開賣"
+          }
+        }
+      }
+    },
+    "On sale today" : {
+      "comment" : "How long a first-come ticket sale the reader planned has been open: it opened today.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本日発売"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天開賣"
+          }
+        }
+      }
+    },
     "On This Day" : {
       "comment" : "The Me tab's card, and the screen behind it, of the events the reader went to on today's date in earlier years.",
       "localizations" : {
@@ -13435,6 +13757,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開場館"
+          }
+        }
+      }
+    },
+    "Opens %@" : {
+      "comment" : "On a lottery round's card on Ticket Details: when it starts taking applications. The argument is a date, with a time where one was written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 受付開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開始申請"
           }
         }
       }
@@ -16410,6 +16755,29 @@
         }
       }
     },
+    "Sale Opening Alert" : {
+      "comment" : "A Settings row: how long before a lottery starts taking applications, or a first-come ticket sale opens, its notification comes.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付開始の通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开售提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開賣提醒"
+          }
+        }
+      }
+    },
     "Same as App Language" : {
       "localizations" : {
         "ja" : {
@@ -19202,6 +19570,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有 %lld 輪的門票 — 採用其中最高的座位等級：%@。"
+          }
+        }
+      }
+    },
+    "Tickets go on sale soon" : {
+      "comment" : "A notification's title, ahead of the moment a first-come ticket sale opens.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まもなく発売開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "门票即将开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "門票即將開賣"
           }
         }
       }

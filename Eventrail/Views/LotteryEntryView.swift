@@ -11,9 +11,9 @@ import SwiftUI
 /// for an event is (``EventReminderView``).
 ///
 /// A first-come round (一般発売, 見切れ席) is asked less: nothing was applied
-/// for, nothing is announced, and nobody writes one down but for a seat they
-/// got — so it asks for the seat alone: no applications, no day and no result
-/// (``LotteryEntry/outcome``).
+/// for and nothing is announced — so it asks for the seat, and when it goes
+/// on sale. Without that moment it is a seat got, as it always was; with it,
+/// a plan, asked how it went once it is on sale (``LotteryEntry/outcome``).
 ///
 /// Answered the way the sheet answers — chips for a choice, a stepper for a
 /// count — but onto the page's own copy of the entry, which only the
@@ -112,15 +112,23 @@ struct LotteryEntryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 roundSection(entry)
-                if !entry.isFirstCome {
+                if entry.isFirstCome {
+                    momentSection(.onSale, of: entry)
+                } else {
                     applicationsSection(entry)
+                    momentSection(.opens, of: entry)
                     momentSection(.deadline, of: entry)
                     momentSection(.results, of: entry)
                 }
                 choicesSection(entry)
                 // A first-come round is got by being written down, so it
-                // has no result to ask.
-                if !entry.isFirstCome { resultSection(entry) }
+                // has no result to ask — unless it is a plan, with the
+                // moment it goes on sale written.
+                if !entry.isFirstCome {
+                    resultSection(entry)
+                } else if entry.opens != nil {
+                    saleResultSection(entry)
+                }
                 // What a win still asks before the ticket is in hand: a
                 // first-come round's seat is a win from the start.
                 if entry.isWon {
@@ -254,6 +262,9 @@ struct LotteryEntryView: View {
 
     /// Which of the round's moments a field, or the calendar, is about.
     private enum Moment {
+        /// When a lottery starts taking applications, and a first-come round
+        /// goes on sale (``LotteryEntry/opens``).
+        case opens, onSale
         /// When it stops taking applications (``LotteryEntry/deadline``).
         case deadline
         /// When its results come out (``LotteryEntry/day``,
@@ -266,6 +277,8 @@ struct LotteryEntryView: View {
 
         var title: LocalizedStringKey {
             switch self {
+            case .opens: "Applications Open"
+            case .onSale: "On Sale"
             case .deadline: "Application Deadline"
             case .results: "Results Announced"
             case .payment: "Payment Deadline"
@@ -278,6 +291,7 @@ struct LotteryEntryView: View {
         /// morning for a pickup. The reader moves it to what the notice says.
         var openingMinute: Int {
             switch self {
+            case .opens, .onSale: SaleOpening.dayAloneMinute
             case .deadline: LotteryDeadline.closingMinute
             case .results: LotteryEntryView.usualResultsMinute
             case .payment: TicketStage.payment.dayAloneMinute
@@ -290,7 +304,7 @@ struct LotteryEntryView: View {
             switch self {
             case .payment: .payment
             case .pickup: .pickup
-            case .deadline, .results: nil
+            case .opens, .onSale, .deadline, .results: nil
             }
         }
     }
@@ -402,6 +416,7 @@ struct LotteryEntryView: View {
 
     private func writtenDay(_ moment: Moment, in entry: LotteryEntry) -> CalendarDay? {
         switch moment {
+        case .opens, .onSale: entry.opens?.day
         case .deadline: entry.deadline?.day
         case .results: entry.day
         case .payment, .pickup: moment.stage.flatMap { entry[$0]?.day }
@@ -410,6 +425,7 @@ struct LotteryEntryView: View {
 
     private func writtenMinute(_ moment: Moment, in entry: LotteryEntry) -> Int? {
         switch moment {
+        case .opens, .onSale: entry.opens?.minute
         case .deadline: entry.deadline?.minute
         case .results: entry.minute
         case .payment, .pickup: moment.stage.flatMap { entry[$0]?.minute }
@@ -422,6 +438,8 @@ struct LotteryEntryView: View {
     private func setDay(_ day: CalendarDay?, of moment: Moment) {
         change { entry in
             switch moment {
+            case .opens, .onSale:
+                entry.opens = day.map { SaleOpening(day: $0, minute: entry.opens?.minute) }
             case .deadline:
                 entry.deadline = day.map { LotteryDeadline(day: $0, minute: entry.deadline?.minute) }
             case .results:
@@ -443,6 +461,7 @@ struct LotteryEntryView: View {
     private func setMinute(_ minute: Int?, of moment: Moment) {
         change { entry in
             switch moment {
+            case .opens, .onSale: entry.opens?.minute = minute
             case .deadline: entry.deadline?.minute = minute
             case .results: entry.minute = minute
             case .payment, .pickup: if let stage = moment.stage { entry[stage]?.minute = minute }
@@ -534,6 +553,17 @@ struct LotteryEntryView: View {
             calendar.date(byAdding: .day, value: 1, to: day)?.addingTimeInterval(-1) ?? .distantFuture
         }
         switch moment {
+        case .opens:
+            // Applications open before they close, and before anything is
+            // drawn.
+            var last = event.localDay
+            if let closes = entry.deadline?.day.date(in: calendar) { last = min(last, closes) }
+            if let beforeResults = entry.lastDeadlineDay?.date(in: calendar) { last = min(last, beforeResults) }
+            return Date.distantPast...end(of: last)
+        case .onSale:
+            // A sale already said of opened by today.
+            let last = entry.isPending ? event.localDay : min(event.localDay, calendar.startOfDay(for: .now))
+            return Date.distantPast...end(of: last)
         case .deadline:
             var last = event.localDay
             if let beforeResults = entry.lastDeadlineDay?.date(in: calendar) { last = min(last, beforeResults) }
@@ -743,6 +773,27 @@ struct LotteryEntryView: View {
             }
 
             if entry.isWon { wonPanel(entry) }
+        }
+    }
+
+    /// How a first-come round planned went, once it is on sale: Pending, Got
+    /// Tickets — with the seat written — or No Tickets.
+    private func saleResultSection(_ entry: LotteryEntry) -> some View {
+        TicketForm.section("Result") {
+            FlowLayout(spacing: 8) {
+                resultChip(Text("Pending"), .pending, in: entry)
+                resultChip(LotteryText.result(.won(nil), firstCome: true), .won(entry.choices.first?.id), in: entry)
+                resultChip(LotteryText.result(.lost, firstCome: true), .lost, in: entry)
+            }
+            .sensoryFeedback(.selection, trigger: isResultGiven ? entry.result : nil)
+
+            if isAhead(entry) {
+                Text("Got Tickets and No Tickets can be picked once the sale opens.")
+                    .scalingFont(size: 13)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
         }
     }
 

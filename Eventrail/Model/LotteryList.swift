@@ -83,9 +83,12 @@ nonisolated extension LotteryEntry {
     /// moment on `zone`'s clock (the hall's) if it comes first: on a clock
     /// behind the hall's, results announced in the hall's morning are out the
     /// evening before.
+    ///
+    /// For a first-come round planned (``isPlannedSale``), the day it goes on
+    /// sale, read the same way (``answerDay``).
     func canBeDrawn(asOf now: Date = .now, in zone: TimeZone? = nil) -> Bool {
-        guard let day else { return true }
-        if let zone, let announced = resultsDate(in: zone), announced <= now { return true }
+        guard let day = answerDay else { return true }
+        if let zone, let announced = answerDate(in: zone), announced <= now { return true }
         return day.daysAway(from: now) <= 0
     }
 
@@ -98,9 +101,10 @@ nonisolated extension LotteryEntry {
     /// What makes a round Results Out (``TicketRound/Stage/resultsOut``) and
     /// puts it under Needs You: a round whose results come at 18:00 is still
     /// awaiting them at noon, as its reminder (``LotteryReminder``) says.
+    /// For a first-come round planned, whether it is on sale.
     func resultsAreOut(asOf now: Date = .now, in zone: TimeZone) -> Bool {
-        guard let day else { return false }
-        if let announced = resultsDate(in: zone) { return announced <= now }
+        guard let day = answerDay else { return false }
+        if let announced = answerDate(in: zone) { return announced <= now }
         return day.daysAway(from: now) <= 0
     }
 }

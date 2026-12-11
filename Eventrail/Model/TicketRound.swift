@@ -90,6 +90,9 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     /// One date still ahead, as a card lists them: the next drawn bold.
     nonisolated struct Line: Hashable, Sendable {
         nonisolated enum Kind: Hashable, Sendable {
+            /// When the round starts taking applications, or a first-come
+            /// round goes on sale (``SaleOpening``).
+            case opens
             /// When the round stops taking applications (``LotteryDeadline``).
             case closes
             case results
@@ -197,7 +200,7 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
             if let finished = todo?.finished { return (finished, true) }
         default: break
         }
-        return (entry.day?.date(in: .gregorian(in: event.timeZone)) ?? event.date, false)
+        return ((entry.day ?? entry.opens?.day)?.date(in: .gregorian(in: event.timeZone)) ?? event.date, false)
     }
 
     /// The steps from the entry to the ticket, as the card's bar draws them:
@@ -213,7 +216,9 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
             case .paid: (.done, .done, .ahead)
             case .issued: (.done, .done, .done)
             }
-        var steps = [Step(name: entry.isFirstCome ? .bought : .applied, status: .done)]
+        // A first-come round planned is bought only once it is got.
+        var steps = [Step(name: entry.isFirstCome ? .bought : .applied,
+                          status: entry.isFirstCome && !entry.isWon ? .now : .done)]
         if !entry.isFirstCome {
             steps.append(Step(name: results == .done ? .won : .results, status: results))
         }
@@ -248,9 +253,10 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     }
 
     /// The dates still ahead for a round at `stage`, soonest first: while it
-    /// waits on its result, its applications' close while that is ahead and
-    /// its results day; once won, its payment — with none written, a line
-    /// saying so — and its pickup, each while it is not reached.
+    /// waits on its result, its applications' opening and close while each
+    /// is ahead and its results day — for a first-come round planned, the
+    /// moment it goes on sale; once won, its payment — with none written, a
+    /// line saying so — and its pickup, each while it is not reached.
     private static func plan(of entry: LotteryEntry, at stage: Stage, in zone: TimeZone, at now: Date) -> [Line] {
         func line(_ kind: Line.Kind, _ moment: TicketMoment?, _ stage: TicketStage) -> Line? {
             guard let moment, moment.done == nil else { return nil }
@@ -259,9 +265,13 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
         }
         let results = Line(kind: .results, day: entry.day, minute: entry.day == nil ? nil : entry.minute,
                            date: entry.day.map { $0.date(at: entry.minute ?? 0, in: zone) })
+        let opens = entry.opens.map { Line(kind: .opens, day: $0.day, minute: $0.minute, date: $0.date(in: zone)) }
         switch stage {
+        case .awaitingResults where entry.isFirstCome, .resultsOut where entry.isFirstCome:
+            return opens.map { [$0] } ?? []
         case .awaitingResults:
             var lines: [Line] = []
+            if let opens, let date = opens.date, date > now { lines.append(opens) }
             if let deadline = entry.deadline, deadline.date(in: zone) > now {
                 lines.append(Line(kind: .closes, day: deadline.day, minute: deadline.minute,
                                   date: deadline.date(in: zone)))
@@ -326,7 +336,8 @@ nonisolated struct TicketRoundList {
 
     /// The next moment after `now` that a round of `events` turns by the
     /// clock alone, between midnights — its results out at the time written
-    /// beside its day (``LotteryEntry/resultsAreOut(asOf:in:)``), or a
+    /// beside its day (``LotteryEntry/resultsAreOut(asOf:in:)``), a sale
+    /// planned going on sale at the time written (``LotteryEntry/opens``), or a
     /// payment owed coming under ``TicketTodo/urgency`` — or nil where none
     /// will. What the Me tab's badge and the Tickets card wait for
     /// (``SwiftUI/EnvironmentValues/ticketsTurn``): nothing else draws them
@@ -340,8 +351,8 @@ nonisolated struct TicketRoundList {
         }
         for event in events where event.dayEnds > now {
             let record = tracking(event)
-            for entry in record.lotteries where entry.isLottery && entry.isPending {
-                consider(entry.resultsDate(in: event.timeZone))
+            for entry in record.lotteries where (entry.isLottery || entry.isFirstCome) && entry.isPending {
+                consider(entry.answerDate(in: event.timeZone))
             }
             for todo in TicketTodoList.todos(for: event, tracking: record) where !todo.isDone && todo.kind == .pay {
                 consider(todo.due?.addingTimeInterval(-TicketTodo.urgency))

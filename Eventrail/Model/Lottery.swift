@@ -48,6 +48,12 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// the day was written, and meaningless without one. Read through
     /// ``resultsDate(in:)``.
     var minute: Int?
+    /// When the round starts taking applications (受付開始), or a first-come
+    /// round goes on sale (発売開始) — what a notification comes ahead of
+    /// (``LotteryOpeningAlert``). Nil where none was written. **A first-come
+    /// round with one is a plan rather than a seat got**: waiting until the
+    /// reader says how it went (``outcome``).
+    var opens: SaleOpening?
     /// When the round stops taking applications — for one more 申込券
     /// before it closes. Nil where none was written. A first-come round
     /// keeps one written while it was a lottery, as it keeps ``day``.
@@ -87,11 +93,28 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     }
 
     /// How it went: as the reader gave it for a lottery, and got — with its
-    /// seat — for a first-come round, which nobody writes down unless they
-    /// got one. Everything that reads how a round went reads this.
+    /// seat — for a first-come round, which nobody wrote down unless they got
+    /// one. Everything that reads how a round went reads this.
+    ///
+    /// A first-come round written with the moment it goes on sale
+    /// (``opens``) is a plan (Shawn): waiting until the reader says they got
+    /// a seat — the one written, ``choices``' first — or didn't. Without
+    /// one it is a seat got, as every first-come round written before
+    /// there was a moment to write was.
     var outcome: LotteryResult {
-        isFirstCome ? .won(choices.first?.id) : result
+        guard isFirstCome else { return result }
+        if opens != nil, !isGot(result) { return result }
+        return .won(choices.first?.id)
     }
+
+    private func isGot(_ result: LotteryResult) -> Bool {
+        if case .won = result { return true }
+        return false
+    }
+
+    /// Whether this is a first-come round still to go on sale, or on sale and
+    /// not yet said of — a plan (``opens``).
+    var isPlannedSale: Bool { isFirstCome && opens != nil && isPending }
 
     /// The choice the round was won with, where it was won with one still
     /// listed.
@@ -145,6 +168,18 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     func resultsDate(in zone: TimeZone) -> Date? {
         guard let day, let minute else { return nil }
         return day.date(at: minute, in: zone)
+    }
+
+    /// The day a result can first be given from: the results day, or for a
+    /// first-come round the day it goes on sale (``opens``).
+    var answerDay: CalendarDay? { isFirstCome ? opens?.day : day }
+
+    /// The moment a result can first be given, where a time is written beside
+    /// ``answerDay``: on `zone`'s clock — the hall's.
+    func answerDate(in zone: TimeZone) -> Date? {
+        guard isFirstCome else { return resultsDate(in: zone) }
+        guard let opens, let minute = opens.minute else { return nil }
+        return opens.day.date(at: minute, in: zone)
     }
 
     /// The last day its deadline can fall on: the day before the results
@@ -213,6 +248,34 @@ nonisolated struct LotteryDeadline: Hashable, Sendable {
     /// The instant it falls on, on `zone`'s clock — the hall's.
     func date(in zone: TimeZone) -> Date {
         day.date(at: minute ?? Self.closingMinute, in: zone)
+    }
+
+    /// When a notification `lead` minutes ahead of it comes.
+    func alertDate(in zone: TimeZone, lead: Int) -> Date {
+        date(in: zone).addingTimeInterval(-Double(lead) * 60)
+    }
+}
+
+/// When a round starts taking applications (受付開始), or a first-come round
+/// goes on sale (発売開始), as the notice prints it: a day, and a time where
+/// one is given — a wall clock at the hall — asked as the deadline is.
+///
+/// How long before it a notification comes is one answer for every round, in
+/// Settings (``LotteryReminders/openingLead``).
+nonisolated struct SaleOpening: Hashable, Sendable {
+    /// The day on the hall's calendar.
+    var day: CalendarDay
+    /// Minutes past midnight on the hall's clock; nil where only the day was
+    /// written, which opens at ``dayAloneMinute``.
+    var minute: Int?
+
+    /// 10:00, when nearly every sale opens: what a day alone is read as, and
+    /// what a time added to one opens on.
+    static let dayAloneMinute = 10 * 60
+
+    /// The instant it falls on, on `zone`'s clock — the hall's.
+    func date(in zone: TimeZone) -> Date {
+        day.date(at: minute ?? Self.dayAloneMinute, in: zone)
     }
 
     /// When a notification `lead` minutes ahead of it comes.
@@ -658,7 +721,8 @@ nonisolated extension Tracking {
 
 nonisolated extension LotteryEntry: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, round, firstCome, applications, day, minute, deadline, payment, pickup, choices, result, wonChoice
+        case id, round, firstCome, applications, day, minute, opens, deadline, payment, pickup, choices, result,
+             wonChoice
     }
 
     init(from decoder: any Decoder) throws {
@@ -671,6 +735,7 @@ nonisolated extension LotteryEntry: Codable {
         day = try record.decodeIfPresent(CalendarDay.self, forKey: .day)
         minute = try record.decodeIfPresent(Int.self, forKey: .minute).map { min(max($0, 0), 24 * 60 - 1) }
         // A deadline this build cannot read is dropped rather than the round.
+        opens = (try? record.decodeIfPresent(SaleOpening.self, forKey: .opens)) ?? nil
         deadline = (try? record.decodeIfPresent(LotteryDeadline.self, forKey: .deadline)) ?? nil
         payment = (try? record.decodeIfPresent(TicketMoment.self, forKey: .payment)) ?? nil
         pickup = (try? record.decodeIfPresent(TicketMoment.self, forKey: .pickup)) ?? nil
@@ -696,6 +761,7 @@ nonisolated extension LotteryEntry: Codable {
         // Left out where nothing is written, so a round from before them is
         // the same text and not a change to send.
         try record.encodeIfPresent(minute, forKey: .minute)
+        try record.encodeIfPresent(opens, forKey: .opens)
         try record.encodeIfPresent(deadline, forKey: .deadline)
         try record.encodeIfPresent(payment, forKey: .payment)
         try record.encodeIfPresent(pickup, forKey: .pickup)
@@ -711,6 +777,24 @@ nonisolated extension LotteryEntry: Codable {
 }
 
 nonisolated extension LotteryDeadline: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case day, minute
+    }
+
+    init(from decoder: any Decoder) throws {
+        let record = try decoder.container(keyedBy: CodingKeys.self)
+        day = try record.decode(CalendarDay.self, forKey: .day)
+        minute = try record.decodeIfPresent(Int.self, forKey: .minute).map { min(max($0, 0), 24 * 60 - 1) }
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var record = encoder.container(keyedBy: CodingKeys.self)
+        try record.encode(day, forKey: .day)
+        try record.encodeIfPresent(minute, forKey: .minute)
+    }
+}
+
+nonisolated extension SaleOpening: Codable {
     private enum CodingKeys: String, CodingKey {
         case day, minute
     }

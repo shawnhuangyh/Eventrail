@@ -100,7 +100,12 @@ nonisolated struct LibraryBackup: Sendable {
     /// sells first come (``LotteryEntry/firstCome``). A build that has never
     /// heard of them would read a first-come round of the reader's as a
     /// lottery, and count it in every win rate.
-    static let currentFormat: UInt8 = 15
+    ///
+    /// 16: a round carries when it opens (``LotteryEntry/opens``) — and a
+    /// first-come round with one is a plan until the reader says how it
+    /// went. A build that has never heard of it would read a sale planned as
+    /// a seat got, and count a ticket the reader doesn't hold.
+    static let currentFormat: UInt8 = 16
 
     var app: String
     var created: Date

@@ -688,7 +688,7 @@ struct RoundResultControl: View {
     private var buttons: some View {
         HStack(spacing: 8) {
             Button {
-                if entry.choices.count > 1 {
+                if entry.choices.count > 1, !entry.isFirstCome {
                     isPickingWin = true
                 } else {
                     give(.won(entry.choices.first?.id))
@@ -696,7 +696,7 @@ struct RoundResultControl: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "checkmark").fontWeight(.bold)
-                    Text("Won")
+                    LotteryText.result(.won(nil), firstCome: entry.isFirstCome)
                 }
                 .resultButton(ink: .white, fill: Color.trackAttended)
             }
@@ -706,7 +706,7 @@ struct RoundResultControl: View {
             } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "xmark").fontWeight(.bold)
-                    Text("Lost")
+                    LotteryText.result(.lost, firstCome: entry.isFirstCome)
                 }
                 .resultButton(ink: .secondary, fill: Color.primary.opacity(0.08))
             }
@@ -719,22 +719,28 @@ struct RoundResultControl: View {
     private var menu: some View {
         Menu {
             Section("Result") {
-                if entry.choices.isEmpty {
+                if entry.isFirstCome {
+                    // A first-come round is got with the one seat written.
+                    Button { give(.won(entry.choices.first?.id)) } label: {
+                        LotteryText.result(.won(nil), firstCome: true)
+                    }
+                } else if entry.choices.isEmpty {
                     Button("Won") { give(.won(nil)) }
-                }
-                ForEach(Array(entry.choices.enumerated()), id: \.element.id) { index, choice in
-                    Button {
-                        give(.won(choice.id))
-                    } label: {
-                        if entry.choices.count > 1 {
-                            Text("Won \(LotteryChoice.ordinal(index)) Choice")
-                        } else {
-                            Text("Won")
+                } else {
+                    ForEach(Array(entry.choices.enumerated()), id: \.element.id) { index, choice in
+                        Button {
+                            give(.won(choice.id))
+                        } label: {
+                            if entry.choices.count > 1 {
+                                Text("Won \(LotteryChoice.ordinal(index)) Choice")
+                            } else {
+                                Text("Won")
+                            }
+                            LotteryText.won(choice)
                         }
-                        LotteryText.won(choice)
                     }
                 }
-                Button("Lost") { give(.lost) }
+                Button { give(.lost) } label: { LotteryText.result(.lost, firstCome: entry.isFirstCome) }
             }
         } label: {
             Text("Record")
@@ -1001,6 +1007,9 @@ enum TicketRoundText {
     /// "Pick Up · Paid", "Won · Pay".
     static func stage(of round: TicketRound) -> Text {
         switch round.stage {
+        // A first-come round planned waits on its sale, not on a draw.
+        case .awaitingResults where round.entry.isFirstCome: Text("On Sale Soon")
+        case .resultsOut where round.entry.isFirstCome: Text("On Sale Now")
         case .awaitingResults: Text("Awaiting Results")
         case .resultsOut: Text("Results Out")
         case .won: Text("Won · Pay")
@@ -1012,13 +1021,18 @@ enum TicketRoundText {
     /// The Me card's line over the title: as the badge, save that a round
     /// waiting on a results day still to come is "Results".
     static func headline(of round: TicketRound) -> Text {
-        round.stage == .awaitingResults ? Text("Results") : stage(of: round)
+        guard round.stage == .awaitingResults else { return stage(of: round) }
+        return round.entry.isFirstCome ? Text("On Sale") : Text("Results")
     }
 
     /// How far off the next date is: "Out since Nov 27", "In 4 days",
     /// "2 days left", "Opens in 3 days", "No deadline yet".
     static func due(of round: TicketRound, at now: Date = .now) -> Text {
         switch round.stage {
+        case .resultsOut where round.entry.isFirstCome:
+            guard let day = round.entry.opens?.day else { return Text("On Sale Now") }
+            return day.daysAway(from: now) >= 0 ? Text("On sale today")
+                : Text("On sale since \(LotteryText.short(day))")
         case .resultsOut:
             guard let day = round.entry.day else { return Text("Results Out") }
             // Ahead on this clock where the hall's is ahead of it and the
@@ -1060,6 +1074,10 @@ enum TicketRoundText {
     static func line(_ line: TicketRound.Line, of round: TicketRound, on clock: TimeDisplay) -> Text {
         let moment = moment(line, of: round.event, on: clock)
         switch line.kind {
+        case .opens where round.entry.isFirstCome:
+            return round.stage == .resultsOut ? Text("On sale \(moment) — record it") : Text("On sale \(moment)")
+        case .opens:
+            return Text("Entries open \(moment)")
         case .closes:
             return Text("Entries close \(moment)")
         case .results:
@@ -1102,6 +1120,7 @@ enum TicketRoundText {
         let reminders = LotteryReminders.shared
         guard reminders.isEnabled else { return .off }
         let lead: Int? = switch line.kind {
+        case .opens: reminders.openingLead
         case .closes: reminders.deadlineLead
         case .results: 0
         case .payment: TicketTodoText.lead(of: .payment)
@@ -1158,7 +1177,12 @@ enum TicketRoundText {
         func short(_ date: Date) -> String { date.formatted(.gregorian(in: zone).month(.abbreviated).day()) }
         let day = entry.day.map(LotteryText.short)
         var parts = [entry.isFirstCome ? Text("Bought") : Text("Applied")]
-        if !entry.isFirstCome {
+        if entry.isFirstCome, !entry.isWon {
+            // A sale planned that came to nothing, or was never said of.
+            let opened = entry.opens.map { LotteryText.short($0.day) }
+            parts = [entry.outcome == .lost ? opened.map { Text("No Tickets \($0)") } ?? Text("No Tickets")
+                     : Text("No Result")]
+        } else if !entry.isFirstCome {
             switch entry.outcome {
             case .won: parts.append(day.map { Text("Won \($0)") } ?? Text("Won"))
             case .lost: parts.append(day.map { Text("Lost \($0)") } ?? Text("Lost"))
@@ -1186,7 +1210,7 @@ enum TicketRoundText {
         case .paid, .issued, .notPaid:
             round.todo?.finished.map { $0.formatted(.gregorian(in: zone).month(.abbreviated).day()) }
         default:
-            round.entry.day.map(LotteryText.short)
+            (round.entry.day ?? round.entry.opens?.day).map(LotteryText.short)
         }
         let name = doneName(of: round)
         return date.map { Text("\(name) · \($0)") } ?? name
@@ -1198,7 +1222,7 @@ enum TicketRoundText {
         case .issued: TicketTodoText.name(of: .issued)
         case .paid: TicketTodoText.name(of: .paid)
         case .notPaid: TicketTodoText.name(of: .notPaid)
-        case .lost: Text("Lost")
+        case .lost: LotteryText.result(.lost, firstCome: round.entry.isFirstCome)
         case .noResult: Text("No Result")
         default: LotteryText.result(.won(nil), firstCome: round.entry.isFirstCome)
         }

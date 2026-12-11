@@ -81,6 +81,26 @@ final class LotteryReminders: NSObject {
         }
     }
 
+    /// How many minutes before a round starts taking applications, or a
+    /// first-come round goes on sale, its alert comes (``LotteryOpeningAlert``)
+    /// — one answer for every round, half an hour until the reader picks
+    /// another; nil for none. Per device, and governed by the switch, as
+    /// ``deadlineLead`` is.
+    var openingLead: Int? {
+        didSet {
+            guard openingLead != oldValue else { return }
+            UserDefaults.standard.set(openingLead ?? Self.noLead, forKey: Self.openingLeadKey)
+            rescheduleSoon()
+        }
+    }
+
+    static let openingLeadKey = "lotteryOpeningLead"
+    /// Half an hour: a sale opening at ten is a seat at the screen by then.
+    static let defaultOpeningLead = 30
+    /// What Settings offers: an event reminder's leads, At the Time included
+    /// — a sale is joined as it opens.
+    static let openingLeads = ReminderLead.choices
+
     static let deadlineLeadKey = "lotteryDeadlineLead"
     /// A day: applying and paying are done from home, with a day to find
     /// the time.
@@ -117,6 +137,8 @@ final class LotteryReminders: NSObject {
         isEnabled = UserDefaults.standard.object(forKey: Self.storageKey) as? Bool ?? true
         let lead = UserDefaults.standard.object(forKey: Self.deadlineLeadKey) as? Int ?? Self.defaultDeadlineLead
         deadlineLead = lead < 0 ? nil : lead
+        let opening = UserDefaults.standard.object(forKey: Self.openingLeadKey) as? Int ?? Self.defaultOpeningLead
+        openingLead = opening < 0 ? nil : opening
         super.init()
         center.delegate = self
         // The buttons under a ticket to-do's notification, which the system
@@ -162,7 +184,9 @@ final class LotteryReminders: NSObject {
     /// switch off, or where the system has already been answered either way.
     func askIfNeeded(for entries: some Sequence<LotteryEntry>, of event: Event) {
         guard isEnabled,
-              entries.contains(where: { Self.wantsReminding($0, of: event, deadlineLead: deadlineLead) })
+              entries.contains(where: {
+                  Self.wantsReminding($0, of: event, deadlineLead: deadlineLead, openingLead: openingLead)
+              })
         else { return }
         Task {
             guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
@@ -177,8 +201,10 @@ final class LotteryReminders: NSObject {
     /// won with a payment whose alert, as far ahead, or a pickup still to
     /// come. So nothing is asked for what never notifies: a payment while
     /// Deadline Alert says No Alert, or a step past the event's day.
-    private static func wantsReminding(_ entry: LotteryEntry, of event: Event, deadlineLead: Int?) -> Bool {
+    private static func wantsReminding(_ entry: LotteryEntry, of event: Event, deadlineLead: Int?,
+                                       openingLead: Int?) -> Bool {
         let row = LotteryRow(event: event, entry: entry)
+        if let openingLead, LotteryOpeningAlert(row, lead: openingLead) != nil { return true }
         if entry.isWon {
             return TicketStage.allCases.contains { stage in
                 TicketStageAlert.lead(of: stage, paymentLead: deadlineLead)
@@ -229,11 +255,13 @@ final class LotteryReminders: NSObject {
         guard let store else { return }
         let list = LotteryList(events: store.upcoming) { store.tracking(for: $0) }
         let won = TicketStageAlert.rows(in: store.upcoming) { store.tracking(for: $0) }
+        let opening = LotteryOpeningAlert.rows(in: store.upcoming) { store.tracking(for: $0) }
         await refreshAuthorization()
 
         // A deadline's words print its time, on Settings' clock.
         let due = isEnabled && canNotify
-            ? LotteryAlert.due(in: list, won: won, deadlineLead: deadlineLead, clock: TimeDisplay.stored)
+            ? LotteryAlert.due(in: list, won: won, opening: opening, deadlineLead: deadlineLead,
+                               openingLead: openingLead, clock: TimeDisplay.stored)
             : []
         let wanted = Dictionary(due.map { ($0.identifier, $0) }) { first, _ in first }
         let scheduled = await center.pendingNotificationRequests()
@@ -258,6 +286,7 @@ final class LotteryReminders: NSObject {
         let waiting = LotteryReminder.waiting(in: list)
             .union(LotteryDeadlineAlert.standing(in: list))
             .union(TicketStageAlert.standing(in: won))
+            .union(LotteryOpeningAlert.standing(in: opening))
         let answered = await center.deliveredNotifications()
             .map(\.request.identifier)
             .filter { LotteryAlert.isOwn($0) && !waiting.contains($0) }
@@ -329,8 +358,8 @@ extension LotteryReminders: UNUserNotificationCenterDelegate {
                 if let event { ChangeAlerts.shared.opened = ChangeAlerts.Opened(eventID: event, before: before) }
             }
         } else if let event = info[LotteryReminder.eventKey] as? String,
-                  // A results-day reminder, or a deadline's alert, which
-                  // names its round the same way.
+                  // A results-day reminder, or a deadline's or an opening's
+                  // alert, which names its round the same way.
                   let entry = (info[LotteryReminder.entryKey] as? String).flatMap(UUID.init(uuidString:)) {
             take = { self.opened = Opened(eventID: event, entryID: entry) }
         } else {
@@ -628,18 +657,138 @@ nonisolated struct LotteryDeadlineAlert: Hashable {
     }
 }
 
+/// A notification ahead of the moment a round starts taking applications
+/// (受付開始) — or a first-come round goes on sale (発売開始), which is when a
+/// seat is fought for — as long before it as Settings says for every round
+/// (``LotteryReminders/openingLead``). Tapped, it opens the round's page, the
+/// same keys in its `userInfo` as a results-day reminder's.
+///
+/// Owed while the round is still waiting — a lottery with no result, a
+/// first-come round planned (``LotteryEntry/isPlannedSale``) — and its alert
+/// is to come, by the end of the event's day, as a deadline's is. **Time
+/// Sensitive under a day's lead** (``ReminderAlert/calmLead``): a sale opening
+/// in half an hour can't wait for a Focus to end.
+nonisolated struct LotteryOpeningAlert: Hashable {
+    let eventID: Event.ID
+    let entryID: LotteryEntry.ID
+    let eventTitle: String
+    let title: String
+    let body: String
+    /// When it comes: the opening less the lead.
+    let date: Date
+    let isTimeSensitive: Bool
+
+    static let prefix = "lottery-opening/"
+
+    /// The alert owed for `row`'s round at `now`, `lead` minutes ahead of the
+    /// moment it opens, printed on `clock`: nil where it has no opening, is
+    /// no longer waiting, opens past the event's day, or its moment has been.
+    init?(_ row: LotteryRow, lead: Int, clock: TimeDisplay = .venue, at now: Date = .now) {
+        let entry = row.entry
+        guard entry.isLottery || entry.isFirstCome, entry.isPending, let opens = entry.opens,
+              opens.date(in: row.event.timeZone) < row.event.dayEnds
+        else { return nil }
+        let date = opens.alertDate(in: row.event.timeZone, lead: lead)
+        guard date > now else { return nil }
+        eventID = row.event.id
+        entryID = entry.id
+        eventTitle = row.event.title
+        let moment = row.event.printedOpening(of: opens, on: clock)
+        let when = entry.isFirstCome
+            ? String(localized: "On sale \(moment)",
+                     comment: "When a first-come ticket sale opens. The argument is a date, with a time where one was written, such as Nov 20, 10:00.")
+            : String(localized: "Applications open \(moment)",
+                     comment: "When a lottery round starts taking applications. The argument is a date, with a time where one was written, such as Nov 20, 10:00.")
+        body = entry.round.isEmpty ? when : "\(LotteryRound.label(of: entry.round)) · \(when)"
+        title = entry.isFirstCome
+            ? String(localized: "Tickets go on sale soon",
+                     comment: "A notification's title, ahead of the moment a first-come ticket sale opens.")
+            : String(localized: "Lottery applications open soon",
+                     comment: "A notification's title, ahead of the moment a lottery round starts taking applications.")
+        self.date = date
+        isTimeSensitive = lead < ReminderAlert.calmLead
+    }
+
+    static func identifier(of entry: LotteryEntry.ID, at event: Event.ID) -> String {
+        "\(prefix)\(event)/\(entry.uuidString)"
+    }
+
+    var identifier: String { Self.identifier(of: entryID, at: eventID) }
+
+    /// Every round of `events` with an opening written, lotteries and
+    /// first-come rounds alike — a ``LotteryList`` leaves the second out.
+    static func rows(in events: some Sequence<Event>, tracking: (Event) -> Tracking) -> [LotteryRow] {
+        events.flatMap { event in
+            tracking(event).lotteries.filter { $0.opens != nil }.map { LotteryRow(event: event, entry: $0) }
+        }
+    }
+
+    /// The alerts owed for `rows`' rounds, `lead` minutes ahead of each
+    /// opening, the soonest first.
+    static func due(in rows: [LotteryRow], lead: Int, clock: TimeDisplay = .venue,
+                    at now: Date = .now) -> [LotteryOpeningAlert] {
+        rows.compactMap { LotteryOpeningAlert($0, lead: lead, clock: clock, at: now) }
+            .sorted { $0.date != $1.date ? $0.date < $1.date : $0.identifier < $1.identifier }
+    }
+
+    /// Every round in `rows` an alert already shown could still be standing
+    /// for: still waiting, opened no more than a day ago — it stays while
+    /// the sale is on, until the reader says how it went.
+    static func standing(in rows: [LotteryRow], at now: Date = .now) -> Set<String> {
+        Set(rows.compactMap { row in
+            guard row.entry.isPending, let opens = row.entry.opens,
+                  opens.date(in: row.event.timeZone).addingTimeInterval(24 * 3600) > now
+            else { return nil }
+            return identifier(of: row.entry.id, at: row.event.id)
+        })
+    }
+
+    private var interruptionLevel: UNNotificationInterruptionLevel {
+        isTimeSensitive ? .timeSensitive : .active
+    }
+
+    var request: UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.subtitle = eventTitle
+        content.body = body
+        content.sound = .default
+        content.interruptionLevel = interruptionLevel
+        content.threadIdentifier = "lottery-openings"
+        content.userInfo = [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow),
+                                                        repeats: false)
+        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+    }
+
+    /// Whether `request` is this alert as it would be scheduled now — within
+    /// a minute of the same moment, the same words and just as urgent.
+    func isScheduled(as request: UNNotificationRequest?) -> Bool {
+        guard let request,
+              let next = (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
+        else { return false }
+        return abs(next.timeIntervalSince(date)) < 60
+            && request.content.title == title
+            && request.content.subtitle == eventTitle
+            && request.content.body == body
+            && request.content.interruptionLevel == interruptionLevel
+    }
+}
+
 /// What ``LotteryReminders`` schedules: a results-day reminder or a deadline's
 /// alert, taken together so they share one limit (``LotteryReminder/limit``).
 nonisolated enum LotteryAlert: Hashable {
     case results(LotteryReminder)
     case deadline(LotteryDeadlineAlert)
     case ticket(TicketStageAlert)
+    case opening(LotteryOpeningAlert)
 
     var identifier: String {
         switch self {
         case .results(let reminder): reminder.identifier
         case .deadline(let alert): alert.identifier
         case .ticket(let alert): alert.identifier
+        case .opening(let alert): alert.identifier
         }
     }
 
@@ -648,6 +797,7 @@ nonisolated enum LotteryAlert: Hashable {
         case .results(let reminder): reminder.request
         case .deadline(let alert): alert.request
         case .ticket(let alert): alert.request
+        case .opening(let alert): alert.request
         }
     }
 
@@ -656,20 +806,24 @@ nonisolated enum LotteryAlert: Hashable {
         case .results(let reminder): reminder.isScheduled(as: request)
         case .deadline(let alert): alert.isScheduled(as: request)
         case .ticket(let alert): alert.isScheduled(as: request)
+        case .opening(let alert): alert.isScheduled(as: request)
         }
     }
 
     /// Whether a notification of this name is one of these.
     static func isOwn(_ identifier: String) -> Bool {
         identifier.hasPrefix(LotteryReminder.prefix) || identifier.hasPrefix(LotteryDeadlineAlert.prefix)
-            || identifier.hasPrefix(TicketStageAlert.prefix)
+            || identifier.hasPrefix(TicketStageAlert.prefix) || identifier.hasPrefix(LotteryOpeningAlert.prefix)
     }
 
-    /// Every one owed for `list` and the rounds `won`
-    /// (``TicketStageAlert/rows(in:tracking:)``), the soonest first, up to
-    /// ``LotteryReminder/limit`` between them — the deadlines and the
-    /// payments `deadlineLead` minutes ahead, or none where that is nil.
-    static func due(in list: LotteryList, won: [LotteryRow] = [], deadlineLead: Int?, clock: TimeDisplay = .venue,
+    /// Every one owed for `list`, the rounds `won`
+    /// (``TicketStageAlert/rows(in:tracking:)``) and the rounds with an
+    /// opening (``LotteryOpeningAlert/rows(in:tracking:)``), the soonest
+    /// first, up to ``LotteryReminder/limit`` between them — the deadlines
+    /// and the payments `deadlineLead` minutes ahead, the openings
+    /// `openingLead` ahead, or none where either is nil.
+    static func due(in list: LotteryList, won: [LotteryRow] = [], opening: [LotteryRow] = [], deadlineLead: Int?,
+                    openingLead: Int? = nil, clock: TimeDisplay = .venue,
                     asOf now: Date = .now, calendar: Calendar = .current) -> [LotteryAlert] {
         let results = LotteryReminder.due(in: list, asOf: now, calendar: calendar)
             .compactMap { reminder in reminder.fires(in: calendar).map { ($0, LotteryAlert.results(reminder)) } }
@@ -678,7 +832,10 @@ nonisolated enum LotteryAlert: Hashable {
         } ?? []
         let tickets = TicketStageAlert.due(in: won, paymentLead: deadlineLead, clock: clock, at: now)
             .map { ($0.date, LotteryAlert.ticket($0)) }
-        return (results + deadlines + tickets)
+        let openings = openingLead.map { lead in
+            LotteryOpeningAlert.due(in: opening, lead: lead, clock: clock, at: now).map { ($0.date, LotteryAlert.opening($0)) }
+        } ?? []
+        return (results + deadlines + tickets + openings)
             .sorted { $0.0 != $1.0 ? $0.0 < $1.0 : $0.1.identifier < $1.1.identifier }
             .prefix(LotteryReminder.limit)
             .map(\.1)
@@ -905,5 +1062,13 @@ nonisolated extension Event {
             return deadline.day.date(in: .gregorian()).formatted(.gregorian().month().day())
         }
         return printedMoment(deadline.date(in: timeZone), on: clock)
+    }
+
+    /// When `opening` opens, as ``printedClosing(of:on:)`` prints a deadline.
+    func printedOpening(of opening: SaleOpening, on clock: TimeDisplay) -> String {
+        guard opening.minute != nil else {
+            return opening.day.date(in: .gregorian()).formatted(.gregorian().month().day())
+        }
+        return printedMoment(opening.date(in: timeZone), on: clock)
     }
 }
