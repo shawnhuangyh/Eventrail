@@ -341,6 +341,36 @@ struct TrackingTests {
         #expect(byHand.seatClass == "S席")
     }
 
+    /// An earlier build settled a win's class into the column as it was won.
+    /// While that win waits on its payment, or was given up, the class is
+    /// not the ticket's — read or saved — and once it is paid it is again.
+    @Test func anUnpaidWinsClassIsNotTheTickets() {
+        let s = LotteryChoice(seatClass: "S席")
+        var won = LotteryEntry(choices: [s], result: .won(s.id))
+        won.payment = TicketMoment(day: CalendarDay(year: 2026, month: 11, day: 14))
+        let settledEarlier = Tracking(seatClass: "S席", lotteries: [won])
+        #expect(settledEarlier.ticketClass == "")
+
+        var saved = settledEarlier
+        saved.note = "x"
+        saved.settleSeatClass(since: settledEarlier)
+        #expect(saved.seatClass == "")
+
+        var paid = settledEarlier
+        paid.lotteries[0].payment?.done = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        #expect(paid.ticketClass == "S席")
+
+        // The round taken out, the class it left goes with it.
+        var removed = settledEarlier
+        removed.lotteries = []
+        removed.settleSeatClass(since: settledEarlier)
+        #expect(removed.seatClass == "")
+
+        // A class no round names stays, whatever the rounds hold.
+        let byHand = Tracking(seatClass: "A席", lotteries: [won])
+        #expect(byHand.ticketClass == "A席")
+    }
+
     /// The ticket is what the entries say: a lottery won or a first-come
     /// round got, and nothing waiting or lost.
     @Test func aTicketIsALotteryWonOrASeatGot() {

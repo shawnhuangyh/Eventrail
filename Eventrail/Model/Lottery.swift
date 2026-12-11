@@ -524,16 +524,35 @@ nonisolated extension Tracking {
     /// and otherwise what was written on the ticket itself — by hand, before
     /// the class was read from the rounds. Everything that shows or counts
     /// the ticket's class reads this.
-    var ticketClass: String { classOfWins ?? seatClass }
+    ///
+    /// Not what was written on the ticket where that is the class of a win
+    /// that gives no ticket — still to be paid for, or given up
+    /// (``LotteryEntry/holdsTicket``). An earlier build settled every win's
+    /// class there as it was won, before a win waited on its payment, and
+    /// read back it would be the class of a ticket the reader doesn't hold.
+    var ticketClass: String {
+        if let classOfWins { return classOfWins }
+        return isClassOfUnpaidWin(seatClass) ? "" : seatClass
+    }
+
+    /// Whether `seatClass` is the class a round was won in that gives no
+    /// ticket (``LotteryEntry/holdsTicket``).
+    private func isClassOfUnpaidWin(_ seatClass: String) -> Bool {
+        !seatClass.isEmpty && lotteries.contains { !$0.holdsTicket && $0.wonChoice?.seatClass == seatClass }
+    }
 
     /// Keeps the class written on the ticket to what the rounds say, as the
     /// ticket sheet is saved: theirs wherever one names a class, and none
     /// where the last that did has gone since `earlier` and the class was
-    /// its. A class no round ever named stays.
+    /// its — or where it is the class of a win that gives no ticket, now or
+    /// in `earlier`, which an earlier build settled there as it was won (see
+    /// ``ticketClass``). A class no round ever named stays.
     mutating func settleSeatClass(since earlier: Tracking) {
         if let best = classOfWins {
             seatClass = best
         } else if let before = earlier.classOfWins, seatClass == before {
+            seatClass = ""
+        } else if isClassOfUnpaidWin(seatClass) || earlier.isClassOfUnpaidWin(seatClass) {
             seatClass = ""
         }
     }
