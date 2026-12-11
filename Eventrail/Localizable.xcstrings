@@ -1823,6 +1823,29 @@
         }
       }
     },
+    "^[%lld line](inflect: true) added, ^[%lld line](inflect: true) removed" : {
+      "comment" : "VoiceOver: how many lines of an event's overview were added and removed, read for “+3 −1”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld行追加、%lld行削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增 %lld 行，删除 %lld 行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增 %lld 行，刪除 %lld 行"
+          }
+        }
+      }
+    },
     "^[%lld past event](inflect: true) without a ticket" : {
       "localizations" : {
         "ja" : {
@@ -2218,6 +2241,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 場有時長記錄的活動"
+          }
+        }
+      }
+    },
+    "^[%lld unchanged line](inflect: true)" : {
+      "comment" : "A run of lines an event's overview kept, folded away between changes; a tap shows them.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更のない%lld行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行未变"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行未變"
           }
         }
       }
@@ -3288,6 +3334,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近加入 Eventernote"
+          }
+        }
+      }
+    },
+    "Added: %@" : {
+      "comment" : "VoiceOver: a line of an event's overview that was put in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增：%@"
           }
         }
       }
@@ -6410,6 +6479,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯編號…"
+          }
+        }
+      }
+    },
+    "Edited" : {
+      "comment" : "On the card saying what changed on an event: its overview (概要) was rewritten since the reader last looked. Opens the rewrite.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集あり"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有修改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有修改"
           }
         }
       }
@@ -14387,6 +14479,29 @@
         }
       }
     },
+    "Overview Changes" : {
+      "comment" : "Title of the page showing, line by line, how an event's overview (概要) was rewritten since the reader last looked.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概要の変更点"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概览变更"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概覽變更"
+          }
+        }
+      }
+    },
     "Page" : {
       "comment" : "A section on the New Deadline sheet: the web page for the order.",
       "localizations" : {
@@ -16079,6 +16194,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除時間"
+          }
+        }
+      }
+    },
+    "Removed: %@" : {
+      "comment" : "VoiceOver: a line of an event's overview that was taken out.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除：%@"
           }
         }
       }
@@ -17969,6 +18107,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示這一類型的門票"
+          }
+        }
+      }
+    },
+    "Shows what was rewritten" : {
+      "comment" : "VoiceOver hint on the overview row of the card saying what changed on an event.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き換えられた箇所を表示します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示改写的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示改寫的內容"
           }
         }
       }

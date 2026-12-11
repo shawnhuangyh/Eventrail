@@ -111,8 +111,13 @@ extension View {
 
     /// Registers a venue's page on this stack, with the performer's — a hall's
     /// page lists who plays there, and each of those names pushes a performer.
+    ///
+    /// And the 概要 rewritten (``SummaryEditsView``), which the event's page
+    /// opens from its What Changed card: every stack the event's page pushes
+    /// onto — its sheet's, and each list's it stands beside — registers this.
     func venueDestination() -> some View {
         performerDestination()
             .navigationDestination(for: VenueLink.self) { VenueView(link: $0) }
+            .navigationDestination(for: SummaryEdits.self) { SummaryEditsView(edits: $0) }
     }
 }

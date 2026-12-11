@@ -382,6 +382,12 @@ struct EventDetailView: View {
         }
         #endif
         .task { await importPage() }
+        // The 概要 on screen taken as read once the page it came from is
+        // fresh — as the sheet opens, or as its read lands — so the next
+        // sheet can say what was rewritten since (``EventStore/sawSummary(of:)``).
+        .onChange(of: SummarySighting(event: event, isReading: isImporting), initial: true) {
+            store.sawSummary(of: event)
+        }
         // A sheet left open while the reader was away is owed the same check
         // it made as it opened: past the window, it reads its page again.
         .onChange(of: scenePhase) { _, phase in
@@ -442,9 +448,12 @@ struct EventDetailView: View {
     @ViewBuilder
     private var eventCards: some View {
         // First, where it was opened from a row tagged Updated: what changed
-        // is why the reader is here.
-        if let changes = store.changesRead(in: event) {
-            ListingChangesCard(changes: changes, clock: clock)
+        // is why the reader is here. Or where the 概要 was rewritten since
+        // the sheet last showed it, which no row can say.
+        let changes = store.changesRead(in: event)
+        let summaryEdits = store.summaryEdits(in: event)
+        if changes != nil || summaryEdits != nil {
+            ListingChangesCard(changes: changes, summary: summaryEdits, clock: clock)
         }
         timelineCard
         // Beside the hours, since that is what it is about. Only
@@ -2148,4 +2157,22 @@ private extension VerticalAlignment {
     }
 
     static let timeMiddle = VerticalAlignment(TimeMiddle.self)
+}
+
+/// What decides whether the sheet's 概要 can be taken as read
+/// (``EventStore/sawSummary(of:)``): which event, the 概要 itself, whether
+/// the page is read, and whether it is being read again — whose end makes a
+/// stale copy fresh with nothing on it changed.
+private struct SummarySighting: Equatable {
+    let id: Event.ID
+    let summary: String?
+    let isDetailed: Bool
+    let isReading: Bool
+
+    init(event: Event, isReading: Bool) {
+        id = event.id
+        summary = event.summary
+        isDetailed = event.isFullyDetailed
+        self.isReading = isReading
+    }
 }

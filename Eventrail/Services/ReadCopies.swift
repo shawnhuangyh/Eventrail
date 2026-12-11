@@ -19,6 +19,10 @@ import Foundation
 ///
 /// In Caches: losing it loses only what the next change can say. Not reached
 /// by Clear Cache, which leaves the marks alone too.
+///
+/// Beside the copies, the 概要 each event's sheet last showed — apart from
+/// them, since a listing row carries none and no mark answers for one: what
+/// lets the sheet say the 概要 was rewritten, and where (``SummaryEdits``).
 final class ReadCopies {
     static let shared = ReadCopies()
 
@@ -33,9 +37,17 @@ final class ReadCopies {
     /// them anything a copy could answer for.
     private static let keep = 3
 
+    /// The 概要 a sheet showed, and the event's day, which says when it can go.
+    private nonisolated struct Summary: Codable, Hashable, Sendable {
+        var text: String
+        var day: CalendarDay
+    }
+
     private var copies: [Event.ID: Kept]
+    private var summaries: [Event.ID: Summary]
     /// Nil in previews and tests that pass `persists: false`.
     private let file: KeptFile<Event.ID, Kept>?
+    private let summaryFile: KeptFile<Event.ID, Summary>?
     /// Whether a write is already on its way: a launch finds hundreds of
     /// copies at once, as the tab's badge reads every date.
     private var owesWrite = false
@@ -47,6 +59,25 @@ final class ReadCopies {
         self.file = file
         // Pruned on the way in, as ``PageReads`` is.
         copies = (file?.read() ?? [:]).filter { $0.value.copy.day.daysAway() >= -Self.keep }
+        let summaryFile = persists
+            ? KeptFile<Event.ID, Summary>(named: "readSummaries.json", in: .caches, formerKey: "readSummaries")
+            : nil
+        self.summaryFile = summaryFile
+        summaries = (summaryFile?.read() ?? [:]).filter { $0.value.day.daysAway() >= -Self.keep }
+    }
+
+    /// The 概要 `id`'s sheet last showed — empty where its page had none —
+    /// or nil where this device has not shown it.
+    func summary(of id: Event.ID) -> String? {
+        summaries[id]?.text
+    }
+
+    /// Holds `text` as the 概要 `event`'s sheet has now shown.
+    func keep(summary text: String, of event: Event) {
+        let kept = Summary(text: text, day: CalendarDay(event.date, in: .gregorian(in: event.timeZone)))
+        guard summaries[event.id] != kept else { return }
+        summaries[event.id] = kept
+        summaryFile?.write(&summaries)
     }
 
     /// The copy the mark `fingerprint` was taken of, where this device holds it.
@@ -74,6 +105,10 @@ final class ReadCopies {
     /// Forgets every copy — with Delete All, which turns every date back to
     /// unread.
     func clear() {
+        if !summaries.isEmpty {
+            summaries = [:]
+            summaryFile?.remove()
+        }
         guard !copies.isEmpty else { return }
         copies = [:]
         file?.remove()

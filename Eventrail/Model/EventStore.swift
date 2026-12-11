@@ -243,6 +243,13 @@ final class EventStore {
     /// The copy each Updated date had been read as, for the dates the reader
     /// has read again since launch — see ``changesRead(in:)``.
     private var readBefore: [Event.ID: ListingCopy] = [:]
+    /// The 概要 each event's sheet had shown before the one it shows now, for
+    /// the events whose 概要 was found rewritten since launch — see
+    /// ``summaryEdits(in:)``.
+    private var summaryBefore: [Event.ID: String] = [:]
+    /// What ``summaryEdits(in:)`` last worked out for each event, and from
+    /// what: a sheet is drawn again every second on the event's day.
+    @ObservationIgnored private var summaryAnswers: [Event.ID: (was: String, now: String, edits: SummaryEdits?)] = [:]
     private var performerRows: [Int: FollowedPerformer] = [:]
     private var settingsRow: LibrarySettings?
 
@@ -1176,6 +1183,7 @@ final class EventStore {
         // And what was read, which no mark speaks for now.
         readCopies?.clear()
         readBefore = [:]
+        summaryBefore = [:]
         // Everyone followed goes too, as tombstones so the other device's
         // follows do not come back, and with them who they were.
         for row in performerRows.values {
@@ -1233,6 +1241,41 @@ final class EventStore {
     /// read over it took its place.
     func changesRead(in event: Event) -> ListingChanges? {
         readBefore[event.id].flatMap { ListingChanges(from: $0, to: event) }
+    }
+
+    /// How the 概要 was rewritten since the reader last had the event's sheet
+    /// open, for its What Changed card: from what the sheet showed then to
+    /// what it shows now. Held until the app quits, as ``changesRead(in:)``
+    /// is, and written nowhere — the copy kept moved on to the 概要 shown now.
+    ///
+    /// No listing row carries a 概要, so it makes no date Updated; only a
+    /// sheet that has the page can say it changed (``sawSummary(of:)``).
+    func summaryEdits(in event: Event) -> SummaryEdits? {
+        guard let was = summaryBefore[event.id], event.isFullyDetailed else { return nil }
+        let now = event.summary ?? ""
+        if let known = summaryAnswers[event.id], known.was == was, known.now == now { return known.edits }
+        let edits = SummaryEdits(from: was, to: now)
+        summaryAnswers[event.id] = (was, now, edits)
+        return edits
+    }
+
+    /// Takes the 概要 `event`'s sheet shows as read: the copy this device
+    /// keeps (``ReadCopies``) moves on to it, and where that copy said
+    /// otherwise, it is what ``summaryEdits(in:)`` compares against.
+    ///
+    /// Only a page read and fresh: a copy held from before (a listing row has
+    /// no 概要 at all; a page read hours ago is read again as the sheet
+    /// opens) would be taken as read just before the page brought the
+    /// rewrite, and the card would compare the copy the reader barely saw
+    /// with the one it showed a moment later. A sheet whose read failed takes
+    /// nothing as read, so the next one still compares with the last it did.
+    func sawSummary(of event: Event) {
+        guard let readCopies, event.isFullyDetailed, !isStale(event) else { return }
+        let now = event.summary ?? ""
+        let seen = readCopies.summary(of: event.id)
+        guard seen != now else { return }
+        if let seen, SummaryEdits(from: seen, to: now) != nil { summaryBefore[event.id] = seen }
+        readCopies.keep(summary: now, of: event)
     }
 
     /// Marks these rows read as the listing prints them now, or unread again.
