@@ -1261,11 +1261,15 @@ struct EventDetailView: View {
     /// not tried for yet; and once the event is over with a ticket held,
     /// simply that the reader was there. Over without one, a lottery still
     /// waiting is one whose result was never written down, as the ticket
-    /// sheet says. A win is the ticket, so it takes the ticket's orange.
+    /// sheet says. A win that is the ticket takes the ticket's orange; one
+    /// still to be paid for, or given up, says so (``unpaidWin``).
     private var ticketValue: Text {
         if !isAhead, hasTicket { return Text("Attended") }
         switch tracking.lotteryStanding {
         case .won:
+            if let unpaid = unpaidWin {
+                return unpaid.state == .notPaid ? Text("Not Paid") : Text("Awaiting Payment")
+            }
             let won = tracking.wonLottery
             return LotteryText.result(won?.outcome ?? .won(nil), firstCome: won?.isFirstCome ?? false)
         case .pending:
@@ -1279,10 +1283,21 @@ struct EventDetailView: View {
         }
     }
 
+    /// A win that is no ticket (``LotteryEntry/holdsTicket``): its payment
+    /// not marked yet, or given up with Didn't Pay in Time — with where its
+    /// to-do stands, as the Tickets screen reads it. Nil where the ticket is
+    /// held, or no round was won with a step written.
+    private var unpaidWin: (entry: LotteryEntry, state: TicketTodo.State)? {
+        guard !hasTicket, let won = tracking.wonLottery, won.payment != nil || won.pickup != nil else { return nil }
+        return (won, TicketTodo(event: event, entry: won, cost: nil).state)
+    }
+
     private var ticketTint: Color {
         if !isAhead, hasTicket { return .trackAttended }
         switch tracking.lotteryStanding {
-        case .won: return .trackTicket
+        case .won:
+            guard let unpaid = unpaidWin else { return .trackTicket }
+            return isAhead && unpaid.state != .notPaid ? .trackInterest : .secondary
         case .pending: return isAhead ? .trackInterest : .secondary
         case .lost, nil: return .secondary
         }
@@ -1303,7 +1318,9 @@ struct EventDetailView: View {
             switch tracking.lotteryStanding {
             case .won:
                 let entry = tracking.wonLottery
-                if let price = tracking.price {
+                if let unpaid = unpaidWin, unpaid.state == .awaitingPayment, let payment = unpaid.entry.payment {
+                    parts.append(Text("Pay by \(Text(verbatim: LotteryText.short(payment.day)))"))
+                } else if unpaidWin == nil, let price = tracking.price {
                     parts.append(Text(verbatim: price.formatted))
                 } else if let choice = entry?.wonChoice {
                     parts.append(LotteryText.won(choice))
