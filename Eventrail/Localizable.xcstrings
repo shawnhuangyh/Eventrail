@@ -13973,6 +13973,29 @@
         }
       }
     },
+    "Paid by Card" : {
+      "comment" : "A button on a won round's card: the ticket was charged to a card as it was won, so nothing is left to pay.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カード決済済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刷卡支付"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刷卡付款"
+          }
+        }
+      }
+    },
     "Part of your library could not be read and was set aside. Restore a backup, or update the app." : {
       "localizations" : {
         "ja" : {

@@ -150,6 +150,8 @@ struct TicketsView: View {
                         }
                     } add: {
                         adding = round
+                    } payByCard: {
+                        withAnimation(.snappy) { undo = store.payByCard(round) ?? undo }
                     } given: { given in
                         undo = given ?? undo
                     }
@@ -408,6 +410,8 @@ struct TicketRoundCard: View {
     let mark: () -> Void
     /// Writes a payment deadline for a win with none.
     let add: () -> Void
+    /// Writes a win with no payment as paid by card at the win.
+    let payByCard: () -> Void
     /// Handed how to take a result given from the card back.
     let given: (TicketTodoUndo?) -> Void
 
@@ -513,8 +517,10 @@ struct TicketRoundCard: View {
     }
 
     /// The one button for the next step: the result once it can be given,
-    /// the step its to-do waits on, or a payment deadline for a win with
-    /// none written. Nothing while the results day is still to come.
+    /// the step its to-do waits on, or for a win with no payment written a
+    /// payment deadline — beside Paid by Card, for a win charged to a card
+    /// as it was won, which is the ticket with nothing left to do (Shawn).
+    /// Nothing while the results day is still to come.
     @ViewBuilder
     private var actions: some View {
         if round.canBeDrawn() {
@@ -529,14 +535,27 @@ struct TicketRoundCard: View {
             }
             .buttonStyle(.plain)
         } else if round.isInProgress, round.stage == .won {
-            Button(action: add) {
-                HStack(spacing: 7) {
-                    Image(systemName: "plus").fontWeight(.bold)
-                    Text("Add Payment Deadline")
+            HStack(spacing: 8) {
+                // "Add Deadline" beside it, where the whole name was cut off
+                // at half a card's width: the sheet opens on the payment.
+                Button(action: add) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "plus").fontWeight(.bold)
+                        Text("Add Deadline")
+                    }
+                    .cardButton(filled: false)
                 }
-                .cardButton(filled: false)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Add Payment Deadline"))
+                Button(action: payByCard) {
+                    HStack(spacing: 7) {
+                        Image(systemName: "creditcard").fontWeight(.semibold)
+                        Text("Paid by Card")
+                    }
+                    .cardButton(filled: false)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
         }
     }
 }
@@ -547,6 +566,7 @@ private extension View {
         font(.system(size: 14.5, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
             .frame(height: 42)
             .foregroundStyle(filled ? Color.white : Color.brandTint)
@@ -1381,6 +1401,20 @@ extension EventStore {
     @discardableResult
     func giveUp(_ todo: TicketTodo) -> TicketTodoUndo? {
         write(todo) { $0.givenUp(in: $1) }
+    }
+
+    /// Writes the payment of a round won with none as made by card at the
+    /// win (``LotteryEntry/paidByCard(at:in:)``), over the record as it
+    /// stands, and answers how to take that back — nil where the round has a
+    /// payment written by now, or is no longer won.
+    @discardableResult
+    func payByCard(_ round: TicketRound) -> TicketTodoUndo? {
+        let before = tracking(for: round.event)
+        guard let was = before.lotteries.first(where: { $0.id == round.entry.id }),
+              let paid = was.paidByCard(in: round.event.timeZone)
+        else { return nil }
+        setTracking(before.updatingLottery(was.id) { $0 = paid }, for: round.event)
+        return TicketTodoUndo(event: round.event, before: was, after: paid, mark: .paid, stopped: 0)
     }
 
     /// Takes `todo`'s last step back.

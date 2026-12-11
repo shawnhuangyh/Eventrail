@@ -278,6 +278,21 @@ nonisolated struct TicketMoment: Hashable, Sendable {
     /// As long as a place to pay is kept: a row has room for a line.
     static let longestPlace = 40
 
+    /// A card, as Pay At's chip writes it.
+    static let card = "クレジットカード"
+
+    /// Whether it is paid by card (Shawn): charged as the round is won, or
+    /// as the seat is got first come, so nothing is left to pay by a day and
+    /// the win is the ticket. Read off Pay At as the chip writes it and as a
+    /// card is typed — カード, credit card, 信用卡, 刷卡 — width folded.
+    var isByCard: Bool {
+        guard let payAt else { return false }
+        let folded = payAt.precomposedStringWithCompatibilityMapping.lowercased()
+        return Self.cardWords.contains { folded.contains($0) }
+    }
+
+    private static let cardWords = ["クレジット", "カード", "credit", "card", "信用卡", "刷卡"]
+
     /// A place to pay as it is kept: the ends trimmed, and nil where nothing
     /// is left.
     static func typedPlace(_ text: String) -> String? {

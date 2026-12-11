@@ -409,4 +409,77 @@ struct TicketTodoTests {
         store.take(back: undo)
         #expect(store.tracking(for: show).lotteries == won.lotteries)
     }
+
+    // MARK: - Paid by card
+
+    /// Pay At read as a card where the chip writes it and where a card is
+    /// typed, in either width; a convenience store is not one.
+    @Test func aCardIsReadOffWherePaid() {
+        func paid(at place: String?) -> Bool {
+            var moment = Self.moment(11, 13)
+            moment.payAt = place
+            return moment.isByCard
+        }
+        #expect(paid(at: TicketMoment.card))
+        #expect(paid(at: "ｸﾚｼﾞｯﾄｶｰﾄﾞ"))
+        #expect(paid(at: "Credit Card"))
+        #expect(paid(at: "信用卡"))
+        #expect(!paid(at: "セブン-イレブン"))
+        #expect(!paid(at: nil))
+    }
+
+    /// A win paid by card was paid as its results came out: its payment is
+    /// written on that day and marked, so the round is done and the ticket
+    /// held. A seat got first come was paid as it was got, today.
+    @Test func aWinPaidByCardIsPaidAtTheWin() throws {
+        let results = CalendarDay(year: 2026, month: 11, day: 2)
+        let lottery = LotteryEntry(round: LotteryRound.first.rawValue, day: results, choices: [Self.seats],
+                                   result: .won(Self.seats.id))
+        let paid = try #require(lottery.paidByCard(at: now, in: show.timeZone))
+        #expect(paid.payment?.day == results)
+        #expect(paid.payment?.done == now)
+        #expect(paid.payment?.isByCard == true)
+        #expect(paid.holdsTicket)
+        let round = TicketRound(event: show, entry: paid, cost: nil, at: now)
+        #expect(round.stage == .paid)
+        #expect(!round.isInProgress)
+
+        let firstCome = LotteryEntry(round: LotteryRound.generalSale.rawValue, choices: [Self.seats])
+        #expect(firstCome.paidByCard(at: now, in: show.timeZone)?.payment?.day
+                == CalendarDay(year: 2026, month: 11, day: 11))
+
+        // Nothing for a round not won, or with a payment written already.
+        #expect(LotteryEntry(round: LotteryRound.first.rawValue).paidByCard(at: now, in: show.timeZone) == nil)
+        #expect(Self.wonRound.paidByCard(at: now, in: show.timeZone) == nil)
+    }
+
+    /// Paid by Card from the list is taken back whole by Undo — the payment
+    /// it wrote goes — and only the mark where the payment was changed since.
+    @Test func undoingPaidByCardTakesThePaymentOut() throws {
+        let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                               calendar: nil, venues: nil, pageReads: nil, accountEvents: nil)
+        store.toggleLibraryMembership(show)
+        var entry = Self.wonRound
+        entry.payment = nil
+        entry.pickup = nil
+        let record = Tracking(lotteries: [entry])
+        store.setTracking(record, for: show)
+        let round = TicketRound(event: show, entry: entry, cost: nil, at: now)
+        #expect(round.stage == .won)
+
+        let undo = try #require(store.payByCard(round))
+        #expect(store.tracking(for: show).lotteries[0].payment?.isByCard == true)
+        #expect(store.payByCard(round) == nil)
+        store.take(back: undo)
+        #expect(store.tracking(for: show).lotteries == record.lotteries)
+
+        let again = try #require(store.payByCard(round))
+        var meanwhile = store.tracking(for: show)
+        meanwhile.lotteries[0].payment?.amount = "17600"
+        store.setTracking(meanwhile, for: show)
+        store.take(back: again)
+        let undone = try #require(store.tracking(for: show).lotteries[0].payment)
+        #expect(undone.amount == "17600")
+        #expect(undone.done == nil)
+    }
 }

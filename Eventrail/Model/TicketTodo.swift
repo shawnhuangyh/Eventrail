@@ -233,9 +233,16 @@ nonisolated extension LotteryEntry {
     /// (``EventStore/take(back:)``), over the round as it now stands: a
     /// deadline, an amount or a page written meanwhile — here or on another
     /// device — stays, and so does a mark written over since.
+    ///
+    /// A step the mark wrote where there was none — a payment made by card
+    /// (``paidByCard(at:in:)``) — is taken out again where it still says
+    /// what was written.
     mutating func takeBack(marksFrom after: LotteryEntry, to before: LotteryEntry) {
         if after.result != before.result, result == after.result {
             result = before.result
+        }
+        for stage in TicketStage.allCases where before[stage] == nil {
+            if let written = after[stage], self[stage] == written { self[stage] = nil }
         }
         for stage in TicketStage.allCases where self[stage] != nil {
             if after[stage]?.done != before[stage]?.done, self[stage]?.done == after[stage]?.done {
@@ -245,6 +252,25 @@ nonisolated extension LotteryEntry {
                 self[stage]?.missed = before[stage]?.missed
             }
         }
+    }
+}
+
+nonisolated extension LotteryEntry {
+    /// This round, won, with its payment written as made by card
+    /// (``TicketMoment/isByCard``) — charged as its results came out, on
+    /// their day, or on `now`'s for a seat got first come or a results day
+    /// not written — and so paid at `now`: the win is the ticket, and
+    /// nothing is left in progress. Nil where it isn't won, or a payment is
+    /// written already.
+    func paidByCard(at now: Date = .now, in zone: TimeZone) -> LotteryEntry? {
+        guard isWon, payment == nil else { return nil }
+        let today = CalendarDay(now, in: .gregorian(in: zone))
+        var moment = TicketMoment(day: isFirstCome ? today : min(day ?? today, today))
+        moment.payAt = TicketMoment.card
+        moment.done = now
+        var entry = self
+        entry.payment = moment
+        return entry
     }
 }
 

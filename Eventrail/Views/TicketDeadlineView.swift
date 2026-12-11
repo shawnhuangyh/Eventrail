@@ -40,7 +40,7 @@ struct TicketDeadlineView: View {
 
     /// Where a ticket is usually paid for and issued in Japan, offered ready
     /// written, as they are printed.
-    private static let places = ["セブン-イレブン", "ファミリーマート", "ローソン", "クレジットカード"]
+    private static let places = ["セブン-イレブン", "ファミリーマート", "ローソン", TicketMoment.card]
 
     /// A new step for `entry` on `event`, a round won with neither written —
     /// starting on `stage`.
@@ -116,6 +116,9 @@ struct TicketDeadlineView: View {
             var written = moment
             written.done = entry[stage]?.done
             written.missed = entry[stage]?.missed
+            // Paid by card, it was paid as it was won (Shawn): the win is the
+            // ticket, and nothing is left to pay by the day.
+            if stage == .payment, written.isByCard, written.done == nil { written.done = .now }
             entry[stage] = written
         }
         store.setTracking(record, for: event)
