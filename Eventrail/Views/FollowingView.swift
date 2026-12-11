@@ -53,6 +53,15 @@ struct FollowingView: View {
     @State private var isSelecting = false
     @State private var selection: Set<Event.ID> = []
 
+    /// Where the title's menu stands on screen, read off UIKit — see
+    /// ``titleCover(_:)``.
+    @State private var titleSpot = TitleSpot()
+    /// The title's frame in its window while the list rests at its head, for
+    /// the menu laid over it; nil while the list is scrolled or pulled.
+    @State private var restingTitle: CGRect?
+    /// Whether the list rests at its head, the title where it stands.
+    @State private var listAtHead = true
+
     @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
     @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
@@ -221,6 +230,13 @@ struct FollowingView: View {
             // Down the trailing edge while the dates stand under their
             // performers.
             .listSectionIndexVisibility(order == .performer ? .visible : .hidden)
+            // Whether the title stands where it rests — see ``titleCover(_:)``.
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                abs(geometry.contentOffset.y + geometry.contentInsets.top) < 1
+            } action: { _, atHead in
+                listAtHead = atHead
+                placeTitleCover()
+            }
             // On the list itself, inside the destinations and the sheet below.
             // A `.refreshable` is carried down the environment into whatever is
             // pushed or presented from beneath it, and a performer's page or an
@@ -275,6 +291,7 @@ struct FollowingView: View {
             .onChange(of: listing.ids) { _, shown in selection.formIntersection(shown) }
             .environment(\.imagesCheckedSince, imagesCheckedSince)
         }
+        .overlay(alignment: .topLeading) { titleCover(listing) }
     }
 
     /// What the tab adds up to: how many people, and how much they have coming.
@@ -396,6 +413,8 @@ struct FollowingView: View {
         .menuStyle(.button)
         .buttonStyle(.plain)
         .disabled(!offersTitleMenu(listing))
+        // Where it stands, for the menu laid over it — see ``titleCover(_:)``.
+        .background(TitleSpotReader(spot: titleSpot, moved: placeTitleCover))
         // At the leading edge, where the system's own title stands: the
         // placement centres what it is handed.
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -405,6 +424,50 @@ struct FollowingView: View {
         // switching tabs moved the title (iOS 27).
         .padding(.top, titleDrop)
         .padding(.bottom, -titleTuck)
+    }
+
+    /// The title's menu again, clear, laid over the title in front of the
+    /// whole stack — what a tap on the title opens.
+    ///
+    /// **On iOS 27.2 nothing in the large title's place takes a tap.** The
+    /// large title moved into the list's scroll view, and two things now
+    /// stand in front of it: the screen's hosting view claims the item's
+    /// whole row for itself and opens nothing, and the bar's stand-in for the
+    /// list's `.refreshable` covers it, where a tap revealed the search field
+    /// as the magnifying glass does. So the title is still drawn there, and
+    /// still read by VoiceOver, but tapped here.
+    ///
+    /// Only while the title rests where it stands: the list at its head (the
+    /// search field tucked or not), nothing pushed over it, nothing being
+    /// searched or picked. Scrolled, pulled or collapsed, there is no title
+    /// under it to tap, and a clear menu left in front of the bar would take
+    /// whatever was tapped there. Placed by the title's own frame in its
+    /// window as UIKit has it (``TitleSpot``): SwiftUI's own frame for it is
+    /// not moved with the scroll view it now stands in.
+    @ViewBuilder
+    private func titleCover(_ listing: Listing) -> some View {
+        if !isMac, let title = restingTitle, path.isEmpty, !isSearching, offersTitleMenu(listing) {
+            GeometryReader { proxy in
+                let origin = proxy.frame(in: .global).origin
+                Menu {
+                    titleMenu(listing)
+                } label: {
+                    Color.clear.contentShape(.rect)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .frame(width: title.width, height: title.height)
+                .offset(x: title.minX - origin.x, y: title.minY - origin.y)
+            }
+            // The title under it is the one VoiceOver reads and opens.
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// Where the menu over the title goes, as the list or the title moves.
+    private func placeTitleCover() {
+        let title = listAtHead ? titleSpot.frame : nil
+        if title != restingTitle { restingTitle = title }
     }
 
     /// Whose dates the list is held to, from the title — see
@@ -818,6 +881,58 @@ private struct PerformerTitleMenu: View {
     /// for the design's count to stand in, and takes no badge.
     private func dates(_ count: Int) -> Text {
         Text("^[\(count) event](inflect: true)")
+    }
+}
+
+/// Where Following's title stands on screen — the frame UIKit has for it in its
+/// window, read at the moment it is asked, through a view laid under it
+/// (``TitleSpotReader``). Since iOS 27.2 the large title stands in the list's
+/// scroll view, which moves it without telling SwiftUI, so SwiftUI's own frame
+/// for it went stale; UIKit's is always where it is drawn.
+@MainActor
+private final class TitleSpot {
+    weak var view: UIView?
+
+    var frame: CGRect? {
+        guard let view, view.window != nil else { return nil }
+        return view.convert(view.bounds, to: nil)
+    }
+}
+
+/// A UIKit view under the title, to read ``TitleSpot`` off, saying `moved`
+/// whenever it is laid out or put in a window. It takes no touches.
+private struct TitleSpotReader: UIViewRepresentable {
+    let spot: TitleSpot
+    let moved: () -> Void
+
+    func makeUIView(context: Context) -> SpotView {
+        let view = SpotView()
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ view: SpotView, context: Context) {
+        spot.view = view
+        view.moved = moved
+    }
+
+    final class SpotView: UIView {
+        var moved: () -> Void = {}
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+
+        /// After the pass that moved it, so nothing is written mid-update.
+        private func report() {
+            Task { @MainActor [weak self] in self?.moved() }
+        }
     }
 }
 
