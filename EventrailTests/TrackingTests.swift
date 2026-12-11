@@ -683,6 +683,29 @@ struct SaleRoundTests {
                 == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "FC先行", "見切れ席"])
     }
 
+    /// The five stand in their own order whatever a list says — an earlier
+    /// build let them move — put back in the places they hold, with the
+    /// reader's own left where they stand; and moving one of the reader's own
+    /// moves nothing else.
+    @Test func theFiveKeepTheirOrder() {
+        let shuffled = [SaleRound(.restrictedView), fc, SaleRound(.earliest), SaleRound(.generalSale),
+                        onTheDay, SaleRound(.second), SaleRound(.first)]
+        #expect(SaleRounds.whole(shuffled).map(\.name)
+                == ["最速先行抽選", "FC先行", "プレイガイド先行", "プレイガイド二次先行", "当日券", "一般発売", "見切れ席"])
+
+        let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+        store.setSaleRounds([fc] + SaleRounds.builtIn)
+        store.setSaleRounds([fc] + SaleRounds.builtIn.reversed())
+        #expect(store.saleRounds.map(\.name)
+                == ["FC先行", "最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席"])
+        var moved = store.saleRounds
+        moved.insert(moved.removeFirst(), at: 2)
+        store.setSaleRounds(moved)
+        #expect(store.saleRounds.map(\.name)
+                == ["最速先行抽選", "プレイガイド先行", "FC先行", "プレイガイド二次先行", "一般発売", "見切れ席"])
+    }
+
     /// A round falls where the list puts it — an FC先行 put first is first —
     /// and one the list doesn't hold after every one of them.
     @Test func aRoundFallsWhereTheListPutsIt() {

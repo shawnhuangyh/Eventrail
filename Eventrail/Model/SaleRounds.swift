@@ -81,9 +81,12 @@ nonisolated enum SaleRounds {
     static let builtIn: [SaleRound] = LotteryRound.allCases.map(SaleRound.init)
 
     /// The rounds as kept, made whole: each name once, the five as they say
-    /// themselves, and any of them missing put back beside the one it follows
-    /// — so an empty list, as a library that never changed it holds, is the
-    /// five.
+    /// themselves, any of them missing put back beside the one it follows —
+    /// so an empty list, as a library that never changed it holds, is the
+    /// five — and **the five in their own order** (Shawn): only the reader's
+    /// own are moved, so a list that says otherwise (an earlier build let the
+    /// five move) has them put back in the places they hold, the reader's own
+    /// staying where they stand.
     static func whole(_ kept: [SaleRound]) -> [SaleRound] {
         var seen = Set<String>()
         var rounds: [SaleRound] = []
@@ -98,6 +101,10 @@ nonisolated enum SaleRounds {
                 rounds.insert(round, at: 0)
             }
             seen.insert(round.name)
+        }
+        let places = rounds.indices.filter { rounds[$0].isBuiltIn }
+        for (place, round) in zip(places, builtIn) {
+            rounds[place] = round
         }
         return rounds
     }
