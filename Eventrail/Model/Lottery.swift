@@ -520,6 +520,14 @@ nonisolated extension Tracking {
         ticket == .purchased || lotteries.contains(where: \.holdsTicket)
     }
 
+    /// Whether a round was won and the only thing between it and the ticket
+    /// is a payment nobody marked (``LotteryEntry/awaitsPayment``), with no
+    /// ticket from anywhere else — what ``TicketReviewView`` asks about once
+    /// the event is over.
+    var winAwaitsPayment: Bool {
+        !hasTicket && lotteries.contains(where: \.awaitsPayment)
+    }
+
     /// How many rounds the ticket came from: lotteries won and first-come
     /// seats got, each paid for where a payment was written.
     var roundsWon: Int { lotteries.filter(\.holdsTicket).count }

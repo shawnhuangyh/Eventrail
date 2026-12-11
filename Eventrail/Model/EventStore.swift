@@ -899,28 +899,42 @@ final class EventStore {
     }
 
     /// Whether a past event is one ``TicketReviewView`` should offer: nothing
-    /// written on its Ticket Details at all.
+    /// written on its Ticket Details at all — or a win whose payment nobody
+    /// marked (``Tracking/winAwaitsPayment``).
     ///
     /// Not merely no ticket. A lottery written down, lost included, is the
     /// reader having already said how the event went for them, and asking
     /// them to pick it again as one they went to is asking twice — so is a
     /// seat, a cost or a note. A reminder is not: planning for the goods sale
-    /// says nothing about whether the reader got in.
+    /// says nothing about whether the reader got in. A win still awaiting its
+    /// payment once the event is over is the one question left open: it is
+    /// no ticket, so not attended, and nothing else would ever ask (Shawn).
     func awaitsTicket(_ event: Event) -> Bool {
-        !event.isUpcoming && tracking(for: event).isTicketBlank
+        guard !event.isUpcoming else { return false }
+        let record = tracking(for: event)
+        return record.isTicketBlank || record.winAwaitsPayment
     }
 
-    /// The past events here with nothing written down (``awaitsTicket(_:)``)
-    /// that joined the library, or whose day ended, after `reviewed` — what
-    /// My Events offers to go through once an import has brought them in
-    /// (``TicketReviewView``).
+    /// The past events here with nothing written down that joined the
+    /// library, or whose day ended, after `reviewed` — what My Events offers
+    /// to go through once an import has brought them in
+    /// (``TicketReviewView``) — and those with a win whose payment nobody
+    /// marked, after `unpaidReviewed` (`reviewed` where not given): its own
+    /// pass, since every such event from before this build is still to be
+    /// asked about once.
     ///
     /// Read cheapest first: past every review but the first, the dates leave
     /// almost nothing for the record to be read for.
-    func awaitingTickets(_ events: some Sequence<Event>, since reviewed: Date) -> [Event] {
-        events.filter { event in
-            guard !event.isUpcoming, event.dayEnds > reviewed || added(event.id) > reviewed else { return false }
-            return awaitsTicket(event)
+    func awaitingTickets(_ events: some Sequence<Event>, since reviewed: Date,
+                         unpaidSince unpaidReviewed: Date? = nil) -> [Event] {
+        let unpaidReviewed = unpaidReviewed ?? reviewed
+        return events.filter { event in
+            guard !event.isUpcoming else { return false }
+            let blankIsNew = event.dayEnds > reviewed || added(event.id) > reviewed
+            let unpaidIsNew = event.dayEnds > unpaidReviewed || added(event.id) > unpaidReviewed
+            guard blankIsNew || unpaidIsNew else { return false }
+            let record = tracking(for: event)
+            return blankIsNew && record.isTicketBlank || unpaidIsNew && record.winAwaitsPayment
         }
     }
 

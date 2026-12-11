@@ -445,6 +445,50 @@ struct EventStoreEventsTests {
         #expect(store.awaitsTicket(blank))
     }
 
+    /// A past event whose win was never marked paid is no ticket and was
+    /// asked about by nothing: it is offered on a pass of its own, every
+    /// such event already over included, until the reader goes through it.
+    /// Picked, its win is marked paid and the event attended.
+    @Test func aPastWinNeverMarkedPaidIsAskedAboutOnItsOwnPass() {
+        let store = store()
+        let unpaid = Fixtures.event(id: "1", date: Fixtures.date(2025, 6, 1))
+        let paid = Fixtures.event(id: "2", date: Fixtures.date(2025, 6, 2))
+        for event in [unpaid, paid] { store.toggleLibraryMembership(event) }
+        var win = LotteryEntry(round: "プレイガイド先行", result: .won(nil))
+        win.payment = TicketMoment(day: CalendarDay(year: 2025, month: 5, day: 10))
+        store.setTracking(Tracking(lotteries: [win]), for: unpaid)
+        win.payment?.done = Fixtures.date(2025, 5, 9)
+        store.setTracking(Tracking(lotteries: [win]), for: paid)
+        let later = Date.now.addingTimeInterval(60)
+
+        #expect(store.tracking(for: unpaid).winAwaitsPayment)
+        #expect(!store.tracking(for: paid).winAwaitsPayment)
+        #expect(store.awaitsTicket(unpaid))
+        #expect(!store.awaitsTicket(paid))
+        // Gone through for blank events, not yet for unpaid wins.
+        #expect(store.awaitingTickets([unpaid, paid], since: later, unpaidSince: .distantPast).map(\.id) == ["1"])
+        #expect(store.awaitingTickets([unpaid, paid], since: .distantPast, unpaidSince: later).isEmpty)
+
+        store.recordTickets(for: [unpaid])
+        #expect(store.hasAttended(unpaid))
+        #expect(store.tracking(for: unpaid).lotteries.first?.payment?.done != nil)
+        #expect(!store.awaitsTicket(unpaid))
+    }
+
+    /// A win given up (Didn't Pay in Time) was answered: nothing to ask.
+    @Test func aWinGivenUpIsNotAskedAbout() {
+        let store = store()
+        let event = Fixtures.event(id: "1", date: Fixtures.date(2025, 6, 1))
+        store.toggleLibraryMembership(event)
+        var win = LotteryEntry(round: "プレイガイド先行", result: .won(nil))
+        win.payment = TicketMoment(day: CalendarDay(year: 2025, month: 5, day: 10))
+        win.payment?.done = Fixtures.date(2025, 5, 11)
+        win.payment?.missed = true
+        store.setTracking(Tracking(lotteries: [win]), for: event)
+        #expect(!store.awaitsTicket(event))
+        #expect(store.awaitingTickets([event], since: .distantPast).isEmpty)
+    }
+
     @Test func askingTwiceGivesTheSame() throws {
         let store = store()
         for id in ["1", "2", "3"] { store.toggleLibraryMembership(Fixtures.event(id: id)) }

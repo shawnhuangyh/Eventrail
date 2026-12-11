@@ -38,6 +38,7 @@ struct EventsView: View {
     /// What ``TicketReviewView`` is going through, while it is open.
     @State private var reviewing: TicketReviewList?
     @AppStorage(TicketReviewView.reviewedKey) private var ticketsReviewed: Double = 0
+    @AppStorage(TicketReviewView.unpaidReviewedKey) private var unpaidWinsReviewed: Double = 0
 
     /// What the list shows, worked out once a drawing and handed down: the
     /// library, its half grouped, and how many there are — each a property
@@ -100,7 +101,8 @@ struct EventsView: View {
     /// The past events that have arrived with no ticket since the reader last
     /// went through them — what the row at the head of Past offers.
     private func awaitingTickets(in library: [Event]) -> [Event] {
-        store.awaitingTickets(library, since: Date(timeIntervalSinceReferenceDate: ticketsReviewed))
+        store.awaitingTickets(library, since: Date(timeIntervalSinceReferenceDate: ticketsReviewed),
+                              unpaidSince: Date(timeIntervalSinceReferenceDate: unpaidWinsReviewed))
     }
 
     var body: some View {
@@ -232,7 +234,10 @@ struct EventsView: View {
                         TicketReviewPrompt(count: awaiting.count) {
                             reviewing = TicketReviewList(events: awaiting)
                         } dismiss: {
-                            withAnimation(.snappy) { ticketsReviewed = Date.now.timeIntervalSinceReferenceDate }
+                            withAnimation(.snappy) {
+                                ticketsReviewed = Date.now.timeIntervalSinceReferenceDate
+                                unpaidWinsReviewed = ticketsReviewed
+                            }
                         }
                         .headRow(EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16))
                     }

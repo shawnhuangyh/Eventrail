@@ -2714,6 +2714,29 @@
         }
       }
     },
+    "A win tagged Not Paid was never marked paid. Picked, it is marked paid." : {
+      "comment" : "Under the heading of the list of past events to record tickets for, where some are listed because a lottery was won but its payment was never marked: picking one marks that payment paid.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「未入金」の当選は入金済みにされていません。選ぶと入金済みになります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标着“未付款”的中签从未标记为已付款。选中后会标记为已付款。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標著「未付款」的中籤從未標記為已付款。選中後會標記為已付款。"
+          }
+        }
+      }
+    },
     "About" : {
       "localizations" : {
         "ja" : {
