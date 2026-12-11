@@ -373,6 +373,34 @@ struct TrackingTests {
         #expect(lost.lotteries == [LotteryEntry.ticketHeld])
     }
 
+    /// A win waiting only on its payment being marked is the ticket the
+    /// reader is saying they had: recording one marks its steps rather than
+    /// adding a second round beside it. One given up is not taken back.
+    @Test func recordingATicketMarksAWinStillToBePaidFor() {
+        let s = LotteryChoice(seatClass: "S席")
+        let day = CalendarDay(year: 2026, month: 11, day: 14)
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        var won = LotteryEntry(choices: [s], result: .won(s.id))
+        won.payment = TicketMoment(day: day)
+        won.pickup = TicketMoment(day: day)
+
+        var record = Tracking(lotteries: [LotteryEntry(result: .lost), won])
+        record.recordTicket(at: now)
+        #expect(record.hasTicket)
+        #expect(record.lotteries.count == 2)
+        #expect(record.lotteries[1].payment?.done == now)
+        #expect(record.lotteries[1].pickup?.done == now)
+        #expect(record.ticketClass == "S席")
+
+        var givenUp = won
+        givenUp.payment?.done = now
+        givenUp.payment?.missed = true
+        var missed = Tracking(lotteries: [givenUp])
+        missed.recordTicket(at: now)
+        #expect(missed.hasTicket)
+        #expect(missed.lotteries == [givenUp, LotteryEntry.ticketHeld])
+    }
+
     @Test func theNextResultsAreTheSoonestStillToCome() {
         let now = Calendar.gregorian().date(from: DateComponents(year: 2026, month: 10, day: 4, hour: 12))!
         func day(_ d: Int) -> CalendarDay { CalendarDay(year: 2026, month: 10, day: d) }

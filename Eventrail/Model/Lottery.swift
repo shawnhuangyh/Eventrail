@@ -110,6 +110,13 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
         return payment.done != nil || pickup?.done != nil
     }
 
+    /// Whether this is a win kept from being the ticket only by a payment
+    /// not marked yet: won, not given up, and not paid — the open to-do that
+    /// marking it paid makes the ticket.
+    var awaitsPayment: Bool {
+        isWon && payment?.missed != true && pickup?.missed != true && !holdsTicket
+    }
+
     var isPending: Bool { outcome == .pending }
 
     /// Whether this is a lottery the reader applied in, which every lottery
@@ -530,8 +537,21 @@ nonisolated extension Tracking {
     /// went, with the round left for the ticket sheet (``LotteryEntry/ticketHeld``).
     /// Where that entry is already here and was since marked otherwise, it is
     /// won again rather than added twice.
-    mutating func recordTicket() {
+    ///
+    /// Where a round was won and waits only on its payment being marked
+    /// (``LotteryEntry/awaitsPayment``), its steps are marked reached at
+    /// `now` instead — the payment, and the pickup where one is written
+    /// (``LotteryEntry/reach(_:at:)``): the reader went, so it was paid for
+    /// and issued, and a second round beside it would say the seat came twice.
+    /// A payment given up (Didn't Pay in Time) is not taken back: that seat
+    /// went, and a ticket held is added as for any other.
+    mutating func recordTicket(at now: Date = .now) {
         guard !hasTicket else { return }
+        if let open = lotteriesInOrder.first(where: \.awaitsPayment),
+           let index = lotteries.firstIndex(where: { $0.id == open.id }) {
+            lotteries[index].reach(.pickup, at: now)
+            return
+        }
         if let held = lotteries.firstIndex(where: { $0.id == LotteryEntry.carriedOverTicketID }) {
             lotteries[held].result = .won(nil)
         } else {
