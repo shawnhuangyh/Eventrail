@@ -21,11 +21,11 @@ import UniformTypeIdentifiers
 /// from the site keeps — and after that the host is asked whether it has
 /// changed: a conditional request whose "no" is no bytes at all rather than
 /// the image. A screen refreshed by hand asks again about every flyer on it,
-/// however recently — see ``image(for:checkedSince:)``.
+/// however recently — see ``image(for:checkedSince:fit:)``.
 ///
 /// **A copy that has gone stale is still drawn at once.** Asking is done
 /// behind it, and the picture changes only if the host sends different
-/// bytes — see ``storedImage(for:)``. Waiting on the host first left every
+/// bytes — see ``storedImage(for:fit:)``. Waiting on the host first left every
 /// flyer a placeholder for as long as the request took each time the window
 /// ran out, and for as long as the request took to fail when offline.
 ///
@@ -41,20 +41,61 @@ actor ImageCache {
     private static let keep: TimeInterval = 90 * 24 * 60 * 60
     private static let diskLimit = 300 * 1024 * 1024
 
-    /// Decoded and ready to draw, for the rows scrolling past now. Readable
-    /// from the main actor without a hop, which is what lets a row that has
-    /// been drawn before appear already filled in rather than flashing its
-    /// placeholder for a frame. `NSCache` is safe to use from any thread.
+    /// How large a copy is decoded for where it is drawn.
+    ///
+    /// A list row draws a flyer no wider than 58 points, and decoded whole a
+    /// flyer is the host's picture as sent: 1.4 MB on average and up to
+    /// 11 MB (2048 × 1365) among the ones looked at, where a row needs a
+    /// third of a megabyte. Whole, the rows of a long list pushed each other
+    /// out of memory a few dozen in, and scrolling back read and decoded them
+    /// again from the disk.
+    nonisolated enum Fit: Sendable {
+        /// The picture as the host sent it — the event's page, its larger
+        /// copy on a long press, the stub, the Live Activity's poster.
+        case whole
+        /// Just large enough to fill ``rowBox``.
+        case row
+
+        /// What a ``row`` copy fills: the widest row's flyer, 58 by 81
+        /// points (5:7), at 3×.
+        static let rowBox = CGSize(width: 174, height: 244)
+    }
+
+    /// Decoded and ready to draw, for the rows scrolling past now, one cache
+    /// for each ``Fit``. Readable from the main actor without a hop, which is
+    /// what lets a row that has been drawn before appear already filled in
+    /// rather than flashing its placeholder for a frame. `NSCache` is safe to
+    /// use from any thread.
     nonisolated(unsafe) private let memory: NSCache<NSURL, UIImage> = {
         let cache = NSCache<NSURL, UIImage>()
-        cache.totalCostLimit = 60 * 1024 * 1024
+        cache.totalCostLimit = 30 * 1024 * 1024
+        return cache
+    }()
+    nonisolated(unsafe) private let rowMemory: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.totalCostLimit = 40 * 1024 * 1024
         return cache
     }()
 
+    private nonisolated func cache(_ fit: Fit) -> NSCache<NSURL, UIImage> {
+        switch fit {
+        case .whole: memory
+        case .row: rowMemory
+        }
+    }
+
+    /// The bytes a load settled on, and whether its decoded copies may be
+    /// kept: not where the cache was cleared while it was on its way.
+    private struct Copy: Sendable {
+        let data: Data
+        let isKept: Bool
+    }
+
     private let directory: URL
     private let session: URLSession
-    /// One download per image, however many rows ask for it at once.
-    private var inFlight: [URL: Task<UIImage?, Never>] = [:]
+    /// One download per image, however many rows ask for it at once, and
+    /// whatever size each will decode it at.
+    private var inFlight: [URL: Task<Copy?, Never>] = [:]
     /// When the host last vouched for each image held in memory, so a copy
     /// kept decoded past ``Freshness/window`` is asked about again rather
     /// than drawn for the rest of the launch. Only what this launch settled
@@ -87,20 +128,20 @@ actor ImageCache {
 
     /// An image already decoded and in memory, or nil — asked synchronously as
     /// a view is built, so a row drawn before draws filled in.
-    nonisolated func memoryImage(for url: URL) -> UIImage? {
-        memory.object(forKey: url as NSURL)
+    nonisolated func memoryImage(for url: URL, fit: Fit = .whole) -> UIImage? {
+        cache(fit).object(forKey: url as NSURL)
     }
 
     /// A copy this device already holds, from memory or from disk, without
     /// asking the host anything — however long ago it was last asked.
     ///
     /// What a view draws first, so a stale flyer is on screen while
-    /// ``image(for:checkedSince:)`` asks about it rather than a placeholder.
-    func storedImage(for url: URL) -> UIImage? {
-        if let image = memory.object(forKey: url as NSURL) { return image }
+    /// ``image(for:checkedSince:fit:)`` asks about it rather than a placeholder.
+    func storedImage(for url: URL, fit: Fit = .whole) -> UIImage? {
+        if let image = cache(fit).object(forKey: url as NSURL) { return image }
         let (file, _) = paths(for: url)
         guard let stored = try? Data(contentsOf: file) else { return nil }
-        return remember(stored, for: url)
+        return remember(stored, for: url, fit: fit)
     }
 
     /// Which of `urls` this device holds a copy of, asking the host nothing.
@@ -126,24 +167,26 @@ actor ImageCache {
     /// A copy whose host was last asked before then is asked about again —
     /// which is how a pull resets the six hours on the flyers as well as the
     /// rows — and one asked since is drawn as it is.
-    func image(for url: URL, checkedSince: Date? = nil) async -> UIImage? {
-        if let image = memory.object(forKey: url as NSURL), let checked = validated[url],
+    func image(for url: URL, checkedSince: Date? = nil, fit: Fit = .whole) async -> UIImage? {
+        if let image = cache(fit).object(forKey: url as NSURL), let checked = validated[url],
            checked > Self.deadline(checkedSince) {
             return image
         }
-        return await join(url) { await self.load(url, checkedSince: checkedSince) }
+        guard let copy = await copy(of: url, checkedSince: checkedSince) else { return nil }
+        guard copy.isKept else { return Self.decode(copy.data, fit: fit) }
+        return cache(fit).object(forKey: url as NSURL) ?? remember(copy.data, for: url, fit: fit)
     }
 
     /// The image at `url` as a file of its own, the host's bytes as sent,
     /// named `name` with the extension those bytes call for — what Quick Look
     /// and the share sheet are handed, since both go by a file's name and kind
     /// and the copy kept here has neither. Fetched first as
-    /// ``image(for:checkedSince:)`` would, and nil where no copy can be had.
+    /// ``image(for:checkedSince:fit:)`` would, and nil where no copy can be had.
     ///
     /// Written into the temporary directory, one folder per image, and
     /// written again each time: the flyer and the name may both have changed.
     func file(for url: URL, named name: String, checkedSince: Date? = nil) async -> URL? {
-        _ = await image(for: url, checkedSince: checkedSince)
+        _ = await copy(of: url, checkedSince: checkedSince)
         let (stored, _) = paths(for: url)
         guard let data = try? Data(contentsOf: stored) else { return nil }
         let kind = CGImageSourceCreateWithData(data as CFData, nil)
@@ -182,19 +225,24 @@ actor ImageCache {
         inFlight = [:]
         validated = [:]
         memory.removeAllObjects()
+        rowMemory.removeAllObjects()
         try? FileManager.default.removeItem(at: directory)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
-    private func join(_ url: URL, _ work: @escaping @Sendable () async -> UIImage?) async -> UIImage? {
+    /// The bytes to draw for `url`, asking the host first where the copy
+    /// held has not been vouched for since `checkedSince` — one load per
+    /// address however many ask, each decoding what it is handed at its own
+    /// size.
+    private func copy(of url: URL, checkedSince: Date?) async -> Copy? {
         if let running = inFlight[url] { return await running.value }
-        let task = Task { await work() }
+        let task = Task { await load(url, checkedSince: checkedSince) }
         inFlight[url] = task
-        let image = await task.value
+        let copy = await task.value
         // Only this download's own entry: a clear in the meantime may have
         // let a new one start under the same address.
         if inFlight[url] == task { inFlight[url] = nil }
-        return image
+        return copy
     }
 
     // MARK: - Reading, asking, writing
@@ -205,7 +253,7 @@ actor ImageCache {
         max(Date.now.addingTimeInterval(-Freshness.window), checkedSince ?? .distantPast)
     }
 
-    private func load(_ url: URL, checkedSince: Date?) async -> UIImage? {
+    private func load(_ url: URL, checkedSince: Date?) async -> Copy? {
         let epoch = epoch
         let (file, sidecar) = paths(for: url)
         let stored = try? Data(contentsOf: file)
@@ -217,7 +265,7 @@ actor ImageCache {
             try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: file.path)
             if let validation, validation.checked > Self.deadline(checkedSince) {
                 validated[url] = validation.checked
-                return memory.object(forKey: url as NSURL) ?? remember(stored, for: url)
+                return Copy(data: stored, isKept: true)
             }
         }
 
@@ -229,7 +277,7 @@ actor ImageCache {
             let (data, response) = try await session.data(for: request)
             // Cleared while this was on its way: what it brought is drawn for
             // whoever asked, and kept nowhere.
-            guard epoch == self.epoch else { return UIImage(data: data) }
+            guard epoch == self.epoch else { return Copy(data: data, isKept: false) }
             let http = response as? HTTPURLResponse
             // Unchanged, whether the host says so or sends the same bytes
             // again: the copy already drawn stays, rather than being decoded
@@ -238,32 +286,69 @@ actor ImageCache {
                 let etag = http?.statusCode == 200 ? http?.value(forHTTPHeaderField: "ETag") : validation?.etag
                 write(Validation(etag: etag ?? validation?.etag, checked: .now), to: sidecar)
                 validated[url] = .now
-                return memory.object(forKey: url as NSURL) ?? remember(stored, for: url)
+                return Copy(data: stored, isKept: true)
             }
-            guard http?.statusCode == 200, let image = remember(data, for: url) else {
+            guard http?.statusCode == 200, Self.isImage(data) else {
                 // Anything else — a missing flyer, a host having a bad moment —
                 // leaves the copy already held, if there is one.
-                return memory.object(forKey: url as NSURL) ?? stored.flatMap { remember($0, for: url) }
+                return stored.map { Copy(data: $0, isKept: true) }
             }
+            // Another picture: what was decoded from the old one goes, so
+            // whoever asks next decodes this one and is handed a new object.
+            memory.removeObject(forKey: url as NSURL)
+            rowMemory.removeObject(forKey: url as NSURL)
             try? data.write(to: file, options: .atomic)
             write(Validation(etag: http?.value(forHTTPHeaderField: "ETag"), checked: .now), to: sidecar)
             validated[url] = .now
-            return image
+            return Copy(data: data, isKept: true)
         } catch {
             // Offline: the copy held is the best there is.
             guard epoch == self.epoch else { return nil }
-            return memory.object(forKey: url as NSURL) ?? stored.flatMap { remember($0, for: url) }
+            return stored.map { Copy(data: $0, isKept: true) }
         }
+    }
+
+    /// Whether the host's answer is a picture at all, without decoding it.
+    private static func isImage(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return false }
+        return CGImageSourceGetType(source) != nil && CGImageSourceGetCount(source) > 0
+            && CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete
     }
 
     /// Decodes the bytes once, ready to draw, and keeps the result in memory.
     /// Decoded here rather than as the row draws, which is what keeps a list
     /// of flyers from stuttering as it scrolls.
-    private func remember(_ data: Data, for url: URL) -> UIImage? {
-        guard let image = UIImage(data: data)?.preparingForDisplay() ?? UIImage(data: data) else { return nil }
+    private func remember(_ data: Data, for url: URL, fit: Fit) -> UIImage? {
+        guard let image = Self.decode(data, fit: fit) else { return nil }
         let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? data.count
-        memory.setObject(image, forKey: url as NSURL, cost: cost)
+        cache(fit).setObject(image, forKey: url as NSURL, cost: cost)
         return image
+    }
+
+    /// The picture in `data`, ready to draw: whole, or for a ``Fit/row`` no
+    /// larger than it takes to fill ``Fit/rowBox`` — turned upright, and
+    /// never made larger than it was.
+    static func decode(_ data: Data, fit: Fit) -> UIImage? {
+        if fit == .row, let source = CGImageSourceCreateWithData(data as CFData, nil),
+           let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+           let width = (properties[kCGImagePropertyPixelWidth] as? NSNumber)?.doubleValue,
+           let height = (properties[kCGImagePropertyPixelHeight] as? NSNumber)?.doubleValue,
+           width > 0, height > 0 {
+            // Orientations 5 to 8 turn the picture a quarter.
+            let isTurned = ((properties[kCGImagePropertyOrientation] as? NSNumber)?.intValue ?? 1) >= 5
+            let (across, down) = isTurned ? (height, width) : (width, height)
+            // Filled, so the shorter way round covers the box.
+            let scale = max(Fit.rowBox.width / across, Fit.rowBox.height / down)
+            if scale < 1, let small = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: Int((max(across, down) * scale).rounded(.up)),
+                kCGImageSourceShouldCacheImmediately: true,
+            ] as CFDictionary) {
+                return UIImage(cgImage: small)
+            }
+        }
+        return UIImage(data: data)?.preparingForDisplay() ?? UIImage(data: data)
     }
 
     private func write(_ validation: Validation, to sidecar: URL) {

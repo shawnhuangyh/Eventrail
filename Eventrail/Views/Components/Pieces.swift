@@ -18,7 +18,8 @@ struct FlyerThumbnail: View {
             .overlay {
                 // Flyers are listed as squares and printed 5:7, so the artwork
                 // fills the frame and is cropped rather than letterboxed.
-                CachedImage(url: url) { image in
+                // Decoded no larger than a row draws it, up to the widest.
+                CachedImage(url: url, fit: width <= 58 ? .row : .whole) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Image(systemName: "music.microphone")
