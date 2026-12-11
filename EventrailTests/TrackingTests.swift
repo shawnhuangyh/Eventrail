@@ -246,6 +246,57 @@ struct TrackingTests {
         #expect(Tracking(lotteries: [lost, pending, won]).lotteryStanding == .won)
     }
 
+    /// A win with a payment written is the ticket only once it is paid
+    /// (Shawn): awaiting the payment, or having given it up, it is a win and
+    /// no ticket. A win with no payment written has nothing to confirm.
+    @Test func aWinIsTheTicketOnceItsPaymentIsMade() {
+        let s = LotteryChoice(seatClass: "S席")
+        let due = TicketMoment(day: CalendarDay(year: 2026, month: 11, day: 14))
+        let paidAt = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+        var won = LotteryEntry(choices: [s], result: .won(s.id))
+        #expect(Tracking(lotteries: [won]).hasTicket)
+
+        won.payment = due
+        var record = Tracking(lotteries: [won])
+        #expect(!record.hasTicket)
+        #expect(record.lotteryStanding == .won)
+        #expect(record.classOfWins == nil)
+        #expect(record.roundsWon == 0)
+
+        record.lotteries[0].payment?.done = paidAt
+        #expect(record.hasTicket)
+        #expect(record.classOfWins == "S席")
+
+        // Didn't Pay in Time: still won, no ticket.
+        record.lotteries[0].payment?.missed = true
+        #expect(!record.hasTicket)
+        #expect(record.lotteryStanding == .won)
+
+        // Issued is paid, as the to-do reads it.
+        var issued = won
+        issued.pickup = due
+        issued.pickup?.done = paidAt
+        #expect(Tracking(lotteries: [issued]).hasTicket)
+
+        // A pickup alone asks for no payment.
+        var pickUpOnly = LotteryEntry(choices: [s], result: .won(s.id))
+        pickUpOnly.pickup = due
+        #expect(Tracking(lotteries: [pickUpOnly]).hasTicket)
+
+        // A seat got first come and paid for later is held to its payment too.
+        var firstCome = LotteryEntry(round: "一般発売", choices: [s])
+        #expect(Tracking(lotteries: [firstCome]).hasTicket)
+        firstCome.payment = due
+        #expect(!Tracking(lotteries: [firstCome]).hasTicket)
+
+        // Another round's ticket stands, in its own class.
+        let a = LotteryChoice(seatClass: "A席")
+        let other = Tracking(lotteries: [won, LotteryEntry(round: "一般発売", choices: [a])])
+        #expect(other.hasTicket)
+        #expect(other.ticketClass == "A席")
+    }
+
     /// The ticket's class is read off the rounds that went well — the
     /// highest where several did — and falls back to one written by hand.
     @Test func theTicketsClassIsTheHighestWon() {

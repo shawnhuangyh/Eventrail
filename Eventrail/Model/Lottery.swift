@@ -91,6 +91,25 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
         return false
     }
 
+    /// Whether this round gives the reader a ticket: won — or got, first
+    /// come — and, where a payment was written for it, paid (Shawn).
+    ///
+    /// A win still awaiting its payment, or one whose payment was given up
+    /// (Didn't Pay in Time), is a win and no ticket: no Live Activity, no
+    /// stub, and once its day is over not an event the reader went to. A
+    /// win with no payment written has nothing to confirm — a first-come
+    /// seat, a ticket recorded afterwards, a lottery nobody wrote a step
+    /// for — and is the ticket as it was. Read as ``TicketTodo/State`` reads
+    /// the steps: issued is paid, and a step missed lets the ticket go.
+    ///
+    /// How the round *went* is still ``isWon``: the result, the Passport's
+    /// win rates and the Tickets screen read that.
+    var holdsTicket: Bool {
+        guard isWon, payment?.missed != true, pickup?.missed != true else { return false }
+        guard let payment else { return true }
+        return payment.done != nil || pickup?.done != nil
+    }
+
     var isPending: Bool { outcome == .pending }
 
     /// Whether this is a lottery the reader applied in, which every lottery
@@ -466,21 +485,25 @@ nonisolated extension Tracking {
     }
 
     /// Whether the reader holds a ticket: a lottery won, or a first-come
-    /// round got — the entries say it, and nothing else is asked. A record
-    /// from before them that said so itself reads the same until it is
-    /// folded in.
+    /// round got, and paid for where a payment was written
+    /// (``LotteryEntry/holdsTicket``) — the entries say it, and nothing else
+    /// is asked. A record from before them that said so itself reads the
+    /// same until it is folded in.
     var hasTicket: Bool {
-        ticket == .purchased || lotteries.contains(where: \.isWon)
+        ticket == .purchased || lotteries.contains(where: \.holdsTicket)
     }
 
-    /// How many rounds went well: lotteries won and first-come seats got.
-    var roundsWon: Int { lotteries.filter(\.isWon).count }
+    /// How many rounds the ticket came from: lotteries won and first-come
+    /// seats got, each paid for where a payment was written.
+    var roundsWon: Int { lotteries.filter(\.holdsTicket).count }
 
-    /// The class the rounds that went well were won or got in — the highest
-    /// of them where there are several (``SeatClass/order(of:)``). Nil where
-    /// none names a class.
+    /// The class the rounds that gave a ticket were won or got in — the
+    /// highest of them where there are several (``SeatClass/order(of:)``).
+    /// Nil where none names a class. A win not paid for is no ticket, so its
+    /// class is not the ticket's.
     var classOfWins: String? {
         lotteries
+            .filter(\.holdsTicket)
             .compactMap { entry in entry.wonChoice.map(\.seatClass).flatMap { $0.isEmpty ? nil : $0 } }
             .min { SeatClass.order(of: $0) < SeatClass.order(of: $1) }
     }
