@@ -18753,6 +18753,29 @@
         }
       }
     },
+    "TBA" : {
+      "comment" : "An event row's time, where no start has been published yet: To Be Announced, kept short to fit beside the day.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間未定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间待定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間待定"
+          }
+        }
+      }
+    },
     "That backup is damaged and could not be opened." : {
       "localizations" : {
         "ja" : {
@@ -19666,28 +19689,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活動時長"
-          }
-        }
-      }
-    },
-    "Time to be announced" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時間未定"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时间待定"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時間待定"
           }
         }
       }

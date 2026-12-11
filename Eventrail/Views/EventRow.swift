@@ -131,7 +131,7 @@ extension Event {
     /// each said it in their own identical copy; a search result has one more
     /// thing to offer and says so for itself.
     var timeDetail: Text {
-        timeLine.map { Text(verbatim: $0) } ?? Text("Time to be announced")
+        timeLine.map { Text(verbatim: $0) } ?? Text("TBA")
     }
 }
 

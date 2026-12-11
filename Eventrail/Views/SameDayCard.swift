@@ -88,7 +88,7 @@ struct SameDayCard: View {
         let hours: Text = switch (shown.timeLine, shown.endsLine) {
         case let (starts?, ends?): Text(verbatim: "\(starts)–\(ends)")
         case let (starts?, nil): Text("From \(starts)")
-        default: Text("Time to be announced")
+        default: Text("TBA")
         }
         guard !other.venue.isEmpty else { return hours }
         return Text("\(hours) · \(other.venue)")
