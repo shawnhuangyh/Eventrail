@@ -94,7 +94,13 @@ nonisolated struct LibraryBackup: Sendable {
     /// tracking record carries the link to the goods sale's notice
     /// (``GoodsNotice``). A build that has never heard of them would drop
     /// them, and the notifications and Ticket To-Dos with them.
-    static let currentFormat: UInt8 = 14
+    ///
+    /// 15: the library carries the reader's own ticket rounds in the order a
+    /// sale runs them (``SaleRounds``), and a round in one of them whether it
+    /// sells first come (``LotteryEntry/firstCome``). A build that has never
+    /// heard of them would read a first-come round of the reader's as a
+    /// lottery, and count it in every win rate.
+    static let currentFormat: UInt8 = 15
 
     var app: String
     var created: Date

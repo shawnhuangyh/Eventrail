@@ -47,6 +47,8 @@ struct LibraryDatabaseTests {
                                                                   choices: [won, LotteryChoice(id: id(5))],
                                                                   result: .won(won.id)),
                                                      LotteryEntry(id: id(6)),
+                                                     LotteryEntry(id: id(12), round: "当日券", firstCome: true,
+                                                                  applications: 0, choices: [LotteryChoice(id: id(13))]),
                                                  ],
                                                  note: "front row"), at: earlier)
         archive.favorites["2"] = Stamped(true, at: earlier)
@@ -68,6 +70,7 @@ struct LibraryDatabaseTests {
         archive.eventernoteAccount = Stamped("reader", at: earlier)
         archive.eventernoteProfile = LinkedProfile(name: "Reader", avatarURL: URL(string: "https://example.com/a.png"))
         archive.recentSearches = Stamped(["A"], at: earlier)
+        archive.saleRounds = Stamped(SaleRounds.whole([SaleRound(name: "FC先行", isFirstCome: false)]), at: earlier)
         archive.lastImported = earlier
         archive.lastRefreshed = later
         return LibraryArchive().merging(archive)
@@ -86,6 +89,7 @@ struct LibraryDatabaseTests {
         var account: String?
         var profile: LinkedProfile?
         var searches: [String]
+        var rounds: [SaleRound]?
 
         init(_ archive: LibraryArchive) {
             events = archive.events
@@ -102,6 +106,7 @@ struct LibraryDatabaseTests {
             account = archive.eventernoteAccount?.value ?? nil
             profile = archive.eventernoteProfile
             searches = archive.recentSearches.value
+            rounds = archive.saleRounds?.value
         }
     }
 

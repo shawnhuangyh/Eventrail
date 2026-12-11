@@ -3092,6 +3092,29 @@
         }
       }
     },
+    "Add Round" : {
+      "comment" : "A button on Settings › Ticket Rounds that names a new ticket sale round of the reader's own.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增輪次"
+          }
+        }
+      }
+    },
     "Add Seat" : {
       "localizations" : {
         "ja" : {
@@ -3687,6 +3710,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已申請"
+          }
+        }
+      }
+    },
+    "As the sale names it, such as FC先行 or 当日券. Is it drawn by lottery, or sold first come?" : {
+      "comment" : "The message of the alert naming a ticket sale round of the reader's own; its two buttons are Lottery and First Come. FC先行 and 当日券 are examples left in Japanese.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売の案内どおりの名前で（FC先行、当日券など）。抽選ですか、先着ですか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按发售公告上的名称填写，例如 FC先行、当日券。是抽选，还是先到先得？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按發售公告上的名稱填寫，例如 FC先行、当日券。是抽選，還是先到先得？"
           }
         }
       }
@@ -8044,6 +8090,29 @@
         }
       }
     },
+    "First Come" : {
+      "comment" : "How a ticket sale round sells: first come, first served (先着), as opposed to by lottery. A button naming a new round, and the rule beside each round on Settings › Ticket Rounds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先着"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先到先得"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先到先得"
+          }
+        }
+      }
+    },
     "First Lottery" : {
       "comment" : "A ticket sale round: the ticket agencies' lottery after the earliest one, プレイガイド先行.",
       "localizations" : {
@@ -9018,6 +9087,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進行中 · %lld"
+          }
+        }
+      }
+    },
+    "In Sale Order" : {
+      "comment" : "The heading over the list of ticket sale rounds on Settings › Ticket Rounds: they are listed, and can be moved, in the order a sale runs them.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売順"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按发售顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按發售順序"
           }
         }
       }
@@ -11002,6 +11094,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增截止時間"
+          }
+        }
+      }
+    },
+    "New Round" : {
+      "comment" : "The title of the alert naming a ticket sale round of the reader's own, such as a fan club presale.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい受付"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新輪次"
           }
         }
       }
@@ -18908,6 +19023,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開始取票"
+          }
+        }
+      }
+    },
+    "Ticket Rounds" : {
+      "comment" : "A Settings row and the title of its screen: the rounds a ticket sale runs through (lotteries, first-come sales), including ones the reader named themselves, in sale order.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付の種類"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票务轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票務輪次"
           }
         }
       }

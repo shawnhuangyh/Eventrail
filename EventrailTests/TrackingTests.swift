@@ -661,3 +661,104 @@ struct TrackingTests {
         #expect(dollars.parseStrategy.parse(dollars.format(amount)) == amount)
     }
 }
+
+// MARK: - The reader's own rounds
+
+@MainActor
+struct SaleRoundTests {
+    private let fc = SaleRound(name: "FC先行", isFirstCome: false)
+    private let onTheDay = SaleRound(name: "当日券", isFirstCome: true)
+
+    /// A library that never changed its rounds holds none, which is the five;
+    /// a round named twice is kept once, one of the five as it says itself,
+    /// and one of them missing is put back after the one it follows.
+    @Test func theRoundsAreMadeWhole() {
+        #expect(SaleRounds.whole([]) == SaleRounds.builtIn)
+        let kept = [fc, SaleRound(name: "最速先行抽選", isFirstCome: true), fc, onTheDay]
+        #expect(SaleRounds.whole(kept).map(\.name)
+                == ["FC先行", "最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "当日券"])
+        #expect(SaleRounds.whole(kept)[1].isFirstCome == false)
+        let missingTheMiddle = [SaleRound(.earliest), fc, SaleRound(.restrictedView)]
+        #expect(SaleRounds.whole(missingTheMiddle).map(\.name)
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "FC先行", "見切れ席"])
+    }
+
+    /// A round falls where the list puts it — an FC先行 put first is first —
+    /// and one the list doesn't hold after every one of them.
+    @Test func aRoundFallsWhereTheListPutsIt() {
+        let order = SaleRounds.whole([fc] + SaleRounds.builtIn).map(\.name)
+        #expect(SaleRounds.order(of: "FC先行", in: order) == 0)
+        #expect(SaleRounds.order(of: "最速先行抽選", in: order) == 1)
+        #expect(SaleRounds.order(of: "", in: order) == order.count)
+        #expect(SaleRounds.order(of: "リセール", in: order) == order.count)
+    }
+
+    /// The rule is written on the entry as the round is chosen, and read from
+    /// it: a first-come round of the reader's own is got by being written down
+    /// and counted in no lottery figure, whatever list it is read beside.
+    @Test func aRoundOfTheReadersOwnSellsAsItWasChosen() {
+        var entry = LotteryEntry(choices: [LotteryChoice()])
+        entry.choose(onTheDay)
+        #expect(entry.round == "当日券")
+        #expect(entry.firstCome == true)
+        #expect(entry.isFirstCome)
+        #expect(entry.isWon)
+        #expect(!entry.isLottery)
+        entry.choose(fc)
+        #expect(entry.firstCome == nil)
+        #expect(!entry.isFirstCome)
+        #expect(entry.isLottery)
+        entry.choose(SaleRound(.generalSale))
+        #expect(entry.firstCome == nil)
+        #expect(entry.isFirstCome)
+    }
+
+    /// Written only where it says something, so a round from before it is
+    /// the same text, and read back as it went in.
+    @Test func theRuleRidesInTheRoundsText() throws {
+        let plain = LotteryEntry(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, round: "FC先行")
+        #expect(!LotteryEntry.rowText(of: plain).contains("firstCome"))
+        var got = plain
+        got.choose(onTheDay)
+        let text = LotteryEntry.rowText(of: got)
+        #expect(text.contains(#""firstCome":true"#))
+        #expect(try #require(LotteryEntry.entry(inRow: text)) == got)
+    }
+
+    /// A name already there — one of the reader's, or one of the five as the
+    /// site prints it or as the reader reads it — is taken, width and case
+    /// folded.
+    @Test func aNameAlreadyThereIsTaken() {
+        let rounds = SaleRounds.whole([fc])
+        #expect(SaleRounds.isTaken("ＦＣ先行", among: rounds))
+        #expect(SaleRounds.isTaken("fc先行", among: rounds))
+        #expect(SaleRounds.isTaken("一般発売", among: rounds))
+        #expect(SaleRounds.isTaken(LotteryRound.first.label, among: rounds))
+        #expect(!SaleRounds.isTaken("当日券", among: rounds))
+        #expect(SaleRounds.round(named: "ｆｃ先行", among: rounds)?.name == "FC先行")
+        #expect(SaleRound.typedName("  当日券 ") == "当日券")
+        #expect(SaleRound.typedName("   ") == nil)
+    }
+
+    /// Kept in the library: added at the end, once, and taken out again
+    /// without touching a round already written in it.
+    @Test func theReadersRoundsAreKeptInTheLibrary() throws {
+        let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+        #expect(store.saleRounds == SaleRounds.builtIn)
+        let added = try #require(store.addSaleRound(named: " 当日券 ", isFirstCome: true))
+        #expect(added == onTheDay)
+        #expect(store.saleRounds.last == onTheDay)
+        #expect(store.addSaleRound(named: "当日券", isFirstCome: false) == nil)
+
+        let event = Fixtures.event(id: "1", date: Fixtures.date(2099, 6, 1))
+        store.toggleLibraryMembership(event)
+        var entry = LotteryEntry(choices: [LotteryChoice()])
+        entry.choose(added)
+        store.setTracking(Tracking(lotteries: [entry]), for: event)
+        store.setSaleRounds(SaleRounds.builtIn)
+        #expect(store.saleRounds == SaleRounds.builtIn)
+        #expect(store.tracking(for: event).lotteries.first?.isFirstCome == true)
+        #expect(store.tracking(for: event).hasTicket)
+    }
+}

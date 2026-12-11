@@ -1072,6 +1072,7 @@ final class LibraryDatabase {
         if let settings = try context.fetch(FetchDescriptor<LibrarySettings>())
             .sorted(by: LibrarySettings.isPreferred).first {
             archive.recentSearches = settings.searches
+            if settings.saleRoundsChanged != .distantPast { archive.saleRounds = settings.rounds }
             archive.eventernoteAccount = settings.eventernoteAccount
             archive.eventernoteProfile = settings.eventernoteProfile
             archive.lastRefreshed = settings.lastRefreshed
@@ -1282,16 +1283,26 @@ final class LibraryDatabase {
                       archive.lastRefreshed, archive.lastImported)
         let holds = held.map { ($0.searches, $0.eventernoteAccount, $0.eventernoteProfile,
                                 $0.lastRefreshed, $0.lastImported) }
+        // The rounds only where the archive's are newer: an archive from
+        // before them says nothing of them, and goes over a list it never
+        // knew of only by being written later.
+        let rounds = archive.saleRounds.flatMap { theirs in
+            theirs.modified > (held?.saleRoundsChanged ?? .distantPast) ? theirs : nil
+        }
         let saysSomething = archive.recentSearches.modified != .distantPast || archive.eventernoteAccount != nil
             || archive.lastRefreshed != nil || archive.lastImported != nil
-        if saysSomething, holds.map({ $0 != wanted }) ?? true {
+        let writesRest = saysSomething && (holds.map({ $0 != wanted }) ?? true)
+        if writesRest || rounds != nil {
             let settings = held ?? LibrarySettings()
             if held == nil { context.insert(settings) }
-            settings.searches = archive.recentSearches
-            settings.eventernoteAccount = archive.eventernoteAccount
-            settings.eventernoteProfile = archive.eventernoteProfile
-            settings.lastRefreshed = archive.lastRefreshed
-            settings.lastImported = archive.lastImported
+            if let rounds { settings.rounds = rounds }
+            if writesRest {
+                settings.searches = archive.recentSearches
+                settings.eventernoteAccount = archive.eventernoteAccount
+                settings.eventernoteProfile = archive.eventernoteProfile
+                settings.lastRefreshed = archive.lastRefreshed
+                settings.lastImported = archive.lastImported
+            }
             changed = true
         }
         return changed

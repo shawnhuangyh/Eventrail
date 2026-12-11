@@ -44,6 +44,8 @@ struct LotteryEntryView: View {
     @State private var isTypingClass = false
     @State private var typingClassOf: LotteryChoice.ID?
     @State private var typedClass = ""
+    /// Whether the alert naming a round of the reader's own is up.
+    @State private var isAddingRound = false
     /// The entry as the page opened on it.
     private let opened: LotteryEntry
 
@@ -136,6 +138,9 @@ struct LotteryEntryView: View {
                 typedClasses = Array(store.typedSeatClasses().prefix(Self.offeredTypedClasses))
             }
         }
+        .addingSaleRound(isPresented: $isAddingRound) { round in
+            change { $0.choose(round) }
+        }
         .alert("Seat Type", isPresented: $isTypingClass) {
             TextField("Seat Type", text: $typedClass, prompt: Text(verbatim: "SS席"))
             Button("Cancel", role: .cancel) {}
@@ -184,18 +189,33 @@ struct LotteryEntryView: View {
 
     // MARK: - Round
 
-    /// Which round it was, one of the five a sale runs through — see
-    /// ``LotteryRound``. One is always the answer once given, so a chip
-    /// tapped again stays on.
+    /// Which round it was: the rounds a sale runs through as Settings ›
+    /// Ticket Rounds keeps them, the reader's own among the five
+    /// (``EventStore/saleRounds``), then Other… for one of their own not
+    /// named yet, kept in that list as it is named (``SaleRound``). A round
+    /// the list no longer holds stays offered on the entry written in it.
+    /// One is always the answer once given, so a chip tapped again stays on.
     private func roundSection(_ entry: LotteryEntry) -> some View {
-        TicketForm.section("Round") {
+        var rounds = store.saleRounds
+        if !entry.round.isEmpty, !rounds.contains(where: { $0.name == entry.round }) {
+            rounds.append(SaleRound(name: entry.round, isFirstCome: entry.isFirstCome))
+        }
+        return TicketForm.section("Round") {
             FlowLayout(spacing: 8) {
-                ForEach(LotteryRound.allCases) { round in
-                    TicketForm.chip(isOn: entry.round == round.rawValue) {
-                        change { $0.round = round.rawValue }
+                ForEach(rounds) { round in
+                    TicketForm.chip(isOn: entry.round == round.name) {
+                        // One the list no longer holds keeps the rule it
+                        // was written with.
+                        guard entry.round != round.name else { return }
+                        change { $0.choose(round) }
                     } label: {
                         Text(verbatim: round.label)
                     }
+                }
+                TicketForm.chip(isOn: false) {
+                    isAddingRound = true
+                } label: {
+                    Text("Other…")
                 }
             }
             .sensoryFeedback(.selection, trigger: entry.round)

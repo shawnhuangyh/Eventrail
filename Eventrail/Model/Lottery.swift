@@ -22,10 +22,16 @@ import Synchronization
 nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     var id = UUID()
     /// One of ``LotteryRound``'s, written as the site prints it — 最速先行抽選 —
-    /// and empty where none was chosen, as on an entry carried over from a
-    /// count. Text rather than the case, so a round a later build adds reads
-    /// back as itself.
+    /// or one the reader named themselves (``SaleRound``), and empty where
+    /// none was chosen, as on an entry carried over from a count. Text rather
+    /// than the case, so a round a later build adds reads back as itself.
     var round: String = ""
+    /// Whether a round the reader named themselves sells first come, first
+    /// served (``SaleRound/isFirstCome``), written as the round is chosen so
+    /// the entry says it wherever it is read — the Passport's figures
+    /// included — whatever the reader's list of rounds says later. Nil for
+    /// one of the five, which says it itself, and for a lottery.
+    var firstCome: Bool?
     /// How many times the reader applied in this round — one for every 申込券
     /// or serial code they put in — up to ``mostApplications``. Zero is "not
     /// written down", as an emptied field and a ticket carried over from
@@ -69,8 +75,16 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     static let mostApplications = 9999
 
     /// Whether the round sells first come, first served rather than by
-    /// lottery — see ``LotteryRound/isFirstCome``.
-    var isFirstCome: Bool { LotteryRound(rawValue: round)?.isFirstCome ?? false }
+    /// lottery — as one of the five says it (``LotteryRound/isFirstCome``),
+    /// else as the entry was written (``firstCome``).
+    var isFirstCome: Bool { LotteryRound(rawValue: round)?.isFirstCome ?? (firstCome == true) }
+
+    /// The entry in `round`, with that round's rule written on it where the
+    /// reader named the round (``firstCome``).
+    mutating func choose(_ round: SaleRound) {
+        self.round = round.name
+        firstCome = !round.isBuiltIn && round.isFirstCome ? true : nil
+    }
 
     /// How it went: as the reader gave it for a lottery, and got — with its
     /// seat — for a first-come round, which nobody writes down unless they
@@ -349,7 +363,7 @@ nonisolated enum LotteryResult: Hashable, Sendable {
 /// An entry's round is one of these, chosen from a chip — written down as the
 /// site prints it and shown in the reader's language, as ``SeatClass`` is, so
 /// a round chosen on a phone set to English reads back as 一般発売 on an iPad
-/// set to Japanese.
+/// set to Japanese — or one the reader named themselves (``SaleRound``).
 nonisolated enum LotteryRound: String, CaseIterable, Identifiable {
     /// The first lottery, applied for with the 申込券 packed in a single's or
     /// a Blu-ray's first pressing — one application per 申込券.
@@ -395,10 +409,11 @@ nonisolated enum LotteryRound: String, CaseIterable, Identifiable {
         LotteryRound(rawValue: round)?.label ?? round
     }
 
-    /// Where a round falls in a sale: its place among these, and after all
-    /// of them for one a later build names, or none at all.
+    /// Where a round falls in a sale: its place among the rounds as the
+    /// library keeps them, the reader's own among these (``SaleRounds``), and
+    /// after all of them for one it doesn't hold, or none at all.
     static func order(of round: String) -> Int {
-        allCases.firstIndex { $0.rawValue == round } ?? allCases.count
+        SaleRounds.order(of: round, in: SaleRounds.inForce)
     }
 }
 
@@ -460,9 +475,10 @@ nonisolated extension Tracking {
     }
 
     /// Every entry in the order the sale runs its rounds — 最速先行抽選,
-    /// プレイガイド先行, プレイガイド二次先行, 一般発売, 見切れ席
-    /// (``LotteryRound/order(of:)``) — whatever order they were added in. An
-    /// entry with no round, or one a later build names, comes after them, and
+    /// プレイガイド先行, プレイガイド二次先行, 一般発売, 見切れ席, with the
+    /// reader's own among them (``LotteryRound/order(of:)``) — whatever order
+    /// they were added in. An entry with no round, or one the library's list
+    /// doesn't hold, comes after them, and
     /// two of one round keep the order they were written in. How the ticket
     /// sheet lists them; the list itself is kept as written, so reading it in
     /// order writes nothing.
@@ -642,13 +658,14 @@ nonisolated extension Tracking {
 
 nonisolated extension LotteryEntry: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, round, applications, day, minute, deadline, payment, pickup, choices, result, wonChoice
+        case id, round, firstCome, applications, day, minute, deadline, payment, pickup, choices, result, wonChoice
     }
 
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: CodingKeys.self)
         id = try record.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         round = try record.decodeIfPresent(String.self, forKey: .round) ?? ""
+        firstCome = (try? record.decodeIfPresent(Bool.self, forKey: .firstCome)) == true ? true : nil
         applications = min(max(try record.decodeIfPresent(Int.self, forKey: .applications) ?? 1, 0),
                            Self.mostApplications)
         day = try record.decodeIfPresent(CalendarDay.self, forKey: .day)
@@ -671,6 +688,9 @@ nonisolated extension LotteryEntry: Codable {
         var record = encoder.container(keyedBy: CodingKeys.self)
         try record.encode(id, forKey: .id)
         if !round.isEmpty { try record.encode(round, forKey: .round) }
+        // Only where it says something, so a round from before it is the
+        // same text.
+        if firstCome == true { try record.encode(true, forKey: .firstCome) }
         try record.encode(applications, forKey: .applications)
         try record.encodeIfPresent(day, forKey: .day)
         // Left out where nothing is written, so a round from before them is

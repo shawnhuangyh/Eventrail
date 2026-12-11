@@ -92,6 +92,10 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     /// existed still decodes, exactly as ``follows`` is.
     var followingReads: [Event.ID: Stamped<FollowingRead>]?
     var recentSearches: Stamped<[String]> = Stamped([], at: .distantPast)
+    /// The rounds a sale runs through as the reader keeps them, their own
+    /// among the five (``SaleRounds``). Optional for the reason
+    /// ``eventernoteAccount`` is.
+    var saleRounds: Stamped<[SaleRound]>?
     var lastRefreshed: Date?
     /// The Eventernote account the reader imports their history from.
     ///
@@ -131,6 +135,7 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             && (follows?.isEmpty ?? true) && (followingReads?.isEmpty ?? true)
             && eventernoteAccount == nil
             && recentSearches.value.isEmpty
+            && (saleRounds?.value.isEmpty ?? true)
     }
 
     func isInLibrary(_ id: Event.ID) -> Bool { membership[id]?.value == true }
@@ -219,6 +224,7 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
         // copy is kept so the merge stays stable.
         Self.merge(&followedPerformers, other.followedPerformers) { mine, _ in mine }
         recentSearches = recentSearches.newer(other.recentSearches)
+        if let theirs = other.saleRounds { saleRounds = saleRounds?.newer(theirs) ?? theirs }
         eventernoteAccount = account
         eventernoteProfile = profile
         lastRefreshed = [lastRefreshed, other.lastRefreshed].compactMap { $0 }.max()

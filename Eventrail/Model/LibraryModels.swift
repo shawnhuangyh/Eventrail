@@ -341,6 +341,11 @@ final class LibrarySettings {
     var profileAvatarURL: URL?
     var lastRefreshed: Date?
     var lastImported: Date?
+    /// The rounds a sale runs through as the reader keeps them, their own
+    /// among the five (``SaleRounds``): JSON, empty for the five alone. One
+    /// answer, dated as a whole as the searches are.
+    var saleRounds: String = ""
+    var saleRoundsChanged: Date = Date.distantPast
 
     init() {}
 }
@@ -819,6 +824,14 @@ extension LibrarySettings {
         }
     }
 
+    var rounds: Stamped<[SaleRound]> {
+        get { Stamped(SaleRounds.rounds(inText: saleRounds), at: saleRoundsChanged) }
+        set {
+            update(\.saleRounds, to: SaleRounds.text(of: newValue.value))
+            update(\.saleRoundsChanged, to: newValue.modified)
+        }
+    }
+
     var eventernoteAccount: Stamped<String?>? {
         get { accountChanged.map { Stamped(account, at: $0) } }
         set {
@@ -851,6 +864,7 @@ extension LibrarySettings {
     /// field.
     func absorb(_ other: LibrarySettings) {
         if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
+        if other.saleRoundsChanged > saleRoundsChanged { rounds = other.rounds }
         if (other.accountChanged ?? .distantPast) > (accountChanged ?? .distantPast) {
             eventernoteAccount = other.eventernoteAccount
             eventernoteProfile = other.eventernoteProfile

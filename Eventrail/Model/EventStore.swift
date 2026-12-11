@@ -534,6 +534,7 @@ final class EventStore {
                                               by: \.actorID, preferring: FollowedPerformer.isPreferred)
         settingsRow = (try? context.fetch(FetchDescriptor<LibrarySettings>()))?
             .sorted(by: LibrarySettings.isPreferred).first
+        SaleRounds.inForce = saleRounds.map(\.name)
         // Anything may have changed underneath, so no kept copy is trusted.
         stale = nil
         records.removeAll(keepingCapacity: true)
@@ -1339,6 +1340,36 @@ final class EventStore {
         recents.insert(term, at: 0)
         settings.searches = Stamped(Array(recents.prefix(8)))
         save()
+    }
+
+    /// The rounds a sale runs through as the reader keeps them, in that
+    /// order: their own (Settings › Ticket Rounds) among the five
+    /// (``SaleRounds``), synced with the library.
+    var saleRounds: [SaleRound] {
+        SaleRounds.whole(settingsRow?.rounds.value ?? [])
+    }
+
+    /// Keeps `rounds` as the reader's rounds, in that order — and as the
+    /// order every list of rounds reads from now on (``SaleRounds/inForce``).
+    /// Entries keep the round and the rule they were written with
+    /// (``LotteryEntry/firstCome``): a round taken out here stays on them.
+    func setSaleRounds(_ rounds: [SaleRound]) {
+        let rounds = SaleRounds.whole(rounds)
+        guard rounds != saleRounds else { return }
+        makeSettingsRow().rounds = Stamped(rounds)
+        SaleRounds.inForce = rounds.map(\.name)
+        save()
+    }
+
+    /// Adds a round the reader named at the end of the list, where Ticket
+    /// Rounds lets them move it, and hands it back; nil where the name is
+    /// empty or taken (``SaleRounds/isTaken(_:among:)``).
+    @discardableResult
+    func addSaleRound(named name: String, isFirstCome: Bool) -> SaleRound? {
+        guard let name = SaleRound.typedName(name), !SaleRounds.isTaken(name, among: saleRounds) else { return nil }
+        let round = SaleRound(name: name, isFirstCome: isFirstCome)
+        setSaleRounds(saleRounds + [round])
+        return round
     }
 
     func clearRecentSearches() {

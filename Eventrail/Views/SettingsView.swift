@@ -90,6 +90,8 @@ struct SettingsView: View {
                         calendarRow(store: $store)
                         SettingRowDivider()
                         notificationsRow
+                        SettingRowDivider()
+                        ticketRoundsRow
                     }
                     section("Backup") {
                         exportRow
@@ -176,6 +178,20 @@ struct SettingsView: View {
             LocaleSettingsView()
         } label: {
             SettingRowLabel("globe", "Locale") {
+                SettingRowChevron()
+            }
+            .settingRowPadding()
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// The rounds a sale runs through, the reader's own among the five, on a
+    /// screen of their own — see ``TicketRoundsView``.
+    private var ticketRoundsRow: some View {
+        NavigationLink {
+            TicketRoundsView()
+        } label: {
+            SettingRowLabel("ticket", "Ticket Rounds") {
                 SettingRowChevron()
             }
             .settingRowPadding()
