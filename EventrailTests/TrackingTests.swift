@@ -401,6 +401,21 @@ struct TrackingTests {
         #expect(missed.lotteries == [givenUp, LotteryEntry.ticketHeld])
     }
 
+    /// The round the ticket came from is the one that holds it: a win given
+    /// up before a later round got the seat is not it.
+    @Test func theRoundWonIsTheOneHoldingTheTicket() {
+        let s = LotteryChoice(seatClass: "S席"), a = LotteryChoice(seatClass: "A席")
+        var givenUp = LotteryEntry(round: "最速先行抽選", choices: [s], result: .won(s.id))
+        givenUp.payment = TicketMoment(day: CalendarDay(year: 2026, month: 11, day: 14))
+        givenUp.payment?.missed = true
+        givenUp.payment?.done = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let got = LotteryEntry(round: "一般発売", choices: [a])
+
+        #expect(Tracking(lotteries: [got, givenUp]).wonLottery == got)
+        // With nothing holding it, still the first won.
+        #expect(Tracking(lotteries: [givenUp]).wonLottery == givenUp)
+    }
+
     @Test func theNextResultsAreTheSoonestStillToCome() {
         let now = Calendar.gregorian().date(from: DateComponents(year: 2026, month: 10, day: 4, hour: 12))!
         func day(_ d: Int) -> CalendarDay { CalendarDay(year: 2026, month: 10, day: d) }

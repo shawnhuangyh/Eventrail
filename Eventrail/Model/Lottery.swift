@@ -477,9 +477,14 @@ nonisolated extension Tracking {
         return .lost
     }
 
-    /// The first entry won in the order the sale ran, for the event sheet's
-    /// ticket tile.
-    var wonLottery: LotteryEntry? { lotteriesInOrder.first(where: \.isWon) }
+    /// The round the ticket came from — the first in the order the sale ran
+    /// to hold it (``LotteryEntry/holdsTicket``) — or, with none holding it,
+    /// the first won, for the event sheet's ticket tile and On This Day. A
+    /// win given up before a later round got the seat is not the ticket.
+    var wonLottery: LotteryEntry? {
+        let rounds = lotteriesInOrder
+        return rounds.first(where: \.holdsTicket) ?? rounds.first(where: \.isWon)
+    }
 
     /// The lottery still to be announced whose results come soonest: the
     /// next day from today on, or, where every day written has gone by, the
