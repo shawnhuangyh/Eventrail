@@ -153,12 +153,26 @@ struct FollowingReadTests {
         let now = Fixtures.event(performers: ["B", "D", "C", "E"])
         let changes = try #require(ListingChanges(from: ListingCopy(read), to: now))
         #expect(changes.changes == [.performers(added: ["D", "E"], removed: ["A"])])
+        #expect(changes.added == ["D", "E"])
+        #expect(changes.removed == ["A"])
+        #expect(!changes.reordered)
+    }
+
+    /// Who left alone is still something the row says (counted, not named),
+    /// so an Updated row is never left with nothing to show.
+    @Test func aBillOnlyShortenedSaysWhoWent() throws {
+        let changes = try #require(ListingChanges(from: ListingCopy(Fixtures.event(performers: ["A", "B"])),
+                                                  to: Fixtures.event(performers: ["B"])))
+        #expect(changes.added.isEmpty)
+        #expect(changes.removed == ["A"])
     }
 
     @Test func theSameNamesInAnotherOrderSaySo() throws {
         let changes = try #require(ListingChanges(from: ListingCopy(Fixtures.event(performers: ["A", "B"])),
                                                   to: Fixtures.event(performers: ["B", "A"])))
         #expect(changes.changes == [.billingOrder])
+        #expect(changes.reordered)
+        #expect(changes.removed.isEmpty)
     }
 
     @Test func everyChangeIsListedDayFirstAndTitleLast() throws {

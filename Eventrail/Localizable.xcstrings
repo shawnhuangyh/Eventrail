@@ -1957,6 +1957,29 @@
         }
       }
     },
+    "^[%lld performer](inflect: true) removed" : {
+      "comment" : "VoiceOver: how many performers left an event's bill since the reader last looked.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者%lld組が外れました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除了 %lld 位艺人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除了 %lld 位藝人"
+          }
+        }
+      }
+    },
     "^[%lld performer](inflect: true) selected" : {
       "localizations" : {
         "ja" : {
@@ -21840,6 +21863,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的座位"
+          }
+        }
+      }
+    },
+    "−^[%lld performer](inflect: true)" : {
+      "comment" : "On an Updated row: how many performers left the bill since the reader last looked, counted rather than named — “−1 performer”, beside “+Name” for those who joined.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者−%lld組"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人 −%lld 位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人 −%lld 位"
           }
         }
       }
