@@ -1107,15 +1107,6 @@ private func passportReading(_ value: some View, label: LocalizedStringKey) -> s
     .accessibilityElement(children: .combine)
 }
 
-/// A length of time, drawn the way the headline over it is: the figures in the
-/// text colour and the units dimmed behind them.
-///
-/// Its own type because the card now says four durations — the total, the
-/// average, and the two ends of the library — and the reader should not have
-/// to work out that "2h 36m" and "23h 20m" are the same kind of thing.
-///
-/// "6h 40m", and "45m" for an event under the hour: the leading "0h" is dropped
-/// rather than printed.
 /// The Passport's figures as last worked out, and what they were worked out
 /// from: the library's ``EventStore/revision`` — every write to a record or
 /// to an event's facts moves it — the year, the currency and its rates, and
@@ -1144,6 +1135,15 @@ private final class PassportStatsMemo {
     }
 }
 
+/// A length of time, drawn the way the headline over it is: the figures in the
+/// text colour and the units dimmed behind them.
+///
+/// Its own type because the card now says four durations — the total, the
+/// average, and the two ends of the library — and the reader should not have
+/// to work out that "2h 36m" and "23h 20m" are the same kind of thing.
+///
+/// "6h 40m", and "45m" for an event under the hour: the leading "0h" is dropped
+/// rather than printed.
 private struct DurationLabel: View {
     let seconds: TimeInterval
     var size: CGFloat = 16
