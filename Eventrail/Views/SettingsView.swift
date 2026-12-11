@@ -41,6 +41,10 @@ struct SettingsView: View {
     /// from `exported` being nil, which is also the moment before a file is on
     /// disk: a failure is said and can be tried again, not left dimmed.
     @State private var exportFailure: String?
+    /// The ``EventStore/revision`` ``exported`` was archived at: coming back
+    /// from a screen pushed over this one runs ``prepareExport()`` again, and
+    /// with nothing changed the file on disk is already the library.
+    @State private var exportedRevision: Int?
     /// The last write of the backup file set going — see ``prepareExport()``.
     @State private var lastExportWrite: Task<Result<URL, any Error>, Never>?
     /// The save panel a Mac exports the backup through — see ``exportRow``.
@@ -426,7 +430,20 @@ struct SettingsView: View {
     /// file, and the write the change cancelled went on regardless: landing
     /// after the newer one, it left the older library on disk and named it
     /// the one to share.
+    ///
+    /// Once a file is ready, a change waits a second for the next: the
+    /// library is archived on the main actor, and a refresh or an iCloud
+    /// import landing while this screen is open moves ``EventStore/revision``
+    /// with every save — each the whole library again, a few times a second.
+    /// The first is written at once, so the row is ready as the screen opens.
     private func prepareExport() async {
+        if let exported, exportedRevision == store.revision,
+           FileManager.default.fileExists(atPath: exported.path) { return }
+        if exported != nil || exportFailure != nil {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+        }
+        let revision = store.revision
         let written: Result<URL, any Error>
         do {
             let backup = try store.backup()
@@ -444,9 +461,11 @@ struct SettingsView: View {
         switch written {
         case .success(let url):
             exported = url
+            exportedRevision = revision
             exportFailure = nil
         case .failure(let error):
             exported = nil
+            exportedRevision = nil
             exportFailure = error.localizedDescription
         }
     }
