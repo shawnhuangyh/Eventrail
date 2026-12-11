@@ -150,6 +150,46 @@ struct WidgetLibraryTests {
         #expect(read.memories.isEmpty)
     }
 
+    /// A won round's payment still to make goes with its deadline and what
+    /// is owed; one marked paid, or with no deadline written, doesn't. A copy
+    /// an older build wrote, with none, reads as none.
+    @Test func aPaymentDueGoesWithItsDeadline() throws {
+        let store = store()
+        let tokyo = Calendar.gregorian(in: Fixtures.tokyo)
+        let due = CalendarDay(Calendar.gregorian().date(byAdding: .day, value: 2, to: .now)!, in: tokyo)
+        var owing = LotteryEntry(round: "最速先行抽選", day: Self.day(-3), choices: [Self.choice],
+                                 result: .won(Self.choice.id))
+        owing.payment = TicketMoment(day: due, minute: 21 * 60)
+        owing.payment?.amount = "17600"
+        owing.payment?.currency = "JPY"
+        var paid = LotteryEntry(round: "プレイガイド先行", day: Self.day(-3), choices: [Self.choice],
+                                result: .won(Self.choice.id))
+        paid.payment = TicketMoment(day: due)
+        paid.payment?.done = .now
+        let unwritten = LotteryEntry(round: "一般発売", choices: [Self.choice])
+        let event = Fixtures.event(id: "ahead", date: Fixtures.day(fromToday: 21), isDetailed: true)
+        store.toggleLibraryMembership(event)
+        store.setTracking(Tracking(lotteries: [owing, paid, unwritten]), for: event)
+
+        let library = WidgetLibrary(store, display: .venue)
+        let payment = try #require(library.payments.first)
+        #expect(library.payments.count == 1)
+        #expect(payment.entryID == owing.id)
+        #expect(payment.due == due.date(at: 21 * 60, in: event.timeZone))
+        #expect(payment.timeZone == event.timeZone)
+        #expect(payment.amount == Money(amount: 17600, currency: "JPY").formatted)
+        #expect(payment.isUrgent(asOf: .now))
+        #expect(!payment.isUrgent(asOf: payment.due.addingTimeInterval(-TicketTodo.urgency - 60)))
+        #expect(WidgetPayment.urgency == TicketTodo.urgency)
+        #expect(payment.roundLink == RoundLink.url(event: event.sourceURL, entry: owing.id))
+
+        var copy = try JSONSerialization.jsonObject(with: JSONEncoder().encode(library)) as! [String: Any]
+        copy["payments"] = nil
+        let older = try JSONDecoder().decode(WidgetLibrary.self, from: JSONSerialization.data(withJSONObject: copy))
+        #expect(older.payments.isEmpty)
+        #expect(older.rounds == library.rounds)
+    }
+
     /// A widget's link to a round is still the event's page, so a Live
     /// Activity's route opens it — with the round named beside it.
     @Test func aRoundLinkNamesItsRoundOnTheEventsPage() {

@@ -7,7 +7,8 @@ import WidgetKit
 ///
 /// The widgets have no store of their own: they draw the ``WidgetLibrary``
 /// this leaves in the App Group's container — the next few events, the
-/// lottery rounds waiting on a result, the events gone to — and work out
+/// lottery rounds waiting on a result, the payments due, the events gone to —
+/// and work out
 /// everything that moves with the clock from it as they draw. So it is
 /// written the way ``WatchLink`` sends: from ``RootView``, a second after the
 /// library last changed, as the app opens and as it comes back, and only
@@ -67,7 +68,9 @@ final class WidgetLink {
         // Only the widgets whose part changed: a note typed on a past event
         // moves On This Day and nothing else.
         if library.upcoming != before?.upcoming { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.nextEvent) }
-        if library.rounds != before?.rounds { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.lotteries) }
+        if library.rounds != before?.rounds || library.payments != before?.payments {
+            WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.lotteries)
+        }
         if library.memories != before?.memories { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.onThisDay) }
     }
 
@@ -125,12 +128,15 @@ extension WidgetLibrary {
     init(_ store: EventStore, display: TimeDisplay) {
         let upcoming = store.upcoming
         let rounds = LotteryList(events: upcoming) { store.tracking(for: $0) }.next
+        let payments = TicketTodoList(events: upcoming) { store.tracking(for: $0) }.open
+            .compactMap { WidgetPayment($0, display: display) }
         self.init(
             upcoming: upcoming.prefix(Self.upcomingLimit).map {
                 WidgetEvent($0, tracking: store.tracking(for: $0), display: display)
             },
             rounds: rounds.prefix(Self.roundLimit).map(WidgetRound.init),
-            memories: store.attended.map { WidgetMemory($0, tracking: store.tracking(for: $0)) }
+            memories: store.attended.map { WidgetMemory($0, tracking: store.tracking(for: $0)) },
+            payments: Array(payments.prefix(Self.paymentLimit))
         )
     }
 }
@@ -177,6 +183,28 @@ extension WidgetRound {
             choices: entry.choices.count,
             onlyChoice: entry.choices.count == 1 ? entry.choices[0].id : nil,
             eventEnds: row.event.dayEnds
+        )
+    }
+}
+
+extension WidgetPayment {
+    /// `todo`'s payment, where it is the step waited on and its deadline is
+    /// written; printed on `display`'s clock.
+    init?(_ todo: TicketTodo, display: TimeDisplay) {
+        guard todo.current == .payment, let due = todo.due else { return nil }
+        let event = todo.event
+        self.init(
+            eventID: event.id,
+            entryID: todo.entry.id,
+            title: event.title,
+            link: event.sourceURL,
+            round: todo.entry.round.isEmpty
+                ? String(localized: "Lottery", comment: "A lottery round with no round named, as the Lotteries widget lists it.")
+                : LotteryRound.label(of: todo.entry.round),
+            amount: todo.total?.formatted,
+            due: due,
+            timeZone: display == .local ? .current : event.timeZone,
+            eventEnds: event.dayEnds
         )
     }
 }

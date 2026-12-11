@@ -189,6 +189,41 @@ struct LotteryTile: View {
     }
 }
 
+/// A payment's deadline as a calendar tile, as a round's results day is drawn:
+/// filled red once it is under 72 hours away, the app's blue before — on the
+/// clock the deadline is printed on.
+struct PaymentTile: View {
+    let payment: WidgetPayment
+    let now: Date
+
+    var body: some View {
+        let urgent = payment.isUrgent(asOf: now)
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        VStack(spacing: 1) {
+            Text(verbatim: payment.due.formatted(.gregorian(in: payment.timeZone).month(.abbreviated)))
+                .font(.system(size: 8.5, weight: .bold))
+                .kerning(0.5)
+                .textCase(.uppercase)
+                .opacity(0.85)
+            Text(verbatim: payment.due.formatted(.gregorian(in: payment.timeZone).day()))
+                .font(.system(size: 15, weight: .bold))
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(width: 36, height: 40)
+        .foregroundStyle(urgent ? AnyShapeStyle(.white) : AnyShapeStyle(Color.brandTint))
+        .background {
+            if urgent {
+                shape.fill(Color.red)
+            } else {
+                shape.fill(Color.trackInterest.opacity(0.14))
+            }
+        }
+        .widgetAccentable()
+    }
+}
+
 extension Color {
     /// The design's orange and green at full strength in either appearance,
     /// for what is filled behind white type — the out tile, the Won button.
@@ -254,6 +289,19 @@ enum WidgetText {
         var style = Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute()
         style.timeZone = zone
         return date.formatted(style)
+    }
+
+    /// When a payment must be made by: "Today 23:59", "Tomorrow 23:59", else
+    /// "Nov 25 23:59" — on `zone`'s clock.
+    static func deadline(_ date: Date, in zone: TimeZone, asOf now: Date) -> String {
+        let calendar = Calendar.gregorian(in: zone)
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                           to: calendar.startOfDay(for: date)).day ?? 0
+        let clock = time(date, in: zone)
+        guard !(0...1).contains(days) else { return "\(relative(days: days)) \(clock)" }
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
+        style.timeZone = zone
+        return "\(date.formatted(style)) \(clock)"
     }
 
     /// "Oct 20", with the year only where it is not this one.

@@ -91,6 +91,29 @@
         }
       }
     },
+    "%lld to pay" : {
+      "comment" : "How many won tickets still have to be paid for, after how many lottery rounds wait and are out: 4 rounds · 1 out · 2 to pay.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件 入金待ち"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 笔待付款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 筆待付款"
+          }
+        }
+      }
+    },
     "%lldd" : {
       "comment" : "Days left, in a round Lock Screen widget: 4d.",
       "localizations" : {
@@ -992,6 +1015,98 @@
         }
       }
     },
+    "PAY" : {
+      "comment" : "Under a count of won tickets to pay for within 72 hours, in capitals, in a round Lock Screen widget.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入金"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款"
+          }
+        }
+      }
+    },
+    "Pay %@" : {
+      "comment" : "What a won ticket costs to pay, after its round on a Lotteries widget row. The argument is an amount, such as ¥17,600.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 入金"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款 %@"
+          }
+        }
+      }
+    },
+    "Pay by %@" : {
+      "comment" : "The first line of the Lock Screen Lotteries widget: when a won ticket must be paid for. The argument is a day and time, such as Tomorrow 23:59.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ までに入金"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 前付款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 前付款"
+          }
+        }
+      }
+    },
+    "Payment due" : {
+      "comment" : "On the small Lotteries widget, over when a won ticket must be paid for.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入金期限"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款截止"
+          }
+        }
+      }
+    },
     "Planning" : {
       "localizations" : {
         "ja" : {
@@ -1369,25 +1484,25 @@
         }
       }
     },
-    "The lottery rounds waiting on their results — and Won or Lost, once they are out." : {
+    "The lottery rounds waiting on their results and the payments due — with Won or Lost once results are out." : {
       "comment" : "The Lotteries widget's description, in the widget gallery.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結果待ちの抽選。発表されたら、その場で当選・落選を記録できます。"
+            "value" : "結果待ちの抽選と、入金期限が近い当選。発表されたら、その場で当選・落選を記録できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待结果的抽选——公布后可直接记录中选或落选。"
+            "value" : "等待结果的抽选和待付款的中选——公布后可直接记录中选或落选。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待結果的抽選——公布後可直接記錄中選或落選。"
+            "value" : "等待結果的抽選和待付款的中選——公布後可直接記錄中選或落選。"
           }
         }
       }

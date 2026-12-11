@@ -1,8 +1,9 @@
 import Foundation
 
 /// What the home and Lock Screen widgets draw: the library's next few events,
-/// the lottery rounds still waiting on a result, and every event the reader
-/// went to — as the app last had them, and nothing they do not draw.
+/// the lottery rounds still waiting on a result, the payments still to make,
+/// and every event the reader went to — as the app last had them, and nothing
+/// they do not draw.
 ///
 /// Written by the app (`WidgetLink`) into the App Group's container whenever
 /// the library changes, and read by the widget extension as it draws. The
@@ -30,9 +31,14 @@ nonisolated struct WidgetLibrary: Codable, Equatable, Sendable {
     /// Every event the reader went to (a ticket held, the day over), in no
     /// order: On This Day picks the day's from them as it draws.
     var memories: [WidgetMemory]
+    /// Every won round's payment still to make, with its deadline written,
+    /// for an event still ahead — the soonest first, as the Tickets screen
+    /// lists them. Empty in a copy an older build wrote.
+    var payments: [WidgetPayment] = []
 
     static let upcomingLimit = 10
     static let roundLimit = 60
+    static let paymentLimit = 20
 
     static let empty = WidgetLibrary(upcoming: [], rounds: [], memories: [])
 }
@@ -122,6 +128,43 @@ nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
     var roundLink: URL { RoundLink.url(event: link, entry: entryID) }
 }
 
+/// One won round's payment still to make, as the Lotteries widget draws it
+/// beside the rounds waiting on their results.
+nonisolated struct WidgetPayment: Codable, Hashable, Identifiable, Sendable {
+    let eventID: String
+    let entryID: UUID
+    /// The event's.
+    let title: String
+    /// The event's Eventernote page.
+    let link: URL
+    /// The round in the reader's language.
+    let round: String
+    /// What is owed, printed as the app prints money (`TicketTodo.total`);
+    /// nil where nothing says.
+    let amount: String?
+    /// When it must be paid by (`TicketTodo.due`).
+    let due: Date
+    /// The clock the deadline is printed on: the hall's, or the reader's
+    /// under Settings › Time Zone.
+    let timeZone: TimeZone
+    /// The end of the event's day on its hall's clock, when it leaves the
+    /// widget, as it leaves the Tickets list.
+    let eventEnds: Date
+
+    var id: String { "\(eventID)/\(entryID.uuidString)" }
+
+    /// How long before its deadline a payment needs the reader: 72 hours,
+    /// the Tickets screen's Needs You (`TicketTodo.urgency`).
+    static let urgency: TimeInterval = 72 * 3600
+
+    /// Whether it is under ``urgency`` away, or past.
+    func isUrgent(asOf now: Date) -> Bool { due.timeIntervalSince(now) < Self.urgency }
+
+    /// The event's page naming this round — what opens the round's own page
+    /// of the ticket sheet, where the payment is marked.
+    var roundLink: URL { RoundLink.url(event: link, entry: entryID) }
+}
+
 /// One event the reader went to, for On This Day.
 nonisolated struct WidgetMemory: Codable, Hashable, Identifiable, Sendable {
     let id: String
@@ -169,6 +212,8 @@ nonisolated extension WidgetLibrary {
         rounds = try copy.decodeIfPresent([Readable<WidgetRound>].self, forKey: .rounds)?
             .compactMap(\.value) ?? []
         memories = try copy.decodeIfPresent([Readable<WidgetMemory>].self, forKey: .memories)?
+            .compactMap(\.value) ?? []
+        payments = try copy.decodeIfPresent([Readable<WidgetPayment>].self, forKey: .payments)?
             .compactMap(\.value) ?? []
     }
 }

@@ -4,13 +4,16 @@ import UserNotifications
 import WidgetKit
 
 /// The lottery rounds waiting on their results, as the design's Lotteries
-/// board draws them: the next round on the small widget — its results out,
-/// or how many days until they are — two on the medium, and on the Lock
-/// Screen how many are out, or the next.
+/// board draws them, and the payments due on rounds won: the first on the
+/// small widget — a round's results out, or how many days until they are, or
+/// a payment's deadline — two on the medium, and on the Lock Screen how many
+/// are out, or payments close, or the next.
 ///
 /// Read off the lottery rounds the Tickets screen lists as waiting on their
 /// results (of events still ahead, by results day), so a round leaves once
-/// it is given a result or its event is over. On the medium widget a round
+/// it is given a result or its event is over; and off its payments, which
+/// lead with the results out as Needs You does once under 72 hours away
+/// (``WidgetPayment/isUrgent(asOf:)``), and leave once marked paid. On the medium widget a round
 /// whose results are out is given Won or Lost where it stands
 /// (``GiveLotteryResult``), as the card's buttons give it — Won opens the app
 /// instead where the round applied with several choices, since which one
@@ -21,7 +24,7 @@ struct LotteriesWidget: Widget {
             LotteriesWidgetView(entry: entry)
         }
         .configurationDisplayName("Lotteries")
-        .description("The lottery rounds waiting on their results — and Won or Lost, once they are out.")
+        .description("The lottery rounds waiting on their results and the payments due — with Won or Lost once results are out.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
@@ -31,16 +34,19 @@ nonisolated struct LotteriesEntry: TimelineEntry, Sendable {
     /// Waiting on a result as of ``date``: by results day, the soonest first
     /// — a day already come leading — and no day last.
     let rounds: [WidgetRound]
+    /// Payments still to make as of ``date``, the soonest deadline first.
+    var payments: [WidgetPayment] = []
 }
 
 nonisolated struct LotteriesProvider: TimelineProvider {
     func placeholder(in context: Context) -> LotteriesEntry {
-        LotteriesEntry(date: .now, rounds: WidgetSamples.rounds())
+        LotteriesEntry(date: .now, rounds: WidgetSamples.rounds(), payments: WidgetSamples.payments())
     }
 
     func getSnapshot(in context: Context, completion: @escaping @Sendable (LotteriesEntry) -> Void) {
         let entry = Self.timeline(at: .now).entries.first ?? placeholder(in: context)
-        completion(context.isPreview && entry.rounds.isEmpty ? placeholder(in: context) : entry)
+        completion(context.isPreview && entry.rounds.isEmpty && entry.payments.isEmpty
+                   ? placeholder(in: context) : entry)
     }
 
     func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<LotteriesEntry>) -> Void) {
@@ -55,17 +61,23 @@ nonisolated struct LotteriesProvider: TimelineProvider {
     /// round's results come out where a time is written beside its day
     /// (`WidgetRound.announced`), which is when it turns out. A round given a
     /// result here, and not yet taken in by the app, is left out from the
-    /// moment it was given.
+    /// moment it was given. And as each payment comes under 72 hours away,
+    /// and as its deadline passes.
     static func timeline(at now: Date) -> Timeline<LotteriesEntry> {
         let answered = Set(WidgetAnswer.waiting().map(\.answer.roundID))
-        let rounds = (WidgetLibrary.read() ?? .empty).rounds.filter { !answered.contains($0.id) }
+        let library = WidgetLibrary.read() ?? .empty
+        let rounds = library.rounds.filter { !answered.contains($0.id) }
+        let payments = library.payments
         let midnights = Calendar.gregorian().midnights(after: now, count: 7)
         let within = { (moment: Date) in moment > now && moment < (midnights.last ?? now) }
-        let ends = rounds.map(\.eventEnds).filter(within)
+        let ends = (rounds.map(\.eventEnds) + payments.map(\.eventEnds)).filter(within)
         let announced = rounds.compactMap(\.announced).filter(within)
-        let times = Set([now] + midnights + ends + announced).sorted()
+        let pressing = payments.flatMap { [$0.due.addingTimeInterval(-WidgetPayment.urgency), $0.due] }
+            .filter(within)
+        let times = Set([now] + midnights + ends + announced + pressing).sorted()
         let entries = times.map { time in
-            LotteriesEntry(date: time, rounds: rounds.filter { $0.eventEnds > time })
+            LotteriesEntry(date: time, rounds: rounds.filter { $0.eventEnds > time },
+                           payments: payments.filter { $0.eventEnds > time })
         }
         return Timeline(entries: entries, policy: .atEnd)
     }
@@ -128,6 +140,35 @@ struct LotteriesFace: View {
 
     private var now: Date { entry.date }
     private var outCount: Int { entry.rounds.count { $0.isOut(asOf: now) } }
+    private var urgentCount: Int { entry.payments.count { $0.isUrgent(asOf: now) } }
+
+    /// A round or a payment, as one list draws them.
+    private enum Item: Identifiable {
+        case round(WidgetRound)
+        case payment(WidgetPayment)
+
+        var id: String {
+            switch self {
+            case .round(let round): "round/\(round.id)"
+            case .payment(let payment): "payment/\(payment.id)"
+            }
+        }
+    }
+
+    /// What the widget leads with, as the Tickets screen's Needs You does:
+    /// the rounds whose results are out, then the payments under 72 hours
+    /// away; then the rest by date — results days and deadlines together —
+    /// and the rounds with no results day last.
+    private var items: [Item] {
+        let out = entry.rounds.filter { $0.isOut(asOf: now) }
+        let waiting = entry.rounds.filter { !$0.isOut(asOf: now) }
+        let urgent = entry.payments.filter { $0.isUrgent(asOf: now) }
+        let dated = waiting.compactMap { round in round.day.map { (round.announced ?? $0.date(), Item.round(round)) } }
+            + entry.payments.filter { !$0.isUrgent(asOf: now) }.map { ($0.due, Item.payment($0)) }
+        return out.map(Item.round) + urgent.map(Item.payment)
+            + dated.sorted { $0.0 < $1.0 }.map(\.1)
+            + waiting.filter { $0.day == nil }.map(Item.round)
+    }
 
     var body: some View {
         content
@@ -153,11 +194,15 @@ struct LotteriesFace: View {
     }
 
     /// Where a tap anywhere opens the app: the round's own page where its
-    /// results are out and it has a result to give, and otherwise its
-    /// event. The medium widget's rows carry links of their own.
+    /// results are out and it has a result to give, or a payment is due, and
+    /// otherwise its event. The medium widget's rows carry links of their own.
     private var link: URL? {
-        guard family != .systemMedium, let first = entry.rounds.first else { return nil }
-        return first.isOut(asOf: now) ? first.roundLink : first.link
+        guard family != .systemMedium else { return nil }
+        switch items.first {
+        case .round(let round)?: return round.isOut(asOf: now) ? round.roundLink : round.link
+        case .payment(let payment)?: return payment.roundLink
+        case nil: return nil
+        }
     }
 
     /// "Earliest Presale Lottery · 2 entries".
@@ -166,24 +211,74 @@ struct LotteriesFace: View {
         return Text("\(Text(verbatim: round.round)) · \(Text("^[\(round.applications) entry](inflect: true)"))")
     }
 
-    /// "4 rounds · 1 out".
+    /// "General Sale · Pay ¥17,600".
+    private func paymentLine(_ payment: WidgetPayment) -> Text {
+        guard let amount = payment.amount else { return Text(verbatim: payment.round) }
+        return Text("\(Text(verbatim: payment.round)) · \(Text("Pay \(amount)"))")
+    }
+
+    /// "4 rounds · 1 out · 1 to pay".
     private var summary: Text {
-        let rounds = Text("^[\(entry.rounds.count) round](inflect: true)")
-        return outCount > 0 ? Text("\(rounds) · \(Text("\(outCount) out"))") : rounds
+        var parts: [Text] = []
+        if !entry.rounds.isEmpty {
+            parts.append(Text("^[\(entry.rounds.count) round](inflect: true)"))
+            if outCount > 0 { parts.append(Text("\(outCount) out")) }
+        }
+        if !entry.payments.isEmpty { parts.append(Text("\(entry.payments.count) to pay")) }
+        guard let first = parts.first else { return Text(verbatim: "") }
+        return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
     }
 
     // MARK: Small
 
     @ViewBuilder private var small: some View {
-        if let first = entry.rounds.first {
-            if first.isOut(asOf: now) {
-                smallOut(first)
+        switch items.first {
+        case .round(let round)?:
+            if round.isOut(asOf: now) {
+                smallOut(round)
             } else {
-                smallWaiting(first)
+                smallWaiting(round)
             }
-        } else {
+        case .payment(let payment)?:
+            smallPayment(payment)
+        case nil:
             emptyPanel
         }
+    }
+
+    /// A payment due: its deadline's tile, when it must be paid by, and its
+    /// event — in red once it is under 72 hours away.
+    private func smallPayment(_ payment: WidgetPayment) -> some View {
+        let urgent = payment.isUrgent(asOf: now)
+        return VStack(alignment: .leading, spacing: 0) {
+            WidgetHeader(title: "Lotteries", symbol: "ticket")
+            HStack(spacing: 9) {
+                PaymentTile(payment: payment, now: now)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Payment due")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(urgent ? Color.red : Color.brandTint)
+                        .widgetAccentable()
+                    Text(verbatim: WidgetText.deadline(payment.due, in: payment.timeZone, asOf: now))
+                        .font(.system(size: 11, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            }
+            .padding(.top, 10)
+            Spacer(minLength: 4)
+            Text(verbatim: payment.title)
+                .font(.system(size: 12.5, weight: .semibold))
+                .lineLimit(2)
+            paymentLine(payment)
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .padding(.top, 2)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     /// The round whose results are out: its tile, and the reader asked to
@@ -260,7 +355,7 @@ struct LotteriesFace: View {
     // MARK: Medium
 
     @ViewBuilder private var medium: some View {
-        if entry.rounds.isEmpty {
+        if items.isEmpty {
             emptyPanel
         } else {
             VStack(alignment: .leading, spacing: 10) {
@@ -273,8 +368,11 @@ struct LotteriesFace: View {
                         .foregroundStyle(.tertiary)
                         .lineLimit(1)
                 }
-                ForEach(entry.rounds.prefix(2)) { round in
-                    row(round)
+                ForEach(items.prefix(2)) { item in
+                    switch item {
+                    case .round(let round): row(round)
+                    case .payment(let payment): paymentRow(payment)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -327,6 +425,34 @@ struct LotteriesFace: View {
         }
     }
 
+    /// One payment: its deadline's tile, its event and what is owed, and when
+    /// it must be paid by — the whole row opening the round's page, where it
+    /// is marked paid.
+    private func paymentRow(_ payment: WidgetPayment) -> some View {
+        Link(destination: payment.roundLink) {
+            HStack(spacing: 10) {
+                PaymentTile(payment: payment, now: now)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: payment.title)
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(.primary)
+                    paymentLine(payment)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: WidgetText.deadline(payment.due, in: payment.timeZone, asOf: now))
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(payment.isUrgent(asOf: now) ? AnyShapeStyle(Color.red) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     /// Won, given where it stands — or, where the round applied with several
     /// choices, the round opened in the app to say which.
     @ViewBuilder private func wonButton(_ round: WidgetRound) -> some View {
@@ -353,8 +479,8 @@ struct LotteriesFace: View {
 
     // MARK: Lock Screen
 
-    /// How many rounds are out — or, with none, how many days until the next
-    /// results.
+    /// How many rounds are out — or, with none, how many payments are close,
+    /// or how many days until the next results.
     private var circular: some View {
         VStack(spacing: 1) {
             Image(systemName: "ticket")
@@ -363,6 +489,13 @@ struct LotteriesFace: View {
                 Text(outCount, format: .number)
                     .font(.system(size: 17, weight: .bold))
                 Text("OUT")
+                    .font(.system(size: 9, weight: .bold))
+                    .kerning(0.4)
+                    .opacity(0.8)
+            } else if urgentCount > 0 {
+                Text(urgentCount, format: .number)
+                    .font(.system(size: 17, weight: .bold))
+                Text("PAY")
                     .font(.system(size: 9, weight: .bold))
                     .kerning(0.4)
                     .opacity(0.8)
@@ -385,10 +518,20 @@ struct LotteriesFace: View {
         .widgetAccentable()
     }
 
-    /// The next round: its results out, or the day they come.
+    /// The first thing waiting: a round's results out, a payment's deadline,
+    /// or the day results come.
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: 1) {
-            if let round = entry.rounds.first {
+            if case .payment(let payment)? = items.first {
+                Text("Pay by \(WidgetText.deadline(payment.due, in: payment.timeZone, asOf: now))")
+                    .font(.system(size: 15, weight: .bold))
+                    .widgetAccentable()
+                Text(verbatim: payment.title)
+                    .font(.system(size: 13.5, weight: .medium))
+                paymentLine(payment)
+                    .font(.system(size: 13.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+            } else if case .round(let round)? = items.first {
                 Group {
                     if round.isOut(asOf: now) {
                         Text("Results out")
@@ -449,5 +592,6 @@ struct LotteriesFace: View {
 #Preview("Medium", as: .systemMedium) {
     LotteriesWidget()
 } timeline: {
-    LotteriesEntry(date: .now, rounds: WidgetSamples.rounds())
+    LotteriesEntry(date: .now, rounds: WidgetSamples.rounds(), payments: WidgetSamples.payments())
+    LotteriesEntry(date: .now, rounds: Array(WidgetSamples.rounds().dropFirst()), payments: WidgetSamples.payments())
 }
