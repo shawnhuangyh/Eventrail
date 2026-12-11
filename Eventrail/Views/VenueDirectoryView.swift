@@ -189,9 +189,15 @@ struct VenuePrefectureView: View {
         .task {
             if let notice = await page.open() { notices?.report(notice, byHand: false) }
         }
+        // Run again each time the page comes back into view — from a hall
+        // pushed over it, say — so a read already filed is left as it is.
         .task(id: page.content?.readAt) {
-            guard let content = page.content else { return }
+            guard let content = page.content, filed?.readAt != content.readAt else { return }
             let index = await Self.file(content.places)
+            // Kept only for the read still on screen: a refresh landing
+            // meanwhile files its own copy, and this one, done after it, left
+            // the list waiting for a filing that had already come.
+            guard page.content?.readAt == content.readAt else { return }
             filed = Filed(readAt: content.readAt, index: index)
         }
     }

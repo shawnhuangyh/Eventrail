@@ -194,6 +194,9 @@ struct SameDayCard: View {
             guard let here = lookup.placing,
                   let there = await VenuePlaces.shared.lookUp(other).placing
             else {
+                // Not from a run the next has taken over: written after its
+                // reset, it said "couldn't work out" while that run still was.
+                guard !Task.isCancelled else { return }
                 unanswered.insert(key)
                 continue
             }

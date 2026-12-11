@@ -613,9 +613,13 @@ struct TicketStubView: View {
     /// as the sheet behind this one almost always does.
     private func loadFlyer() async {
         guard let url = event.imageURL else { return }
+        // Nothing drawn once the event has another flyer: the fetch for the
+        // old one goes on past this task's cancelling, and landing late it
+        // would print the old flyer on the stub.
         if let stored = await ImageCache.shared.storedImage(for: url) {
+            guard !Task.isCancelled else { return }
             flyer = stored
-        } else if let fetched = await ImageCache.shared.image(for: url) {
+        } else if let fetched = await ImageCache.shared.image(for: url), !Task.isCancelled {
             flyer = fetched
         }
     }

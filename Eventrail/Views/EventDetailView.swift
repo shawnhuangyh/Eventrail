@@ -413,7 +413,13 @@ struct EventDetailView: View {
                 flyerFile = nil
                 return
             }
-            flyerFile = await ImageCache.shared.file(for: url, named: event.title, checkedSince: imagesCheckedSince)
+            let file = await ImageCache.shared.file(for: url, named: event.title, checkedSince: imagesCheckedSince)
+            // A page read that brought another flyer asks again, and the
+            // file for the old one — its fetch going on past this task's
+            // cancelling — landing after it, was what Quick Look, Share and
+            // Save were handed under the new picture.
+            guard !Task.isCancelled else { return }
+            flyerFile = file
         }
         .sensoryFeedback(.success, trigger: flyerSaves)
         .photoSaveFailureAlert("Couldn't Save the Flyer", failure: $flyerSaveFailure)

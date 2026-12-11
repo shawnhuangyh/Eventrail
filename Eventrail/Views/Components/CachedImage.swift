@@ -42,10 +42,18 @@ struct CachedImage<Content: View, Placeholder: View>: View {
         let checkedSince: Date?
     }
 
+    /// The picture for ``url``: the one loaded for it, else — until the task
+    /// below catches up with a new address — whatever memory holds for that
+    /// one. Never the last address's picture for the frame in between.
+    private var shown: UIImage? {
+        if shownURL == url { return image }
+        return url.flatMap(ImageCache.shared.memoryImage(for:))
+    }
+
     var body: some View {
         Group {
-            if let image {
-                content(Image(uiImage: image))
+            if let shown {
+                content(Image(uiImage: shown))
             } else {
                 placeholder()
             }

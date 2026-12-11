@@ -20,7 +20,12 @@ struct Flyer: View {
             }
             .clipped()
             .task(id: event.flyer) {
-                image = await FlyerCache.shared.image(for: event)
+                // Nothing drawn once the event has moved on to another
+                // address: the fetch for the one before goes on when this
+                // task is cancelled, and landing late it drew the old flyer
+                // over the new.
+                let loaded = await FlyerCache.shared.image(for: event)
+                if !Task.isCancelled { image = loaded }
             }
     }
 }
