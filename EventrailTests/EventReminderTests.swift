@@ -451,9 +451,21 @@ struct EventReminderTests {
         #expect(QRCodeLink.link(typed: " https://x.com/bang_dream_info/status/1\n") == post)
         #expect(QRCodeLink.link(typed: "x.com/bang_dream_info/status/1") == post)
         #expect(QRCodeLink.link(typed: "http://example.jp/goods")?.scheme == "http")
-        for text in ["", "物販情報", "see x.com", "localhost", "ftp://example.jp/a", "mailto:goods@example.jp", "x."] {
+        for text in ["", "物販情報", "see x.com", "localhost", "ftp://example.jp/a", "mailto:goods@example.jp", "x.",
+                     "https://example.jp/a https://example.jp/b"] {
             #expect(QRCodeLink.link(typed: text) == nil, "\(text)")
         }
+    }
+
+    /// Pasted as many apps share a post — its words, then its link — or run
+    /// on into Japanese with no space: the one address written out in full.
+    @Test func aLinkIsFoundAmongTheWordsPastedWithIt() throws {
+        let post = try #require(URL(string: "https://x.com/bang_dream_info/status/1"))
+        #expect(QRCodeLink.link(typed: "物販のお知らせ https://x.com/bang_dream_info/status/1 #バンドリ") == post)
+        #expect(QRCodeLink.link(typed: "物販情報→https://x.com/bang_dream_info/status/1」") == post)
+        #expect(QRCodeLink.link(typed: "物販情報→https://x.com/bang_dream_info/status/1") == post)
+        #expect(QRCodeLink.link(typed: "https://x.com/bang_dream_info/status/1\nhttps://x.com/bang_dream_info/status/1")
+                == post)
     }
 
     /// One to an event: written again it takes the place of the one before,

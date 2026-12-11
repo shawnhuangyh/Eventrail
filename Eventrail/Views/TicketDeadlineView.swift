@@ -87,11 +87,14 @@ struct TicketDeadlineView: View {
         draft.currency ?? (tracking.currency.isEmpty ? defaultCurrency : tracking.currency)
     }
 
-    /// The page as it would be kept: a web page, or nothing.
+    /// The page as it would be kept: a web page, or nothing — read as the
+    /// goods sale's notice is (``QRCodeLink/link(typed:)``), so an order's
+    /// page pasted from a play guide's mail with its words around it is
+    /// found among them.
     private var link: URL? {
         let typed = page.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !typed.isEmpty else { return nil }
-        return QRCodeLink.link(inCode: typed.contains("://") ? typed : "https://\(typed)")
+        return QRCodeLink.link(typed: typed)
     }
 
     private var isPageUnreadable: Bool {
