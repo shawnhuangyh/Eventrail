@@ -24,8 +24,9 @@ struct LocaleSettingsView: View {
                 SectionLabel(label: "Language")
                     .padding(.top, 14)
                 // One card: every row answers "what language do I read this
-                // in", and the second's default is the first. Place names
-                // only in English, the one language they are a choice in.
+                // in", and the second's default is the first. Place and
+                // ticket names only in English, the one language they are a
+                // choice in.
                 VStack(spacing: 0) {
                     appLanguageRow
                     SettingRowDivider()
@@ -33,6 +34,10 @@ struct LocaleSettingsView: View {
                     if PlaceNames.offersChoice {
                         SettingRowDivider()
                         placeNamesRow
+                    }
+                    if TicketNames.offersChoice {
+                        SettingRowDivider()
+                        ticketNamesRow
                     }
                 }
                 .panel()
@@ -101,6 +106,16 @@ struct LocaleSettingsView: View {
     private var placeNamesRow: some View {
         Toggle(isOn: $japanesePlaceNames) {
             SettingRowLabel("character.ja", "Japanese Place Names")
+        }
+        .settingSwitch()
+        .settingRowPadding()
+    }
+
+    /// Rounds and seat classes as the ticket prints them (最速先行抽選, S席)
+    /// rather than in English — see ``TicketNames``.
+    private var ticketNamesRow: some View {
+        Toggle(isOn: Binding { TicketNames.shared.isOn } set: { TicketNames.shared.isOn = $0 }) {
+            SettingRowLabel("ticket", "Japanese Ticket Names")
         }
         .settingSwitch()
         .settingRowPadding()

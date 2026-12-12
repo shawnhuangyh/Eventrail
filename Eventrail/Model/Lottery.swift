@@ -550,8 +550,14 @@ nonisolated enum LotteryRound: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var label: String {
-        switch self {
+    /// As the reader reads it: as the site prints it, but in English with
+    /// Japanese Ticket Names off (``TicketNames``).
+    var label: String { label(japanese: TicketNames.shared.isJapanese) }
+
+    /// As the site prints it where `japanese`, else in the app's language.
+    func label(japanese: Bool) -> String {
+        if japanese { return rawValue }
+        return switch self {
         case .earliest: String(localized: "Earliest Presale Lottery",
                                comment: "A ticket sale round: the first lottery, applied for with a code packed in a CD or Blu-ray, 最速先行抽選.")
         case .first: String(localized: "First Lottery",

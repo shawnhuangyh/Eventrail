@@ -953,7 +953,7 @@ enum LotteryText {
     /// written otherwise, and "Unspecified" where the lottery had none.
     static func seatClass(_ seatClass: String) -> Text {
         if seatClass.isEmpty { return Text("Unspecified") }
-        return SeatClass(rawValue: seatClass).map { Text($0.label) } ?? Text(verbatim: seatClass)
+        return SeatClass(rawValue: seatClass).map(\.label) ?? Text(verbatim: seatClass)
     }
 
     /// How a round went: a lottery pending, won or lost — and a first-come
@@ -1172,7 +1172,7 @@ enum TicketForm {
 
     /// A seat class chip's label: its badge, then its name.
     static func seatClassLabel(_ seatClass: SeatClass, isOn: Bool) -> some View {
-        seatClassLabel(badge: seatClass.badge, name: Text(seatClass.label), isOn: isOn)
+        seatClassLabel(badge: seatClass.badge, name: seatClass.label, isOn: isOn)
     }
 
     /// The same for a class the reader typed, named as typed.

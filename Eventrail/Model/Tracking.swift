@@ -11,10 +11,11 @@ nonisolated enum TicketStatus: String, CaseIterable, Hashable, Codable {
 /// A menu rather than the whole of the answer: ``Tracking/seatClass`` is text,
 /// and these are what a Japanese promoter prints on nearly every ticket.
 ///
-/// Written down as the ticket prints it — the raw value — and shown in the
-/// reader's language, so a class chosen on a phone set to English reads back
-/// as 一般席 on an iPad set to Japanese, and one typed before the chips were
-/// translated is still recognised.
+/// Written down as the ticket prints it — the raw value — and shown so but in
+/// English with Japanese Ticket Names off (``TicketNames``), so a class
+/// chosen on a phone set to English reads back as 一般席 on an iPad set to
+/// Japanese, and one typed before the chips were translated is still
+/// recognised.
 nonisolated enum SeatClass: String, CaseIterable, Identifiable {
     case s = "S席"
     case a = "A席"
@@ -23,19 +24,16 @@ nonisolated enum SeatClass: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// What the chip and the seat tile call it.
-    var label: LocalizedStringKey {
-        switch self {
-        case .s: "S Seat"
-        case .a: "A Seat"
-        case .general: "General Seat"
-        }
-    }
+    var label: Text { Text(verbatim: name) }
 
-    /// ``label`` as a string, to tell whether it reads any differently from
-    /// the class as the ticket prints it — S Seat beside S席, and nothing
-    /// beside it in Japanese.
-    var name: String {
-        switch self {
+    /// ``label`` as a string: as the ticket prints it, or in English with
+    /// Japanese Ticket Names off (``TicketNames``), S Seat.
+    var name: String { name(japanese: TicketNames.shared.isJapanese) }
+
+    /// As the ticket prints it where `japanese`, else in the app's language.
+    func name(japanese: Bool) -> String {
+        if japanese { return rawValue }
+        return switch self {
         case .s: String(localized: "S Seat")
         case .a: String(localized: "A Seat")
         case .general: String(localized: "General Seat")
@@ -48,7 +46,9 @@ nonisolated enum SeatClass: String, CaseIterable, Identifiable {
         switch self {
         case .s: Text(verbatim: "S")
         case .a: Text(verbatim: "A")
-        case .general: Text("G", comment: "The badge on the chip for the general seat class, 一般席.")
+        case .general: TicketNames.shared.isJapanese
+            ? Text(verbatim: "一般")
+            : Text("G", comment: "The badge on the chip for the general seat class, 一般席.")
         }
     }
 

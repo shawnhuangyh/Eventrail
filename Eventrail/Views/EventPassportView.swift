@@ -3062,7 +3062,7 @@ private struct SeatStyle {
             + stats.winTypes.map(\.seatClass)
         for seatClass in classes where !seatClass.isEmpty && styles[seatClass] == nil {
             if let listed = SeatClass(rawValue: seatClass) {
-                styles[seatClass] = SeatStyle(label: Text(listed.label), badge: listed.badge,
+                styles[seatClass] = SeatStyle(label: listed.label, badge: listed.badge,
                                               color: color(of: listed))
             } else {
                 styles[seatClass] = SeatStyle(

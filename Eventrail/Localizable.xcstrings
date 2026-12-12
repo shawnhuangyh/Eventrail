@@ -9765,6 +9765,29 @@
         }
       }
     },
+    "Japanese Ticket Names" : {
+      "comment" : "A switch on Settings › Locale, in English only: ticket sale rounds and seat classes as the ticket prints them — 最速先行抽選, S席 — rather than in English.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付名と席種を日本語で表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日语显示轮次和席位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日文顯示輪次和席位"
+          }
+        }
+      }
+    },
     "Just Added" : {
       "localizations" : {
         "ja" : {
