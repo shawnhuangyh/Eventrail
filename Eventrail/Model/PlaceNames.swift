@@ -39,6 +39,11 @@ struct PlaceNames: Equatable {
         isJapanese ? Text(verbatim: region.japaneseName) : Text(region.label)
     }
 
+    /// The same as plain text, for what has to measure it before drawing it.
+    func spelling(of region: Region) -> String {
+        isJapanese ? region.japaneseName : region.englishName
+    }
+
     /// The site's sixth area, abroad.
     var overseas: Text {
         isJapanese ? Text(verbatim: AreaFilter.abroad) : Text("Overseas")

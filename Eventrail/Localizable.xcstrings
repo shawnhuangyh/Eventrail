@@ -1314,6 +1314,28 @@
         }
       }
     },
+    "%lld of ^[%lld venue](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会場%2$lld件中%1$lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 个场馆中的 %1$lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 個場館中的 %1$lld 個"
+          }
+        }
+      }
+    },
     "%lld other seat" : {
       "localizations" : {
         "ja" : {
@@ -9290,6 +9312,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提醒會停止，並移到「完成」。抽選輪次維持你記錄的結果。"
+          }
+        }
+      }
+    },
+    "Japan" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本"
           }
         }
       }
@@ -20530,6 +20574,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場館位置"
+          }
+        }
+      }
+    },
+    "Venue Map" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会場マップ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场馆地图"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場館地圖"
           }
         }
       }

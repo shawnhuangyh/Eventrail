@@ -95,6 +95,8 @@ struct EventPassportView: View {
     @State private var openExtreme: PassportExtreme?
     /// Which ranked list has its whole list open, if either.
     @State private var openRanking: PassportRanking?
+    /// Where the map is open in full, if it is.
+    @State private var openMap: PassportMapOpening?
     /// The lottery card's list open, if one is, and the spending card's, and
     /// the class that card's chips read its dearest and cheapest over — held
     /// here rather than on the cards, which are made again as the Duo opens
@@ -336,6 +338,9 @@ struct EventPassportView: View {
             PassportExtremesSheet(extreme: extreme, spans: extreme.spans(of: stats))
         }
         .passportDrawer(item: $openRanking) { PassportRankingSheet(ranking: $0) }
+        .passportDrawer(item: $openMap) {
+            PassportMapSheet(opening: $0, venues: venues(on: stats), total: stats.venues, scope: scope)
+        }
         .passportDrawer(item: $openLotteryList) { PassportLotteryCard.drawer($0, stats: stats) }
         .passportDrawer(item: $openTicketList) {
             PassportSpendingCard.drawer($0, stats: stats, seatFilter: seatFilter)
@@ -348,7 +353,10 @@ struct EventPassportView: View {
                 card: card, scope: scope,
                 drawing: ShareDrawing(revision: store.revision, placed: placings.count,
                                       rates: ExchangeRates.shared.rates?.published),
-                map: card == .summary ? PassportMapPicture.Request(region: Self.japan, aspect: Self.mapAspect) : nil
+                map: card == .summary
+                    ? PassportMapPicture.Request(rect: PassportMapFrame.japan(for: venues(on: stats)),
+                                                 aspect: Self.mapAspect)
+                    : nil
             ) { picture in
                 sharedCard(card, stats: stats, picture: picture)
             }
@@ -636,10 +644,10 @@ struct EventPassportView: View {
     /// a phone's proportion — and left out where none could be taken.
     private func summaryCard(_ stats: PassportStats, asPicture: Bool = false,
                              map picture: PassportMapPicture? = nil) -> some View {
-        let pins = pins(stats)
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             if !asPicture || picture != nil {
-                mapFace(stats, pins: pins, picture: picture)
+                PassportCountryMap(venues: venues(on: stats), prefectures: stats.prefectures, picture: picture,
+                                   open: { openMap = $0 }, share: { sharing = .summary })
                     // Wider over the Duo's first page, in the board's
                     // proportion: square there, the map alone filled the
                     // screen's height. The whole country still fits — with
@@ -659,137 +667,6 @@ struct EventPassportView: View {
 
     /// The map's proportion on one page.
     private static let mapAspect: CGFloat = 1 / 0.98
-
-    /// The map, or its picture, with its readings in the corner and the
-    /// card's Share over it.
-    private func mapFace(_ stats: PassportStats, pins: [Pin], picture: PassportMapPicture?) -> some View {
-        Group {
-            if let picture {
-                Image(uiImage: picture.snapshot.image)
-                    .resizable()
-                    .overlay(alignment: .topLeading) {
-                        ForEach(pins) { pin in
-                            dot(pin).position(picture.snapshot.point(for: pin.coordinate))
-                        }
-                    }
-                    .clipped()
-            } else {
-                map(pins)
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            // Both in the one corner, on the map rather than under it:
-            // they are readings of the map, and the figures below are
-            // readings of the library. The corner is the right-hand
-            // one because the left is Apple's — the Maps logo sits
-            // there and is not ours to cover.
-            //
-            // The key to the dots first, then what they add up to:
-            // how to read the map, and then its reading.
-            VStack(alignment: .trailing, spacing: 6) {
-                // Only once the dots differ. "1 → 1" is a key to a
-                // scale that has one value on it.
-                if let most = pins.map(\.count).max(), most > 1 {
-                    legend(most: most)
-                }
-                if stats.prefectures > 0 {
-                    prefectures(stats)
-                }
-            }
-            .padding(12)
-        }
-        .overlay(alignment: .topTrailing) {
-            // The card has no header to carry it, and the corner
-            // across from Apple's logo is free.
-            PassportShareButton { sharing = .summary }
-                .padding(12)
-        }
-    }
-
-    private func prefectures(_ stats: PassportStats) -> some View {
-        Text("\(stats.prefectures) of 47 prefectures")
-            .font(.system(size: 10.5, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .capsulePanel()
-    }
-
-    /// The country, with a dot on every hall anything has been able to place.
-    ///
-    /// **Eventernote publishes no coordinate**, only an address, so a hall is
-    /// on this map because ``VenuePlaces`` has already been asked about it —
-    /// by an event's sheet, by the hall's own page, or by the placement run
-    /// behind an import. A hall nothing has asked about yet is not drawn in
-    /// the middle of the sea; it is simply missing from the map until one of
-    /// those asks, or Settings' Refresh Venue Locations does — the Passport
-    /// itself asks nothing (see ``readPlacings()``).
-    ///
-    /// Fixed rather than scrollable, for the reason ``VenueMap`` gives: this
-    /// sits inside a page that scrolls, and a map that swallowed the drag would
-    /// trap it.
-    private func map(_ pins: [Pin]) -> some View {
-        Map(initialPosition: .region(Self.japan), interactionModes: []) {
-            ForEach(pins) { pin in
-                Annotation(pin.venue, coordinate: pin.coordinate) { dot(pin) }
-                    .annotationTitles(.hidden)
-            }
-        }
-        .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
-        .allowsHitTesting(false)
-        .accessibilityLabel("Map of the venues you have been to")
-    }
-
-    /// Hokkaidō to Okinawa. The whole country or none of it: a frame drawn
-    /// around wherever the reader happens to have been would redraw itself
-    /// every time they went somewhere new, and a Passport that only showed
-    /// Kantō until you left it would never show you that you had not.
-    private static let japan = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 36.2, longitude: 137.6),
-        latitudinalMeters: 2_500_000,
-        longitudinalMeters: 2_500_000
-    )
-
-    /// A hall drawn at its size: the more events the reader has spent there,
-    /// the larger and the stronger the dot.
-    ///
-    /// One dot per hall rather than one per event — a hundred events at the
-    /// Budōkan drawn as a hundred dots is one dot, and says a hundred times
-    /// less than this does.
-    private func dot(_ pin: Pin) -> some View {
-        let weight = pin.weight
-        let radius = 3.5 + weight * 6.5
-        return ZStack {
-            Circle()
-                .fill(Color.brandTint.opacity(0.13))
-                .frame(width: radius * 5.2, height: radius * 5.2)
-            Circle()
-                .fill(Color.brandTint.opacity(weight > 0.6 ? 1 : weight > 0.3 ? 0.78 : 0.5))
-                .overlay { Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1) }
-                .frame(width: radius * 2, height: radius * 2)
-        }
-    }
-
-    /// What the sizes mean, since the dots are the only thing on the map that
-    /// carries a number.
-    private func legend(most: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach([0.0, 0.5, 1.0], id: \.self) { weight in
-                let radius = 3.5 + weight * 6.5
-                Circle()
-                    .fill(Color.brandTint.opacity(weight > 0.6 ? 1 : weight > 0.3 ? 0.78 : 0.5))
-                    .frame(width: radius, height: radius)
-            }
-            Text(verbatim: "1 → \(most.formatted())")
-                .font(.system(size: 10, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .capsulePanel()
-    }
 
     /// What the slice adds up to, set out the way a passport sets out its
     /// holder: the two that say how much across the top, the three that say
@@ -1042,31 +919,25 @@ struct EventPassportView: View {
 
     // MARK: - Placing the halls
 
-    /// A hall on the map, and how much of the reader's past it holds.
-    private struct Pin: Identifiable {
-        let venue: String
-        let count: Int
-        let coordinate: CLLocationCoordinate2D
-        /// Where this hall stands between the least visited and the most, which
-        /// is what sizes and shades the dot.
-        let weight: Double
-
-        var id: String { venue }
-    }
-
-    private func pins(_ stats: PassportStats) -> [Pin] {
-        var coordinates: [String: CLLocationCoordinate2D] = [:]
-        for event in stats.events where coordinates[event.venue] == nil {
-            if let placing = placings[event.id] {
-                coordinates[event.venue] = placing.item.location.coordinate
-            }
+    /// The slice's halls that have been placed, busiest first.
+    ///
+    /// Abroad where its address names no prefecture and its own clock is not
+    /// Japan's — or, where nothing has said which clock it keeps, where it
+    /// stands outside the country as the map frames it.
+    private func venues(on stats: PassportStats) -> [VisitedVenue] {
+        var held: [String: VenuePlaces.Placing] = [:]
+        for event in stats.events where held[event.venue] == nil {
+            held[event.venue] = placings[event.id]
         }
-        let most = Double(max(1, stats.topVenues.first?.count ?? 1))
+        let country = PassportMapFrame.japan(reachingOkinawa: true)
         return stats.topVenues.compactMap { ranking in
-            coordinates[ranking.name].map {
-                Pin(venue: ranking.name, count: ranking.count, coordinate: $0,
-                    weight: Double(ranking.count) / most)
-            }
+            guard let placing = held[ranking.name] else { return nil }
+            let coordinate = placing.item.location.coordinate
+            let isAbroad = ranking.detail == nil
+                && (placing.timeZone.map { $0.identifier != Event.publishedZone.identifier }
+                    ?? !country.contains(MKMapPoint(coordinate)))
+            return VisitedVenue(name: ranking.name, prefecture: ranking.detail, count: ranking.count,
+                                isAbroad: isAbroad, coordinate: coordinate)
         }
     }
 
@@ -1813,7 +1684,7 @@ private struct PassportDrawerPanel: View {
 /// Shared so the two drawers open the same way — an X in the corner rather
 /// than a Done in a toolbar, because neither of them is asking the reader to
 /// decide anything.
-private struct PassportSheetHeader: View {
+struct PassportSheetHeader: View {
     @Environment(\.dismiss) private var dismiss
     /// Set where the drawer is drawn beside the Duo's fold rather than
     /// presented: there `dismiss` would take the whole Passport off the stack.
@@ -1899,7 +1770,7 @@ private struct PassportRowLink<Value: Hashable, Label: View>: View {
 /// Its own type rather than a method on the screen because the card and the
 /// full list behind its See All both draw it, and they are the two things most
 /// likely to drift.
-private struct PassportRankRow: View {
+struct PassportRankRow: View {
     let row: PassportStats.Ranking
     /// The highest count in the list, which is what the bar is drawn against.
     let most: Int

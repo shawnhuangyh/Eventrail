@@ -144,6 +144,19 @@ enum Region: String, CaseIterable, Identifiable, Hashable {
         return nil
     }
 
+    /// The area in English, for ``PlaceNames`` where a name is wanted as plain
+    /// text rather than drawn — ``label`` as it reads in the one language that
+    /// prints it.
+    nonisolated var englishName: String {
+        switch self {
+        case .kanto: "Kantō"
+        case .kansai: "Kansai"
+        case .tokai: "Tōkai"
+        case .north: "Northern Japan"
+        case .west: "Western Japan"
+        }
+    }
+
     /// A prefecture's name in English — what an English reader sees unless
     /// they ask for the site's spelling (``PlaceNames``). Without 都, 府 or
     /// 県, as English names them, and with the long vowels the areas' own

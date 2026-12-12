@@ -99,11 +99,11 @@ struct PassportShareButton: View {
 /// a `Map` is the one thing ``PassportCardImage`` cannot draw, and comes out
 /// blank.
 struct PassportMapPicture {
-    let snapshot: MKMapSnapshotter.Snapshot
+    let image: UIImage
 
     /// What the map is of, and its proportion on the card.
     struct Request {
-        let region: MKCoordinateRegion
+        let rect: MKMapRect
         let aspect: CGFloat
     }
 
@@ -112,9 +112,11 @@ struct PassportMapPicture {
     static func take(_ request: Request, scheme: ColorScheme) async -> PassportMapPicture? {
         let width = PassportCardImage.cardWidth
         let options = MKMapSnapshotter.Options()
-        options.region = request.region
         options.size = CGSize(width: width, height: width / request.aspect)
-        let configuration = MKStandardMapConfiguration(elevationStyle: .flat)
+        // As the card works its own frame out, so the bubbles land where the
+        // country is drawn (``PassportCountryMap``).
+        options.mapRect = PassportMapFrame.fitted(request.rect, to: options.size)
+        let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         configuration.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = configuration
         options.traitCollection = UITraitCollection { traits in
@@ -122,7 +124,7 @@ struct PassportMapPicture {
             traits.displayScale = PassportCardImage.scale
         }
         guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
-        return PassportMapPicture(snapshot: snapshot)
+        return PassportMapPicture(image: snapshot.image)
     }
 }
 
