@@ -306,7 +306,7 @@ Screens read through the `@Query` descriptors in [LibraryQueries.swift](Eventrai
 
 **Removals**: `removeAllEvents` empties every entry (never deleting it), unfollows everyone, unlinks the account and marks every date unread, all as tombstones. **Every removal empties the event's record too** (lotteries, ticket, seat, cost, note; not the heart), **so every way out of the library asks first**, through `confirmingRemoval(isPresented:remove:)` and `EventRemoval` in [Panels.swift](Eventrail/Views/Components/Panels.swift) — a new way out goes through it too.
 
-**Capability**: [Eventrail.entitlements](Eventrail.entitlements) carries CloudKit (`iCloud.moe.shawn.Eventrail`), `aps-environment` and Time Sensitive Notifications (`com.apple.developer.usernotifications.time-sensitive`), with `remote-notification` in Info.plist; **a device build needs iCloud, Push and Time Sensitive Notifications enabled on the App ID**. The App Group `group.moe.shawn.Eventrail` is on the app and the extension ([EventrailWidgets.entitlements](EventrailWidgets.entitlements)); Xcode Cloud needs the group and the extension's and watch's App IDs registered first (one device build from Xcode does it). **The schema is created in Development by the first save and must be deployed to Production in the CloudKit Console before TestFlight can sync** (`CD_LibraryEntry`, `CD_LibraryEvent`, `CD_LibraryLottery`, `CD_LibraryPlanItem`, `CD_FollowingReadMark`, `CD_FollowedPerformer`, `CD_LibrarySettings`, `CD_LibraryMembership`); every new column is deployed again.
+**Capability**: [Eventrail.entitlements](Eventrail.entitlements) carries CloudKit (`iCloud.moe.shawn.Eventrail`), `aps-environment` and Time Sensitive Notifications (`com.apple.developer.usernotifications.time-sensitive`), with `remote-notification` in Info.plist; **a device build needs iCloud, Push and Time Sensitive Notifications enabled on the App ID**. The App Group `group.moe.shawn.Eventrail` is on the app and the extension ([EventrailWidgets.entitlements](EventrailWidgets.entitlements)); Xcode Cloud needs the group and the extension's and watch's App IDs registered first (one device build from Xcode does it). **The schema is created in Development by the first save and must be deployed to Production in the CloudKit Console before TestFlight can sync** — internal builds included, so before the push to `main` that carries a new column (`CD_LibraryEntry`, `CD_LibraryEvent`, `CD_LibraryLottery`, `CD_LibraryPlanItem`, `CD_FollowingReadMark`, `CD_FollowedPerformer`, `CD_LibrarySettings`, `CD_LibraryMembership`); every new column is deployed again.
 
 ## The Live Activity
 
@@ -484,7 +484,7 @@ The Duo (`iPhone19,4`, iOS 27.1): an outer screen of 466 × 678 pt used closed, 
 - **The menu bar** (`AppCommands`): Settings… (⌘,) over whatever is up, never twice (`standsAsSettings(covered:)`), and ⌘1–⌘4, through `focusedSceneValue`.
 - **No Live Activities, widgets, watch app, fold APIs, document camera or `Playgrounds`** (fenced, or `platformFilters = (ios)`). **No `defaultSize` on the window**: Catalyst pins its smallest and largest size to it (`UIWindowScene.sizeRestrictions`).
 - **The sandbox is build settings conditioned on `[sdk=macosx*]`**, as are `UIApplicationSceneManifest_Generation` (more than one window) and `UIApplicationSupportsIndirectInputEvents`.
-- **Universal purchase**; Xcode Cloud archives a Catalyst build from `release`. Whether `aps-environment` reaches the Mac is unseen.
+- **Universal purchase**; Xcode Cloud archives a Catalyst build from `main` (internal testing) and from `release` (external). Whether `aps-environment` reaches the Mac is unseen.
 - **Checking it**: build for `variant=Mac Catalyst` with `CODE_SIGNING_ALLOWED=NO` and a check bundle id (never the reader's container), sign ad hoc with the sandbox and outgoing connections (`codesign --force --deep --sign - --entitlements …`), launch with `-ApplePersistenceIgnoreState YES`, and capture with `screencapture -o -x -l<window id>`. Temporary `#if DEBUG` hooks in `Launch` supply something to show; strip them.
 
 ## The look
@@ -529,22 +529,22 @@ xcodebuild test -scheme Eventrail -destination '<dest>' '-only-testing:Eventrail
 
 ## Branches and releases
 
-**Every change goes on `main`. `release` is what testers run, and only a pull request advances it, on Shawn's word.** Xcode Cloud builds from `release`, sending the iOS and Mac Catalyst builds to TestFlight.
+**Every change goes on `main`, and every push to it is a build for TestFlight's internal testers. `release` is what external testers run, and only a pull request advances it, on Shawn's word.** Xcode Cloud builds the iOS and Mac Catalyst apps on a push to either branch: `main` to internal testing, `release` to external.
 
 ```bash
 # ordinary work — this is all of it
 git switch main
 # edit, build, commit
-git push
+git push        # Xcode Cloud sends it to internal testers
 
 # only when Shawn says a build should go out
 gh pr create --base release --head main --title "release: <what is in this build>"
-# merged on his word; Xcode Cloud builds and distributes from release
+# merged on his word; Xcode Cloud sends it to external testers
 ```
 
-**Don't open that pull request unasked, and never push to `release` directly** — readiness for testers is his call.
+**Don't open that pull request unasked, and never push to `release` directly** — readiness for external testers is his call.
 
-- **Keep `main` buildable**: build the iOS app *and* the Mac Catalyst app before pushing; nothing else checks.
+- **Keep `main` buildable**: build the iOS app *and* the Mac Catalyst app before pushing; nothing else checks, and a push that doesn't build is a failed internal build.
 - **A hotfix branches off `release`** while `main` holds unfinished work (`git switch -c fix/<summary> release`), goes to `release` by PR, and is merged into `main` too.
 - A PR into `main` is optional, for work worth reviewing; its branch is named by commit type (`feat/`, `fix/`, …).
 - **Pull requests are written in English.**
