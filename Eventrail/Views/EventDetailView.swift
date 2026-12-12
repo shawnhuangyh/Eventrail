@@ -249,7 +249,7 @@ struct EventDetailView: View {
     /// sheet up, see ``View/eventPane(_:)`` — it is handed no close button,
     /// and puts nothing in the bar.
     private var pane: some View {
-        detail
+        Apart { detail }
             .toolbar {
                 if let closeBeside {
                     ToolbarItem(placement: .primaryAction) {
@@ -273,7 +273,7 @@ struct EventDetailView: View {
         // navigation bar stays hidden at the root and comes back — with its
         // back button — on whatever is pushed onto it.
         NavigationStack(path: $path) {
-            detail
+            Apart { detail }
                 .toolbar(.hidden, for: .navigationBar)
                 .toolbar { actionBar }
                 // For the pages pushed on it, which have a bar.
@@ -297,29 +297,33 @@ struct EventDetailView: View {
         .advertisesHandoff(of: event)
     }
 
+    /// The page itself. Every card is drawn ``Apart``, and so is this from the
+    /// stack around it: worked out one inside another, the sheet took nearly
+    /// the whole of an iPhone's main thread stack, and a long 概要 ran off the
+    /// end of it. A card added here goes in one too.
     private var detail: some View {
         ZStack(alignment: .topTrailing) {
             ScrollView {
                 VStack(spacing: 14) {
-                    header
+                    Apart { header }
                     if isWide {
                         // The cards' own margins meet between the columns,
                         // twice as wide as a margin; drawn together, the gap
                         // is the one between two cards in a column.
                         HStack(alignment: .top, spacing: -22) {
-                            VStack(spacing: 14) { eventCards }
+                            VStack(spacing: 14) { Apart { eventCards } }
                             VStack(spacing: 14) {
-                                venueCard
-                                if !event.performers.isEmpty { performersCard }
-                                linksCard
+                                Apart { venueCard }
+                                if !event.performers.isEmpty { Apart { performersCard } }
+                                Apart { linksCard }
                                 provenanceLines
                             }
                         }
                     } else {
-                        eventCards
-                        if !event.performers.isEmpty { performersCard }
-                        venueCard
-                        linksCard
+                        Apart { eventCards }
+                        if !event.performers.isEmpty { Apart { performersCard } }
+                        Apart { venueCard }
+                        Apart { linksCard }
                         provenanceLines
                     }
                 }
@@ -455,7 +459,7 @@ struct EventDetailView: View {
         if changes != nil || summaryEdits != nil {
             ListingChangesCard(changes: changes, summary: summaryEdits, clock: clock)
         }
-        timelineCard
+        Apart { timelineCard }
         // Beside the hours, since that is what it is about. Only
         // where the reader keeps another event that day.
         let sameDay = sameDay
@@ -472,14 +476,14 @@ struct EventDetailView: View {
         // alone until it is added. A removal keeps whatever was
         // written, so re-adding brings the tiles back as they were.
         if store.isInLibrary(event) {
-            ticketTiles
+            Apart { ticketTiles }
             // What to be there for and what is in hand, and on an event gone
             // by, what is written down afterwards.
             EventPlanCard(event: event, clock: clock, editing: $editingReminder,
                           isPicking: $isPickingCode, isScanning: $isScanningCode,
                           releaseHold: releaseHold)
         }
-        summaryCard
+        Apart { summaryCard }
     }
 
     /// Why the page could not be read, where it could not, and where its

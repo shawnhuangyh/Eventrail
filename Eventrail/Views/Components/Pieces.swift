@@ -36,6 +36,23 @@ struct FlyerThumbnail: View {
     }
 }
 
+/// A part of a page worked out on its own, rather than inside whatever holds
+/// it.
+///
+/// A property returning `some View` is part of its caller's body: worked out
+/// within it, on the same stack, and held whole in its value, which every
+/// modifier over it copies. On a page of many cards that adds up — the event
+/// sheet's came to some 870 KB of stack in a Debug build, 600 KB in a Release
+/// one, of the 1 MB an iPhone's main thread has — and the next thing to want
+/// any, the search for links in a 概要, crashed the app. Put in one of these,
+/// a part is a closure to its holder, and SwiftUI asks it for its body once
+/// the holder's own is done.
+struct Apart<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
+}
+
 /// The way out of a sheet that floats its own over the top of the page, as an
 /// event's sheet and the ticket stub do: a glyph in a glass circle, named
 /// Close for VoiceOver, and pressed by Escape — `shortcut`, nil while a sheet
