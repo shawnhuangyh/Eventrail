@@ -230,6 +230,10 @@ final class EventStore {
     /// The lottery rounds the reader entered, by event id and then by round,
     /// kept the same way — see ``LibraryLottery``.
     private var lotteryRows: [Event.ID: [String: LibraryLottery]] = [:]
+    /// The passes, by each event they are for and then by round — read from
+    /// ``lotteryRows``' shared rows (``LibraryDatabase/sharedIndex(_:)``) and
+    /// read again as one is written.
+    private var sharedRows: [Event.ID: [String: LibraryLottery]] = [:]
     /// The reminders and queue tickets, by event id and then by item, kept the
     /// same way — see ``LibraryPlanItem``.
     private var planRows: [Event.ID: [String: LibraryPlanItem]] = [:]
@@ -534,6 +538,7 @@ final class EventStore {
         entries = LibraryDatabase.index((try? context.fetch(FetchDescriptor<LibraryEntry>())) ?? [],
                                         by: \.eventID, preferring: LibraryEntry.isPreferred)
         lotteryRows = LibraryDatabase.lotteryIndex((try? context.fetch(FetchDescriptor<LibraryLottery>())) ?? [])
+        sharedRows = LibraryDatabase.sharedIndex(lotteryRows)
         planRows = LibraryDatabase.planIndex((try? context.fetch(FetchDescriptor<LibraryPlanItem>())) ?? [])
         readMarks = LibraryDatabase.index((try? context.fetch(FetchDescriptor<FollowingReadMark>())) ?? [],
                                           by: \.eventID, preferring: FollowingReadMark.isPreferred)
@@ -668,7 +673,15 @@ final class EventStore {
         var answers = heldAnswers
         change(&answers)
         answers.tracking.edits = [:]
-        let listed = answers.tracking.lotteries
+        var listed = answers.tracking.lotteries
+        // A removal leaves a pass to the events of it still kept: it goes
+        // with the last of them.
+        if clearing {
+            listed += heldAnswers.tracking.lotteries.filter { pass in
+                pass.spansShows && !listed.contains { $0.id == pass.id }
+                    && pass.shows.contains { $0 != event.id && entries[$0]?.inLibrary == true }
+            }
+        }
         let listMoved = listed != heldAnswers.tracking.lotteries
             || (clearing && lotteryRows[event.id]?.values.contains(where: \.holdsUnreadableRound) == true)
         // The plan is its own rows, written the same way.
@@ -694,8 +707,12 @@ final class EventStore {
         guard !given.isEmpty || listMoved || planMoved else { return }
         let now = Date.now
         if listMoved {
-            LibraryDatabase.writeLotteries(listed, for: event.id, rows: &lotteryRows, entry: held,
-                                           dated: now, clearing: clearing, in: database.context)
+            LibraryDatabase.writeRounds(listed, for: event.id, rows: &lotteryRows, shared: &sharedRows,
+                                        entry: held, dated: now, clearing: clearing, in: database.context)
+            // A pass is in the record of every event it is, or was, for.
+            for pass in listed + heldAnswers.tracking.lotteries where !pass.shows.isEmpty {
+                for show in pass.shows { records[show] = nil }
+            }
         }
         if planCleared {
             LibraryDatabase.clearPlan(for: event.id, rows: planRows, dated: now)
@@ -859,8 +876,10 @@ final class EventStore {
 
     private func tracking(of id: Event.ID) -> Tracking {
         if let record = records[id] { return record }
-        guard entries[id] != nil || lotteryRows[id] != nil || planRows[id] != nil else { return Tracking() }
-        let record = LibraryDatabase.tracking(of: entries[id], rows: lotteryRows[id], plan: planRows[id])
+        guard entries[id] != nil || lotteryRows[id] != nil || planRows[id] != nil || sharedRows[id] != nil
+        else { return Tracking() }
+        let record = LibraryDatabase.tracking(of: entries[id], rows: lotteryRows[id], plan: planRows[id],
+                                              shared: sharedRows[id], on: id)
         records[id] = record
         return record
     }
@@ -995,8 +1014,25 @@ final class EventStore {
     // MARK: - Writing
 
     func setTracking(_ tracking: Tracking, for event: Event) {
+        let before = self.tracking(for: event)
         edit(event) { $0.tracking = tracking }
+        keepShows(newlyIn: tracking, since: before, on: event)
         save()
+    }
+
+    /// Adds to the library each event a pass in `tracking` was given since
+    /// `before` that is not in it (Shawn): a pass bought for DAY2 is the
+    /// reader meaning to go to DAY2. Only an event named just now: one taken
+    /// out of the library while a pass still names it stays out.
+    private func keepShows(newlyIn tracking: Tracking, since before: Tracking, on event: Event) {
+        let held = Dictionary(before.lotteries.map { ($0.id, Set($0.shows)) }) { first, _ in first }
+        for pass in tracking.lotteries where pass.spansShows {
+            for id in pass.shows where id != event.id && held[pass.id]?.contains(id) != true {
+                guard entries[id]?.inLibrary != true, let show = self.event(id: id) else { continue }
+                edit(show) { $0.inLibrary = true }
+                placeAdded(show)
+            }
+        }
     }
 
     /// Writes `reminder` onto `event` as the one time of its kind of the
@@ -1171,6 +1207,8 @@ final class EventStore {
         for id in planRows.keys {
             LibraryDatabase.clearPlan(for: id, rows: planRows, dated: now)
         }
+        // The passes went with the shared rows, which no entry names.
+        sharedRows = LibraryDatabase.sharedIndex(lotteryRows)
         records.removeAll(keepingCapacity: true)
         // Every Following date back to unread, on every device: written as a
         // record with no fingerprint rather than dropped, or the other

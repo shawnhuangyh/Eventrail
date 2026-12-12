@@ -19,8 +19,12 @@ nonisolated struct LotteryList {
     let rows: [LotteryRow]
 
     init(events: some Sequence<Event>, tracking: (Event) -> Tracking) {
-        rows = events.filter(\.isUpcoming).flatMap { event in
-            tracking(event).lotteries.filter(\.isLottery).map { LotteryRow(event: event, entry: $0) }
+        let events = events.filter(\.isUpcoming)
+        // A pass once, on the first of its events still to come.
+        let owners = SharedRounds.owners(in: events, tracking: tracking)
+        rows = events.flatMap { event in
+            tracking(event).counted(on: event.id, owners: owners).lotteries.filter(\.isLottery)
+                .map { LotteryRow(event: event, entry: $0) }
         }
     }
 

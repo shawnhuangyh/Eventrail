@@ -105,7 +105,12 @@ nonisolated struct LibraryBackup: Sendable {
     /// first-come round with one is a plan until the reader says how it
     /// went. A build that has never heard of it would read a sale planned as
     /// a seat got, and count a ticket the reader doesn't hold.
-    static let currentFormat: UInt8 = 16
+    ///
+    /// 17: a round may be a pass, for several events (``LotteryEntry/shows``),
+    /// with its own price (``LotteryEntry/cost``), and is in the record of
+    /// each of them. A build that has never heard of it would read the one
+    /// pass as a round of each event, write it twice, and count it twice.
+    static let currentFormat: UInt8 = 17
 
     var app: String
     var created: Date

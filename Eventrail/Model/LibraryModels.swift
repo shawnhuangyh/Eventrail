@@ -20,7 +20,8 @@ import SwiftData
 // - ``FollowingReadMark`` is a Following date's read, written as the reader
 //   opens a row — often, and on whichever device is in their hand.
 // - ``LibraryLottery`` is one lottery round the reader entered for an event,
-//   so two devices each adding a round while apart both keep theirs.
+//   so two devices each adding a round while apart both keep theirs — or for
+//   several events, a pass, one row that each of them reads.
 //
 // CloudKit's rules shape every property here: each one has a default or is
 // optional, and nothing is `.unique` — two devices each writing a row for the
@@ -207,7 +208,8 @@ final class LibraryEntry {
 final class LibraryLottery {
     /// Which of two rows for one round is kept, where they tie.
     var uid: UUID = UUID()
-    /// Eventernote's id for the event the round was entered for.
+    /// Eventernote's id for the event the round was entered for — or, for a
+    /// pass, ``sharedEventID``, its events named in the round itself.
     var eventID: String = ""
     /// ``LotteryEntry/id``, as text: what two rows for one round share, with
     /// ``eventID`` — a round carried over from before entries has the same id
@@ -711,6 +713,14 @@ extension LibraryPlanItem {
 }
 
 extension LibraryLottery {
+    /// What ``eventID`` says on the row of a pass — a round whose ticket is
+    /// for several events (``LotteryEntry/shows``) — which is none of theirs
+    /// alone: one row whichever event it is opened from, so CloudKit settles
+    /// the pass whole, as it settles any round. Eventernote's ids are numbers,
+    /// so this is never one of theirs, and a build from before passes reads
+    /// it as no event's at all rather than misreading it as one's.
+    static let sharedEventID = "shared"
+
     /// The round this row holds, or nil where it was taken out — or holds
     /// none this build can read.
     var lottery: LotteryEntry? {

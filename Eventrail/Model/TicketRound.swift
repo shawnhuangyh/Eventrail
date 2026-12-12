@@ -315,11 +315,15 @@ nonisolated struct TicketRoundList {
     let inProgress: [TicketRound]
 
     init(events: some Sequence<Event>, at now: Date = .now, tracking: (Event) -> Tracking) {
+        let events = Array(events)
+        // A pass once, on the first of its events still to come.
+        let owners = SharedRounds.owners(in: events, at: now, tracking: tracking)
         var rounds: [TicketRound] = []
         for event in events {
-            let record = tracking(event)
+            let record = tracking(event).counted(on: event.id, owners: owners)
             for entry in record.lotteriesInOrder where Self.isTriedFor(entry) {
-                rounds.append(TicketRound(event: event, entry: entry, cost: record.price, at: now))
+                rounds.append(TicketRound(event: event, entry: entry,
+                                          cost: entry.isPass ? entry.price : record.price, at: now))
             }
         }
         self.rounds = rounds

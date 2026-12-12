@@ -401,6 +401,7 @@ private struct TicketListMenu: View {
 /// entry to the ticket, and the one button for the next step. The card above
 /// the dates opens the round (``TicketsView``).
 struct TicketRoundCard: View {
+    @Environment(EventStore.self) private var store
     let round: TicketRound
     let clock: TimeDisplay
     /// Whether its button is filled: the ones that need the reader.
@@ -439,8 +440,15 @@ struct TicketRoundCard: View {
                                 .scalingFont(size: 14.5, weight: .semibold)
                                 .foregroundStyle(Color.primary)
                                 .lineLimit(1)
-                            Text(verbatim: "\(round.event.shown(on: clock).dayLine) · \(round.event.venue)")
-                                .lineLimit(1)
+                            // A round for several shows names them rather
+                            // than the one day, until it is won for one.
+                            if round.entry.spansShows, round.entry.showWon == nil {
+                                Text("\(PassShows.caption(of: round.entry, from: round.event, in: store)) · \(round.event.venue)")
+                                    .lineLimit(1)
+                            } else {
+                                Text(verbatim: "\(round.event.shown(on: clock).dayLine) · \(round.event.venue)")
+                                    .lineLimit(1)
+                            }
                             if let detail = TicketRoundText.detail(of: round, adding: .place) {
                                 detail.lineLimit(1)
                             }
@@ -662,6 +670,11 @@ struct RoundResultControl: View {
 
     private var entry: LotteryEntry { round.entry }
 
+    /// " · Tokyo" for a choice for one of the round's shows.
+    private func showName(of choice: LotteryChoice) -> String {
+        PassShows.choiceSuffix(choice, in: entry, from: round.event, store: store)
+    }
+
     var body: some View {
         Group {
             switch style {
@@ -678,7 +691,7 @@ struct RoundResultControl: View {
                 Button {
                     give(.won(choice.id))
                 } label: {
-                    Text("\(Text("\(LotteryChoice.ordinal(index)) Choice")) · \(LotteryText.seatClass(choice.seatClass)) × \(choice.quantity)")
+                    Text("\(Text("\(LotteryChoice.ordinal(index)) Choice")) · \(LotteryText.seatClass(choice.seatClass)) × \(choice.quantity)\(showName(of: choice))")
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -736,7 +749,7 @@ struct RoundResultControl: View {
                             } else {
                                 Text("Won")
                             }
-                            LotteryText.won(choice)
+                            Text("\(LotteryText.won(choice))\(showName(of: choice))")
                         }
                     }
                 }

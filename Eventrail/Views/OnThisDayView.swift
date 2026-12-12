@@ -201,7 +201,7 @@ struct OnThisDayView: View {
     /// applied for — whatever of it was written down.
     private func ticketDetail(_ tracking: Tracking) -> Text {
         var parts: [Text] = []
-        if let price = tracking.price { parts.append(Text(verbatim: price.formatted)) }
+        if let price = tracking.ticketPrice { parts.append(Text(verbatim: price.formatted)) }
         if let won = tracking.wonLottery {
             if !won.round.isEmpty { parts.append(LotteryText.round(of: won)) }
             if won.isLottery, won.applications > 0 {

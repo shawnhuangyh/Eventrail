@@ -718,8 +718,12 @@ nonisolated struct LotteryOpeningAlert: Hashable {
     /// Every round of `events` with an opening written, lotteries and
     /// first-come rounds alike — a ``LotteryList`` leaves the second out.
     static func rows(in events: some Sequence<Event>, tracking: (Event) -> Tracking) -> [LotteryRow] {
-        events.flatMap { event in
-            tracking(event).lotteries.filter { $0.opens != nil }.map { LotteryRow(event: event, entry: $0) }
+        let events = Array(events)
+        // A pass once, on the first of its events still to come.
+        let owners = SharedRounds.owners(in: events, tracking: tracking)
+        return events.flatMap { event in
+            tracking(event).counted(on: event.id, owners: owners).lotteries.filter { $0.opens != nil }
+                .map { LotteryRow(event: event, entry: $0) }
         }
     }
 
@@ -972,8 +976,13 @@ nonisolated struct TicketStageAlert: Hashable {
     /// Every round won on `events`, a first-come round's included — which a
     /// ``LotteryList`` leaves out.
     static func rows(in events: some Sequence<Event>, tracking: (Event) -> Tracking) -> [LotteryRow] {
-        events.flatMap { event in
-            tracking(event).lotteries.filter(\.isWon).map { LotteryRow(event: event, entry: $0) }
+        let events = Array(events)
+        // A pass's payment and pickup once, on the first of its events
+        // still to come.
+        let owners = SharedRounds.owners(in: events, tracking: tracking)
+        return events.flatMap { event in
+            tracking(event).counted(on: event.id, owners: owners).lotteries.filter(\.isWon)
+                .map { LotteryRow(event: event, entry: $0) }
         }
     }
 

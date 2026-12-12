@@ -3398,11 +3398,18 @@ private struct PassportTicketRow: View {
                 Text(verbatim: ticket.event.title)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
-                Text(verbatim: "\(ticket.event.shown(on: timeDisplay).dayLine) · \(ticket.event.venue)")
-                    .font(.system(size: 11.5))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                // A pass, counted once on its first show, says how many it was for.
+                Group {
+                    if ticket.shows.count > 1 {
+                        Text("\(ticket.event.shown(on: timeDisplay).dayLine) · \(Text("Pass for ^[\(ticket.shows.count) show](inflect: true)"))")
+                    } else {
+                        Text(verbatim: "\(ticket.event.shown(on: timeDisplay).dayLine) · \(ticket.event.venue)")
+                    }
+                }
+                .font(.system(size: 11.5))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 

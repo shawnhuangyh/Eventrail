@@ -757,6 +757,20 @@ final class LibraryDatabase {
         }
     }
 
+    /// The passes (``LibraryLottery/sharedEventID``), by each event they are
+    /// for and then by round: what every one of those events reads in its
+    /// record beside its own rows (``tracking(of:rows:plan:shared:)``). A row
+    /// this build cannot read is no event's, so it is never taken for a
+    /// round taken out of one.
+    static func sharedIndex(_ lotteries: [String: [String: LibraryLottery]]) -> [String: [String: LibraryLottery]] {
+        var index: [String: [String: LibraryLottery]] = [:]
+        for (id, row) in lotteries[LibraryLottery.sharedEventID] ?? [:] {
+            guard let round = row.lottery else { continue }
+            for show in Set(round.shows) { index[show, default: [:]][id] = row }
+        }
+        return index
+    }
+
     /// The rounds an event's rows hold, in the order the reader wrote them —
     /// nil where it has no row yet, taken-out rounds included, and its list
     /// is still the one its entry kept.
@@ -769,11 +783,19 @@ final class LibraryDatabase {
 
     /// What the reader wrote on an event: its entry's answers, with the
     /// rounds its rows hold — or, where it has none yet, the list the entry
-    /// kept before rows — and the plan its own rows hold.
+    /// kept before rows — then the rounds of several events it is one of
+    /// (`shared`, from ``sharedIndex(_:)``), and the plan its own rows hold.
+    /// Each round read on `eventID` (``LotteryEntry/readOn``), so a choice
+    /// won for another of its shows is no ticket here.
     static func tracking(of entry: LibraryEntry?, rows: [String: LibraryLottery]?,
-                         plan: [String: LibraryPlanItem]? = nil) -> Tracking {
+                         plan: [String: LibraryPlanItem]? = nil,
+                         shared: [String: LibraryLottery]? = nil, on eventID: String? = nil) -> Tracking {
         let lotteries = lotteries(in: rows)
         var record = entry?.tracking(lotteries: lotteries) ?? Tracking(lotteries: lotteries ?? [])
+        if let passes = self.lotteries(in: shared) { record.lotteries += passes }
+        if let eventID {
+            for index in record.lotteries.indices { record.lotteries[index].readOn = eventID }
+        }
         record.reminders = EventReminder.inOrder(planItems(EventReminder.self, in: plan))
         record.queueTickets = QueueTicket.inOrder(planItems(QueueTicket.self, in: plan))
         record.setLists = SetList.inOrder(planItems(SetList.self, in: plan))
@@ -781,9 +803,65 @@ final class LibraryDatabase {
         return record
     }
 
-    /// When the newest of an event's lottery rows was written, if it has any.
-    static func lotteriesChanged(in rows: [String: LibraryLottery]?) -> Date? {
-        rows?.values.map(\.modified).max()
+    /// When the newest of an event's lottery rows was written, if it has any
+    /// — its passes' (`shared`) among them.
+    static func lotteriesChanged(in rows: [String: LibraryLottery]?,
+                                 shared: [String: LibraryLottery]? = nil) -> Date? {
+        ((rows?.values.map(\.modified) ?? []) + (shared?.values.map(\.modified) ?? [])).max()
+    }
+
+    /// Writes `lotteries` as an event's rounds, dated `when`: its own to its
+    /// rows (``writeLotteries``), and its passes to theirs, which are no one
+    /// event's (``LibraryLottery/sharedEventID``) — one row whichever event
+    /// they are written from. A pass the event read in its record
+    /// (`shared[eventID]`) and no longer lists is taken out, for every event
+    /// it was for: a removal that leaves a pass to the events still kept
+    /// lists it (``EventStore``). A pass's own rows are dated as the rounds
+    /// of one event are, and `shared` is read again where any moved.
+    ///
+    /// A round moved from one to the other — an event's round given a second
+    /// event, or a pass left with one — is taken out of the rows it was in
+    /// and written to the others, its id kept. Answers whether anything moved.
+    @discardableResult
+    static func writeRounds(_ lotteries: [LotteryEntry], for eventID: String,
+                            rows: inout [String: [String: LibraryLottery]],
+                            shared: inout [String: [String: LibraryLottery]],
+                            entry: LibraryEntry?, dated when: Date, redating: Bool = false,
+                            clearing: Bool = false, in context: ModelContext) -> Bool {
+        var changed = writeLotteries(lotteries.filter { !$0.spansShows }, for: eventID, rows: &rows, entry: entry,
+                                     dated: when, redating: redating, clearing: clearing, in: context)
+        let passes = lotteries.filter(\.spansShows)
+        let held = shared[eventID] ?? [:]
+        guard !passes.isEmpty || !held.isEmpty else { return changed }
+        var passRows = rows[LibraryLottery.sharedEventID] ?? [:]
+        var moved = false
+        for pass in passes {
+            let id = pass.id.uuidString
+            let target: LibraryLottery
+            if let row = passRows[id] {
+                target = row
+            } else {
+                target = LibraryLottery(eventID: LibraryLottery.sharedEventID, entryID: id)
+                context.insert(target)
+                passRows[id] = target
+            }
+            if target.write(pass, at: 0, dated: when) {
+                moved = true
+            } else if redating, when.toTheMillisecond > target.modified.toTheMillisecond {
+                target.modified = when.toTheMillisecond
+                moved = true
+            }
+        }
+        let wanted = Set(passes.map(\.id.uuidString))
+        for (id, target) in held where !wanted.contains(id) {
+            moved = target.write(nil, at: target.position, dated: when) || moved
+        }
+        rows[LibraryLottery.sharedEventID] = passRows
+        if moved {
+            shared = sharedIndex(rows)
+            changed = true
+        }
+        return changed
     }
 
     /// Writes `lotteries` as an event's rows, dated `when`, touching only the
@@ -1051,11 +1129,15 @@ final class LibraryDatabase {
         let entries = index(try context.fetch(FetchDescriptor<LibraryEntry>()), by: \.eventID,
                             preferring: LibraryEntry.isPreferred)
         let lotteries = lotteryIndex(try context.fetch(FetchDescriptor<LibraryLottery>()))
+        let shared = sharedIndex(lotteries)
         let plans = planIndex(try context.fetch(FetchDescriptor<LibraryPlanItem>()))
         for (id, entry) in entries {
             archive.membership[id] = Stamped(entry.inLibrary, at: entry.changed(.inLibrary))
             archive.favorites[id] = Stamped(entry.isFavorite, at: entry.changed(.favorite))
-            archive.tracking[id] = stampedTracking(of: entry, rows: lotteries[id], plan: plans[id])
+            // A pass in the record of every event it is for, as each reads
+            // it: written back, it is one row again (``writeRounds``).
+            archive.tracking[id] = stampedTracking(of: entry, rows: lotteries[id], plan: plans[id],
+                                                   shared: shared[id], on: id)
             if archive.events[id] == nil { archive.events[id] = entry.kept }
         }
         let marks = index(try context.fetch(FetchDescriptor<FollowingReadMark>()), by: \.eventID,
@@ -1088,11 +1170,13 @@ final class LibraryDatabase {
     /// reminder here is not another device's reminder taken out, and a removal
     /// is a row of its own.
     static func stampedTracking(of entry: LibraryEntry, rows: [String: LibraryLottery]?,
-                                plan: [String: LibraryPlanItem]? = nil) -> Stamped<Tracking> {
-        var record = tracking(of: entry, rows: rows, plan: plan)
+                                plan: [String: LibraryPlanItem]? = nil,
+                                shared: [String: LibraryLottery]? = nil,
+                                on eventID: String? = nil) -> Stamped<Tracking> {
+        var record = tracking(of: entry, rows: rows, plan: plan, shared: shared, on: eventID)
         let part = entry.changed(.tracking).toTheMillisecond
         var listed: [Tracking.Field: Date] = [:]
-        listed[.lotteries] = lotteriesChanged(in: rows)?.toTheMillisecond
+        listed[.lotteries] = lotteriesChanged(in: rows, shared: shared)?.toTheMillisecond
         listed[.reminders] = planChanged(EventReminder.self, in: plan)?.toTheMillisecond ?? Tracking.unsaid
         listed[.queueTickets] = planChanged(QueueTicket.self, in: plan)?.toTheMillisecond ?? Tracking.unsaid
         listed[.setLists] = planChanged(SetList.self, in: plan)?.toTheMillisecond ?? Tracking.unsaid
@@ -1139,6 +1223,7 @@ final class LibraryDatabase {
         let performers = index(try context.fetch(FetchDescriptor<FollowedPerformer>()), by: \.actorID,
                                preferring: FollowedPerformer.isPreferred)
         var lotteries = lotteryIndex(try context.fetch(FetchDescriptor<LibraryLottery>()))
+        var shared = sharedIndex(lotteries)
         var plans = planIndex(try context.fetch(FetchDescriptor<LibraryPlanItem>()))
         var changed = false
 
@@ -1158,7 +1243,8 @@ final class LibraryDatabase {
             // Only what the archive holds is taken: an answer it has no record
             // of stays as this device has it.
             var heldAnswers = held?.answers ?? LibraryEntry.Answers()
-            heldAnswers.tracking = tracking(of: held, rows: lotteries[id], plan: plans[id])
+            heldAnswers.tracking = tracking(of: held, rows: lotteries[id], plan: plans[id], shared: shared[id],
+                                            on: id)
             var answers = heldAnswers
             if let membership = archive.membership[id] { answers.inLibrary = membership.value }
             if let favorite = archive.favorites[id] { answers.isFavorite = favorite.value }
@@ -1174,10 +1260,11 @@ final class LibraryDatabase {
                 let listed = answers.tracking.lotteries
                 let listedDate = tracking.value.edits[.lotteries] ?? tracking.modified
                 let raises = listedDate.toTheMillisecond
-                    > (lotteriesChanged(in: lotteries[id])?.toTheMillisecond ?? .distantPast)
-                if listed != heldAnswers.tracking.lotteries || (raises && lotteries[id] != nil) {
-                    changed = writeLotteries(listed, for: id, rows: &lotteries, entry: held, dated: listedDate,
-                                             redating: raises, in: context) || changed
+                    > (lotteriesChanged(in: lotteries[id], shared: shared[id])?.toTheMillisecond ?? .distantPast)
+                if listed != heldAnswers.tracking.lotteries
+                    || (raises && (lotteries[id] != nil || shared[id] != nil)) {
+                    changed = writeRounds(listed, for: id, rows: &lotteries, shared: &shared, entry: held,
+                                          dated: listedDate, redating: raises, in: context) || changed
                 }
                 // The plan the same way, each kind dated as the archive dates
                 // its list, and left as it stands where the archive says

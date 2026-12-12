@@ -250,7 +250,9 @@ nonisolated struct PassportStats {
         var average: Double { Double(wins.reduce(0) { $0 + $1.entries }) / Double(max(1, count)) }
     }
 
-    /// One event the reader wrote a price on, and the class of seat it bought.
+    /// One event the reader wrote a price on, and the class of seat it bought
+    /// — or one pass (``LotteryEntry/shows``), paid for once for all its
+    /// events and counted once, on the first of them (``SharedRounds``).
     struct Ticket: Identifiable, Hashable {
         let event: Event
         /// What it cost in ``PassportStats/currency`` — exactly what was
@@ -260,8 +262,13 @@ nonisolated struct PassportStats {
         let paid: Money
         /// ``Tracking/seatClass`` as written, trimmed; empty where it was not.
         let seatClass: String
+        /// The events a pass is for, by Eventernote's ids; empty for an
+        /// event's own ticket.
+        var shows: [Event.ID] = []
+        /// The pass's round, for a pass.
+        var pass: LotteryEntry.ID?
 
-        var id: Event.ID { event.id }
+        var id: String { pass.map { "\(event.id)/\($0)" } ?? event.id }
     }
 
     /// The tickets of one class of seat, and what they cost.
@@ -521,13 +528,15 @@ nonisolated struct PassportStats {
         var seatEvents: [String: [LotteryEvent]] = [:]
         var winEvents: [String: [LotteryEvent]] = [:]
         let tried = applied.map { $0.sortedIndirectly { $0.sortDate > $1.sortDate } } ?? events
+        // A pass is one round, counted on the first of its events here.
+        let triedOwners = SharedRounds.owners(in: tried, tracking: tracking)
         let lotteries = tried.compactMap { event -> Lottery? in
             // A lottery round written down at all is an event the reader
             // applied for, as many times as its applications say — see
             // ``Tracking/lotteryApplications``. So these are the events every
             // figure below is counted over; a first-come round alone is not
             // one of them.
-            let entries = tracking(event).lotteryRounds
+            let entries = tracking(event).counted(on: event.id, owners: triedOwners).lotteryRounds
             guard !entries.isEmpty else { return nil }
             // What this event adds to each row's list, by the round and by
             // the class: the applications and each round's outcome.
@@ -640,17 +649,33 @@ nonisolated struct PassportStats {
 
         self.currency = currency
         var unconverted = 0
-        let tickets = events.compactMap { event -> Ticket? in
+        // A pass is one ticket, paid for once: counted on the first of its
+        // events here, at its whole price (Shawn) — never shared out among
+        // them as a price nobody paid.
+        let owners = SharedRounds.owners(in: events, tracking: tracking)
+        let tickets = events.flatMap { event -> [Ticket] in
             // Zero is a price — a seat won or given — and is counted; only a
             // price never written leaves the event out.
             let record = tracking(event)
-            guard let paid = record.price else { return nil }
-            guard let price = paid.converted(to: currency, at: rates) else {
-                unconverted += 1
-                return nil
+            var bought: [(paid: Money, seatClass: String, pass: LotteryEntry?)] = []
+            // The event's own cost, unless its ticket is a pass alone.
+            if let paid = record.price, record.passHeld == nil {
+                bought.append((paid, record.withoutPasses.ticketClass, nil))
             }
-            return Ticket(event: event, price: price, paid: paid,
-                          seatClass: record.ticketClass.trimmingCharacters(in: .whitespacesAndNewlines))
+            for pass in record.lotteriesInOrder
+            where pass.isPass && pass.holdsTicket && owners[pass.id] == event.id {
+                guard let paid = pass.price else { continue }
+                bought.append((paid, pass.wonChoice?.seatClass ?? "", pass))
+            }
+            return bought.compactMap { bought in
+                guard let price = bought.paid.converted(to: currency, at: rates) else {
+                    unconverted += 1
+                    return nil
+                }
+                return Ticket(event: event, price: price, paid: bought.paid,
+                              seatClass: bought.seatClass.trimmingCharacters(in: .whitespacesAndNewlines),
+                              shows: bought.pass?.shows ?? [], pass: bought.pass?.id)
+            }
         }
         unconvertedTickets = unconverted
         let paidCurrencies = Set(tickets.map(\.paid.currency))
@@ -660,7 +685,7 @@ nonisolated struct PassportStats {
         self.tickets = tickets.sortedIndirectly {
             if $0.price != $1.price { return $0.price > $1.price }
             if $0.event.sortDate != $1.event.sortDate { return $0.event.sortDate > $1.event.sortDate }
-            return $0.event.id < $1.event.id
+            return $0.id < $1.id
         }
         ticketTypes = Self.types(of: tickets)
     }

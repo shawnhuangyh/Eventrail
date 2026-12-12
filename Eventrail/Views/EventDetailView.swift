@@ -1324,7 +1324,7 @@ struct EventDetailView: View {
         let applications = tracking.lotteryApplications
         let applied = Text("^[\(applications) entry](inflect: true)")
         if !isAhead {
-            if hasTicket, let price = tracking.price { parts.append(Text(verbatim: price.formatted)) }
+            if hasTicket, let price = tracking.ticketPrice { parts.append(Text(verbatim: price.formatted)) }
             if applications > 0 { parts.append(applied) }
         } else {
             switch tracking.lotteryStanding {
@@ -1332,7 +1332,7 @@ struct EventDetailView: View {
                 let entry = tracking.wonLottery
                 if let unpaid = unpaidWin, unpaid.state == .awaitingPayment, let payment = unpaid.entry.payment {
                     parts.append(Text("Pay by \(Text(verbatim: LotteryText.short(payment.day)))"))
-                } else if unpaidWin == nil, let price = tracking.price {
+                } else if unpaidWin == nil, let price = tracking.ticketPrice {
                     parts.append(Text(verbatim: price.formatted))
                 } else if let choice = entry?.wonChoice {
                     parts.append(LotteryText.won(choice))

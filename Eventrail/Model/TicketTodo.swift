@@ -297,9 +297,12 @@ nonisolated struct TicketTodoList {
     let done: [TicketTodo]
 
     init(events: some Sequence<Event>, at now: Date = .now, tracking: (Event) -> Tracking) {
+        let events = Array(events)
+        // A pass's payment once, on the first of its events still to come.
+        let owners = SharedRounds.owners(in: events, at: now, tracking: tracking)
         var open: [TicketTodo] = [], done: [TicketTodo] = []
         for event in events {
-            for todo in Self.todos(for: event, tracking: tracking(event)) {
+            for todo in Self.todos(for: event, tracking: tracking(event).counted(on: event.id, owners: owners)) {
                 if todo.isDone {
                     done.append(todo)
                 } else if event.dayEnds > now {
@@ -319,11 +322,12 @@ nonisolated struct TicketTodoList {
 
     /// One event's to-dos: each round won with a payment or a pickup written,
     /// in sale order. A round lost since, or set back to waiting, has
-    /// nothing to ask; what it holds stays, should it be won again.
+    /// nothing to ask; what it holds stays, should it be won again. A pass
+    /// costs its own price, which is none of its events'.
     static func todos(for event: Event, tracking: Tracking) -> [TicketTodo] {
         tracking.lotteriesInOrder
             .filter { $0.isWon && ($0.payment != nil || $0.pickup != nil) }
-            .map { TicketTodo(event: event, entry: $0, cost: tracking.price) }
+            .map { TicketTodo(event: event, entry: $0, cost: $0.isPass ? $0.price : tracking.price) }
     }
 
     /// The to-do with this id as it now stands, in either half.

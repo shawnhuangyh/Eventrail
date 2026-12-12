@@ -138,8 +138,8 @@ nonisolated extension WatchEvent {
             hasTicket: tracking.hasTicket,
             seat: tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines),
             seatClass: tracking.ticketClass.trimmingCharacters(in: .whitespacesAndNewlines),
-            cost: tracking.price?.amount,
-            currency: tracking.price?.currency,
+            cost: tracking.ticketPrice?.amount,
+            currency: tracking.ticketPrice?.currency,
             lotteryEntries: tracking.lotteryApplications > 0 ? tracking.lotteryApplications : nil,
             lottery: tracking.lotteryStanding?.rawValue
         )

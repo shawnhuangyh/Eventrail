@@ -58,7 +58,7 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
         doors = shown.doorsOpen
         starts = shown.startsAt
         timeZone = shown.timeZone
-        price = tracking.price?.formatted
+        price = tracking.ticketPrice?.formatted
         seatClass = tracking.ticketClass
         seat = tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines)
         // Whether the day is over on the hall's own clock, as every list in
