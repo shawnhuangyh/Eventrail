@@ -16,7 +16,7 @@ struct TrackingTests {
         #expect(tracking.currency == "")
         // No dates of its own but for what it says nothing about.
         #expect(tracking.edits == [.reminders: Tracking.unsaid, .queueTickets: Tracking.unsaid, .setLists: Tracking.unsaid,
-                                   .goodsNotices: Tracking.unsaid])
+                                   .goodsNotices: Tracking.unsaid, .saleOrder: Tracking.unsaid])
     }
 
     // MARK: - A ticket marked bought before entries
@@ -670,48 +670,45 @@ struct SaleRoundTests {
     private let onTheDay = SaleRound(name: "当日券", isFirstCome: true)
 
     /// A library that never changed its rounds holds none, which is the five;
-    /// a round named twice is kept once, one of the five as it says itself,
-    /// and one of them missing is put back after the one it follows.
+    /// a round named twice is kept once, and one of the five as it says
+    /// itself, whatever the list says of it.
     @Test func theRoundsAreMadeWhole() {
         #expect(SaleRounds.whole([]) == SaleRounds.builtIn)
         let kept = [fc, SaleRound(name: "最速先行抽選", isFirstCome: true), fc, onTheDay]
         #expect(SaleRounds.whole(kept).map(\.name)
-                == ["FC先行", "最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "当日券"])
-        #expect(SaleRounds.whole(kept)[1].isFirstCome == false)
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+        #expect(SaleRounds.whole(kept)[0].isFirstCome == false)
         let missingTheMiddle = [SaleRound(.earliest), fc, SaleRound(.restrictedView)]
         #expect(SaleRounds.whole(missingTheMiddle).map(\.name)
-                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "FC先行", "見切れ席"])
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行"])
     }
 
-    /// The five stand in their own order whatever a list says — an earlier
-    /// build let them move — put back in the places they hold, with the
-    /// reader's own left where they stand; and moving one of the reader's own
-    /// moves nothing else.
-    @Test func theFiveKeepTheirOrder() {
+    /// The five come first in their own order, then the reader's own in the
+    /// order the list puts them (Shawn) — a list an earlier build kept, with
+    /// the reader's own among the five, too — and moving one of the reader's
+    /// own moves only them.
+    @Test func theReadersOwnComeAfterTheFive() {
         let shuffled = [SaleRound(.restrictedView), fc, SaleRound(.earliest), SaleRound(.generalSale),
                         onTheDay, SaleRound(.second), SaleRound(.first)]
         #expect(SaleRounds.whole(shuffled).map(\.name)
-                == ["最速先行抽選", "FC先行", "プレイガイド先行", "プレイガイド二次先行", "当日券", "一般発売", "見切れ席"])
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
 
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
                                calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
-        store.setSaleRounds([fc] + SaleRounds.builtIn)
-        store.setSaleRounds([fc] + SaleRounds.builtIn.reversed())
+        store.setSaleRounds([fc] + SaleRounds.builtIn + [onTheDay])
         #expect(store.saleRounds.map(\.name)
-                == ["FC先行", "最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席"])
-        var moved = store.saleRounds
-        moved.insert(moved.removeFirst(), at: 2)
-        store.setSaleRounds(moved)
-        #expect(store.saleRounds.map(\.name)
-                == ["最速先行抽選", "プレイガイド先行", "FC先行", "プレイガイド二次先行", "一般発売", "見切れ席"])
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+        store.setSaleRounds(SaleRounds.builtIn + [onTheDay, fc])
+        #expect(store.saleRounds.suffix(2).map(\.name) == ["当日券", "FC先行"])
+        #expect(Array(store.saleRounds.prefix(5)) == SaleRounds.builtIn)
     }
 
-    /// A round falls where the list puts it — an FC先行 put first is first —
-    /// and one the list doesn't hold after every one of them.
+    /// A round falls where the list puts it — the reader's own after the
+    /// five — and one the list doesn't hold after every one of them.
     @Test func aRoundFallsWhereTheListPutsIt() {
         let order = SaleRounds.whole([fc] + SaleRounds.builtIn).map(\.name)
-        #expect(SaleRounds.order(of: "FC先行", in: order) == 0)
-        #expect(SaleRounds.order(of: "最速先行抽選", in: order) == 1)
+        #expect(SaleRounds.order(of: "最速先行抽選", in: order) == 0)
+        #expect(SaleRounds.order(of: "FC先行", in: order) == 5)
         #expect(SaleRounds.order(of: "", in: order) == order.count)
         #expect(SaleRounds.order(of: "リセール", in: order) == order.count)
     }

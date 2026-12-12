@@ -48,6 +48,8 @@ struct LotteryEntryView: View {
     @State private var isAddingRound = false
     /// Whether the list of shows the round could also be for is up.
     @State private var isAddingShow = false
+    /// Whether this event's own list of rounds is up.
+    @State private var isEditingRounds = false
     /// The clock a show's day is printed on.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     /// The entry as the page opened on it.
@@ -186,6 +188,14 @@ struct LotteryEntryView: View {
         }
         .addingSaleRound(isPresented: $isAddingRound) { round in
             change { $0.choose(round) }
+            // A round named here is one this event's sale runs.
+            if !tracking.saleOrder.isEmpty, !tracking.saleOrder.contains(round.name) {
+                tracking.saleOrder.append(round.name)
+            }
+        }
+        .sheet(isPresented: $isEditingRounds) {
+            EventRoundsView(saleOrder: $tracking.saleOrder)
+                .macSheetSize(.form)
         }
         .sheet(isPresented: $isAddingShow) {
             PassShowPicker(event: event, excluding: Set(entry.shows)) { show in
@@ -219,7 +229,7 @@ struct LotteryEntryView: View {
                         // Escape asks too, as the sheet's own X does — save
                         // while the shows' list stands over the page, which
                         // takes it.
-                        .keyboardShortcut(isAddingShow ? nil : .cancelAction)
+                        .keyboardShortcut(isAddingShow || isEditingRounds ? nil : .cancelAction)
                         .confirmationDialog(isNew ? Text("Discard this entry?") : Text("Discard your changes?"),
                                             isPresented: $isConfirmingDiscard,
                                             titleVisibility: .visible) {
@@ -246,18 +256,26 @@ struct LotteryEntryView: View {
 
     // MARK: - Round
 
-    /// Which round it was: the rounds a sale runs through as Settings ›
-    /// Ticket Rounds keeps them, the reader's own among the five
-    /// (``EventStore/saleRounds``), then Other… for one of their own not
-    /// named yet, kept in that list as it is named (``SaleRound``). A round
-    /// the list no longer holds stays offered on the entry written in it.
-    /// One is always the answer once given, so a chip tapped again stays on.
+    /// Which round it was: the rounds this event's sale runs, in its order —
+    /// as Edit sets them for this event alone (``EventRoundsView``,
+    /// ``Tracking/saleOrder``), else as Settings › Ticket Rounds keeps them
+    /// (``EventStore/saleRounds``) — then Other… for one of the reader's own
+    /// not named yet, kept in that list as it is named (``SaleRound``). A
+    /// round the list no longer holds stays offered on the entry written in
+    /// it. One is always the answer once given, so a chip tapped again stays
+    /// on.
     private func roundSection(_ entry: LotteryEntry) -> some View {
-        var rounds = store.saleRounds
+        var rounds = tracking.saleRounds(from: store.saleRounds)
         if !entry.round.isEmpty, !rounds.contains(where: { $0.name == entry.round }) {
             rounds.append(SaleRound(name: entry.round, isFirstCome: entry.isFirstCome))
         }
         return TicketForm.section("Round") {
+            Button("Edit") { isEditingRounds = true }
+                .scalingFont(size: 14, weight: .semibold)
+                .foregroundStyle(Color.brandTint)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Edit Rounds"))
+        } content: {
             FlowLayout(spacing: 8) {
                 ForEach(rounds) { round in
                     TicketForm.chip(isOn: entry.round == round.name) {

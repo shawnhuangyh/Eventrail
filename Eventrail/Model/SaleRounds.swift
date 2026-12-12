@@ -6,8 +6,8 @@ import Synchronization
 /// オフィシャル先行, 当日券 — with whether it is drawn or sold first come
 /// (Shawn).
 ///
-/// The reader's own rounds are kept in the library, in the order a sale runs
-/// them with the five among them (``SaleRounds``, ``EventStore/saleRounds``),
+/// The reader's own rounds are kept in the library, after the five in the
+/// order the reader puts them (``SaleRounds``, ``EventStore/saleRounds``),
 /// so every event offers them as chips. **The rule is written on the entry
 /// too** (``LotteryEntry/firstCome``), as the round is chosen: what the
 /// Passport counts, and how a round reads anywhere, never hangs on a list
@@ -66,47 +66,30 @@ nonisolated struct SaleRound: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// The rounds a sale runs through, in the order it runs them: the five
-/// (``LotteryRound``) and the reader's own among them, as Settings › Ticket
-/// Rounds keeps them (``EventStore/saleRounds``).
+/// The rounds a sale runs through, in the order they are listed: the five
+/// (``LotteryRound``) in the order a sale runs them, then the reader's own
+/// in the order they put them (Shawn), as Settings › Ticket Rounds keeps
+/// them (``EventStore/saleRounds``).
 ///
 /// That order is what every list of rounds reads (``LotteryRound/order(of:)``):
 /// the ticket sheet's, the Tickets screen's and the Passport's — whose Rounds
-/// to Win counts the rounds up to the first win in it, so an FC先行 put first
-/// is counted first. Held here for the whole process (``inForce``), set by the
+/// to Win counts the rounds up to the first win in it. Held here for the whole process (``inForce``), set by the
 /// store as it reads the library, since everything that orders rounds is
 /// `nonisolated` and handed records, not the store.
 nonisolated enum SaleRounds {
     /// The five, in the order a sale runs them.
     static let builtIn: [SaleRound] = LotteryRound.allCases.map(SaleRound.init)
 
-    /// The rounds as kept, made whole: each name once, the five as they say
-    /// themselves, any of them missing put back beside the one it follows —
-    /// so an empty list, as a library that never changed it holds, is the
-    /// five — and **the five in their own order** (Shawn): only the reader's
-    /// own are moved, so a list that says otherwise (an earlier build let the
-    /// five move) has them put back in the places they hold, the reader's own
-    /// staying where they stand.
+    /// The rounds as kept, made whole: **the five, as they say themselves
+    /// and in their own order, then the reader's own** (Shawn), each name
+    /// once, in the order the list puts them — so an empty list, as a
+    /// library that never changed it holds, is the five. A list an earlier
+    /// build kept, with the reader's own among the five, reads so too, the
+    /// reader's own in the order they stood.
     static func whole(_ kept: [SaleRound]) -> [SaleRound] {
         var seen = Set<String>()
-        var rounds: [SaleRound] = []
-        for round in kept where !round.name.isEmpty && seen.insert(round.name).inserted {
-            rounds.append(LotteryRound(rawValue: round.name).map(SaleRound.init) ?? round)
-        }
-        for (index, round) in builtIn.enumerated() where !seen.contains(round.name) {
-            let before = builtIn[..<index].map(\.name)
-            if let after = rounds.lastIndex(where: { before.contains($0.name) }) {
-                rounds.insert(round, at: after + 1)
-            } else {
-                rounds.insert(round, at: 0)
-            }
-            seen.insert(round.name)
-        }
-        let places = rounds.indices.filter { rounds[$0].isBuiltIn }
-        for (place, round) in zip(places, builtIn) {
-            rounds[place] = round
-        }
-        return rounds
+        let own = kept.filter { !$0.name.isEmpty && !$0.isBuiltIn && seen.insert($0.name).inserted }
+        return builtIn + own
     }
 
     /// Where `round` falls in `order`: its place there, and after every one

@@ -174,6 +174,9 @@ final class LibraryEntry {
     /// change to the list writes it into rows (``LibraryDatabase/writeLotteries``).
     var lotteries: String = ""
     var note: String = ""
+    /// ``Tracking/saleOrder`` as JSON — ["シリアル先行","最速先行抽選"] — empty
+    /// for the library's own list.
+    var saleOrder: String = ""
     /// When the reader last changed any of it — which of two entries for one
     /// event is kept. Written to the millisecond, as CloudKit keeps it — see
     /// ``Foundation/Date/toTheMillisecond``.
@@ -600,7 +603,22 @@ extension LibraryEntry {
                 update(\.cost, to: nil)
             }
             update(\.note, to: newValue.note)
+            update(\.saleOrder, to: Self.orderText(of: newValue.saleOrder))
         }
+    }
+
+    /// An event's own round order as ``saleOrder`` holds it: JSON, nothing
+    /// for none.
+    static func orderText(of names: [String]) -> String {
+        guard !names.isEmpty, let data = try? JSONEncoder().encode(names) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// The order ``saleOrder`` holds: none where it holds nothing this build
+    /// can read.
+    static func order(inText text: String) -> [String] {
+        guard !text.isEmpty else { return [] }
+        return (try? JSONDecoder().decode([String].self, from: Data(text.utf8))) ?? []
     }
 
     /// What the reader wrote on the event, with `lotteries` — its rows' list
@@ -611,7 +629,8 @@ extension LibraryEntry {
     /// what it said among them already, folded in as the list was moved.
     func tracking(lotteries rows: [LotteryEntry]?) -> Tracking {
         let (amount, currency) = heldCost
-        var record = Tracking(seat: seat, seatClass: seatClass, cost: amount, note: note, currency: currency)
+        var record = Tracking(seat: seat, seatClass: seatClass, cost: amount, note: note, currency: currency,
+                              saleOrder: Self.order(inText: saleOrder))
         if let rows {
             record.lotteries = rows
         } else {

@@ -106,11 +106,16 @@ nonisolated struct LibraryBackup: Sendable {
     /// went. A build that has never heard of it would read a sale planned as
     /// a seat got, and count a ticket the reader doesn't hold.
     ///
-    /// 17: a round may be a pass, for several events (``LotteryEntry/shows``),
-    /// with its own price (``LotteryEntry/cost``), and is in the record of
-    /// each of them. A build that has never heard of it would read the one
-    /// pass as a round of each event, write it twice, and count it twice.
-    static let currentFormat: UInt8 = 17
+    /// 17: a round may be for several events (``LotteryEntry/shows``) — a
+    /// pass with its own price (``LotteryEntry/cost``), or choices naming
+    /// their show (``LotteryChoice/show``) — and is in the record of each of
+    /// them. A build that has never heard of it would read the one round as
+    /// a round of each event, write it twice, and count it twice.
+    ///
+    /// 18: an event may list its own rounds, in its own order
+    /// (``Tracking/saleOrder``). A build that has never heard of it would
+    /// drop them.
+    static let currentFormat: UInt8 = 18
 
     var app: String
     var created: Date

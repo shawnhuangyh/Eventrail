@@ -28,6 +28,9 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     let plan: [Line]
     /// How soon the next of them asks for the reader.
     let urgency: Urgency
+    /// Its place among its event's rounds, in the order the event's sale
+    /// runs them (``Tracking/lotteriesInOrder``).
+    var order = 0
 
     /// The to-do's own id, and the lottery row's: one round, one id.
     var id: String { "\(event.id)/\(entry.id.uuidString)" }
@@ -321,9 +324,11 @@ nonisolated struct TicketRoundList {
         var rounds: [TicketRound] = []
         for event in events {
             let record = tracking(event).counted(on: event.id, owners: owners)
-            for entry in record.lotteriesInOrder where Self.isTriedFor(entry) {
-                rounds.append(TicketRound(event: event, entry: entry,
-                                          cost: entry.isPass ? entry.price : record.price, at: now))
+            for (order, entry) in record.lotteriesInOrder.enumerated() where Self.isTriedFor(entry) {
+                var round = TicketRound(event: event, entry: entry,
+                                        cost: entry.isPass ? entry.price : record.price, at: now)
+                round.order = order
+                rounds.append(round)
             }
         }
         self.rounds = rounds
@@ -442,8 +447,7 @@ nonisolated struct TicketRoundList {
     static func byEvent(_ lhs: TicketRound, _ rhs: TicketRound) -> Bool {
         if lhs.event.sortDate != rhs.event.sortDate { return lhs.event.sortDate < rhs.event.sortDate }
         if lhs.event.id != rhs.event.id { return lhs.event.id < rhs.event.id }
-        let left = LotteryRound.order(of: lhs.entry.round), right = LotteryRound.order(of: rhs.entry.round)
-        return left != right ? left < right : lhs.entry.id.uuidString < rhs.entry.id.uuidString
+        return lhs.order != rhs.order ? lhs.order < rhs.order : lhs.entry.id.uuidString < rhs.entry.id.uuidString
     }
 }
 

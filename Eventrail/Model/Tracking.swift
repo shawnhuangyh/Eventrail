@@ -213,6 +213,14 @@ nonisolated struct Tracking: Hashable, Codable {
     /// one to an event, read through ``goodsNotice``. Kept as ``reminders``
     /// are.
     var goodsNotices: [GoodsNotice] = []
+    /// The rounds this event's sale runs, in its order, by name — where the
+    /// reader set them for it (Shawn): a sale may run no 見切れ席 or put its
+    /// シリアル先行 first. Empty for the library's own list (Settings ›
+    /// Ticket Rounds, ``SaleRounds/inForce``). What its round chips offer
+    /// (``saleRounds(from:)``) and the order its rounds are listed in
+    /// (``roundOrder``). A name the library no longer holds is left out of
+    /// the chips and kept here.
+    var saleOrder: [String] = []
 
     /// The answers a record holds, named so that a merge can take them
     /// one at a time.
@@ -231,6 +239,7 @@ nonisolated struct Tracking: Hashable, Codable {
         case ticket, seat, seatClass, cost, note
         case lotteries = "lotteryEntries"
         case reminders, queueTickets, setLists, goodsNotices
+        case saleOrder
     }
 
     /// The date of a list a record says nothing about: written before the list
@@ -261,6 +270,20 @@ nonisolated struct Tracking: Hashable, Codable {
             && lotteries.isEmpty && note.isEmpty
     }
 
+    /// The order this event's rounds are listed in: its own (``saleOrder``),
+    /// else the library's.
+    var roundOrder: [String] {
+        saleOrder.isEmpty ? SaleRounds.inForce : saleOrder
+    }
+
+    /// The rounds this event's sale runs, as its round chips offer them:
+    /// those of `catalog` — the library's list (``EventStore/saleRounds``) —
+    /// it names, in its order, or the whole of `catalog` where it names none.
+    func saleRounds(from catalog: [SaleRound]) -> [SaleRound] {
+        guard !saleOrder.isEmpty else { return catalog }
+        return saleOrder.compactMap { name in catalog.first { $0.name == name } }
+    }
+
     /// What the ticket cost and what in, or nil where nothing is written.
     ///
     /// The one place an empty ``currency`` is read as yen: everything that
@@ -284,6 +307,7 @@ nonisolated extension Tracking {
         case .queueTickets: Set(queueTickets) == Set(other.queueTickets)
         case .setLists: Set(setLists) == Set(other.setLists)
         case .goodsNotices: Set(goodsNotices) == Set(other.goodsNotices)
+        case .saleOrder: saleOrder == other.saleOrder
         }
     }
 
@@ -302,6 +326,7 @@ nonisolated extension Tracking {
         case .queueTickets: queueTickets = other.queueTickets
         case .setLists: setLists = other.setLists
         case .goodsNotices: goodsNotices = other.goodsNotices
+        case .saleOrder: saleOrder = other.saleOrder
         }
     }
 
@@ -464,13 +489,15 @@ nonisolated extension Tracking {
             reminders: try record.decodeIfPresent([EventReminder].self, forKey: .reminders) ?? [],
             queueTickets: try record.decodeIfPresent([QueueTicket].self, forKey: .queueTickets) ?? [],
             setLists: try record.decodeIfPresent([SetList].self, forKey: .setLists) ?? [],
-            goodsNotices: try record.decodeIfPresent([GoodsNotice].self, forKey: .goodsNotices) ?? [])
+            goodsNotices: try record.decodeIfPresent([GoodsNotice].self, forKey: .goodsNotices) ?? [],
+            saleOrder: (try? record.decodeIfPresent([String].self, forKey: .saleOrder)) ?? [])
         foldLegacyTicket()
         // A key that isn't there is not an empty list: see ``unsaid``.
         if !record.contains(.reminders) { edits[.reminders] = Self.unsaid }
         if !record.contains(.queueTickets) { edits[.queueTickets] = Self.unsaid }
         if !record.contains(.setLists) { edits[.setLists] = Self.unsaid }
         if !record.contains(.goodsNotices) { edits[.goodsNotices] = Self.unsaid }
+        if !record.contains(.saleOrder) { edits[.saleOrder] = Self.unsaid }
     }
 
     /// Keys a record no longer writes, read so that what they held is not lost.

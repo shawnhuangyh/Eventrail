@@ -2947,6 +2947,29 @@
         }
       }
     },
+    "Add %@" : {
+      "comment" : "Adds a round back to an event's list of rounds: “Add 見切れ席”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增「%@」"
+          }
+        }
+      }
+    },
     "Add %@ Choice" : {
       "localizations" : {
         "ja" : {
@@ -4419,6 +4442,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已購買"
+          }
+        }
+      }
+    },
+    "Built-In" : {
+      "comment" : "The heading over the five rounds the app knows on Settings › Ticket Rounds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建"
           }
         }
       }
@@ -6585,6 +6631,29 @@
         }
       }
     },
+    "Edit" : {
+      "comment" : "The button over a round's chips that opens the event's own list of rounds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯"
+          }
+        }
+      }
+    },
     "Edit Deadline" : {
       "localizations" : {
         "ja" : {
@@ -6673,6 +6742,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯編號…"
+          }
+        }
+      }
+    },
+    "Edit Rounds" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯輪次"
           }
         }
       }
@@ -9473,7 +9564,7 @@
       }
     },
     "In Sale Order" : {
-      "comment" : "The heading over the list of ticket sale rounds on Settings › Ticket Rounds: they are listed, and can be moved, in the order a sale runs them.",
+      "comment" : "The heading over the rounds one event's sale runs, which can be moved into the order it runs them.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -12549,6 +12640,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未公布"
+          }
+        }
+      }
+    },
+    "Not at This Event" : {
+      "comment" : "The heading over the rounds an event's sale doesn't run, which can be added back.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このイベントにはない受付"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本场没有的轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本場沒有的輪次"
           }
         }
       }
@@ -17028,6 +17142,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輪數"
+          }
+        }
+      }
+    },
+    "Rounds for This Event" : {
+      "comment" : "The title of the list of rounds one event's sale runs, which the reader sets for that event alone.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このイベントの受付"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本场的轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本場的輪次"
           }
         }
       }

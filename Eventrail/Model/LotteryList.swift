@@ -23,8 +23,9 @@ nonisolated struct LotteryList {
         // A pass once, on the first of its events still to come.
         let owners = SharedRounds.owners(in: events, tracking: tracking)
         rows = events.flatMap { event in
-            tracking(event).counted(on: event.id, owners: owners).lotteries.filter(\.isLottery)
-                .map { LotteryRow(event: event, entry: $0) }
+            tracking(event).counted(on: event.id, owners: owners).lotteriesInOrder.enumerated()
+                .filter(\.element.isLottery)
+                .map { LotteryRow(event: event, entry: $0.element, order: $0.offset) }
         }
     }
 
@@ -40,6 +41,9 @@ nonisolated struct LotteryList {
 nonisolated struct LotteryRow: Identifiable, Hashable {
     let event: Event
     let entry: LotteryEntry
+    /// Its place among its event's rounds, in the order the event's sale
+    /// runs them (``Tracking/lotteriesInOrder``).
+    var order = 0
 
     var id: String { "\(event.id)/\(entry.id)" }
 
@@ -73,7 +77,7 @@ nonisolated struct LotteryRow: Identifiable, Hashable {
     }
 
     private static func byRound(_ lhs: LotteryRow, _ rhs: LotteryRow) -> Bool {
-        LotteryRound.order(of: lhs.entry.round) < LotteryRound.order(of: rhs.entry.round)
+        lhs.order < rhs.order
     }
 }
 

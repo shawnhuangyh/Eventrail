@@ -653,10 +653,11 @@ nonisolated extension Tracking {
     /// sheet lists them; the list itself is kept as written, so reading it in
     /// order writes nothing.
     var lotteriesInOrder: [LotteryEntry] {
-        lotteries.enumerated()
+        let order = roundOrder
+        return lotteries.enumerated()
             .sorted {
-                (LotteryRound.order(of: $0.element.round), $0.offset)
-                    < (LotteryRound.order(of: $1.element.round), $1.offset)
+                (SaleRounds.order(of: $0.element.round, in: order), $0.offset)
+                    < (SaleRounds.order(of: $1.element.round, in: order), $1.offset)
             }
             .map(\.element)
     }

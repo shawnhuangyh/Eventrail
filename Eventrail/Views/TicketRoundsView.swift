@@ -1,52 +1,56 @@
 import SwiftUI
 
-/// Settings › Ticket Rounds: the rounds a sale runs through, in its order —
-/// the five (``LotteryRound``) and the reader's own among them (FC先行,
-/// オフィシャル先行, 当日券), each drawn by lottery or sold first come
-/// (Shawn; ``SaleRound``, ``EventStore/saleRounds``).
+/// Settings › Ticket Rounds: the rounds a sale may run, in two lists
+/// (Shawn) — Built-In, the five (``LotteryRound``) in the order a sale runs
+/// them, and Custom, the reader's own (FC先行, オフィシャル先行, 当日券)
+/// after them in the order they were added, each drawn by lottery or sold
+/// first come (``SaleRound``, ``EventStore/saleRounds``).
 ///
-/// Every event's round chips are these, in this order, and so is every list
-/// of rounds: the ticket sheet's, the Tickets screen's and the Passport's,
-/// whose Rounds to Win counts in it. The reader's own are added with + (or
-/// from Other… on a round's page), moved by Edit, and taken out by a swipe or
-/// Edit's red minus — which leaves every round already written in them as it
-/// was, with its name and rule (``LotteryEntry/firstCome``). **The five stand
-/// in their own order and are neither moved nor taken out** (Shawn): Edit
-/// moves and offers to take out only the reader's own, among and around them
-/// (``SaleRounds/whole(_:)``), and stands only while there is one.
+/// An event's round chips are these, in this order, until the reader sets
+/// the rounds of its sale and their order for it alone, from Edit on a
+/// round's page (``EventRoundsView``, ``Tracking/saleOrder``; Shawn) — so
+/// nothing here is moved. The reader's own are added with + (or from
+/// Other… on a round's page), and taken out by a swipe or Edit's red minus —
+/// which leaves every round already written in them as it was, with its
+/// name and rule (``LotteryEntry/firstCome``). **The five are never taken
+/// out** (``SaleRounds/whole(_:)``). Edit stands only while there is one of
+/// the reader's own, and Custom only then.
 struct TicketRoundsView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.editMode) private var editMode
     @State private var isAdding = false
 
     var body: some View {
+        let own = ownRounds
         List {
             Section {
-                ForEach(store.saleRounds) { round in
+                ForEach(SaleRounds.builtIn) { round in
                     SaleRoundRow(round: round)
                         .listRowBackground(Color.panelFill)
-                        .moveDisabled(round.isBuiltIn)
-                        .deleteDisabled(round.isBuiltIn)
-                        .swipeActions(edge: .trailing) {
-                            if !round.isBuiltIn {
+                }
+            } header: {
+                SectionLabel(label: "Built-In")
+            }
+            if !own.isEmpty {
+                Section {
+                    ForEach(own) { round in
+                        SaleRoundRow(round: round)
+                            .listRowBackground(Color.panelFill)
+                            .swipeActions(edge: .trailing) {
                                 Button("Delete", systemImage: "trash", role: .destructive) { remove(round) }
                                     // Said outright, as Ticket Details says it:
                                     // the role alone left it in the app's tint.
                                     .tint(.red)
                             }
-                        }
-                        .contextMenuOnMac {
-                            if !round.isBuiltIn {
+                            .contextMenuOnMac {
                                 Button("Delete", systemImage: "trash", role: .destructive) { remove(round) }
                             }
-                        }
+                    }
+                    // What draws Edit's red minus.
+                    .onDelete(perform: remove)
+                } header: {
+                    SectionLabel(label: "Custom")
                 }
-                .onMove(perform: move)
-                // What draws Edit's red minus, on the reader's own alone
-                // (`deleteDisabled`).
-                .onDelete(perform: remove)
-            } header: {
-                SectionLabel(label: "In Sale Order")
             }
         }
         .listStyle(.insetGrouped)
@@ -58,29 +62,24 @@ struct TicketRoundsView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button("Add Round", systemImage: "plus") { isAdding = true }
             }
-            if holdsOwnRounds {
+            if !own.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
                     EditButton()
                 }
             }
         }
         .addingSaleRound(isPresented: $isAdding) { _ in }
-        .onChange(of: holdsOwnRounds) { _, holds in
+        .onChange(of: own.isEmpty) { _, isEmpty in
             // The last of the reader's own taken out, here or on another
-            // device: nothing is left to move, and no button to stop editing.
-            if !holds { editMode?.wrappedValue = .inactive }
+            // device: nothing is left to take out, and no button to stop editing.
+            if isEmpty { editMode?.wrappedValue = .inactive }
         }
     }
 
-    /// Whether any round is the reader's own: only those move.
-    private var holdsOwnRounds: Bool {
-        store.saleRounds.contains { !$0.isBuiltIn }
-    }
-
-    private func move(from offsets: IndexSet, to destination: Int) {
-        var rounds = store.saleRounds
-        rounds.move(fromOffsets: offsets, toOffset: destination)
-        withAnimation(.snappy) { store.setSaleRounds(rounds) }
+    /// The reader's own rounds, in the order they were added: the only ones
+    /// taken out.
+    private var ownRounds: [SaleRound] {
+        store.saleRounds.filter { !$0.isBuiltIn }
     }
 
     private func remove(_ round: SaleRound) {
@@ -88,15 +87,15 @@ struct TicketRoundsView: View {
     }
 
     private func remove(at offsets: IndexSet) {
-        let rounds = store.saleRounds
-        let going = Set(offsets.filter { rounds.indices.contains($0) && !rounds[$0].isBuiltIn }.map { rounds[$0].name })
-        withAnimation(.snappy) { store.setSaleRounds(rounds.filter { !going.contains($0.name) }) }
+        let own = ownRounds
+        let going = Set(offsets.filter { own.indices.contains($0) }.map { own[$0].name })
+        withAnimation(.snappy) { store.setSaleRounds(store.saleRounds.filter { !going.contains($0.name) }) }
     }
 }
 
-/// One round on Ticket Rounds: its name as the reader reads it, and how it
-/// sells.
-private struct SaleRoundRow: View {
+/// One round on Ticket Rounds and on an event's own list of rounds: its
+/// name as the reader reads it, and how it sells.
+struct SaleRoundRow: View {
     let round: SaleRound
 
     var body: some View {

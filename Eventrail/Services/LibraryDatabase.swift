@@ -1298,6 +1298,11 @@ final class LibraryDatabase {
                 } else {
                     answers.tracking.goodsNotices = heldAnswers.tracking.goodsNotices
                 }
+                // An event's own round order, where the archive says it: one
+                // an older build wrote says nothing of it.
+                if !tracking.value.says(.saleOrder) {
+                    answers.tracking.saleOrder = heldAnswers.tracking.saleOrder
+                }
             }
             // Whether there is anything to say, the lotteries included; the
             // entry's own parts are settled with them set aside.
@@ -1311,7 +1316,8 @@ final class LibraryDatabase {
             // list beside it: dated by a newer list, it would outrank another
             // device's newer note in the fold (``LibraryEntry/absorb(_:)``).
             let answered = archive.tracking[id].map { record in
-                [Tracking.Field.seat, .seatClass, .cost, .note]
+                [Tracking.Field.seat, .seatClass, .cost, .note, .saleOrder]
+                    .filter(record.value.says)
                     .map { record.value.edits[$0] ?? record.modified }.max() ?? record.modified
             }
             let records: [LibraryEntry.Part: Date?] = [.inLibrary: archive.membership[id]?.modified,
