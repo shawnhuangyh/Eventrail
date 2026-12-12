@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Which of the Me tab's lists has been opened in full.
@@ -22,10 +21,6 @@ struct MeView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.scenePhase) private var scenePhase
 
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
-    @Query(LibraryEntry.favorites) private var hearted: [LibraryEntry]
-    @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
-    @Query private var settingsRows: [LibrarySettings]
 
     @State private var openEvent: Event?
     /// The to-do whose own sheet is open, from its row on the Tickets card.
@@ -45,14 +40,14 @@ struct MeView: View {
     /// bottom as the library grows.
     private static let cardLimit = 5
 
-    private var library: [Event] { store.events(of: kept, where: \.inLibrary) }
-    private var favorites: [Event] { store.events(of: hearted, where: \.isFavorite).upcomingFirst() }
-    private var performers: [PerformerProfile] { followedRows.profiles }
+    private var library: [Event] { store.library }
+    private var favorites: [Event] { store.favorites.upcomingFirst() }
+    private var performers: [PerformerProfile] { store.followedProfiles }
 
     /// The linked handle, and how the account presents itself — only while
     /// one is linked, since an unlink leaves nothing to caption.
-    private var handle: String? { settingsRows.first?.account }
-    private var profile: LinkedProfile? { handle == nil ? nil : settingsRows.first?.eventernoteProfile }
+    private var handle: String? { store.eventernoteHandle }
+    private var profile: LinkedProfile? { store.eventernoteProfile }
 
     /// Where the iPhone Duo's fold crosses the screen — see ``cards``.
     @State private var fold: Fold?
@@ -149,6 +144,10 @@ struct MeView: View {
     /// its own: the account, the Passport, the tickets and today's memories,
     /// then the two lists — on Shawn's word, where the Mac design draws
     /// three, with the Passport a column of its own.
+    ///
+    /// Each card worked out on its own (``Apart``), as the event sheet's are:
+    /// in one body the six took seven tenths of the stack an iPhone's main
+    /// thread has in a Debug build.
     @ViewBuilder
     private var cards: some View {
         // Once a drawing, over the whole library: read twice in the grid.
@@ -157,14 +156,14 @@ struct MeView: View {
             // The columns' own margins meet between them, twice a margin.
             HStack(alignment: .top, spacing: -16) {
                 column {
-                    accountCard
-                    passportCard
-                    ticketsCard
-                    onThisDayCard(today)
+                    Apart { accountCard }
+                    Apart { passportCard }
+                    Apart { ticketsCard }
+                    Apart { onThisDayCard(today) }
                 }
                 column {
-                    favoritesCard
-                    followingCard
+                    Apart { favoritesCard }
+                    Apart { followingCard }
                 }
                 .standingAfterTheFold()
             }
@@ -179,16 +178,16 @@ struct MeView: View {
         case let fold? where fold.axis == .vertical:
             FoldSplitLayout(fold: fold) {
                 column {
-                    ticketsCard
-                    favoritesCard
-                    followingCard
+                    Apart { ticketsCard }
+                    Apart { favoritesCard }
+                    Apart { followingCard }
                 }
                 .castingShadowsToTheFold()
                 .standingAfterTheFold()
                 column {
-                    accountCard
-                    onThisDayCard(today)
-                    passportCard
+                    Apart { accountCard }
+                    Apart { onThisDayCard(today) }
+                    Apart { passportCard }
                 }
                 .castingShadowsToTheFold()
             }
@@ -196,19 +195,19 @@ struct MeView: View {
             let hasMemories = !today.memories.isEmpty
             ScrollView {
                 VStack(spacing: 12) {
-                    accountCard
-                    passportCard
-                    ticketsCard
+                    Apart { accountCard }
+                    Apart { passportCard }
+                    Apart { ticketsCard }
                     // On a day with memories the followed performers take a
                     // row of their own rather than leave a hole beside them.
                     Grid(horizontalSpacing: 12, verticalSpacing: 12) {
                         GridRow {
-                            if hasMemories { onThisDayCard(today) } else { favoritesCard }
-                            if hasMemories { favoritesCard } else { followingCard }
+                            if hasMemories { Apart { onThisDayCard(today) } } else { Apart { favoritesCard } }
+                            if hasMemories { Apart { favoritesCard } } else { Apart { followingCard } }
                         }
                         if hasMemories {
                             GridRow {
-                                followingCard.gridCellColumns(2)
+                                Apart { followingCard }.gridCellColumns(2)
                             }
                         }
                     }
@@ -218,12 +217,12 @@ struct MeView: View {
             }
         case nil:
             column {
-                accountCard
-                passportCard
-                ticketsCard
-                onThisDayCard(today)
-                favoritesCard
-                followingCard
+                Apart { accountCard }
+                Apart { passportCard }
+                Apart { ticketsCard }
+                Apart { onThisDayCard(today) }
+                Apart { favoritesCard }
+                Apart { followingCard }
             }
         }
     }
@@ -414,9 +413,8 @@ struct MeView: View {
         // (``EventStore/refreshAccountIfStale()``), which moves only the
         // second: said by Refresh's alone, a library read an hour ago by
         // itself still said a fortnight.
-        if let row = settingsRows.first,
-           let lastRefreshed = [row.lastRefreshed, row.lastImported].compactMap({ $0 }).max() {
-            return Text("Refreshed \(lastRefreshed, format: .relative(presentation: .named))")
+        if let lastRead = store.accountLastRead {
+            return Text("Refreshed \(lastRead, format: .relative(presentation: .named))")
         }
         return Text("Never refreshed")
     }
@@ -632,13 +630,18 @@ struct MeView: View {
     /// at all, those of events that are over included: those are the
     /// screen's to look back on (Show Past).
     private var ticketsCard: some View {
-        let list = TicketRoundList(events: library) { store.tracking(for: $0) }
+        // Of the events ahead alone: a round in progress is one of theirs, and
+        // the rest of the library is looked through only for whether there is
+        // anything to see all of.
+        let list = TicketRoundList(events: store.upcoming) { store.tracking(for: $0) }
         let open = list.inProgress
         let shown = Array(open.prefix(isGrid ? 2 : Self.ticketLimit))
         return VStack(alignment: .leading, spacing: 0) {
             CardHeader(title: TicketsView.title, count: open.isEmpty ? nil : open.count,
                        caption: ticketsCaption(list)) {
-                if !list.rounds.isEmpty {
+                if !list.rounds.isEmpty || library.contains(where: {
+                    store.tracking(for: $0).lotteries.contains(where: TicketRoundList.isTriedFor)
+                }) {
                     seeAll(.tickets)
                 }
             }

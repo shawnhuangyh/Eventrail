@@ -308,20 +308,32 @@ extension View {
     /// A row of a picking `List` on a Mac: ``SelectionMark`` in front of it,
     /// and a click anywhere on it picks it or puts it back. Nothing on an
     /// iPhone or an iPad, or while the list is not picking.
-    @ViewBuilder
+    ///
+    /// **One view whatever it draws**, which its type has to say: a row that
+    /// is an `if` might be any number of rows, so a `List` works out every one
+    /// of them to count them — all 250 of My Events' at every redraw, where
+    /// eight are on screen. So the platform is told apart as the app is built,
+    /// and a Mac's two faces stand in a stack. The same goes for anything else
+    /// a row in a `ForEach` wears outside its own body.
     func pickedByClickOnMac(_ isPicking: Bool, isPicked: Bool, toggle: @escaping () -> Void) -> some View {
-        if isMac, isPicking {
-            HStack(spacing: 12) {
-                SelectionMark(isSelected: isPicked)
+        #if targetEnvironment(macCatalyst)
+        ZStack {
+            if isPicking {
+                HStack(spacing: 12) {
+                    SelectionMark(isSelected: isPicked)
+                    self
+                }
+                .contentShape(.rect)
+                .onTapGesture(perform: toggle)
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
+            } else {
                 self
             }
-            .contentShape(.rect)
-            .onTapGesture(perform: toggle)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
-        } else {
-            self
         }
+        #else
+        self
+        #endif
     }
 }
 
@@ -332,14 +344,14 @@ extension View {
     ///
     /// Always on the row, whatever `items` holds at the moment — so the row
     /// is not rebuilt as they come and go — and a menu with nothing in it
-    /// opens nothing.
-    @ViewBuilder
+    /// opens nothing. Told apart as the app is built, for the reason
+    /// ``pickedByClickOnMac(_:isPicked:toggle:)`` is.
     func contextMenuOnMac<Items: View>(@ViewBuilder _ items: () -> Items) -> some View {
-        if isMac {
-            contextMenu(menuItems: items)
-        } else {
-            self
-        }
+        #if targetEnvironment(macCatalyst)
+        contextMenu(menuItems: items)
+        #else
+        self
+        #endif
     }
 }
 

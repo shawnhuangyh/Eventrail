@@ -239,4 +239,44 @@ struct TicketRoundTests {
         store.stepBack(TicketRound(event: show, entry: lost, cost: nil))
         #expect(store.tracking(for: show).lotteries[0].result == .pending)
     }
+
+    // MARK: - What the Me card reads
+
+    /// The Me card looks through the events ahead alone, so a round in
+    /// progress has to be found there and read the same: one of a single
+    /// event, a pass with a show already over, and a choice won for either.
+    @Test func theEventsAheadHoldEveryRoundInProgress() {
+        func spanning(_ shows: [Event], wonFor show: Event? = nil, payment: TicketMoment? = nil) -> LotteryEntry {
+            var entry = LotteryEntry(round: LotteryRound.first.rawValue, day: Self.day(11, 2))
+            entry.setShows(shows.map(\.id))
+            if let show {
+                let choice = LotteryChoice(seatClass: "S席", quantity: 1, show: show.id)
+                entry.choices = [choice]
+                entry.result = .won(choice.id)
+            }
+            entry.payment = payment
+            return entry
+        }
+        let due = TicketMoment(day: Self.day(11, 13))
+        let pass = spanning([gone, show]), ahead = spanning([gone, tour], wonFor: tour, payment: due)
+        let over = spanning([gone, show], wonFor: gone, payment: due)
+        let alone = won(payment: due)
+        let records: [Event.ID: Tracking] = [
+            gone.id: Tracking(lotteries: [pass, ahead, over, won(payment: due)]),
+            show.id: Tracking(lotteries: [pass, over, alone]),
+            tour.id: Tracking(lotteries: [ahead]),
+        ]
+        func tracking(_ event: Event) -> Tracking {
+            var record = records[event.id]!
+            for index in record.lotteries.indices { record.lotteries[index].readOn = event.id }
+            return record
+        }
+        let whole = TicketRoundList(events: [gone, show, tour], at: now, tracking: tracking)
+        let upcoming = TicketRoundList(events: [show, tour], at: now, tracking: tracking)
+        #expect(whole.inProgress.map(\.id) == upcoming.inProgress.map(\.id))
+        #expect(whole.inProgress.map(\.event.id) == upcoming.inProgress.map(\.event.id))
+        #expect(Set(upcoming.inProgress.map(\.entry.id)) == [pass.id, ahead.id, alone.id])
+        #expect(whole.paymentsDueSoon == upcoming.paymentsDueSoon)
+        #expect(whole.resultsOut == upcoming.resultsOut)
+    }
 }

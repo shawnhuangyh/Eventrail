@@ -130,7 +130,7 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
         self.event = event
         self.entry = entry
         self.cost = cost
-        let isOver = event.dayEnds <= now
+        let isOver = !event.isUpcoming(at: now)
         self.isOver = isOver
         let todo = entry.isWon && (entry.payment != nil || entry.pickup != nil)
             ? TicketTodo(event: event, entry: entry, cost: cost) : nil
@@ -358,7 +358,7 @@ nonisolated struct TicketRoundList {
             guard let moment, moment > now else { return }
             next = min(next ?? moment, moment)
         }
-        for event in events where event.dayEnds > now {
+        for event in events where event.isUpcoming(at: now) {
             let record = tracking(event)
             for entry in record.lotteries where (entry.isLottery || entry.isFirstCome) && entry.isPending {
                 consider(entry.answerDate(in: event.timeZone))

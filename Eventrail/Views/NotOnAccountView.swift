@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// The library's events the linked account did not list when last read whole
@@ -15,7 +14,6 @@ struct NotOnAccountView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     @State private var filter: LibraryFilter = .upcoming
     @State private var openEvent: Event?
@@ -23,7 +21,7 @@ struct NotOnAccountView: View {
     @State private var hasChosenHalf = false
 
     private var missing: [Event] {
-        store.notOnAccount(store.events(of: kept, where: \.inLibrary)) ?? []
+        store.notOnAccount(store.library) ?? []
     }
 
     var body: some View {

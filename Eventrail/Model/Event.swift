@@ -159,8 +159,17 @@ nonisolated struct Event: Identifiable, Hashable, Codable, Sendable {
 
     /// Upcoming until its day is over: an event announced without a start time
     /// should not drop into Past at the stroke of midnight.
-    var isUpcoming: Bool {
-        dayEnds > .now
+    var isUpcoming: Bool { isUpcoming(at: .now) }
+
+    /// Whether ``dayEnds`` is still to come at `now`. Its calendar is asked
+    /// only about a day that may be ending: every list in the app asks this of
+    /// the whole library, several times a drawing, and nine hundred days'
+    /// ends are half a millisecond each time. No day is two days long.
+    func isUpcoming(at now: Date) -> Bool {
+        let age = now.timeIntervalSince(date)
+        if age < 0 { return true }
+        if age >= 48 * 60 * 60 { return false }
+        return dayEnds > now
     }
 
     /// Upcoming until its day is over everywhere on Earth — the last hour

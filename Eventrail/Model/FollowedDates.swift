@@ -431,11 +431,12 @@ final class FollowedDates {
     private func read(_ performers: [PerformerProfile]) async -> Outcome? {
         var landed = 0
         var missing: [String] = []
+        var reason = ""
         // A run the cache was cleared under writes nothing more, and leaves
         // the state alone for whichever run replaced it.
         let generation = generation
         isLoading = true
-        failure = nil
+        if failure != nil { failure = nil }
         // Whatever the run got through is worth keeping, including when it was
         // cancelled partway or the site stopped answering.
         defer {
@@ -456,9 +457,14 @@ final class FollowedDates {
             do {
                 let upcoming = try await upcoming(for: performer)
                 guard generation == self.generation else { return nil }
-                dates[performer.id] = upcoming
+                // Only where the listing moved: every screen showing the
+                // dates is drawn again as they change, and a read of forty
+                // people's that found nothing new drew them forty times.
+                if dates[performer.id] != upcoming {
+                    dates[performer.id] = upcoming
+                    forgetReadings()
+                }
                 readAt[performer.id] = .now
-                forgetReadings()
                 landed += 1
             } catch is CancellationError {
                 return nil
@@ -475,10 +481,19 @@ final class FollowedDates {
                 // people does not say which four are missing — every one of
                 // them, not only the last to fail.
                 missing.append(performer.name)
-                failure = "\(missing.formatted(.list(type: .and))): \(error.localizedDescription)"
+                reason = error.localizedDescription
+                // Said as the first is missed, for a screen with nothing else
+                // to show, and again once everyone has been asked: a line
+                // rewritten for each of forty names drew the list as often.
+                if missing.count == 1 { failure = Self.failure(of: missing, reason) }
             }
         }
+        if missing.count > 1 { failure = Self.failure(of: missing, reason) }
         return Outcome(asked: performers.count, read: landed, failure: failure)
+    }
+
+    private static func failure(of missing: [String], _ reason: String) -> String {
+        "\(missing.formatted(.list(type: .and))): \(reason)"
     }
 
     /// Pages one performer's listing until the first past date shows up.

@@ -1,6 +1,5 @@
 import SwiftUI
 import QuickLook
-import SwiftData
 import Translation
 
 /// One event: what Eventernote publishes about it, and what the reader records
@@ -31,9 +30,6 @@ struct EventDetailView: View {
     @State private var clockChoice: TimeDisplay?
     @Namespace private var clockSwitchSpace
     @Environment(\.colorScheme) private var colorScheme
-    /// Who the reader follows, so the Performers card can say which of the
-    /// billed names are theirs — see ``isFollowed(_:)``.
-    @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
 
     private let source: Event
     @State private var isImporting = false
@@ -1633,7 +1629,7 @@ struct EventDetailView: View {
                 // addresses written into it made tappable, which is the one
                 // thing this app adds to it. A translation is linked the same
                 // way, since the addresses are carried through it untouched.
-                Text(shown.linkingURLs)
+                LinkedText(shown)
                     .scalingFont(size: 13)
                     .tint(Color.brandTint)
                     .foregroundStyle(.secondary)
@@ -2003,8 +1999,8 @@ struct EventDetailView: View {
     /// opening the row looks the name up by, so the mark is never on a row
     /// that would open somebody else.
     private func isFollowed(_ performer: Performer) -> Bool {
-        followedRows.contains { row in
-            if let actorID = performer.actorID { row.actorID == actorID } else { row.name == performer.name }
+        store.followedProfiles.contains { followee in
+            if let actorID = performer.actorID { followee.id == actorID } else { followee.name == performer.name }
         }
     }
 

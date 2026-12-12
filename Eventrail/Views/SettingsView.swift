@@ -432,8 +432,8 @@ struct SettingsView: View {
 
     /// Writes the file the share sheet will hand over.
     ///
-    /// Off the main actor: encoding and compressing a large library is real
-    /// work, and Settings should not stutter open because of it. Run again
+    /// Off the main actor: reading, encoding and compressing a large library
+    /// is real work, and Settings should not stutter open because of it. Run again
     /// whenever the reader changes anything, so what leaves is never the
     /// library as it stood when this screen opened.
     ///
@@ -447,10 +447,10 @@ struct SettingsView: View {
     /// after the newer one, it left the older library on disk and named it
     /// the one to share.
     ///
-    /// Once a file is ready, a change waits a second for the next: the
-    /// library is archived on the main actor, and a refresh or an iCloud
-    /// import landing while this screen is open moves ``EventStore/revision``
-    /// with every save — each the whole library again, a few times a second.
+    /// Once a file is ready, a change waits a second for the next: a refresh
+    /// or an iCloud import landing while this screen is open moves
+    /// ``EventStore/revision`` with every save — each the whole library
+    /// again, a few times a second.
     /// The first is written at once, so the row is ready as the screen opens.
     private func prepareExport() async {
         if let exported, exportedRevision == store.revision,
@@ -462,7 +462,7 @@ struct SettingsView: View {
         let revision = store.revision
         let written: Result<URL, any Error>
         do {
-            let backup = try store.backup()
+            let backup = try await store.backup()
             let previous = lastExportWrite
             let write = Task.detached { () -> Result<URL, any Error> in
                 _ = await previous?.value

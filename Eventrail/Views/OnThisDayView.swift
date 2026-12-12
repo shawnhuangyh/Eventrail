@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Every event the reader went to on today's date in an earlier year
@@ -16,14 +15,13 @@ struct OnThisDayView: View {
     @Environment(\.today) private var today
     /// Which clock the days and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     @State private var openEvent: Event?
     /// The event whose ticket stub is being made.
     @State private var stubEvent: Event?
 
     private var onThisDay: OnThisDay {
-        OnThisDay(events: store.events(of: kept, where: \.inLibrary)) { store.tracking(for: $0) }
+        OnThisDay(events: store.library) { store.tracking(for: $0) }
     }
 
     var body: some View {

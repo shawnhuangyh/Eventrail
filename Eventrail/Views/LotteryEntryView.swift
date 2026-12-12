@@ -150,30 +150,30 @@ struct LotteryEntryView: View {
         let entry = draft
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                roundSection(entry)
-                showsSection(entry)
+                Apart { roundSection(entry) }
+                Apart { showsSection(entry) }
                 if entry.isFirstCome {
-                    momentSection(.onSale, of: entry)
+                    Apart { momentSection(.onSale, of: entry) }
                 } else {
-                    applicationsSection(entry)
-                    momentSection(.opens, of: entry)
-                    momentSection(.deadline, of: entry)
-                    momentSection(.results, of: entry)
+                    Apart { applicationsSection(entry) }
+                    Apart { momentSection(.opens, of: entry) }
+                    Apart { momentSection(.deadline, of: entry) }
+                    Apart { momentSection(.results, of: entry) }
                 }
-                choicesSection(entry)
+                Apart { choicesSection(entry) }
                 // A first-come round is got by being written down, so it
                 // has no result to ask — unless it is a plan, with the
                 // moment it goes on sale written.
                 if !entry.isFirstCome {
-                    resultSection(entry)
+                    Apart { resultSection(entry) }
                 } else if entry.opens != nil {
-                    saleResultSection(entry)
+                    Apart { saleResultSection(entry) }
                 }
                 // What a win still asks before the ticket is in hand: a
                 // first-come round's seat is a win from the start.
                 if entry.isWon {
-                    momentSection(.payment, of: entry)
-                    momentSection(.pickup, of: entry)
+                    Apart { momentSection(.payment, of: entry) }
+                    Apart { momentSection(.pickup, of: entry) }
                 }
             }
             .padding(.horizontal, 16)

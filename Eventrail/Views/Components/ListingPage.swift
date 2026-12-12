@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// What a performer's or a hall's page reads from Eventernote: who or what it
@@ -265,10 +264,6 @@ struct ListingPageHeader<Subtitle: View>: View {
 struct ListingSections<Subject: Codable & Sendable>: View {
     @Environment(EventStore.self) private var store
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
-    /// The library, which "You attended" is counted over rather than over the
-    /// listing read so far, so the number is the whole of it however little
-    /// of the listing has been paged in.
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     let subject: ListingSubject
     let listing: ListingRead<Subject>
@@ -359,13 +354,15 @@ struct ListingSections<Subject: Codable & Sendable>: View {
         .padding(.horizontal, 18)
     }
 
-    /// How many of the library's events the reader went to here — see
+    /// How many of the library's events the reader went to here — over the
+    /// library rather than the listing read so far, so the number is the whole
+    /// of it however little of the listing has been paged in — see
     /// ``ListingSubject/includes(_:)`` — opening what they were
     /// (``AttendedHistoryView``) where there are any. Not offering this page
     /// again from there, since it is the page underneath.
     @ViewBuilder
     private var attendedTile: some View {
-        let count = store.events(of: kept, where: \.inLibrary).count {
+        let count = store.library.count {
             store.hasAttended($0) && subject.includes($0)
         }
         let tile = StatTile(tint: .trackAttended, value: count.formatted(), label: "You attended")

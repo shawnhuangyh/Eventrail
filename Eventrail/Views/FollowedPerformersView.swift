@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Everyone the reader follows, in full.
@@ -17,9 +16,7 @@ struct FollowedPerformersView: View {
     @State private var selection: Set<PerformerProfile.ID> = []
     @State private var isConfirmingUnfollow = false
 
-    @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
-
-    private var performers: [PerformerProfile] { followedRows.profiles }
+    private var performers: [PerformerProfile] { store.followedProfiles }
 
     private var chosen: [PerformerProfile] {
         performers.filter { selection.contains($0.id) }

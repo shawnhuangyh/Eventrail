@@ -14,8 +14,8 @@ import SwiftData
 /// wrote lands as CloudKit settled it. The rows are cut so that is always the
 /// right answer — see ``LibraryEntry``. Off, the same store is opened with no
 /// CloudKit at all. The switch is per device, so turning it opens the store
-/// again the other way (``setSyncing(_:)``), and the screens reading it are
-/// rebuilt on the new container (``generation``).
+/// again the other way (``setSyncing(_:)``), and ``EventStore`` reads every
+/// row again off the new container (``onReopened``).
 ///
 /// **Two devices can write two rows for one thing**, and nothing can stop
 /// them: CloudKit has no unique constraint to refuse the second. So after
@@ -127,9 +127,6 @@ final class LibraryDatabase {
     /// The store, or one held in memory while the file will not open — see
     /// ``isBlocked``.
     private(set) var container: ModelContainer
-    /// Bumped whenever ``container`` is replaced, so a screen built on the old
-    /// one is built again.
-    private(set) var generation = 0
     private(set) var syncStatus: SyncStatus?
     /// What ``syncStatus`` is worked out from while syncing — see
     /// ``SyncOutcomes``.
@@ -427,7 +424,6 @@ final class LibraryDatabase {
         retiredMirrors = containerMirrors
         container = opened
         containerMirrors = mirroring
-        generation += 1
         // Let go once the screens have drawn on the new one. The store keeps
         // its rows and the screens re-read it at once, but a container opened
         // with CloudKit and held after sync is turned off goes on importing
@@ -730,7 +726,7 @@ final class LibraryDatabase {
     /// The row every screen and every write should use for each thing — the
     /// one ``deduplicate(in:)`` will keep, so nothing written between an
     /// import and its fold lands on a row about to go.
-    static func index<Row, Key: Hashable>(
+    nonisolated static func index<Row, Key: Hashable>(
         _ rows: [Row], by key: (Row) -> Key, preferring: (Row, Row) -> Bool
     ) -> [Key: Row] {
         Dictionary(rows.map { (key($0), $0) }, uniquingKeysWith: { preferring($0, $1) ? $0 : $1 })
@@ -739,7 +735,7 @@ final class LibraryDatabase {
     // MARK: - Lotteries
 
     /// What two rows for one lottery round share: the event and the round.
-    struct LotteryKey: Hashable {
+    nonisolated struct LotteryKey: Hashable {
         let eventID: String
         let entryID: String
 
@@ -751,7 +747,7 @@ final class LibraryDatabase {
 
     /// Every event's lottery rows, by event and then by round — the row
     /// ``deduplicate(in:)`` will keep for each round.
-    static func lotteryIndex(_ rows: [LibraryLottery]) -> [String: [String: LibraryLottery]] {
+    nonisolated static func lotteryIndex(_ rows: [LibraryLottery]) -> [String: [String: LibraryLottery]] {
         Dictionary(grouping: rows, by: \.eventID).mapValues { rows in
             index(rows, by: \.entryID, preferring: LibraryLottery.isPreferred)
         }
@@ -762,7 +758,7 @@ final class LibraryDatabase {
     /// record beside its own rows (``tracking(of:rows:plan:shared:)``). A row
     /// this build cannot read is no event's, so it is never taken for a
     /// round taken out of one.
-    static func sharedIndex(_ lotteries: [String: [String: LibraryLottery]]) -> [String: [String: LibraryLottery]] {
+    nonisolated static func sharedIndex(_ lotteries: [String: [String: LibraryLottery]]) -> [String: [String: LibraryLottery]] {
         var index: [String: [String: LibraryLottery]] = [:]
         for (id, row) in lotteries[LibraryLottery.sharedEventID] ?? [:] {
             guard let round = row.lottery else { continue }
@@ -774,7 +770,7 @@ final class LibraryDatabase {
     /// The rounds an event's rows hold, in the order the reader wrote them —
     /// nil where it has no row yet, taken-out rounds included, and its list
     /// is still the one its entry kept.
-    static func lotteries(in rows: [String: LibraryLottery]?) -> [LotteryEntry]? {
+    nonisolated static func lotteries(in rows: [String: LibraryLottery]?) -> [LotteryEntry]? {
         guard let rows, !rows.isEmpty else { return nil }
         return rows.values
             .sorted { ($0.position, $0.entryID) < ($1.position, $1.entryID) }
@@ -787,7 +783,7 @@ final class LibraryDatabase {
     /// (`shared`, from ``sharedIndex(_:)``), and the plan its own rows hold.
     /// Each round read on `eventID` (``LotteryEntry/readOn``), so a choice
     /// won for another of its shows is no ticket here.
-    static func tracking(of entry: LibraryEntry?, rows: [String: LibraryLottery]?,
+    nonisolated static func tracking(of entry: LibraryEntry?, rows: [String: LibraryLottery]?,
                          plan: [String: LibraryPlanItem]? = nil,
                          shared: [String: LibraryLottery]? = nil, on eventID: String? = nil) -> Tracking {
         let lotteries = lotteries(in: rows)
@@ -805,7 +801,7 @@ final class LibraryDatabase {
 
     /// When the newest of an event's lottery rows was written, if it has any
     /// — its passes' (`shared`) among them.
-    static func lotteriesChanged(in rows: [String: LibraryLottery]?,
+    nonisolated static func lotteriesChanged(in rows: [String: LibraryLottery]?,
                                  shared: [String: LibraryLottery]? = nil) -> Date? {
         ((rows?.values.map(\.modified) ?? []) + (shared?.values.map(\.modified) ?? [])).max()
     }
@@ -948,7 +944,7 @@ final class LibraryDatabase {
     // MARK: - The plan
 
     /// What two rows for one item share: the event and the item.
-    struct PlanKey: Hashable {
+    nonisolated struct PlanKey: Hashable {
         let eventID: String
         let itemID: String
 
@@ -960,19 +956,19 @@ final class LibraryDatabase {
 
     /// Every event's plan rows, by event and then by item — the row
     /// ``deduplicate(in:)`` will keep for each.
-    static func planIndex(_ rows: [LibraryPlanItem]) -> [String: [String: LibraryPlanItem]] {
+    nonisolated static func planIndex(_ rows: [LibraryPlanItem]) -> [String: [String: LibraryPlanItem]] {
         Dictionary(grouping: rows, by: \.eventID).mapValues { rows in
             index(rows, by: \.itemID, preferring: LibraryPlanItem.isPreferred)
         }
     }
 
     /// The items of one kind an event's rows hold, in no order.
-    static func planItems<Item: PlanItem>(_ type: Item.Type, in rows: [String: LibraryPlanItem]?) -> [Item] {
+    nonisolated static func planItems<Item: PlanItem>(_ type: Item.Type, in rows: [String: LibraryPlanItem]?) -> [Item] {
         rows?.values.compactMap { $0.item(as: type) } ?? []
     }
 
     /// When the newest row of one kind was written, if the event has any.
-    static func planChanged<Item: PlanItem>(_ type: Item.Type, in rows: [String: LibraryPlanItem]?) -> Date? {
+    nonisolated static func planChanged<Item: PlanItem>(_ type: Item.Type, in rows: [String: LibraryPlanItem]?) -> Date? {
         rows?.values.filter { $0.kind == Item.rowKind }.map(\.modified).max()
     }
 
@@ -1065,15 +1061,24 @@ final class LibraryDatabase {
     /// meet in ``deduplicate(in:)``.
     @discardableResult
     static func adoptLegacyRecords(in context: ModelContext) throws -> Bool {
+        // Asked of the file for the rows an older build wrote, which on a
+        // library begun since is none: this runs at every open and every
+        // import from iCloud, on the main actor, and reading every event to
+        // find that out was most of what either cost.
+        let written = try context.fetch(FetchDescriptor<LibraryEvent>(predicate: #Predicate {
+            $0.inLibraryChanged != nil || $0.favoriteChanged != nil || $0.trackingChanged != nil || $0.readChanged != nil
+        }))
+        let decided = try context.fetch(FetchDescriptor<LibraryMembership>(predicate: #Predicate { $0.changed != nil }))
+        guard !written.isEmpty || !decided.isEmpty else { return false }
         let entries = Set(try context.fetch(FetchDescriptor<LibraryEntry>()).map(\.eventID))
         let marks = Set(try context.fetch(FetchDescriptor<FollowingReadMark>()).map(\.eventID))
         // Only rows something here does not already answer for.
-        let rows = try context.fetch(FetchDescriptor<LibraryEvent>()).filter { row in
+        let rows = written.filter { row in
             (!entries.contains(row.eventID)
                 && (row.inLibraryChanged != nil || row.favoriteChanged != nil || row.trackingChanged != nil))
                 || (!marks.contains(row.eventID) && row.readChanged != nil)
         }
-        let memberships = try context.fetch(FetchDescriptor<LibraryMembership>()).compactMap { membership in
+        let memberships = decided.compactMap { membership in
             membership.changed.flatMap { changed -> LibraryArchive? in
                 guard !entries.contains(membership.eventID) else { return nil }
                 var slice = LibraryArchive()
@@ -1115,11 +1120,17 @@ final class LibraryDatabase {
 
     // MARK: - The library as one archive
 
+    /// ``archive(in:)`` in a context of its own, off the main actor: what the
+    /// file holds, so an edit not yet saved is not in it.
+    @concurrent nonisolated static func archive(of container: ModelContainer) async throws -> LibraryArchive {
+        try archive(in: ModelContext(container))
+    }
+
     /// The whole store as one archive — for a backup, a restore, and the
     /// files and zones older builds left, all of which are settled by
     /// ``LibraryArchive``'s rules. Each of an entry's three records carries
     /// its own part's date (``LibraryEntry/changed(_:)``).
-    static func archive(in context: ModelContext) throws -> LibraryArchive {
+    nonisolated static func archive(in context: ModelContext) throws -> LibraryArchive {
         var archive = LibraryArchive()
         let rows = index(try context.fetch(FetchDescriptor<LibraryEvent>()), by: \.eventID,
                          preferring: LibraryEvent.isPreferred)
@@ -1169,7 +1180,7 @@ final class LibraryDatabase {
     /// kind of the plan with no row says nothing (``Tracking/unsaid``): no
     /// reminder here is not another device's reminder taken out, and a removal
     /// is a row of its own.
-    static func stampedTracking(of entry: LibraryEntry, rows: [String: LibraryLottery]?,
+    nonisolated static func stampedTracking(of entry: LibraryEntry, rows: [String: LibraryLottery]?,
                                 plan: [String: LibraryPlanItem]? = nil,
                                 shared: [String: LibraryLottery]? = nil,
                                 on eventID: String? = nil) -> Stamped<Tracking> {

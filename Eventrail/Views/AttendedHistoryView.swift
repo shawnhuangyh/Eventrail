@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// The way onto the reader's own history with a performer or a hall — from
@@ -29,14 +28,13 @@ struct AttendedHistoryView: View {
     @Environment(\.today) private var today
     /// Which clock the days are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     let link: AttendedLink
 
     @State private var openEvent: Event?
 
     private var events: [Event] {
-        store.events(of: kept, where: \.inLibrary).past
+        store.library.past
             .filter { link.scope.contains($0) && link.subject.includes($0) && store.hasAttended($0) }
             .sortedIndirectly { $0.sortDate > $1.sortDate }
     }

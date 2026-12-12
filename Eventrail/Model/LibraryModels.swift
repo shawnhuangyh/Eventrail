@@ -40,7 +40,7 @@ import SwiftData
 /// library keeps its facts, because a record emptied on one device lands
 /// empty on every other.
 @Model
-final class LibraryEvent {
+nonisolated final class LibraryEvent {
     /// Which of two rows for one event is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event, and what two rows for it share.
@@ -130,7 +130,7 @@ final class LibraryEvent {
 /// keeping the newer entry whole dropped the note, the ticket and the heart on
 /// every device.
 @Model
-final class LibraryEntry {
+nonisolated final class LibraryEntry {
     /// Which of two entries for one event is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event, and what two entries for it share.
@@ -208,7 +208,7 @@ final class LibraryEntry {
 /// A round taken out is ``isRemoved`` rather than a deleted row, so it reaches
 /// every device, as a removal from the library does.
 @Model
-final class LibraryLottery {
+nonisolated final class LibraryLottery {
     /// Which of two rows for one round is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event the round was entered for — or, for a
@@ -249,7 +249,7 @@ final class LibraryLottery {
 /// Taken out is ``isRemoved`` rather than a deleted row, so it reaches every
 /// device.
 @Model
-final class LibraryPlanItem {
+nonisolated final class LibraryPlanItem {
     /// Which of two rows for one item is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event it is about.
@@ -277,7 +277,7 @@ final class LibraryPlanItem {
 /// ``LibraryEvent``'s own column and ``LibraryEntry`` kept it. Read once, by
 /// ``LibraryDatabase/adoptLegacyRecords(in:)``, and never written again.
 @Model
-final class LibraryMembership {
+nonisolated final class LibraryMembership {
     var uid: UUID = UUID()
     var eventID: String = ""
     var inLibrary: Bool = false
@@ -295,7 +295,7 @@ final class LibraryMembership {
 /// device is in the reader's hand, and a record written that often must carry
 /// nothing but itself.
 @Model
-final class FollowingReadMark {
+nonisolated final class FollowingReadMark {
     /// Which of two marks for one date is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event, and what two marks for it share.
@@ -312,7 +312,7 @@ final class FollowingReadMark {
 
 /// One performer the reader follows, or once did.
 @Model
-final class FollowedPerformer {
+nonisolated final class FollowedPerformer {
     var uid: UUID = UUID()
     /// Eventernote's actor id, and what two rows for the performer share.
     var actorID: Int = 0
@@ -335,7 +335,7 @@ final class FollowedPerformer {
 /// account, recent searches and when the account was last read. One row,
 /// however many devices wrote one.
 @Model
-final class LibrarySettings {
+nonisolated final class LibrarySettings {
     var uid: UUID = UUID()
     var recentSearches: [String] = []
     var recentSearchesChanged: Date = Date.distantPast
@@ -357,7 +357,7 @@ final class LibrarySettings {
 
 // MARK: - Rows as values
 
-extension LibraryEvent {
+nonisolated extension LibraryEvent {
     /// The event as Eventernote published it, or nil where this row holds no
     /// facts.
     ///
@@ -458,7 +458,7 @@ extension LibraryEvent {
     }
 }
 
-extension LibraryEntry {
+nonisolated extension LibraryEntry {
     /// What the reader has said about the event, apart from when.
     struct Answers: Equatable {
         var inLibrary = false
@@ -690,7 +690,7 @@ extension LibraryEntry {
     }
 }
 
-extension LibraryPlanItem {
+nonisolated extension LibraryPlanItem {
     /// The item this row holds, where it holds one of that kind this build
     /// can read and it has not been taken out.
     func item<Item: PlanItem>(as type: Item.Type) -> Item? {
@@ -731,7 +731,7 @@ extension LibraryPlanItem {
     }
 }
 
-extension LibraryLottery {
+nonisolated extension LibraryLottery {
     /// What ``eventID`` says on the row of a pass — a round whose ticket is
     /// for several events (``LotteryEntry/shows``) — which is none of theirs
     /// alone: one row whichever event it is opened from, so CloudKit settles
@@ -791,7 +791,7 @@ extension LibraryLottery {
     }
 }
 
-extension FollowingReadMark {
+nonisolated extension FollowingReadMark {
     var read: Stamped<FollowingRead>? {
         get { changed.map { Stamped(FollowingRead(fingerprint: fingerprint, day: day), at: $0) } }
         set {
@@ -810,7 +810,7 @@ extension FollowingReadMark {
     }
 }
 
-extension FollowedPerformer {
+nonisolated extension FollowedPerformer {
     var follow: Stamped<Bool>? {
         get { followChanged.map { Stamped(isFollowing, at: $0) } }
         set {
@@ -844,7 +844,7 @@ extension FollowedPerformer {
     }
 }
 
-extension LibrarySettings {
+nonisolated extension LibrarySettings {
     var searches: Stamped<[String]> {
         get { Stamped(recentSearches, at: recentSearchesChanged) }
         set {
@@ -932,10 +932,10 @@ nonisolated extension ChangeAvoidingModel {
     }
 }
 
-extension LibraryEvent: ChangeAvoidingModel {}
-extension LibraryEntry: ChangeAvoidingModel {}
-extension FollowedPerformer: ChangeAvoidingModel {}
-extension LibrarySettings: ChangeAvoidingModel {}
-extension FollowingReadMark: ChangeAvoidingModel {}
-extension LibraryLottery: ChangeAvoidingModel {}
-extension LibraryPlanItem: ChangeAvoidingModel {}
+nonisolated extension LibraryEvent: ChangeAvoidingModel {}
+nonisolated extension LibraryEntry: ChangeAvoidingModel {}
+nonisolated extension FollowedPerformer: ChangeAvoidingModel {}
+nonisolated extension LibrarySettings: ChangeAvoidingModel {}
+nonisolated extension FollowingReadMark: ChangeAvoidingModel {}
+nonisolated extension LibraryLottery: ChangeAvoidingModel {}
+nonisolated extension LibraryPlanItem: ChangeAvoidingModel {}

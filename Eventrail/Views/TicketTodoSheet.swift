@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// One to-do on a sheet of its own, as `TodoPay.dc.html` and
@@ -14,7 +13,6 @@ import SwiftUI
 struct TicketTodoSheet: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
 
     /// Which to-do, read as it stands with every drawing.
@@ -30,7 +28,7 @@ struct TicketTodoSheet: View {
     }
 
     private var todo: TicketTodo? {
-        TicketTodoList(events: store.events(of: kept, where: \.inLibrary)) { store.tracking(for: $0) }.todo(id)
+        TicketTodoList(events: store.library) { store.tracking(for: $0) }.todo(id)
     }
 
     var body: some View {

@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// The reader's own library: everything they have tracked, grouped and filtered.
@@ -12,7 +11,6 @@ struct EventsView: View {
     @PlaceNaming private var places
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     @State private var filter: LibraryFilter = .upcoming
     @State private var grouping: Grouping = .date
@@ -106,7 +104,7 @@ struct EventsView: View {
     }
 
     var body: some View {
-        let shown = Shown(library: store.events(of: kept, where: \.inLibrary), filter: filter, grouping: grouping,
+        let shown = Shown(library: store.library, filter: filter, grouping: grouping,
                           search: search, note: { store.tracking(for: $0).note },
                           area: area, prefecture: venues.prefecture(of:))
         let subtitle = subtitle(shown)
@@ -182,7 +180,7 @@ struct EventsView: View {
             // The library's halls are mostly placed by their own pages; those
             // added from a listing row are placed by name, as Following's are.
             .placingHalls(while: area.isNarrowing || isFiltering) {
-                filter.rows(of: store.events(of: kept, where: \.inLibrary))
+                filter.rows(of: store.library)
             }
             // Nothing is left selected behind a filter or a search that no
             // longer shows it.

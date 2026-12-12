@@ -4,7 +4,7 @@ import Testing
 @testable import Eventrail
 
 /// What the reader decides about an event goes into its entry, and the events
-/// a screen's entries are turned into must never be kept past a write to them.
+/// the screens list must never be kept past a write to them.
 @MainActor
 struct EventStoreEventsTests {
     func store() -> EventStore {
@@ -12,25 +12,20 @@ struct EventStoreEventsTests {
                    calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
     }
 
-    func kept(in store: EventStore) throws -> [LibraryEntry] {
-        try store.database.context.fetch(LibraryEntry.library)
-    }
-
     func entries(in store: EventStore) throws -> [LibraryEntry] {
         try store.database.context.fetch(FetchDescriptor<LibraryEntry>())
     }
 
-    @Test func aWriteToAnEventIsReadOnTheNextAsk() throws {
+    @Test func aWriteToAnEventIsReadOnTheNextAsk() {
         let store = store()
         // Read from its own page, so a later copy's answers are taken over it.
         store.toggleLibraryMembership(Fixtures.event(id: "1", title: "Before", isDetailed: true))
         store.toggleLibraryMembership(Fixtures.event(id: "2", title: "Beside"))
-        let rows = try kept(in: store)
-        #expect(Set(store.events(of: rows, where: \.inLibrary).map(\.title)) == ["Before", "Beside"])
+        #expect(store.library.map(\.title) == ["Before", "Beside"])
 
         store.setTracking(Tracking(note: "front row"), for: Fixtures.event(id: "1", title: "After", isDetailed: true))
         #expect(store.event(id: "1")?.title == "After")
-        #expect(Set(store.events(of: rows, where: \.inLibrary).map(\.title)) == ["After", "Beside"])
+        #expect(store.library.map(\.title) == ["After", "Beside"])
     }
 
     /// A ticket saved from a sheet holding an older read of the page leaves
@@ -84,14 +79,14 @@ struct EventStoreEventsTests {
         #expect(store.departedEvents == ["1", "2", "3"])
     }
 
-    @Test func anEventTakenOutIsNotListed() throws {
+    @Test func anEventTakenOutIsNotListed() {
         let store = store()
         let event = Fixtures.event(id: "1")
         store.toggleLibraryMembership(event)
-        #expect(store.events(of: try kept(in: store), where: \.inLibrary).map(\.id) == ["1"])
+        #expect(store.library.map(\.id) == ["1"])
 
         store.toggleLibraryMembership(event)
-        #expect(store.events(of: try kept(in: store), where: \.inLibrary).isEmpty)
+        #expect(store.library.isEmpty)
     }
 
     /// CloudKit sends an entry and the facts beside it as two records, in
@@ -106,7 +101,10 @@ struct EventStoreEventsTests {
         entry.kept = Fixtures.event(id: "7", title: "Arrived first")
         try store.database.context.save()
 
-        #expect(store.events(of: try kept(in: store), where: \.inLibrary).map(\.title) == ["Arrived first"])
+        // What an import from iCloud landing tells the store.
+        store.database.onRemoteChanges?()
+
+        #expect(store.library.map(\.title) == ["Arrived first"])
     }
 
     /// Between an import and its fold, two entries for one event list it once,
@@ -125,7 +123,7 @@ struct EventStoreEventsTests {
         // What an import from iCloud landing tells the store.
         store.database.onRemoteChanges?()
 
-        #expect(store.events(of: try entries(in: store), where: \.inLibrary).isEmpty)
+        #expect(store.library.isEmpty)
         #expect(!store.isInLibrary(Fixtures.event(id: "1")))
 
         // And the fold after it keeps that one.
@@ -489,11 +487,22 @@ struct EventStoreEventsTests {
         #expect(store.awaitingTickets([event], since: .distantPast).isEmpty)
     }
 
-    @Test func askingTwiceGivesTheSame() throws {
+    /// The two lists are read apart, and each follows a write to the other's
+    /// answer: an event hearted and taken out of the library is a favourite
+    /// still. By id, so two a screen counts as equal keep their places.
+    @Test func theLibraryAndTheFavoritesFollowTheirOwnAnswers() {
         let store = store()
-        for id in ["1", "2", "3"] { store.toggleLibraryMembership(Fixtures.event(id: id)) }
-        let rows = try kept(in: store)
-        #expect(store.events(of: rows, where: \.inLibrary) == store.events(of: rows, where: \.inLibrary))
+        for id in ["3", "1", "2"] { store.toggleLibraryMembership(Fixtures.event(id: id)) }
+        #expect(store.library.map(\.id) == ["1", "2", "3"])
+        #expect(store.favorites.isEmpty)
+
+        store.toggleFavorite(Fixtures.event(id: "2"))
+        #expect(store.favorites.map(\.id) == ["2"])
+        #expect(store.library.map(\.id) == ["1", "2", "3"])
+
+        store.remove([Fixtures.event(id: "2")])
+        #expect(store.library.map(\.id) == ["1", "3"])
+        #expect(store.favorites.map(\.id) == ["2"])
     }
 
     /// Spotlight follows the writes that can move what it holds — public
@@ -545,4 +554,59 @@ struct EventStoreEventsTests {
         store.remove([event])
         #expect(row.isRemoved)
     }
+
+    /// The backup is read off the main actor, out of what the file holds, so
+    /// what was written a moment ago has to be in the file by then.
+    @Test func aBackupHoldsWhatWasWrittenAMomentAgo() async throws {
+        let store = store()
+        let event = Fixtures.event(id: "1", title: "Kept")
+        store.toggleLibraryMembership(event)
+        store.setTracking(Tracking(seat: "12列 34番", lotteries: [LotteryEntry(round: "プレイガイド先行")],
+                                   note: "front row"), for: event)
+
+        let archive = try await store.backup().archive
+        #expect(archive.membership["1"]?.value == true)
+        #expect(archive.events["1"]?.title == "Kept")
+        #expect(archive.tracking["1"]?.value.note == "front row")
+        #expect(archive.tracking["1"]?.value.seat == "12列 34番")
+        #expect(archive.tracking["1"]?.value.lotteries.map(\.round) == ["プレイガイド先行"])
+    }
+
+    /// What another device changes on a row this one already holds — the
+    /// searches, a heart, a follow — is said to whatever reads it: the row is
+    /// the same object, and no screen queries it any more.
+    @Test func aRowChangedElsewhereIsSaidToWhateverReadsIt() throws {
+        let store = store()
+        let event = Fixtures.event(id: "1")
+        let performer = PerformerProfile(id: 1, name: "Someone", reading: nil, fanCount: nil, slug: "someone")
+        store.toggleLibraryMembership(event)
+        store.toggleFollow(performer)
+        store.remember(search: "先に")
+        store.saveNow()
+
+        let told = Told()
+        withObservationTracking { _ = store.recentSearches } onChange: { told.count += 1 }
+        withObservationTracking { _ = store.isFavorite(event) } onChange: { told.count += 1 }
+        withObservationTracking { _ = store.isInLibrary(event) } onChange: { told.count += 1 }
+        withObservationTracking { _ = store.isFollowing(performer) } onChange: { told.count += 1 }
+
+        let elsewhere = ModelContext(store.database.container)
+        try #require(try elsewhere.fetch(FetchDescriptor<LibrarySettings>()).first).searches = Stamped(["後で"], at: .now)
+        try #require(try elsewhere.fetch(FetchDescriptor<LibraryEntry>()).first)
+            .give(LibraryEntry.Answers(inLibrary: false, isFavorite: true), dated: [.inLibrary: .now, .favorite: .now])
+        try #require(try elsewhere.fetch(FetchDescriptor<FollowedPerformer>()).first).follow = Stamped(false)
+        try elsewhere.save()
+        store.database.onRemoteChanges?()
+
+        #expect(store.recentSearches == ["後で"])
+        #expect(store.isFavorite(event))
+        #expect(!store.isInLibrary(event))
+        #expect(!store.isFollowing(performer))
+        #expect(store.library.isEmpty)
+        #expect(store.favorites.map(\.id) == ["1"])
+        #expect(store.followedProfiles.isEmpty)
+        #expect(told.count == 4)
+    }
+
+    private nonisolated final class Told: @unchecked Sendable { var count = 0 }
 }

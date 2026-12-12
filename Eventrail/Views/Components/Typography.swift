@@ -261,7 +261,23 @@ struct Footnote: View {
     }
 }
 
+/// `text` with the web addresses written in it made tappable
+/// (``Swift/String/linkingURLs``).
+///
+/// A view of its own so a long 概要 is read once: worked out in the sheet's
+/// body, it was read again each time anything else on the sheet moved.
+struct LinkedText: View {
+    private let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View { Text(text.linkingURLs) }
+}
+
 nonisolated extension String {
+    private static let linkDetector = try? NSDataDetector(
+        types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     /// This text with the web addresses written in it made tappable.
     ///
     /// Eventernote's members write an event's 概要 as plain text, and a ticket
@@ -274,8 +290,7 @@ nonisolated extension String {
     /// place: the two index spaces are not the same, and this one cannot put a
     /// link on the wrong words.
     var linkingURLs: AttributedString {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
-        else { return AttributedString(self) }
+        guard let detector = Self.linkDetector else { return AttributedString(self) }
 
         var attributed = AttributedString()
         var plain = startIndex

@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Every round tried for, from its entry to its ticket, in one list — the
@@ -30,7 +29,6 @@ struct TicketsView: View {
     @Environment(\.today) private var today
     /// And as a round turns between midnights — see ``EnvironmentValues/ticketsTurn``.
     @Environment(\.ticketsTurn) private var ticketsTurn
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
     /// Which clock the dates are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
 
@@ -50,7 +48,7 @@ struct TicketsView: View {
     @State private var undo: TicketTodoUndo?
 
     var body: some View {
-        let list = TicketRoundList(events: store.events(of: kept, where: \.inLibrary)) { store.tracking(for: $0) }
+        let list = TicketRoundList(events: store.library) { store.tracking(for: $0) }
         List {
             // A section of its own with no gap after it, as My Events keeps
             // its halves: the gap a group opens with is for the group before.

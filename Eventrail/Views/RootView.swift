@@ -1,5 +1,4 @@
 import CoreSpotlight
-import SwiftData
 import SwiftUI
 #if canImport(Playgrounds)
 import Playgrounds
@@ -243,21 +242,21 @@ struct RootView: View {
     private var tabs: some View {
         TabView(selection: $selection) {
             Tab("My Events", systemImage: "calendar", value: AppTab.events) {
-                EventsView().refreshNotices()
+                EventsTab()
             }
 
             Tab("Following", systemImage: "person.2", value: AppTab.following) {
-                FollowingView().refreshNotices()
+                FollowingTab()
             }
             .badge(unreadFollowing)
 
             Tab("Me", systemImage: "person.crop.circle", value: AppTab.me) {
-                MeView().refreshNotices()
+                MeTab()
             }
             .badge(urgentTodos)
 
             Tab(value: AppTab.search, role: .search) {
-                SearchView(request: $searchRequest).refreshNotices()
+                SearchTab(request: $searchRequest)
             }
         }
         // Selecting the search tab opens the field straight away, rather than
@@ -529,6 +528,31 @@ struct RootView: View {
     }
 }
 
+// The four tabs' screens, each made by a view of its own with nothing in it to
+// differ. The root is drawn again at every write to the library, for the badges
+// and for what follows it outside the app, and a screen made in its body was
+// handed over as a new one each time — its queries of `UserDefaults` are —
+// and drawn again with it, whatever tab was in front. Each is drawn again only
+// as something it reads itself moves.
+
+private struct EventsTab: View {
+    var body: some View { EventsView().refreshNotices() }
+}
+
+private struct FollowingTab: View {
+    var body: some View { FollowingView().refreshNotices() }
+}
+
+private struct MeTab: View {
+    var body: some View { MeView().refreshNotices() }
+}
+
+private struct SearchTab: View {
+    @Binding var request: String?
+
+    var body: some View { SearchView(request: $request).refreshNotices() }
+}
+
 #Preview {
     RootView()
 }
@@ -663,14 +687,10 @@ extension View {
         }
     }
 
-    /// The store, and the rows it writes for the screens to query — for the
-    /// root of the app and for a preview.
-    ///
-    /// Handed the container as it stands: turning iCloud Sync opens the store
-    /// again, and every `@Query` beneath follows the new one.
+    /// The store every screen reads the library through and writes it with —
+    /// for the root of the app and for a preview.
     func library(_ store: EventStore) -> some View {
         environment(store)
-            .modelContainer(store.database.container)
     }
 }
 

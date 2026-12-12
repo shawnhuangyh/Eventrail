@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Every date Eventernote has published for the performers the reader follows.
@@ -53,22 +52,12 @@ struct FollowingView: View {
     @State private var isSelecting = false
     @State private var selection: Set<Event.ID> = []
 
-    /// Where the title's menu stands on screen, read off UIKit — see
-    /// ``titleCover(_:)``.
+    /// Where the title's menu stands on screen, read off UIKit, for the menu
+    /// laid over it — see ``titleCover(_:)``.
     @State private var titleSpot = TitleSpot()
-    /// The title's frame in its window while the list rests at its head, for
-    /// the menu laid over it; nil while the list is scrolled or pulled.
-    @State private var restingTitle: CGRect?
-    /// Whether the list rests at its head, the title where it stands.
-    @State private var listAtHead = true
 
-    @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
-
-    /// Everyone followed. Each read maps every row of the query, and a row's
-    /// columns cost a microsecond a read: a drawing reads it once, into its
-    /// ``Listing``, and hands that down.
-    private var performers: [PerformerProfile] { followedRows.profiles }
+    /// Everyone followed, by name.
+    private var performers: [PerformerProfile] { store.followedProfiles }
 
     /// The performers `people` picks out of `performers`, or all of them
     /// where it picks nobody still followed — so unfollowing the one person
@@ -234,8 +223,8 @@ struct FollowingView: View {
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 abs(geometry.contentOffset.y + geometry.contentInsets.top) < 1
             } action: { _, atHead in
-                listAtHead = atHead
-                placeTitleCover()
+                titleSpot.listAtHead = atHead
+                titleSpot.settle()
             }
             // On the list itself, inside the destinations and the sheet below.
             // A `.refreshable` is carried down the environment into whatever is
@@ -414,7 +403,7 @@ struct FollowingView: View {
         .buttonStyle(.plain)
         .disabled(!offersTitleMenu(listing))
         // Where it stands, for the menu laid over it — see ``titleCover(_:)``.
-        .background(TitleSpotReader(spot: titleSpot, moved: placeTitleCover))
+        .background(TitleSpotReader(spot: titleSpot))
         // At the leading edge, where the system's own title stands: the
         // placement centres what it is handed.
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -446,28 +435,9 @@ struct FollowingView: View {
     /// not moved with the scroll view it now stands in.
     @ViewBuilder
     private func titleCover(_ listing: Listing) -> some View {
-        if !isMac, let title = restingTitle, path.isEmpty, !isSearching, offersTitleMenu(listing) {
-            GeometryReader { proxy in
-                let origin = proxy.frame(in: .global).origin
-                Menu {
-                    titleMenu(listing)
-                } label: {
-                    Color.clear.contentShape(.rect)
-                }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .frame(width: title.width, height: title.height)
-                .offset(x: title.minX - origin.x, y: title.minY - origin.y)
-            }
-            // The title under it is the one VoiceOver reads and opens.
-            .accessibilityHidden(true)
+        if !isMac, path.isEmpty, !isSearching, offersTitleMenu(listing) {
+            TitleCover(spot: titleSpot) { titleMenu(listing) }
         }
-    }
-
-    /// Where the menu over the title goes, as the list or the title moves.
-    private func placeTitleCover() {
-        let title = listAtHead ? titleSpot.frame : nil
-        if title != restingTitle { restingTitle = title }
     }
 
     /// Whose dates the list is held to, from the title — see
@@ -660,7 +630,7 @@ struct FollowingView: View {
         store.remember(dates)
         // The library is full of halls whose pages have already been read, and
         // a hall is the same hall whichever list it turned up in.
-        venues.learn(from: store.events(of: kept, where: \.inLibrary))
+        venues.learn(from: store.library)
         return dates
     }
 
@@ -889,21 +859,61 @@ private struct PerformerTitleMenu: View {
 /// (``TitleSpotReader``). Since iOS 27.2 the large title stands in the list's
 /// scroll view, which moves it without telling SwiftUI, so SwiftUI's own frame
 /// for it went stale; UIKit's is always where it is drawn.
-@MainActor
+///
+/// Only ``resting`` draws anything again, and only ``TitleCover`` reads it:
+/// kept in the screen's own state, it drew the whole tab again, and went
+/// through every date on the list, in the frame each scroll began in.
+@MainActor @Observable
 private final class TitleSpot {
-    weak var view: UIView?
+    @ObservationIgnored weak var view: UIView?
+    /// Whether the list rests at its head, the title where it stands.
+    @ObservationIgnored var listAtHead = true
+    /// The title's frame in its window while the list rests at its head; nil
+    /// while the list is scrolled or pulled.
+    private(set) var resting: CGRect?
 
-    var frame: CGRect? {
+    private var frame: CGRect? {
         guard let view, view.window != nil else { return nil }
         return view.convert(view.bounds, to: nil)
     }
+
+    /// Says where the title rests, as the list or the title moves.
+    func settle() {
+        let title = listAtHead ? frame : nil
+        if title != resting { resting = title }
+    }
 }
 
-/// A UIKit view under the title, to read ``TitleSpot`` off, saying `moved`
-/// whenever it is laid out or put in a window. It takes no touches.
+/// The title's menu again, clear, standing where the title rests — see
+/// ``FollowingView/titleCover(_:)``.
+private struct TitleCover<Items: View>: View {
+    let spot: TitleSpot
+    @ViewBuilder let menu: () -> Items
+
+    var body: some View {
+        if let title = spot.resting {
+            GeometryReader { proxy in
+                let origin = proxy.frame(in: .global).origin
+                Menu {
+                    menu()
+                } label: {
+                    Color.clear.contentShape(.rect)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .frame(width: title.width, height: title.height)
+                .offset(x: title.minX - origin.x, y: title.minY - origin.y)
+            }
+            // The title under it is the one VoiceOver reads and opens.
+            .accessibilityHidden(true)
+        }
+    }
+}
+
+/// A UIKit view under the title, to read ``TitleSpot`` off, settled whenever
+/// it is laid out or put in a window. It takes no touches.
 private struct TitleSpotReader: UIViewRepresentable {
     let spot: TitleSpot
-    let moved: () -> Void
 
     func makeUIView(context: Context) -> SpotView {
         let view = SpotView()
@@ -913,7 +923,7 @@ private struct TitleSpotReader: UIViewRepresentable {
 
     func updateUIView(_ view: SpotView, context: Context) {
         spot.view = view
-        view.moved = moved
+        view.moved = { [weak spot] in spot?.settle() }
     }
 
     final class SpotView: UIView {

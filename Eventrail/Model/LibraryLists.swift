@@ -1,42 +1,7 @@
 import Foundation
-import SwiftData
 
-// What the screens ask the store for with `@Query`, named once so that "the
-// library" means the same rows on every screen that shows it.
-
-extension LibraryEntry {
-    /// Every event in the library — turned into events through
-    /// ``EventStore/events(of:where:)`` with `\.inLibrary`, which settles two
-    /// entries for one event and reads each one's facts.
-    static var library: FetchDescriptor<LibraryEntry> {
-        FetchDescriptor(predicate: #Predicate { $0.inLibrary == true })
-    }
-
-    /// Every event the reader has hearted, in the library or not — turned
-    /// into events the same way, with `\.isFavorite`.
-    static var favorites: FetchDescriptor<LibraryEntry> {
-        FetchDescriptor(predicate: #Predicate { $0.isFavorite == true })
-    }
-}
-
-extension FollowedPerformer {
-    /// Everyone the reader follows and the app can name, by name.
-    ///
-    /// Ordered rather than merely listed: this is a settled list the reader
-    /// returns to, and an unordered one would reshuffle the Me card and the
-    /// Following filters between launches. A follow with no profile is left
-    /// out rather than shown as a blank row: an id is not a person.
-    static var followed: FetchDescriptor<FollowedPerformer> {
-        FetchDescriptor(
-            predicate: #Predicate { $0.isFollowing == true && $0.hasProfile == true },
-            sortBy: [SortDescriptor(\.name, comparator: .localizedStandard)]
-        )
-    }
-}
-
-extension Sequence where Element == FollowedPerformer {
-    var profiles: [PerformerProfile] { compactMap(\.profile) }
-}
+// How the store's lists (``EventStore/library``, ``EventStore/favorites``) are
+// cut and ordered, once for every screen that shows them.
 
 extension Sequence where Element == Event {
     /// The events whose day is over — the library's past, every event the

@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Searches publicly accessible Eventernote pages — its events, its
@@ -15,7 +14,6 @@ struct SearchView: View {
     /// ``SearchFilter/holdsArea``.
     @Environment(VenueRegions.self) private var regions
     @PlaceNaming private var places
-    @Query private var settingsRows: [LibrarySettings]
 
     /// A term handed in from outside the app — Spotlight's Search in App, or
     /// Siri — typed into the field and searched for as if submitted, then let
@@ -624,7 +622,7 @@ struct SearchView: View {
 
     // MARK: - Before a search
 
-    private var recentSearches: [String] { settingsRows.first?.recentSearches ?? [] }
+    private var recentSearches: [String] { store.recentSearches }
 
     private var startingPoints: some View {
         VStack(alignment: .leading, spacing: 12) {

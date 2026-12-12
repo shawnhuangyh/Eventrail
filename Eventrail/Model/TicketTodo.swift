@@ -305,7 +305,7 @@ nonisolated struct TicketTodoList {
             for todo in Self.todos(for: event, tracking: tracking(event).counted(on: event.id, owners: owners)) {
                 if todo.isDone {
                     done.append(todo)
-                } else if event.dayEnds > now {
+                } else if event.isUpcoming(at: now) {
                     open.append(todo)
                 }
             }

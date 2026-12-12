@@ -1,6 +1,5 @@
 import Charts
 import MapKit
-import SwiftData
 import SwiftUI
 
 /// The way onto the Passport from the Me tab.
@@ -177,11 +176,10 @@ struct EventPassportView: View {
     /// reason.
     private static let cardLimit = 5
 
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     /// Every kept event whose day is over, ticket or not — what the lottery
     /// card is counted over.
-    private var past: [Event] { store.events(of: kept, where: \.inLibrary).past }
+    private var past: [Event] { store.library.past }
 
     /// What the reader went to: the past they held a ticket for.
     private var attended: [Event] { past.filter(store.hasAttended) }
@@ -226,6 +224,9 @@ struct EventPassportView: View {
 
     var body: some View {
         let stats = self.stats
+        // Once a drawing, over the whole library: the chips read it three
+        // times, in either of the places they can stand.
+        let years = self.years
         Group {
             if isTriptych {
                 // The columns' own margins meet between them, twice a margin.
@@ -277,7 +278,7 @@ struct EventPassportView: View {
                     if barEdge == nil { barBand }
                 }
                 .safeAreaBar(edge: .top) {
-                    if !isMac { yearChips }
+                    if !isMac { yearChips(years) }
                 }
             } else {
                 page {
@@ -286,13 +287,13 @@ struct EventPassportView: View {
                     rankings(stats)
                 }
                 .safeAreaInset(edge: .top) {
-                    if !isMac { yearBar }
+                    if !isMac { yearBar(years) }
                 }
             }
         }
         // On a Mac the year chips stand on the title's line, as the Mac design
         // draws them, in every layout.
-        .largeTitleOnMac(Text("Event Passport")) { yearChips }
+        .largeTitleOnMac(Text("Event Passport")) { yearChips(years) }
         .readingFold(into: $fold)
         .onGeometryChange(for: Bool.self) {
             isMac && $0.size.width >= Self.leastTriptychWidth
@@ -459,9 +460,9 @@ struct EventPassportView: View {
         if stats.totalEvents == 0 {
             emptyState
         } else {
-            summaryCard(stats)
+            Apart { summaryCard(stats) }
             PassportEventsCard(stats: stats, cadence: $cadence) { sharing = .events }
-            timeCard(stats)
+            Apart { timeCard(stats) }
         }
     }
 
@@ -500,8 +501,8 @@ struct EventPassportView: View {
     /// Who and where most.
     @ViewBuilder
     private func rankings(_ stats: PassportStats) -> some View {
-        if !stats.topPerformers.isEmpty { performersCard(stats) }
-        if !stats.topVenues.isEmpty { venuesCard(stats) }
+        if !stats.topPerformers.isEmpty { Apart { performersCard(stats) } }
+        if !stats.topVenues.isEmpty { Apart { venuesCard(stats) } }
     }
 
     // MARK: - A card as a picture
@@ -564,9 +565,9 @@ struct EventPassportView: View {
     /// Hidden entirely for a library that spans one year — a filter offering
     /// All Time and 2026 over the same events is a control with nothing to do.
     @ViewBuilder
-    private var yearBar: some View {
+    private func yearBar(_ years: [Int]) -> some View {
         if years.count > 1 {
-            yearChips
+            yearChips(years)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
                 .background(.bar)
@@ -577,7 +578,7 @@ struct EventPassportView: View {
     /// are more of them than fit — on a bar of their own on one page, under
     /// the title on the Duo's first.
     @ViewBuilder
-    private var yearChips: some View {
+    private func yearChips(_ years: [Int]) -> some View {
         if years.count > 1 {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -1459,14 +1460,13 @@ private struct PassportRankingSheet: View {
     /// Set beside the Duo's fold, where the drawer is drawn on the
     /// Passport's own stack — see ``body``.
     @Environment(\.closesPassportDrawer) private var closesBesideFold
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     let ranking: PassportRanking
 
     /// Read here rather than handed in, for the reason the screen reads it:
     /// one slice, derived from the library, so nothing can be stale.
     private var stats: PassportStats {
-        PassportStats(events: PassportStats.events(store.events(of: kept, where: \.inLibrary).filter(store.hasAttended),
+        PassportStats(events: PassportStats.events(store.library.filter(store.hasAttended),
                                                   in: ranking.scope)) {
             store.tracking(for: $0)
         }

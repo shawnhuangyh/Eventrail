@@ -69,7 +69,7 @@ nonisolated enum SharedRounds {
     /// Whether `event` is the one of the two a pass is counted on: still to
     /// come where the other is over, and otherwise the earlier.
     private static func comesFirst(_ event: Event, before other: Event, at now: Date) -> Bool {
-        let isOver = event.dayEnds <= now, otherIsOver = other.dayEnds <= now
+        let isOver = !event.isUpcoming(at: now), otherIsOver = !other.isUpcoming(at: now)
         if isOver != otherIsOver { return !isOver }
         if event.sortDate != other.sortDate { return event.sortDate < other.sortDate }
         return event.id < other.id

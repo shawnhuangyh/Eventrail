@@ -203,8 +203,8 @@ enum FollowingOrder: CaseIterable, Hashable {
 /// Every write to the reader's library.
 ///
 /// The library itself is ``LibraryDatabase``: one SwiftData row per record,
-/// which the screens read with `@Query` and SwiftData syncs when the reader
-/// has iCloud Sync on. This is where it is written. What the reader decides
+/// which SwiftData syncs when the reader has iCloud Sync on. This is where it
+/// is written, and what the screens read it through. What the reader decides
 /// about an event goes into its ``LibraryEntry`` and nowhere else, and only
 /// when they decide it — a removal is `inLibrary` false rather than a deleted
 /// row, and an import of their account adds what it still lists. What
@@ -256,6 +256,18 @@ final class EventStore {
     @ObservationIgnored private var summaryAnswers: [Event.ID: (was: String, now: String, edits: SummaryEdits?)] = [:]
     private var performerRows: [Int: FollowedPerformer] = [:]
     private var settingsRow: LibrarySettings?
+    /// Moved by ``reindex()`` alone. **Whatever answers a screen straight from
+    /// a row reads it** (``settings``, ``isInLibrary(_:)``): a row another
+    /// device changed is the same object with other columns, so neither it nor
+    /// the index it is put back in says anything has moved, and a screen that
+    /// had read only the row went on showing what it used to say. Not
+    /// ``revision``, which every write here moves — those the row says itself.
+    private var landings = 0
+
+    private var settings: LibrarySettings? {
+        _ = landings
+        return settingsRow
+    }
 
     private(set) var isRefreshing = false
     /// Why the last import stopped short, if it did. A failed import keeps the
@@ -550,59 +562,45 @@ final class EventStore {
         // Anything may have changed underneath, so no kept copy is trusted.
         stale = nil
         records.removeAll(keepingCapacity: true)
+        landings += 1
         revision += 1
         factsRevision += 1
         marksRevision += 1
+        readAhead()
     }
 
-    /// The events these entries stand for — what a screen's `@Query` of
-    /// ``LibraryEntry/library`` or ``LibraryEntry/favorites`` is turned into,
-    /// with the flag that query asked for.
+    /// Makes the lists every screen asks for, here rather than as the first of
+    /// them is drawn. **A row read while a view is drawn is a row that view is
+    /// drawn again for**, and SwiftData says a row has changed a second time
+    /// as it is saved: each write drew the root and whichever tab had listed
+    /// the library twice, the second time for nothing. Read here, a drawing
+    /// finds the copies and follows ``revision`` alone.
+    private func readAhead(_ written: Set<Event.ID> = []) {
+        for id in written { _ = tracking(of: id) }
+        _ = library
+        _ = favorites
+        _ = upcoming
+        _ = followedProfiles
+    }
+
+    /// The events whose entry says `flag` — what ``library`` and ``favorites``
+    /// are, in the order of their ids: every list puts them in an order of
+    /// its own, and two it counts as equal keep their places from one
+    /// drawing to the next.
     ///
-    /// Each entry answers through the one kept for its event, so two entries
-    /// for one event — there for the moment between an import and its fold —
-    /// list it once, and as the one written last says. Its facts come from its
-    /// ``LibraryEvent``, or from the copy the entry carries where that has not
-    /// arrived: an event the reader kept is always listed.
+    /// An event's facts come from its ``LibraryEvent``, or from the copy its
+    /// entry carries where that has not arrived: an event the reader kept is
+    /// always listed.
     ///
-    /// Read once per ``revision`` and kept: a screen asks for its list several
-    /// times a redraw, every tab redraws when any row changes, and reading
-    /// nine hundred rows' forty columns each time cost a tenth of a second a
-    /// redraw. Every write here bumps `revision` and names the events it
-    /// touched (``save()``), and every change that lands from elsewhere bumps
-    /// it and forgets them all (``reindex()``), so a kept copy never outlives
-    /// what its rows say. Reading `revision` here is also what redraws a
-    /// screen served from the kept copies.
-    ///
-    /// And the list itself is kept for the entries it was made from, by
-    /// which objects they are rather than what they hold: a row's columns
-    /// cost a microsecond a read, and a screen asking again with the same
-    /// query in the same ``revision`` — every redraw does — is handed the
-    /// same list without one.
-    func events(of entries: some Sequence<LibraryEntry>, where flag: KeyPath<LibraryEntry, Bool>) -> [Event] {
+    /// Every row is read once and its copy kept: reading nine hundred rows'
+    /// forty columns cost a tenth of a second each time. Every write here
+    /// bumps ``revision`` and names the events it touched (``save()``), and
+    /// every change that lands from elsewhere bumps it and forgets them all
+    /// (``reindex()``), so a kept copy never outlives what its rows say.
+    private func listing(where flag: KeyPath<Standing, Bool>) -> [Event] {
         forgetStaleCopies()
-        let queried = entries.map(ObjectIdentifier.init)
-        if let kept = listed[flag], kept.revision == revision, kept.entries == queried {
-            return kept.events
-        }
-        let events = listing(entries, where: flag)
-        listed[flag] = (revision, queried, events)
-        return events
-    }
-
-    /// The events ``events(of:where:)`` last listed for each flag, with the
-    /// revision and the entries they were listed from.
-    @ObservationIgnored private var listed: [KeyPath<LibraryEntry, Bool>: (revision: Int, entries: [ObjectIdentifier], events: [Event])] = [:]
-
-    private func listing(_ entries: some Sequence<LibraryEntry>, where flag: KeyPath<LibraryEntry, Bool>) -> [Event] {
-        var listed = Set<Event.ID>()
-        return entries.compactMap { queried in
-            let id = queried.eventID
-            guard listed.insert(id).inserted else { return nil }
-            // The index can be a moment behind a query that has just seen an
-            // import land; the entry in hand stands until it catches up.
-            let entry = self.entries[id] ?? queried
-            guard entry[keyPath: flag] else { return nil }
+        return entries.keys.sorted().compactMap { id in
+            guard let entry = entries[id], standing(of: id, in: entry)[keyPath: flag] else { return nil }
             if let kept = converted[id] { return kept }
             let event = rows[id]?.facts ?? entry.kept
             converted[id] = .some(event)
@@ -610,20 +608,41 @@ final class EventStore {
         }
     }
 
+    /// Which lists an entry puts its event in, as last read from its columns.
+    private struct Standing {
+        let inLibrary: Bool
+        let isFavorite: Bool
+    }
+
+    /// Kept as ``converted`` is, and forgotten with it: two columns of nine
+    /// hundred rows were most of what listing them again after a write cost.
+    @ObservationIgnored private var standings: [Event.ID: Standing] = [:]
+
+    private func standing(of id: Event.ID, in entry: LibraryEntry) -> Standing {
+        if let known = standings[id] { return known }
+        let standing = Standing(inLibrary: entry.inLibrary, isFavorite: entry.isFavorite)
+        standings[id] = standing
+        return standing
+    }
+
     /// Lets go of the kept copies a write since the last ask has made stale
-    /// — see ``events(of:where:)``.
+    /// — see ``listing(where:)``.
     private func forgetStaleCopies() {
         guard convertedAt != revision else { return }
         if let stale {
-            for id in stale { converted[id] = nil }
+            for id in stale {
+                converted[id] = nil
+                standings[id] = nil
+            }
         } else {
             converted.removeAll(keepingCapacity: true)
+            standings.removeAll(keepingCapacity: true)
         }
         stale = []
         convertedAt = revision
     }
 
-    /// A row's facts, through the copies ``events(of:where:)`` keeps — what
+    /// A row's facts, through the copies ``listing(where:)`` keeps — what
     /// a pass over every row reads them by, rather than building nine hundred
     /// events from their columns each time.
     ///
@@ -724,6 +743,7 @@ final class EventStore {
         }
         records[event.id] = nil
         converted[event.id] = nil
+        standings[event.id] = nil
         guard !given.isEmpty else { return }
         if given.contains(.inLibrary) {
             owesMirror = true
@@ -776,30 +796,40 @@ final class EventStore {
 
     // MARK: - Reading
 
-    // Lists are the screens' own `@Query` — see ``LibraryMembership/library``.
-    // What is here answers for one event, one performer or the account, for
-    // anything holding one; each reads the row itself, so a screen showing it
-    // is drawn again when that row changes and not when another does.
+    // Two kinds of answer: the whole library as a list, which any write draws
+    // again, and what is held about one event, one performer or the account,
+    // read off its own row.
 
-    /// The library, for the work done here rather than on a screen: the
-    /// calendar, the halls, a refresh, the watch, the reminders and Spotlight
-    /// (``SpotlightIndex``).
-    ///
-    /// Through the same kept copies a screen's list is (``events(of:where:)``):
-    /// read after every write by the calendar, the watch and the reminders
-    /// each, building nine hundred events out of their columns every time
-    /// was the most of what a write cost.
+    /// The library: every event the reader keeps, on every screen that lists
+    /// it and for the work done here — the calendar, the halls, a refresh, the
+    /// watch, the reminders and Spotlight (``SpotlightIndex``).
     ///
     /// Kept for the ``revision`` it was made in: every write and every change
-    /// from elsewhere moves it, and nothing else moves the entries.
+    /// from elsewhere moves it, and nothing else moves the entries. Reading
+    /// `revision` here is also what draws a screen again as the library is
+    /// written — **once a write, which is why no screen has a `@Query`**: each
+    /// of those drew its screen again as the row changed and twice more as it
+    /// was saved, on every tab the reader had opened, so a note typed redrew
+    /// each of them five times.
     var library: [Event] {
         if let kept = keptLibrary, kept.revision == revision { return kept.events }
-        let events = events(of: entries.values, where: \.inLibrary)
+        let events = listing(where: \.inLibrary)
         keptLibrary = (revision, events)
         return events
     }
 
     @ObservationIgnored private var keptLibrary: (revision: Int, events: [Event])?
+
+    /// Everything the reader has hearted, in the library or not, kept as
+    /// ``library`` is.
+    var favorites: [Event] {
+        if let kept = keptFavorites, kept.revision == revision { return kept.events }
+        let events = listing(where: \.isFavorite)
+        keptFavorites = (revision, events)
+        return events
+    }
+
+    @ObservationIgnored private var keptFavorites: (revision: Int, events: [Event])?
 
     /// The library's events still to come, soonest first.
     ///
@@ -809,7 +839,7 @@ final class EventStore {
     var upcoming: [Event] {
         let now = Date.now
         if let kept = keptUpcoming, kept.revision == revision, now < kept.until { return kept.events }
-        let events = library.filter { $0.dayEnds > now }.sortedIndirectly { $0.sortDate < $1.sortDate }
+        let events = library.filter { $0.isUpcoming(at: now) }.sortedIndirectly { $0.sortDate < $1.sortDate }
         keptUpcoming = (revision, events, events.lazy.map(\.dayEnds).min() ?? .distantFuture)
         return events
     }
@@ -855,15 +885,23 @@ final class EventStore {
         library.filter { hasAttended($0) }
     }
 
-    var lastRefreshed: Date? { settingsRow?.lastRefreshed }
+    /// When the linked account was last read: the later of Refresh and the
+    /// app's own read (``refreshAccountIfStale()``), which moves only the
+    /// second.
+    var accountLastRead: Date? {
+        [settings?.lastRefreshed, settings?.lastImported].compactMap { $0 }.max()
+    }
+
+    /// What was last searched for, the latest first.
+    var recentSearches: [String] { settings?.recentSearches ?? [] }
 
     /// The Eventernote account the reader imports from, if they have named one.
-    var eventernoteHandle: String? { settingsRow?.account }
+    var eventernoteHandle: String? { settings?.account }
 
     /// How the linked account presents itself, as of the last page read from it.
     var eventernoteProfile: LinkedProfile? {
         // Guarded on the handle: an unlink leaves nothing to caption.
-        isLinked ? settingsRow?.eventernoteProfile : nil
+        isLinked ? settings?.eventernoteProfile : nil
     }
 
     /// Whether an account has been named. ``refresh()`` needs one — it is the
@@ -978,9 +1016,15 @@ final class EventStore {
 
     @ObservationIgnored private var joined: (revision: Int, dates: [Event.ID: Date]) = (-1, [:])
 
-    func isInLibrary(_ event: Event) -> Bool { entries[event.id]?.inLibrary == true }
+    func isInLibrary(_ event: Event) -> Bool {
+        _ = landings
+        return entries[event.id]?.inLibrary == true
+    }
 
-    func isFavorite(_ event: Event) -> Bool { entries[event.id]?.isFavorite == true }
+    func isFavorite(_ event: Event) -> Bool {
+        _ = landings
+        return entries[event.id]?.isFavorite == true
+    }
 
     /// Whether emptying the library would still take anything.
     ///
@@ -1427,7 +1471,7 @@ final class EventStore {
     /// order: the five, then their own (Settings › Ticket Rounds)
     /// (``SaleRounds``), synced with the library.
     var saleRounds: [SaleRound] {
-        SaleRounds.whole(settingsRow?.rounds.value ?? [])
+        SaleRounds.whole(settings?.rounds.value ?? [])
     }
 
     /// Keeps `rounds` as the reader's rounds, in that order — and as the
@@ -2343,7 +2387,7 @@ final class EventStore {
     /// draws the same map on its own sheet.
     private var placeableEvents: [Event] {
         var seen: Set<Event.ID> = []
-        return (library + favoriteEvents).filter { seen.insert($0.id).inserted }
+        return (library + favorites).filter { seen.insert($0.id).inserted }
     }
 
     /// Whether there is any hall to ask about. A library of events the site
@@ -2506,7 +2550,9 @@ final class EventStore {
         if marksMoved || context.deletedModelsArray.contains(where: { $0 is FollowingReadMark }) {
             marksRevision += 1
         }
+        let written = stale ?? []
         revision += 1
+        readAhead(written)
         if owesFactsRevision {
             owesFactsRevision = false
             factsRevision += 1
@@ -2547,15 +2593,22 @@ final class EventStore {
 
     /// Everything the reader owns, as one file they can keep outside the app.
     ///
-    /// Read out of the store each time it is asked for, including edits not
-    /// yet saved; writing it out is the expensive part, and that is the
-    /// caller's to do.
+    /// Read out of the store each time it is asked for, off the main actor:
+    /// the whole library takes longer than a screen's opening has, and
+    /// Settings, which wants the file ready, opens on it. So an edit still
+    /// waiting to be saved is saved first; only where that fails is the
+    /// library read from here, which alone holds it then. Writing it out is
+    /// the caller's to do.
     ///
     /// Throws where the store cannot be read. It once stood in an empty
     /// library there, and a backup of nothing looks like any other file —
     /// found out only on the day it is restored.
-    func backup() throws -> LibraryBackup {
-        LibraryBackup(archive: try LibraryDatabase.archive(in: database.context))
+    func backup() async throws -> LibraryBackup {
+        saveNow()
+        guard !database.context.hasChanges else {
+            return LibraryBackup(archive: try LibraryDatabase.archive(in: database.context))
+        }
+        return LibraryBackup(archive: try await LibraryDatabase.archive(of: database.container))
     }
 
     /// Counts every write made to the library this launch, from here or from
@@ -2644,22 +2697,16 @@ final class EventStore {
         )
     }
 
-    // MARK: - Favorites
-
-    /// Everything the reader has hearted, for the halls worth placing.
-    private var favoriteEvents: [Event] {
-        events(of: entries.values, where: \.isFavorite)
-    }
-
     // MARK: - Followed performers
 
     func isFollowing(_ performer: PerformerProfile) -> Bool {
-        performerRows[performer.id]?.isFollowing == true
+        _ = landings
+        return performerRows[performer.id]?.isFollowing == true
     }
 
-    /// Everyone followed whom the app can name, by name — the rows
-    /// ``FollowedPerformer/followed`` queries, for the work done here rather
-    /// than on a screen: Spotlight, and Siri and Shortcuts asking for one.
+    /// Everyone followed whom the app can name, by name. A follow with no
+    /// profile is left out rather than shown as a blank row: an id is not a
+    /// person.
     ///
     /// Kept for the ``revision`` it was made in, as ``library`` is: the root
     /// asks for it at every redraw, for the Following tab's badge.
