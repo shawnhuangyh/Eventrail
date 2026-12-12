@@ -1771,6 +1771,8 @@ private struct PassportRowLink<Value: Hashable, Label: View>: View {
 /// full list behind its See All both draw it, and they are the two things most
 /// likely to drift.
 struct PassportRankRow: View {
+    @PlaceNaming private var places
+
     let row: PassportStats.Ranking
     /// The highest count in the list, which is what the bar is drawn against.
     let most: Int
@@ -1801,8 +1803,8 @@ struct PassportRankRow: View {
                 }
             }
             PassportBar(fraction: Double(row.count) / Double(most), tint: tint)
-            if let detail = row.detail {
-                Text(verbatim: detail)
+            if let prefecture = row.detail {
+                places.name(ofPrefecture: prefecture)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

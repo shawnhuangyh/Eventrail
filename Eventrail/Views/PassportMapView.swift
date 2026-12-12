@@ -128,10 +128,12 @@ struct PassportCountryMap: View {
     }
 
     /// The events abroad, which no bubble on a map of the country can say —
-    /// and the way to them.
+    /// and the way to them. In the app's language whatever ``PlaceNames``
+    /// says, as Japan is beside it on the open map: the two are the map's
+    /// own words, and 海外 stood next to Japan under the site's spelling.
     @ViewBuilder
     private func overseas(_ venues: [VisitedVenue]) -> some View {
-        let label = reading(Text("\(places.overseas) \(venues.reduce(0) { $0 + $1.count })"))
+        let label = reading(Text("\(Text("Overseas")) \(venues.reduce(0) { $0 + $1.count })"))
         if isImage {
             label
         } else {
@@ -459,7 +461,7 @@ private struct PassportOpenMap: View {
                 jump(Text("Japan"), to: home, rect: PassportMapFrame.japan(for: home))
             }
             if !abroad.isEmpty {
-                jump(places.overseas, to: abroad, rect: PassportMapFrame.around(abroad))
+                jump(Text("Overseas"), to: abroad, rect: PassportMapFrame.around(abroad))
             }
         }
     }
@@ -504,7 +506,7 @@ private struct PassportOpenMap: View {
                     HStack(spacing: 12) {
                         PassportRankRow(
                             row: PassportStats.Ranking(name: hall.name, count: hall.count,
-                                                       detail: hall.prefecture.map(places.spelling(ofPrefecture:))),
+                                                       detail: hall.prefecture),
                             most: most, total: 0, tint: .brandTint, showsShare: false)
                         RowChevron()
                     }
