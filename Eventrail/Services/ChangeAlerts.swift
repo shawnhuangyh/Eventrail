@@ -74,8 +74,8 @@ final class ChangeAlerts {
     /// What was found and not yet said, by event: the first copy found moved
     /// from, which a later read in the same refresh does not replace.
     @ObservationIgnored private var waiting: [Event.ID: EventMove] = [:]
-    @ObservationIgnored private var pendingPost: Task<Void, Never>?
-    @ObservationIgnored private var pendingTidy: Task<Void, Never>?
+    @ObservationIgnored private let posting = AfterBurst()
+    @ObservationIgnored private let tidying = AfterBurst()
 
     private init() {
         isEnabled = UserDefaults.standard.object(forKey: Self.storageKey) as? Bool ?? true
@@ -84,21 +84,9 @@ final class ChangeAlerts {
     /// Asks the system for the right to notify, where nobody has answered yet
     /// — the switch thrown on is the reader asking.
     private func askIfNeeded() async {
-        guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
-        do {
-            _ = try await center.requestAuthorization(options: [.alert, .sound])
-        } catch {
-            Self.log.error("Notifications could not be asked for: \(error.localizedDescription, privacy: .public)")
-        }
+        guard await center.askIfUnanswered() else { return }
         // Settings reads every switch's refusal off the results-day reminders'.
         await LotteryReminders.shared.refreshAuthorization()
-    }
-
-    private func canNotify() async -> Bool {
-        switch await center.notificationSettings().authorizationStatus {
-        case .authorized, .provisional, .ephemeral: true
-        default: false
-        }
     }
 
     // MARK: - Saying it
@@ -112,14 +100,9 @@ final class ChangeAlerts {
     }
 
     /// Posts what is waiting ``settle`` after the last change found, and not
-    /// while a refresh is still reading — each run waiting for the one before
-    /// it, so two never read Notification Center over each other.
+    /// while a refresh is still reading.
     private func postSoon() {
-        let previous = pendingPost
-        previous?.cancel()
-        pendingPost = Task { [weak self] in
-            await previous?.value
-            try? await Task.sleep(for: ChangeAlerts.settle)
+        posting.run(after: Self.settle) { [weak self] in
             while !Task.isCancelled, self?.store?.isRefreshing == true {
                 try? await Task.sleep(for: .seconds(1))
             }
@@ -132,7 +115,7 @@ final class ChangeAlerts {
         guard let store, !waiting.isEmpty else { return }
         let moves = Array(waiting.values)
         waiting = [:]
-        guard isEnabled, await canNotify() else { return }
+        guard isEnabled, await center.canNotify() else { return }
         let delivered = Dictionary(
             await center.deliveredNotifications()
                 .map(\.request)
@@ -168,10 +151,8 @@ final class ChangeAlerts {
     /// read, taken out of the library or gone by — a second after the
     /// library last changed, as the reminders are scheduled.
     func tidy(from store: EventStore) {
-        pendingTidy?.cancel()
-        pendingTidy = Task { [weak self, weak store] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self, let store else { return }
+        tidying.run { [weak self, weak store] in
+            guard let self, let store else { return }
             let delivered = await center.deliveredNotifications()
                 .map(\.request)
                 .filter { $0.identifier.hasPrefix(ChangeAlert.prefix) }

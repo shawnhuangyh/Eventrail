@@ -505,9 +505,7 @@ struct PerformerRow: View {
                         .monospacedDigit()
                         .foregroundStyle(.tertiary)
                 }
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+                RowChevron()
             }
             .padding(13)
         }
@@ -548,9 +546,7 @@ struct VenueRow: View {
                 .scalingFont(size: 14.5, weight: .semibold)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .scalingFont(size: 11, weight: .semibold)
-                .foregroundStyle(.tertiary)
+            RowChevron()
         }
         .padding(13)
         .contentShape(.rect)
@@ -873,16 +869,105 @@ struct RefreshFailureNote: View {
     }
 }
 
+/// One month of events — or one performer's — under its heading, its rows in
+/// one panel.
+struct EventGroupCard<Row: View>: View {
+    let group: EventGroup
+    /// A row, and whether a hairline parts it from the one over it.
+    @ViewBuilder let row: (_ event: Event, _ showsDivider: Bool) -> Row
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GroupHeader(label: Text(group.label), count: group.events.count)
+                .padding(.leading, 4)
+
+            VStack(spacing: 0) {
+                ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
+                    row(event, index > 0)
+                }
+            }
+            .padding(.vertical, 6)
+            .panel()
+        }
+    }
+}
+
+/// What stands where a card's rows would: that there are none, and why.
+struct EmptyNote: View {
+    let line: LocalizedStringKey
+
+    init(_ line: LocalizedStringKey) { self.line = line }
+
+    var body: some View {
+        Text(line)
+            .scalingFont(size: 12)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A line along the middle of its frame, to be stroked — dashed, where a
+/// `Divider` is not: the Passport's scale, and where a ticket stub tears.
+nonisolated struct HorizontalRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
+    }
+}
+
+/// The reader's note on an event, as a card prints it.
+struct NoteLabel: View {
+    let note: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "text.alignleft")
+                .scalingFont(size: 12, weight: .semibold)
+                .foregroundStyle(.tertiary)
+                .padding(.top, 2)
+            Text(note)
+                .scalingFont(size: 13)
+                .foregroundStyle(.secondary)
+                .lineSpacing(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+    }
+}
+
+/// The chevron at the end of a row that opens something.
+struct RowChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .scalingFont(size: 11, weight: .semibold)
+            .foregroundStyle(.tertiary)
+    }
+}
+
 extension View {
+    /// A row of a list drawn on the wash rather than a cell: no background,
+    /// no separator.
+    func bareRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
+        listRowInsets(insets)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    /// One with nothing to pick, while the rows under it are being picked.
+    func headRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
+        bareRow(insets).selectionDisabled()
+    }
+
     /// An event's row in a grouped `List` of panels — My Events, Following,
     /// Record Tickets: set in at ``GroupHeader/rowInsets`` under its month, on
     /// the wash rather than a cell's background, and with no separator, since
     /// each row is a panel of its own.
-    func groupedEventRow() -> some View {
-        listRowInsets(GroupHeader.rowInsets)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-    }
+    func groupedEventRow() -> some View { bareRow(GroupHeader.rowInsets) }
 }
 
 /// A screen's large title as the label of a menu: the title, then a chevron

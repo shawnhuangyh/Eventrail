@@ -185,14 +185,13 @@ struct RootView: View {
         // Live Activities can have fallen behind their events while the app
         // was not running — see ``EventActivities``.
         .task { await EventActivities.shared.refresh(from: store) }
-        // The watch draws the events still to come from a copy sent from here,
-        // so the copy follows every write and the clock it is printed on.
-        .task { WatchLink.shared.send(from: store) }
-        // The widgets draw from a copy left beside them, which follows every
-        // write the same way; a result given from one is written down first.
+        // The copies and the reminders follow every write from here on, as
+        // they do the clock they are printed on; a result given from a widget
+        // is written down first.
         .task {
             WidgetLink.shared.takeAnswers(into: store)
-            WidgetLink.shared.send(from: store)
+            keepInStep()
+            newDateAlerts.scheduleRefresh()
         }
         // Spotlight's copy follows the writes that can move what it holds —
         // public facts only, so not a note or a read — and the Following
@@ -200,40 +199,33 @@ struct RootView: View {
         .task { SpotlightIndex.shared.update(from: store, followed: followed) }
         .onChange(of: store.factsRevision) { SpotlightIndex.shared.update(from: store, followed: followed) }
         .onChange(of: store.revision) {
-            WatchLink.shared.send(from: store)
-            WidgetLink.shared.send(from: store)
-            reminders.schedule(from: store)
-            activityReminders.schedule(from: store)
-            eventReminders.schedule(from: store)
+            keepInStep()
             EventActivities.shared.refreshSoon(from: store)
-            // A date read takes its alert out of Notification Center.
-            newDateAlerts.tidy(from: store, followed: followed)
-            changeAlerts.tidy(from: store)
         }
         // An activity started from the sheet takes its reminder back, and
         // Live Activities turned off take them all.
         .onChange(of: EventActivities.shared.statuses) { activityReminders.schedule(from: store) }
         .onChange(of: EventActivities.shared.isEnabled) { activityReminders.schedule(from: store) }
         .onChange(of: timeDisplay) {
-            WatchLink.shared.send(from: store)
-            WidgetLink.shared.send(from: store)
+            keepInStep()
             SpotlightIndex.shared.update(from: store, followed: followed)
             EventActivities.shared.refreshSoon(from: store)
-            // Their words print the time, on Settings' clock.
-            eventReminders.schedule(from: store)
-            reminders.schedule(from: store)
         }
-        // Each results day still waiting is a reminder that evening, and the
-        // ones answered on another device meanwhile are taken back — followed
-        // from here on with every write, as the watch's copy is.
-        .task {
-            reminders.schedule(from: store)
-            activityReminders.schedule(from: store)
-            eventReminders.schedule(from: store)
-            newDateAlerts.tidy(from: store, followed: followed)
-            newDateAlerts.scheduleRefresh()
-            changeAlerts.tidy(from: store)
-        }
+    }
+
+    /// Everything kept in step with the library a second after it last moved:
+    /// the copies the watch and the widgets draw, what is scheduled — each
+    /// results day still waiting a reminder that evening, one answered on
+    /// another device taken back, each printed on Settings' clock — and the
+    /// alerts a date read takes out of Notification Center.
+    private func keepInStep() {
+        WatchLink.shared.send(from: store)
+        WidgetLink.shared.send(from: store)
+        reminders.schedule(from: store)
+        activityReminders.schedule(from: store)
+        eventReminders.schedule(from: store)
+        newDateAlerts.tidy(from: store, followed: followed)
+        changeAlerts.tidy(from: store)
     }
 
     /// The four tabs, and what opens over them from outside the app — split
@@ -327,8 +319,7 @@ struct RootView: View {
     /// catch-up. From the background it always is. A window only loses the
     /// focus on a Mac at every switch to another app or to another of its
     /// windows, and on an iPhone at a glance at Notification Center — and
-    /// each was a pass over the whole calendar and Spotlight's copy, the
-    /// latter on the main actor.
+    /// each was a pass over the whole calendar and Spotlight's copy.
     private static var owesCatchUp: Bool {
         caughtUp.map { Date.now.timeIntervalSince($0) >= catchUpPatience } ?? true
     }
@@ -339,21 +330,14 @@ struct RootView: View {
         Task { await store.syncNow() }
         Task { await readAccountIfStale() }
         Task { await EventActivities.shared.refresh(from: store) }
-        // An event whose day ended while the app was away leaves the
-        // watch's list too.
-        WatchLink.shared.send(from: store)
         // A Won or Lost tapped on the Lotteries widget while away.
         WidgetLink.shared.takeAnswers(into: store)
-        WidgetLink.shared.send(from: store)
+        // An event whose day ended while the app was away leaves the watch's
+        // list too, notifications may have been turned on or off in Settings,
+        // and dates read on another device.
+        keepInStep()
         // The flyers cached since the last pass, which no write marks.
         SpotlightIndex.shared.update(from: store, followed: followed)
-        // Notifications may have been turned on or off in Settings.
-        reminders.schedule(from: store)
-        activityReminders.schedule(from: store)
-        eventReminders.schedule(from: store)
-        // Dates read on another device meanwhile.
-        newDateAlerts.tidy(from: store, followed: followed)
-        changeAlerts.tidy(from: store)
     }
 
     /// Reads the linked account's lists again where they have gone stale —
@@ -423,7 +407,6 @@ struct RootView: View {
         let tracking = store.tracking(for: event)
         Task { try? await EventActivities.shared.start(for: event, tracking: tracking) }
     }
-
 
     /// Opens the event a reminder of its own was tapped for — in this window,
     /// only while it is the one in front, for the reason a results-day

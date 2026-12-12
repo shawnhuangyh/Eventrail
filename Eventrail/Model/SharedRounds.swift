@@ -37,6 +37,15 @@ nonisolated enum SharedRounds {
         return owners.mapValues(\.id).merging(won) { _, show in show }
     }
 
+    /// Every event of `events` beside its record as a list over all of them
+    /// counts it: each round of several events on one alone (``owners(in:at:tracking:)``).
+    static func counted(in events: some Sequence<Event>, at now: Date = .now,
+                        tracking: (Event) -> Tracking) -> [(event: Event, record: Tracking)] {
+        let events = Array(events)
+        let owners = owners(in: events, at: now, tracking: tracking)
+        return events.map { ($0, tracking($0).counted(on: $0.id, owners: owners)) }
+    }
+
     /// The events a round written on `event` could also be for, among
     /// `events`: within ``reach`` of it, billing someone it bills or at its
     /// hall, and not one of `excluding` — the nearest first, then the

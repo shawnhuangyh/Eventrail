@@ -61,10 +61,10 @@ struct TicketsView: View {
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .padding(.horizontal, 20)
-                .headRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
+                .bareRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
                 if half == .inProgress, !list.inProgress.isEmpty {
                     chips(list)
-                        .headRow(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .bareRow(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
                 }
             }
             .listSectionSpacing(0)
@@ -135,7 +135,7 @@ struct TicketsView: View {
     private func inProgress(_ list: TicketRoundList) -> some View {
         let groups = list.inProgressGroups(waitingOn: waiting, by: order)
         if groups.isEmpty {
-            emptyState.headRow()
+            emptyState.bareRow()
         }
         ForEach(groups) { group in
             Section {
@@ -225,7 +225,7 @@ struct TicketsView: View {
     private func done(_ list: TicketRoundList) -> some View {
         let groups = list.doneGroups(by: order, showingPast: showsPast)
         if groups.isEmpty {
-            emptyState.headRow()
+            emptyState.bareRow()
         }
         ForEach(groups) { group in
             Section {
@@ -270,7 +270,7 @@ struct TicketsView: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .headRow(EdgeInsets(top: 10, leading: 22, bottom: 24, trailing: 22))
+            .bareRow(EdgeInsets(top: 10, leading: 22, bottom: 24, trailing: 22))
     }
 
     /// Centred under the halves, as the design draws an empty half: a title
@@ -328,18 +328,9 @@ struct TicketTodoLink: Identifiable, Hashable {
 }
 
 private extension View {
-    /// A row of the list that is not a round: no background, no separator.
-    func headRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
-        listRowInsets(insets)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-    }
-
     /// A row that is a card of its own.
     func cardRow() -> some View {
-        listRowInsets(EdgeInsets(top: 4.5, leading: 16, bottom: 4.5, trailing: 16))
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+        bareRow(EdgeInsets(top: 4.5, leading: 16, bottom: 4.5, trailing: 16))
     }
 }
 
@@ -1655,20 +1646,6 @@ enum TicketTodoText {
             if todo.state == .paid { return Text("\(word) · \(name(of: .paid))") }
         }
         return word
-    }
-
-    /// What it is for, under the event: the round, what was won, what it
-    /// costs — as much of that as is written.
-    static func detail(of todo: TicketTodo) -> Text? {
-        var parts: [Text] = []
-        if !todo.entry.round.isEmpty {
-            parts.append(Text(verbatim: LotteryRound.label(of: todo.entry.round)))
-        }
-        if let choice = todo.entry.wonChoice { parts.append(LotteryText.won(choice)) }
-        if let total = todo.total { parts.append(Text(verbatim: total.formatted)) }
-        guard var line = parts.first else { return nil }
-        for part in parts.dropFirst() { line = Text("\(line) · \(part)") }
-        return line
     }
 
     /// "Fri, Nov 13 · 23:59", or the day alone where no time was written,

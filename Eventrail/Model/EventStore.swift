@@ -474,6 +474,8 @@ final class EventStore {
         // store handed its database never syncs.
         let syncing = database == nil && UserDefaults.standard.bool(forKey: Self.syncPreferenceKey)
         self.database = database ?? LibraryDatabase(syncing: syncing)
+        // One made elsewhere may have been written to since it was opened.
+        database?.forgetSettledRows()
         self.libraryFile = libraryFile
         self.calendar = calendar
         self.venues = venues
@@ -544,20 +546,15 @@ final class EventStore {
     /// Reads every row into the index, after anything that may have changed
     /// them underneath.
     private func reindex() {
-        let context = database.context
-        rows = LibraryDatabase.index((try? context.fetch(FetchDescriptor<LibraryEvent>())) ?? [],
-                                     by: \.eventID, preferring: LibraryEvent.isPreferred)
-        entries = LibraryDatabase.index((try? context.fetch(FetchDescriptor<LibraryEntry>())) ?? [],
-                                        by: \.eventID, preferring: LibraryEntry.isPreferred)
-        lotteryRows = LibraryDatabase.lotteryIndex((try? context.fetch(FetchDescriptor<LibraryLottery>())) ?? [])
-        sharedRows = LibraryDatabase.sharedIndex(lotteryRows)
-        planRows = LibraryDatabase.planIndex((try? context.fetch(FetchDescriptor<LibraryPlanItem>())) ?? [])
-        readMarks = LibraryDatabase.index((try? context.fetch(FetchDescriptor<FollowingReadMark>())) ?? [],
-                                          by: \.eventID, preferring: FollowingReadMark.isPreferred)
-        performerRows = LibraryDatabase.index((try? context.fetch(FetchDescriptor<FollowedPerformer>())) ?? [],
-                                              by: \.actorID, preferring: FollowedPerformer.isPreferred)
-        settingsRow = (try? context.fetch(FetchDescriptor<LibrarySettings>()))?
-            .sorted(by: LibrarySettings.isPreferred).first
+        let index = (try? database.takeRows()).map(LibraryIndex.init) ?? LibraryIndex()
+        rows = index.rows
+        entries = index.entries
+        lotteryRows = index.lotteries
+        sharedRows = index.shared
+        planRows = index.plans
+        readMarks = index.marks
+        performerRows = index.performers
+        settingsRow = index.settings
         SaleRounds.inForce = saleRounds.map(\.name)
         // Anything may have changed underneath, so no kept copy is trusted.
         stale = nil
@@ -704,22 +701,12 @@ final class EventStore {
         let listMoved = listed != heldAnswers.tracking.lotteries
             || (clearing && lotteryRows[event.id]?.values.contains(where: \.holdsUnreadableRound) == true)
         // The plan is its own rows, written the same way.
-        let reminders = answers.tracking.reminders
-        let queueTickets = answers.tracking.queueTickets
-        let setLists = answers.tracking.setLists
-        let goodsNotices = answers.tracking.goodsNotices
+        let wanted = answers.tracking
         let planCleared = clearing && planRows[event.id]?.values.contains { !$0.isRemoved } == true
         let planMoved = planCleared
-            || Set(reminders) != Set(heldAnswers.tracking.reminders)
-            || Set(queueTickets) != Set(heldAnswers.tracking.queueTickets)
-            || Set(setLists) != Set(heldAnswers.tracking.setLists)
-            || Set(goodsNotices) != Set(heldAnswers.tracking.goodsNotices)
+            || Tracking.Field.plan.contains { !wanted.sameAnswer(for: $0, as: heldAnswers.tracking) }
         // The entry's own parts, its lists set aside.
-        answers.tracking.lotteries = heldAnswers.tracking.lotteries
-        answers.tracking.reminders = heldAnswers.tracking.reminders
-        answers.tracking.queueTickets = heldAnswers.tracking.queueTickets
-        answers.tracking.setLists = heldAnswers.tracking.setLists
-        answers.tracking.goodsNotices = heldAnswers.tracking.goodsNotices
+        for list in Tracking.Field.lists { answers.tracking.take(list, from: heldAnswers.tracking) }
         var given = answers.parts(differingFrom: heldAnswers)
         // An event first written down by a lottery still gets an entry.
         if held == nil, listMoved || planMoved, !given.contains(.tracking) { given.append(.tracking) }
@@ -736,10 +723,11 @@ final class EventStore {
         if planCleared {
             LibraryDatabase.clearPlan(for: event.id, rows: planRows, dated: now)
         } else if planMoved {
-            LibraryDatabase.writePlan(reminders, for: event.id, rows: &planRows, dated: now, in: database.context)
-            LibraryDatabase.writePlan(queueTickets, for: event.id, rows: &planRows, dated: now, in: database.context)
-            LibraryDatabase.writePlan(setLists, for: event.id, rows: &planRows, dated: now, in: database.context)
-            LibraryDatabase.writePlan(goodsNotices, for: event.id, rows: &planRows, dated: now, in: database.context)
+            let context = database.context
+            LibraryDatabase.writePlan(wanted.reminders, for: event.id, rows: &planRows, dated: now, in: context)
+            LibraryDatabase.writePlan(wanted.queueTickets, for: event.id, rows: &planRows, dated: now, in: context)
+            LibraryDatabase.writePlan(wanted.setLists, for: event.id, rows: &planRows, dated: now, in: context)
+            LibraryDatabase.writePlan(wanted.goodsNotices, for: event.id, rows: &planRows, dated: now, in: context)
         }
         records[event.id] = nil
         converted[event.id] = nil

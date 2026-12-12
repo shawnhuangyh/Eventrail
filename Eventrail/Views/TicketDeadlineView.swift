@@ -218,14 +218,7 @@ struct TicketDeadlineView: View {
     /// The day and, beside it, the time where the notice gives one — one row,
     /// as the round's own page asks it (``LotteryEntryView``).
     private var whenSection: some View {
-        let zone = event.timeZone
-        let time = Binding<Date> {
-            draft.day.date(at: draft.minute ?? stage.dayAloneMinute, in: zone)
-        } set: { date in
-            let parts = Calendar.gregorian(in: zone).dateComponents([.hour, .minute], from: date)
-            draft.minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        }
-        return TicketForm.section(isNew ? "When" : "Date") {
+        TicketForm.section(isNew ? "When" : "Date") {
             Text(verbatim: LotteryText.relative(draft.day))
                 .scalingFont(size: 13, weight: .medium)
                 .monospacedDigit()
@@ -245,43 +238,11 @@ struct TicketDeadlineView: View {
                 }
                 .buttonStyle(.plain)
                 .popover(isPresented: $isPickingDay) { dayPicker }
-                if draft.minute != nil {
-                    DatePicker("Time", selection: time, displayedComponents: .hourAndMinute)
-                        .environment(\.timeZone, zone)
-                        .tint(.brandTint)
-                        .fixedSize()
-                    Button {
-                        draft.minute = nil
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 17))
-                            .symbolRenderingMode(.hierarchical)
-                            .foregroundStyle(.secondary)
-                            .frame(width: 34, height: 34)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Remove Time"))
-                } else {
-                    Button {
-                        draft.minute = stage.dayAloneMinute
-                    } label: {
-                        Text("Add Time")
-                            .foregroundStyle(Color.brandTint)
-                            .lineLimit(1)
-                            .fixedSize()
-                            .frame(minHeight: 46)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
+                WallClockTimeField(day: draft.day, minute: $draft.minute, zone: event.timeZone,
+                                   adding: stage.dayAloneMinute)
             }
-            // Said only where it could be taken for the reader's own.
-            if draft.minute != nil, zone.identifier != TimeZone.current.identifier {
-                Text("Venue Time · \(event.offsetLine(in: zone))")
-                    .scalingFont(size: 12.5, weight: .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+            if draft.minute != nil {
+                VenueTimeNote(event: event)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
@@ -292,7 +253,10 @@ struct TicketDeadlineView: View {
     private var dayPicker: some View {
         let calendar = Calendar.gregorian()
         let last = calendar.date(byAdding: .day, value: 1, to: event.localDay)?.addingTimeInterval(-1) ?? .distantFuture
-        return VStack(spacing: 0) {
+        return DayPickerPopover {
+            draft.day = CalendarDay(min(pickedDay, last))
+            isPickingDay = false
+        } calendar: {
             DatePicker("Date", selection: Binding(
                 get: { pickedDay },
                 set: { date in
@@ -300,24 +264,7 @@ struct TicketDeadlineView: View {
                     draft.day = CalendarDay(date)
                 }
             ), in: Date.distantPast...last, displayedComponents: .date)
-            .datePickerStyle(.graphical)
-            .labelsHidden()
-            .tint(.brandTint)
-            HStack {
-                Spacer()
-                Button("Done", systemImage: "checkmark") {
-                    draft.day = CalendarDay(min(pickedDay, last))
-                    isPickingDay = false
-                }
-                .labelStyle(.iconOnly)
-                .fontWeight(.semibold)
-            }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 4)
         }
-        .padding(12)
-        .frame(width: 340)
-        .presentationCompactAdaptation(.popover)
     }
 
     // MARK: - What is owed, where, and the page for it

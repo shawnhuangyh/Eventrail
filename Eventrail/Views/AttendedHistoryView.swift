@@ -130,9 +130,7 @@ struct AttendedHistoryView: View {
             label
                 .scalingFont(size: 14, weight: .medium)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .scalingFont(size: 11, weight: .semibold)
-                .foregroundStyle(.tertiary)
+            RowChevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)

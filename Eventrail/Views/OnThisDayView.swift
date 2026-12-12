@@ -314,9 +314,7 @@ struct OnThisDayCard: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .scalingFont(size: 11, weight: .semibold)
-                .foregroundStyle(.tertiary)
+            RowChevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -337,24 +335,11 @@ private struct OnThisDayNote: View {
     let note: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "text.alignleft")
-                .scalingFont(size: 12, weight: .semibold)
-                .foregroundStyle(.tertiary)
-                .padding(.top, 2)
-            Text(note)
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .lineSpacing(2)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(Self.fill, in: .rect(cornerRadius: 18, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Notes"))
-        .accessibilityValue(Text(note))
+        NoteLabel(note: note)
+            .background(Self.fill, in: .rect(cornerRadius: 18, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text("Notes"))
+            .accessibilityValue(Text(note))
     }
 }
 

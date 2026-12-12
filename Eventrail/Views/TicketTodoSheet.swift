@@ -407,9 +407,7 @@ struct TicketTodoSheet: View {
                     }
                     .foregroundStyle(isStopped ? .secondary : .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .scalingFont(size: 11, weight: .semibold)
-                        .foregroundStyle(.tertiary)
+                    RowChevron()
                 }
                 .contentShape(.rect)
             }

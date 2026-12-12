@@ -31,7 +31,7 @@ final class WidgetLink {
     /// What was last written — read back from the file the first time, so a
     /// launch that finds the library as it left it asks no widget to draw.
     private var written: WidgetLibrary?
-    private var pending: Task<Void, Never>?
+    private let sending = AfterBurst()
 
     private init() {}
 
@@ -40,26 +40,21 @@ final class WidgetLink {
     /// the last of them.
     func send(from store: EventStore) {
         guard !isMac else { return }
-        pending?.cancel()
-        pending = Task { [weak self, weak store] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self, let store else { return }
-            write(WidgetLibrary(store, display: .stored))
+        sending.run { [weak self, weak store] in
+            guard let self, let store else { return }
+            await write(WidgetLibrary(store, display: .stored))
         }
     }
 
-    private func write(_ library: WidgetLibrary) {
+    private func write(_ library: WidgetLibrary) async {
         guard let folder = WidgetLibrary.folder, let file = WidgetLibrary.file else { return }
         let before = written ?? WidgetLibrary.read()
         guard library != before else {
             written = library
             return
         }
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
         do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try encoder.encode(library).write(to: file, options: .atomic)
+            try await Self.save(library, to: file, in: folder)
             written = library
         } catch {
             Self.log.error("The widgets' copy could not be written: \(error.localizedDescription, privacy: .public)")
@@ -72,6 +67,16 @@ final class WidgetLink {
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.lotteries)
         }
         if library.memories != before?.memories { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.onThisDay) }
+    }
+
+    /// Every memory of a library of years is in the copy, so it is spelled
+    /// out and written off the main actor.
+    @concurrent
+    private nonisolated static func save(_ library: WidgetLibrary, to file: URL, in folder: URL) async throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try encoder.encode(library).write(to: file, options: .atomic)
     }
 
     /// Writes down every result given from the Lotteries widget since the app
@@ -166,6 +171,15 @@ extension WidgetEvent {
     }
 }
 
+private extension LotteryEntry {
+    /// The round as the Lotteries widget names it.
+    var widgetName: String {
+        round.isEmpty
+            ? String(localized: "Lottery", comment: "A lottery round with no round named, as the Lotteries widget lists it.")
+            : LotteryRound.label(of: round)
+    }
+}
+
 extension WidgetRound {
     init(_ row: LotteryRow) {
         let entry = row.entry
@@ -174,9 +188,7 @@ extension WidgetRound {
             entryID: entry.id,
             title: row.event.title,
             link: row.event.sourceURL,
-            round: entry.round.isEmpty
-                ? String(localized: "Lottery", comment: "A lottery round with no round named, as the Lotteries widget lists it.")
-                : LotteryRound.label(of: entry.round),
+            round: entry.widgetName,
             applications: entry.applications,
             day: entry.day,
             announced: entry.resultsDate(in: row.event.timeZone),
@@ -198,9 +210,7 @@ extension WidgetPayment {
             entryID: todo.entry.id,
             title: event.title,
             link: event.sourceURL,
-            round: todo.entry.round.isEmpty
-                ? String(localized: "Lottery", comment: "A lottery round with no round named, as the Lotteries widget lists it.")
-                : LotteryRound.label(of: todo.entry.round),
+            round: todo.entry.widgetName,
             amount: todo.total?.formatted,
             due: due,
             timeZone: display == .local ? .current : event.timeZone,

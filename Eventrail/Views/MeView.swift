@@ -498,9 +498,7 @@ struct MeView: View {
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
-            Image(systemName: "chevron.right")
-                .scalingFont(size: 11, weight: .semibold)
-                .foregroundStyle(.tertiary)
+            RowChevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
@@ -650,11 +648,7 @@ struct MeView: View {
             .padding(.bottom, open.isEmpty ? 6 : 12)
 
             if open.isEmpty {
-                Text(TicketCardRow.emptyNote)
-                    .scalingFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                EmptyNote(TicketCardRow.emptyNote)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
             } else {
@@ -737,11 +731,7 @@ struct MeView: View {
             .padding(.bottom, favorites.isEmpty ? 6 : 12)
 
             if favorites.isEmpty {
-                Text(FavoriteEventRow.emptyNote)
-                    .scalingFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                EmptyNote(FavoriteEventRow.emptyNote)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
             } else {
@@ -782,11 +772,7 @@ struct MeView: View {
             .padding(.bottom, performers.isEmpty ? 6 : 12)
 
             if performers.isEmpty {
-                Text(FollowedPerformerRow.emptyNote)
-                    .scalingFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                EmptyNote(FollowedPerformerRow.emptyNote)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 16)
             } else {

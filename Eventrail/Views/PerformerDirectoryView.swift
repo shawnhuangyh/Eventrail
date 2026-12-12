@@ -14,8 +14,6 @@ nonisolated enum PerformerDirectory: Hashable {
 /// performers filed under it — the site's own `/actors` pages, read as Search
 /// reads any of the site's lists. Nothing is written back.
 struct PerformerDirectoryView: View {
-    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
-
     enum DirectoryList: CaseIterable, Hashable {
         case popular, newest, kana
 
@@ -81,21 +79,7 @@ struct PerformerDirectoryView: View {
         .washBackground()
         .navigationTitle("Performers")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    EventernotePageItems(page: pageURL, isRefreshing: page.isReading) {
-                        Task { notices?.report(await page.refresh(), byHand: true) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-                .menuOrder(.fixed)
-            }
-        }
-        .task(id: list) {
-            if let notice = await page.open() { notices?.report(notice, byHand: false) }
-        }
+        .directoryScreen(page, at: pageURL, opening: list)
     }
 
     private var pageURL: URL? {
@@ -114,8 +98,6 @@ struct PerformerDirectoryView: View {
 /// Every performer whose reading starts with one kana, in the order of their
 /// readings — the whole of it on one page, as the site prints it.
 struct PerformerInitialView: View {
-    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
-
     let initial: KanaInitial
     @State private var page: DirectoryPage
 
@@ -147,22 +129,7 @@ struct PerformerInitialView: View {
         .washBackground()
         .navigationTitle(Text(verbatim: "「\(initial.kana)」"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    EventernotePageItems(page: EventernoteClient.performersURL(underInitial: initial.kana),
-                                         isRefreshing: page.isReading) {
-                        Task { notices?.report(await page.refresh(), byHand: true) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-                .menuOrder(.fixed)
-            }
-        }
-        .task {
-            if let notice = await page.open() { notices?.report(notice, byHand: false) }
-        }
+        .directoryScreen(page, at: EventernoteClient.performersURL(underInitial: initial.kana))
     }
 }
 

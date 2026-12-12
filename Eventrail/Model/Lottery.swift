@@ -847,7 +847,7 @@ nonisolated extension LotteryEntry: Codable {
         applications = min(max(try record.decodeIfPresent(Int.self, forKey: .applications) ?? 1, 0),
                            Self.mostApplications)
         day = try record.decodeIfPresent(CalendarDay.self, forKey: .day)
-        minute = try record.decodeIfPresent(Int.self, forKey: .minute).map { min(max($0, 0), 24 * 60 - 1) }
+        minute = try record.decodeMinute(forKey: .minute)
         // A deadline this build cannot read is dropped rather than the round.
         opens = (try? record.decodeIfPresent(SaleOpening.self, forKey: .opens)) ?? nil
         deadline = (try? record.decodeIfPresent(LotteryDeadline.self, forKey: .deadline)) ?? nil
@@ -900,6 +900,16 @@ nonisolated extension LotteryEntry: Codable {
     }
 }
 
+nonisolated private extension KeyedDecodingContainer {
+    /// Minutes past midnight, held to the day they are in.
+    func decodeMinute(forKey key: Key) throws -> Int? {
+        try decodeIfPresent(Int.self, forKey: key).map { min(max($0, 0), 24 * 60 - 1) }
+    }
+}
+
+// Each written as it stands, a part left out where nothing is written, so a
+// round from before it is the same text.
+
 nonisolated extension LotteryDeadline: Codable {
     private enum CodingKeys: String, CodingKey {
         case day, minute
@@ -908,13 +918,7 @@ nonisolated extension LotteryDeadline: Codable {
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: CodingKeys.self)
         day = try record.decode(CalendarDay.self, forKey: .day)
-        minute = try record.decodeIfPresent(Int.self, forKey: .minute).map { min(max($0, 0), 24 * 60 - 1) }
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var record = encoder.container(keyedBy: CodingKeys.self)
-        try record.encode(day, forKey: .day)
-        try record.encodeIfPresent(minute, forKey: .minute)
+        minute = try record.decodeMinute(forKey: .minute)
     }
 }
 
@@ -926,13 +930,7 @@ nonisolated extension SaleOpening: Codable {
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: CodingKeys.self)
         day = try record.decode(CalendarDay.self, forKey: .day)
-        minute = try record.decodeIfPresent(Int.self, forKey: .minute).map { min(max($0, 0), 24 * 60 - 1) }
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var record = encoder.container(keyedBy: CodingKeys.self)
-        try record.encode(day, forKey: .day)
-        try record.encodeIfPresent(minute, forKey: .minute)
+        minute = try record.decodeMinute(forKey: .minute)
     }
 }
 
@@ -944,25 +942,13 @@ nonisolated extension TicketMoment: Codable {
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: CodingKeys.self)
         day = try record.decode(CalendarDay.self, forKey: .day)
-        minute = try record.decodeIfPresent(Int.self, forKey: .minute).map { min(max($0, 0), 24 * 60 - 1) }
+        minute = try record.decodeMinute(forKey: .minute)
         done = try? record.decodeIfPresent(Date.self, forKey: .done)
         missed = try? record.decodeIfPresent(Bool.self, forKey: .missed)
         amount = try? record.decodeIfPresent(String.self, forKey: .amount)
         currency = try? record.decodeIfPresent(String.self, forKey: .currency)
         payAt = try? record.decodeIfPresent(String.self, forKey: .payAt)
         link = try? record.decodeIfPresent(URL.self, forKey: .link)
-    }
-
-    func encode(to encoder: any Encoder) throws {
-        var record = encoder.container(keyedBy: CodingKeys.self)
-        try record.encode(day, forKey: .day)
-        try record.encodeIfPresent(minute, forKey: .minute)
-        try record.encodeIfPresent(done, forKey: .done)
-        try record.encodeIfPresent(missed, forKey: .missed)
-        try record.encodeIfPresent(amount, forKey: .amount)
-        try record.encodeIfPresent(currency, forKey: .currency)
-        try record.encodeIfPresent(payAt, forKey: .payAt)
-        try record.encodeIfPresent(link, forKey: .link)
     }
 }
 

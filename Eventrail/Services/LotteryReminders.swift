@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import OSLog
 import UIKit
 import UserNotifications
 
@@ -48,8 +47,6 @@ final class LotteryReminders: NSObject {
     /// calendar's: the permission behind it was granted on this device alone.
     static let storageKey = "lotteryRemindersEnabled"
 
-    private static let log = Logger(subsystem: "moe.shawn.Eventrail", category: "reminders")
-
     /// Whether this device reminds the reader on a results day. On until they
     /// turn it off: a results day written down is the reader asking to hear
     /// about it, and the system's own prompt is still the answer that counts.
@@ -60,11 +57,8 @@ final class LotteryReminders: NSObject {
             Task {
                 // The switch thrown on is the reader asking, as a day written
                 // down is.
-                if isEnabled, await center.notificationSettings().authorizationStatus == .notDetermined {
-                    await requestAuthorization()
-                } else {
-                    rescheduleSoon()
-                }
+                if isEnabled { await center.askIfUnanswered() }
+                rescheduleSoon()
             }
         }
     }
@@ -76,7 +70,7 @@ final class LotteryReminders: NSObject {
     var deadlineLead: Int? {
         didSet {
             guard deadlineLead != oldValue else { return }
-            UserDefaults.standard.set(deadlineLead ?? Self.noLead, forKey: Self.deadlineLeadKey)
+            ReminderLead.store(deadlineLead, forKey: Self.deadlineLeadKey)
             rescheduleSoon()
         }
     }
@@ -89,7 +83,7 @@ final class LotteryReminders: NSObject {
     var openingLead: Int? {
         didSet {
             guard openingLead != oldValue else { return }
-            UserDefaults.standard.set(openingLead ?? Self.noLead, forKey: Self.openingLeadKey)
+            ReminderLead.store(openingLead, forKey: Self.openingLeadKey)
             rescheduleSoon()
         }
     }
@@ -108,9 +102,6 @@ final class LotteryReminders: NSObject {
     /// What Settings offers: an event reminder's leads, less At the Time —
     /// the moment it closes is too late to apply.
     static let deadlineLeads = ReminderLead.choices.filter { $0 > 0 }
-    /// How "none" is written down, apart from nothing written yet, which is
-    /// the default.
-    private static let noLead = -1
 
     /// What the system last said about notifications from this app — read
     /// with every schedule, and as Settings opens. Nil until first read.
@@ -128,17 +119,15 @@ final class LotteryReminders: NSObject {
     /// The library the last schedule read, read again after the reader
     /// answers the system's prompt.
     @ObservationIgnored private weak var store: EventStore?
-    @ObservationIgnored private var pending: Task<Void, Never>?
+    @ObservationIgnored private let scheduling = AfterBurst()
 
     /// Made as the app launches (``MyApp``): the delegate has to be in place
     /// before launch finishes, or a reminder tapped to open the app is never
     /// heard.
     private override init() {
         isEnabled = UserDefaults.standard.object(forKey: Self.storageKey) as? Bool ?? true
-        let lead = UserDefaults.standard.object(forKey: Self.deadlineLeadKey) as? Int ?? Self.defaultDeadlineLead
-        deadlineLead = lead < 0 ? nil : lead
-        let opening = UserDefaults.standard.object(forKey: Self.openingLeadKey) as? Int ?? Self.defaultOpeningLead
-        openingLead = opening < 0 ? nil : opening
+        deadlineLead = ReminderLead.stored(forKey: Self.deadlineLeadKey, default: Self.defaultDeadlineLead)
+        openingLead = ReminderLead.stored(forKey: Self.openingLeadKey, default: Self.defaultOpeningLead)
         super.init()
         center.delegate = self
         // The buttons under a ticket to-do's notification, which the system
@@ -146,31 +135,14 @@ final class LotteryReminders: NSObject {
         center.setNotificationCategories(TicketStageAlert.categories)
     }
 
-    /// Whether the system lets a reminder be shown at all.
-    var canNotify: Bool {
-        switch authorization {
-        case .authorized, .provisional, .ephemeral: true
-        default: false
-        }
-    }
-
     // MARK: - Scheduling
 
     /// Brings what is scheduled into line with `store` a second from now —
-    /// once after a burst of edits rather than once for each.
-    ///
-    /// Each run waits for the one before it, so two never interleave their
-    /// reads and writes of what is pending.
+    /// once after a burst of edits rather than once for each
+    /// (``AfterBurst``).
     func schedule(from store: EventStore) {
         self.store = store
-        let previous = pending
-        previous?.cancel()
-        pending = Task { [weak self] in
-            await previous?.value
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self else { return }
-            await reconcile()
-        }
+        scheduling.run { [weak self] in await self?.reconcile() }
     }
 
     private func rescheduleSoon() {
@@ -188,10 +160,8 @@ final class LotteryReminders: NSObject {
                   Self.wantsReminding($0, of: event, deadlineLead: deadlineLead, openingLead: openingLead)
               })
         else { return }
-        Task {
-            guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
-            await requestAuthorization()
-        }
+        // The library may well have been written while the prompt was up.
+        Task { if await center.askIfUnanswered() { rescheduleSoon() } }
     }
 
     /// Whether `entry` of `event` is owed a notification, built as
@@ -214,16 +184,6 @@ final class LotteryReminders: NSObject {
         guard entry.isLottery, entry.isPending else { return false }
         if let deadlineLead, LotteryDeadlineAlert(row, lead: deadlineLead) != nil { return true }
         return LotteryReminder.owed(row) != nil
-    }
-
-    private func requestAuthorization() async {
-        do {
-            _ = try await center.requestAuthorization(options: [.alert, .sound])
-        } catch {
-            Self.log.error("Notifications could not be asked for: \(error.localizedDescription, privacy: .public)")
-        }
-        // The library may well have been written while the prompt was up.
-        rescheduleSoon()
     }
 
     /// Reads again what the system says — for Settings, which shows a
@@ -259,38 +219,19 @@ final class LotteryReminders: NSObject {
         await refreshAuthorization()
 
         // A deadline's words print its time, on Settings' clock.
-        let due = isEnabled && canNotify
+        let due = isEnabled && authorization?.canNotify == true
             ? LotteryAlert.due(in: list, won: won, opening: opening, deadlineLead: deadlineLead,
                                openingLead: openingLead, clock: TimeDisplay.stored)
             : []
-        let wanted = Dictionary(due.map { ($0.identifier, $0) }) { first, _ in first }
-        let scheduled = await center.pendingNotificationRequests()
-            .filter { LotteryAlert.isOwn($0.identifier) }
-
-        let gone = scheduled.map(\.identifier).filter { wanted[$0] == nil }
-        if !gone.isEmpty { center.removePendingNotificationRequests(withIdentifiers: gone) }
-
-        let held = Dictionary(scheduled.map { ($0.identifier, $0) }) { first, _ in first }
-        for reminder in due where !reminder.isScheduled(as: held[reminder.identifier]) {
-            do {
-                try await center.add(reminder.request)
-            } catch {
-                Self.log.error("A lottery reminder could not be scheduled: \(error.localizedDescription, privacy: .public)")
-            }
-        }
-
         // A reminder already shown stays until its round has a result, or
         // has gone — then it has nothing left to ask — a deadline's until
         // the deadline has passed too, and a payment's or a pickup's until it
         // is marked.
-        let waiting = LotteryReminder.waiting(in: list)
+        let standing = LotteryReminder.waiting(in: list)
             .union(LotteryDeadlineAlert.standing(in: list))
             .union(TicketStageAlert.standing(in: won))
             .union(LotteryOpeningAlert.standing(in: opening))
-        let answered = await center.deliveredNotifications()
-            .map(\.request.identifier)
-            .filter { LotteryAlert.isOwn($0) && !waiting.contains($0) }
-        if !answered.isEmpty { center.removeDeliveredNotifications(withIdentifiers: answered) }
+        await center.reconcile(due.map(\.alert), standing: standing, isOwn: LotteryAlert.isOwn)
     }
 }
 
@@ -376,7 +317,7 @@ extension LotteryReminders: UNUserNotificationCenterDelegate {
 }
 
 /// One results-day reminder: the round it is about, and when it comes.
-nonisolated struct LotteryReminder: Hashable {
+nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
     let eventID: Event.ID
     let entryID: LotteryEntry.ID
     let eventTitle: String
@@ -481,23 +422,23 @@ nonisolated struct LotteryReminder: Hashable {
         Set(list.rows.filter(\.entry.isPending).compactMap { LotteryReminder($0)?.identifier })
     }
 
-    var request: UNNotificationRequest {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.subtitle = eventTitle
-        content.body = body
-        content.sound = .default
-        // Several rounds out on one evening stack as one.
-        content.threadIdentifier = "lottery-results"
-        content.userInfo = [Self.eventKey: eventID, Self.entryKey: entryID.uuidString]
-        // An instant at the hall where a time is written, so a trigger by
-        // interval, as an event's own reminder has.
-        let trigger: UNNotificationTrigger = if let announced {
-            UNTimeIntervalNotificationTrigger(timeInterval: max(1, announced.timeIntervalSinceNow), repeats: false)
-        } else {
-            UNCalendarNotificationTrigger(dateMatching: Self.components(of: day), repeats: false)
-        }
-        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+    /// Several rounds out on one evening stack as one.
+    var thread: String { "lottery-results" }
+    var userInfo: [String: String] { [Self.eventKey: eventID, Self.entryKey: entryID.uuidString] }
+
+    /// An instant at the hall where a time is written; else eight that
+    /// evening, left floating.
+    var trigger: UNNotificationTrigger {
+        if let announced { return .at(announced) }
+        return UNCalendarNotificationTrigger(dateMatching: Self.components(of: day), repeats: false)
+    }
+
+    func comes(with trigger: UNNotificationTrigger?) -> Bool {
+        if let announced { return trigger.comes(at: announced) }
+        guard let when = (trigger as? UNCalendarNotificationTrigger)?.dateComponents else { return false }
+        let wanted = Self.components(of: day)
+        return when.era == wanted.era && when.year == wanted.year && when.month == wanted.month
+            && when.day == wanted.day && when.hour == wanted.hour
     }
 
     var title: String {
@@ -512,26 +453,6 @@ nonisolated struct LotteryReminder: Hashable {
         }
         return String(localized: "\(LotteryRound.label(of: round)) · Tap to record whether you won.",
                       comment: "A results-day notification's text. The argument is the round, such as Earliest Presale Lottery.")
-    }
-
-    /// Whether `request` is this reminder as it would be scheduled now — the
-    /// same moment (within a minute) or evening, and the same words, which
-    /// change with the event's title or the app's language.
-    func isScheduled(as request: UNNotificationRequest?) -> Bool {
-        guard let request,
-              request.content.title == title,
-              request.content.subtitle == eventTitle,
-              request.content.body == body
-        else { return false }
-        if let announced {
-            guard let next = (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
-            else { return false }
-            return abs(next.timeIntervalSince(announced)) < 60
-        }
-        guard let trigger = request.trigger as? UNCalendarNotificationTrigger else { return false }
-        let when = trigger.dateComponents, wanted = Self.components(of: day)
-        return when.era == wanted.era && when.year == wanted.year && when.month == wanted.month
-            && when.day == wanted.day && when.hour == wanted.hour
     }
 }
 
@@ -549,7 +470,7 @@ nonisolated struct LotteryReminder: Hashable {
 /// reschedules it. **Time Sensitive under a day's lead**, as an event's own
 /// reminder is (``ReminderAlert/calmLead``): an hour before closing can't wait
 /// for a Focus to end, and a day before can.
-nonisolated struct LotteryDeadlineAlert: Hashable {
+nonisolated struct LotteryDeadlineAlert: MomentAlert, Hashable {
     let eventID: Event.ID
     let entryID: LotteryEntry.ID
     let eventTitle: String
@@ -624,36 +545,10 @@ nonisolated struct LotteryDeadlineAlert: Hashable {
         })
     }
 
-    private var interruptionLevel: UNNotificationInterruptionLevel {
-        isTimeSensitive ? .timeSensitive : .active
-    }
-
-    var request: UNNotificationRequest {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.subtitle = eventTitle
-        content.body = body
-        content.sound = .default
-        content.interruptionLevel = interruptionLevel
-        // Several closing on one night stack as one.
-        content.threadIdentifier = "lottery-deadlines"
-        content.userInfo = [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow),
-                                                        repeats: false)
-        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-    }
-
-    /// Whether `request` is this alert as it would be scheduled now — within
-    /// a minute of the same moment, the same words and just as urgent.
-    func isScheduled(as request: UNNotificationRequest?) -> Bool {
-        guard let request,
-              let next = (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
-        else { return false }
-        return abs(next.timeIntervalSince(date)) < 60
-            && request.content.title == title
-            && request.content.subtitle == eventTitle
-            && request.content.body == body
-            && request.content.interruptionLevel == interruptionLevel
+    /// Several closing on one night stack as one.
+    var thread: String { "lottery-deadlines" }
+    var userInfo: [String: String] {
+        [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
     }
 }
 
@@ -668,7 +563,7 @@ nonisolated struct LotteryDeadlineAlert: Hashable {
 /// is to come, by the end of the event's day, as a deadline's is. **Time
 /// Sensitive under a day's lead** (``ReminderAlert/calmLead``): a sale opening
 /// in half an hour can't wait for a Focus to end.
-nonisolated struct LotteryOpeningAlert: Hashable {
+nonisolated struct LotteryOpeningAlert: MomentAlert, Hashable {
     let eventID: Event.ID
     let entryID: LotteryEntry.ID
     let eventTitle: String
@@ -718,13 +613,7 @@ nonisolated struct LotteryOpeningAlert: Hashable {
     /// Every round of `events` with an opening written, lotteries and
     /// first-come rounds alike — a ``LotteryList`` leaves the second out.
     static func rows(in events: some Sequence<Event>, tracking: (Event) -> Tracking) -> [LotteryRow] {
-        let events = Array(events)
-        // A pass once, on the first of its events still to come.
-        let owners = SharedRounds.owners(in: events, tracking: tracking)
-        return events.flatMap { event in
-            tracking(event).counted(on: event.id, owners: owners).lotteries.filter { $0.opens != nil }
-                .map { LotteryRow(event: event, entry: $0) }
-        }
+        LotteryRow.rows(in: events, where: { $0.opens != nil }, tracking: tracking)
     }
 
     /// The alerts owed for `rows`' rounds, `lead` minutes ahead of each
@@ -747,35 +636,9 @@ nonisolated struct LotteryOpeningAlert: Hashable {
         })
     }
 
-    private var interruptionLevel: UNNotificationInterruptionLevel {
-        isTimeSensitive ? .timeSensitive : .active
-    }
-
-    var request: UNNotificationRequest {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.subtitle = eventTitle
-        content.body = body
-        content.sound = .default
-        content.interruptionLevel = interruptionLevel
-        content.threadIdentifier = "lottery-openings"
-        content.userInfo = [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow),
-                                                        repeats: false)
-        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-    }
-
-    /// Whether `request` is this alert as it would be scheduled now — within
-    /// a minute of the same moment, the same words and just as urgent.
-    func isScheduled(as request: UNNotificationRequest?) -> Bool {
-        guard let request,
-              let next = (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
-        else { return false }
-        return abs(next.timeIntervalSince(date)) < 60
-            && request.content.title == title
-            && request.content.subtitle == eventTitle
-            && request.content.body == body
-            && request.content.interruptionLevel == interruptionLevel
+    var thread: String { "lottery-openings" }
+    var userInfo: [String: String] {
+        [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
     }
 }
 
@@ -787,32 +650,16 @@ nonisolated enum LotteryAlert: Hashable {
     case ticket(TicketStageAlert)
     case opening(LotteryOpeningAlert)
 
-    var identifier: String {
+    var alert: any ScheduledAlert {
         switch self {
-        case .results(let reminder): reminder.identifier
-        case .deadline(let alert): alert.identifier
-        case .ticket(let alert): alert.identifier
-        case .opening(let alert): alert.identifier
+        case .results(let reminder): reminder
+        case .deadline(let alert): alert
+        case .ticket(let alert): alert
+        case .opening(let alert): alert
         }
     }
 
-    var request: UNNotificationRequest {
-        switch self {
-        case .results(let reminder): reminder.request
-        case .deadline(let alert): alert.request
-        case .ticket(let alert): alert.request
-        case .opening(let alert): alert.request
-        }
-    }
-
-    func isScheduled(as request: UNNotificationRequest?) -> Bool {
-        switch self {
-        case .results(let reminder): reminder.isScheduled(as: request)
-        case .deadline(let alert): alert.isScheduled(as: request)
-        case .ticket(let alert): alert.isScheduled(as: request)
-        case .opening(let alert): alert.isScheduled(as: request)
-        }
-    }
+    var identifier: String { alert.identifier }
 
     /// Whether a notification of this name is one of these.
     static func isOwn(_ identifier: String) -> Bool {
@@ -856,7 +703,7 @@ nonisolated enum LotteryAlert: Hashable {
 /// Owed while the round is won, the step not yet reached, and its moment
 /// ahead. **Time Sensitive only for a payment under a day's lead**
 /// (``ReminderAlert/calmLead``): a pickup only opens.
-nonisolated struct TicketStageAlert: Hashable {
+nonisolated struct TicketStageAlert: MomentAlert, Hashable {
     let eventID: Event.ID
     let entryID: LotteryEntry.ID
     let stage: TicketStage
@@ -976,14 +823,7 @@ nonisolated struct TicketStageAlert: Hashable {
     /// Every round won on `events`, a first-come round's included — which a
     /// ``LotteryList`` leaves out.
     static func rows(in events: some Sequence<Event>, tracking: (Event) -> Tracking) -> [LotteryRow] {
-        let events = Array(events)
-        // A pass's payment and pickup once, on the first of its events
-        // still to come.
-        let owners = SharedRounds.owners(in: events, tracking: tracking)
-        return events.flatMap { event in
-            tracking(event).counted(on: event.id, owners: owners).lotteries.filter(\.isWon)
-                .map { LotteryRow(event: event, entry: $0) }
-        }
+        LotteryRow.rows(in: events, where: \.isWon, tracking: tracking)
     }
 
     /// The alerts owed for `rows`' rounds: payments `paymentLead` minutes
@@ -1014,44 +854,13 @@ nonisolated struct TicketStageAlert: Hashable {
         return standing
     }
 
-    private var interruptionLevel: UNNotificationInterruptionLevel {
-        isTimeSensitive ? .timeSensitive : .active
-    }
-
-    private var category: String { Self.category(of: stage, linked: link != nil) }
-
-    var request: UNNotificationRequest {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.subtitle = eventTitle
-        content.body = body
-        content.sound = .default
-        content.interruptionLevel = interruptionLevel
-        content.threadIdentifier = "lottery-tickets"
+    var category: String { Self.category(of: stage, linked: link != nil) }
+    var thread: String { "lottery-tickets" }
+    var userInfo: [String: String] {
         var info = [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString,
                     Self.stageKey: stage.rawValue]
-        if let link { info[Self.linkKey] = link.absoluteString }
-        content.userInfo = info
-        content.categoryIdentifier = category
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow),
-                                                        repeats: false)
-        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-    }
-
-    /// Whether `request` is this alert as it would be scheduled now — within
-    /// a minute of the same moment, the same words, buttons and page, and
-    /// just as urgent.
-    func isScheduled(as request: UNNotificationRequest?) -> Bool {
-        guard let request,
-              let next = (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
-        else { return false }
-        return abs(next.timeIntervalSince(date)) < 60
-            && request.content.title == title
-            && request.content.subtitle == eventTitle
-            && request.content.body == body
-            && request.content.interruptionLevel == interruptionLevel
-            && request.content.categoryIdentifier == category
-            && request.content.userInfo[Self.linkKey] as? String == link?.absoluteString
+        info[Self.linkKey] = link?.absoluteString
+        return info
     }
 }
 

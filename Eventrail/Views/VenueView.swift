@@ -206,7 +206,10 @@ struct VenueView: View {
                 // the menu is the whole of what can be done here — in the
                 // sheet's groups: where it is and passing it on, then the page
                 // it was read from.
-                Menu {
+                EventernotePageMenu(page: profile.pageURL, isRefreshing: listing.isRefreshing) {
+                    imagesCheckedSince = .now
+                    Task { await listing.refresh(byHand: true, store: store, notices: notices) }
+                } items: {
                     Button {
                         VenueDirections.open(profile.name, at: place, directions: true, with: openURL)
                     } label: {
@@ -217,15 +220,7 @@ struct VenueView: View {
                     }
 
                     Divider()
-
-                    EventernotePageItems(page: profile.pageURL, isRefreshing: listing.isRefreshing) {
-                        imagesCheckedSince = .now
-                        Task { await listing.refresh(byHand: true, store: store, notices: notices) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
                 }
-                .menuOrder(.fixed)
                 .tint(.brandTint)
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)

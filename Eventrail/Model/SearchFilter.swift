@@ -113,18 +113,6 @@ struct SearchFilter: Hashable {
         (when == .past && event.isUpcoming) || date.isAfter(DateFilter.day(of: event))
     }
 
-    /// What the filter holds a list to, in as few words as will say it: when,
-    /// the days and where, named as `places` names them — "All" while it holds
-    /// nothing back. The face of the capsule over every list it narrows.
-    func summary(in places: PlaceNames) -> Text {
-        var parts: [Text] = []
-        if when != .any { parts.append(Text(when.label)) }
-        if date.isNarrowing { parts.append(date.summary) }
-        if area.isNarrowing { parts.append(area.summary(in: places)) }
-        guard let first = parts.first else { return Text("All") }
-        return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
-    }
-
     /// The site's number for 海外, the sixth of its areas — see ``Region``.
     static let overseasID = 6
 }
@@ -152,13 +140,6 @@ nonisolated enum SearchOrder: Hashable, CaseIterable, Sendable {
         switch self {
         case .newestFirst: "Newest First"
         case .oldestFirst: "Oldest First"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .newestFirst: "arrow.down"
-        case .oldestFirst: "arrow.up"
         }
     }
 }

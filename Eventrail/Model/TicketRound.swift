@@ -152,9 +152,6 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
         return TicketTodo(event: event, entry: entry, cost: cost)
     }
 
-    /// The lottery row the round is, for what reads rows.
-    var row: LotteryRow { LotteryRow(event: event, entry: entry) }
-
     /// The step it is waiting on, while it is in progress.
     var waiting: Waiting? {
         guard isInProgress else { return nil }
@@ -318,12 +315,9 @@ nonisolated struct TicketRoundList {
     let inProgress: [TicketRound]
 
     init(events: some Sequence<Event>, at now: Date = .now, tracking: (Event) -> Tracking) {
-        let events = Array(events)
-        // A pass once, on the first of its events still to come.
-        let owners = SharedRounds.owners(in: events, at: now, tracking: tracking)
         var rounds: [TicketRound] = []
-        for event in events {
-            let record = tracking(event).counted(on: event.id, owners: owners)
+        // A pass once, on the first of its events still to come.
+        for (event, record) in SharedRounds.counted(in: events, at: now, tracking: tracking) {
             for (order, entry) in record.lotteriesInOrder.enumerated() where Self.isTriedFor(entry) {
                 var round = TicketRound(event: event, entry: entry,
                                         cost: entry.isPass ? entry.price : record.price, at: now)
@@ -368,11 +362,6 @@ nonisolated struct TicketRoundList {
             }
         }
         return next
-    }
-
-    /// The round with this id as it now stands.
-    func round(_ id: TicketRound.ID) -> TicketRound? {
-        rounds.first { $0.id == id }
     }
 
     /// Those in progress waiting on `waiting`, or all of them.

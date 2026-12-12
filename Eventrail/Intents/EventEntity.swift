@@ -135,62 +135,96 @@ nonisolated extension EventEntity {
 
 @MainActor
 extension EventEntity {
-    /// Every event worth finding: the library's, ahead and past, and every
-    /// followed performer's date still to come that the library does not hold.
-    static func all(in store: EventStore, followed: FollowedDates) -> [EventEntity] {
-        let kept = store.library
-        let keptIDs = Set(kept.map(\.id))
-        let dates = followed.events(for: store.followedProfiles).filter { !keptIDs.contains($0.id) }
-        let making = EntityMaking(store: store)
-        return making.entities(for: kept, isKept: true) + making.entities(for: dates, isKept: false)
-    }
-
     /// The events these ids name, wherever this device holds one.
     static func find(_ ids: [ID]) -> [EventEntity] {
         let store = Launch.shared.store
         let followed = Launch.shared.followed
-        let making = EntityMaking(store: store)
-        return ids.compactMap { id in
+        var kept: [Event] = [], dates: [Event] = []
+        for id in ids {
             if let event = store.event(id: id) {
-                return making.entities(for: [event], isKept: store.isInLibrary(event)).first
+                if store.isInLibrary(event) { kept.append(event) } else { dates.append(event) }
+            } else if let date = followed.event(id: id) {
+                dates.append(date)
             }
-            return followed.event(id: id).flatMap { making.entities(for: [$0], isKept: false).first }
         }
+        let found = EntitySource(kept: kept, dates: dates, store: store).events()
+        return ids.compactMap { id in found.first { $0.id == id } }
     }
 
     static func matching(_ text: String) -> [EventEntity] {
-        all(in: Launch.shared.store, followed: Launch.shared.followed).filter { $0.matches(text) }
+        EntitySource(store: Launch.shared.store, followed: Launch.shared.followed).events()
+            .filter { $0.matches(text) }
     }
 
     /// What Shortcuts and Siri offer first: the library's events still to
     /// come, soonest first.
     static func suggested() -> [EventEntity] {
         let store = Launch.shared.store
-        return EntityMaking(store: store).entities(for: store.upcoming, isKept: true)
+        return EntitySource(kept: store.upcoming, dates: [], store: store).events()
     }
 }
 
-/// What every event's entity is made with: the clock Settings › Time Zone
-/// names, how the followed performers sound, and where each hall has been
-/// placed.
-@MainActor
-private struct EntityMaking {
+/// What every entity is made from, as plain values: the events, the followed
+/// performers, the clock Settings › Time Zone names and where each hall has
+/// been placed.
+///
+/// Read on the main actor, and the entities made from it wherever they are
+/// wanted: ``SpotlightIndex`` makes a whole library's away from the screens,
+/// with nine hundred days to print and as many bills to read.
+nonisolated struct EntitySource: Sendable {
+    /// The library's events, and those only on a followed performer's listing.
+    let kept: [Event]
+    let dates: [Event]
+    let followed: [PerformerProfile]
     let display: TimeDisplay
-    let readings: [String: [String]]
+    let placed: [Event.ID: CLLocationCoordinate2D]
 
-    init(store: EventStore) {
+    @MainActor
+    init(kept: [Event], dates: [Event], store: EventStore) {
+        self.kept = kept
+        self.dates = dates
+        followed = store.followedProfiles
         display = .stored
-        readings = Dictionary(
-            store.followedProfiles.map { ($0.name, PerformerEntity.soundings(of: $0.reading)) },
-            uniquingKeysWith: { first, _ in first })
+        placed = VenuePlaces.shared.mapItems(for: kept + dates).mapValues { $0.item.location.coordinate }
     }
 
-    func entities(for events: [Event], isKept: Bool) -> [EventEntity] {
-        let placings = VenuePlaces.shared.mapItems(for: events)
-        return events.map {
-            EventEntity($0, isKept: isKept, display: display,
-                        coordinate: placings[$0.id]?.item.location.coordinate, readings: readings)
+    /// Everything worth finding: the library's events, ahead and past, and
+    /// every followed performer's date still to come that it does not hold.
+    @MainActor
+    init(store: EventStore, followed: FollowedDates) {
+        let kept = store.library
+        let keptIDs = Set(kept.map(\.id))
+        self.init(kept: kept, dates: followed.events(for: store.followedProfiles).filter { !keptIDs.contains($0.id) },
+                  store: store)
+    }
+
+    func events() -> [EventEntity] {
+        // How the followed performers sound.
+        let readings = Dictionary(followed.map { ($0.name, PerformerEntity.soundings(of: $0.reading)) },
+                                  uniquingKeysWith: { first, _ in first })
+        func entities(_ events: [Event], isKept: Bool) -> [EventEntity] {
+            events.map {
+                EventEntity($0, isKept: isKept, display: display, coordinate: placed[$0.id], readings: readings)
+            }
         }
+        return entities(kept, isKept: true) + entities(dates, isKept: false)
+    }
+
+    func performers() -> [PerformerEntity] { followed.map(PerformerEntity.init) }
+
+    /// Every hall the library is held at, the most recent first, each once.
+    /// A placeholder the site files streams and undisclosed rooms under is no
+    /// hall (``Event/isAtHall``).
+    func venues() -> [VenueEntity] {
+        var halls: [String: VenueEntity] = [:]
+        var order: [String] = []
+        for event in kept.filter(\.isAtHall).sortedIndirectly(by: { $0.sortDate > $1.sortDate }) {
+            if halls[event.venue] == nil { order.append(event.venue) }
+            let held = halls[event.venue] ?? VenueEntity(id: event.venue, placeID: nil, address: nil,
+                                                         latitude: nil, longitude: nil)
+            halls[event.venue] = held.filling(from: event, at: placed[event.id])
+        }
+        return order.compactMap { halls[$0] }
     }
 }
 

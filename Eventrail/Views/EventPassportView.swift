@@ -3369,16 +3369,6 @@ private struct PassportSpread: View {
     }
 }
 
-/// A line along the middle of its frame, for the dashed rule over the scale.
-nonisolated private struct HorizontalRule: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        }
-    }
-}
-
 /// One ticket: its class, the event, and what it cost.
 ///
 /// Its own type for the reason ``PassportSpanRow`` is: the card shows two and

@@ -47,14 +47,26 @@ struct FavoriteEventsView: View {
                 }
                 if favorites.isEmpty {
                     // Reachable by un-hearting the last one from this screen.
-                    note(FavoriteEventRow.emptyNote)
+                    EmptyNote(FavoriteEventRow.emptyNote).padding(16).panel()
                 } else if groups.isEmpty {
-                    note(filter == .upcoming
-                         ? "Nothing you have hearted is still to come."
-                         : "Nothing you have hearted has happened yet.")
+                    EmptyNote(filter == .upcoming
+                              ? "Nothing you have hearted is still to come."
+                              : "Nothing you have hearted has happened yet.")
+                        .padding(16)
+                        .panel()
                 } else {
                     ForEach(groups) { group in
-                        section(group)
+                        EventGroupCard(group: group) { event, showsDivider in
+                            FavoriteEventRow(event: event, showsDivider: showsDivider,
+                                             isSelecting: isSelecting,
+                                             isSelected: selection.contains(event.id)) {
+                                if isSelecting {
+                                    toggle(event)
+                                } else {
+                                    openEvent = event
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -98,39 +110,6 @@ struct FavoriteEventsView: View {
         }
         .eventPane($openEvent)
         .onChange(of: filter) { selection.removeAll() }
-    }
-
-    private func section(_ group: EventGroup) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GroupHeader(label: Text(group.label), count: group.events.count)
-                .padding(.leading, 4)
-
-            VStack(spacing: 0) {
-                ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
-                    FavoriteEventRow(event: event, showsDivider: index > 0,
-                                     isSelecting: isSelecting,
-                                     isSelected: selection.contains(event.id)) {
-                        if isSelecting {
-                            toggle(event)
-                        } else {
-                            openEvent = event
-                        }
-                    }
-                }
-            }
-            .padding(.vertical, 6)
-            .panel()
-        }
-    }
-
-    private func note(_ line: LocalizedStringKey) -> some View {
-        Text(line)
-            .scalingFont(size: 12)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .panel()
     }
 
     /// The subtitle carries the count that matters at the moment: how many are

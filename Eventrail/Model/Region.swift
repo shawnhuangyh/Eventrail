@@ -64,18 +64,6 @@ enum Region: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// What the area amounts to, for the reader who has not learnt the site's
-    /// groupings by heart.
-    var detail: LocalizedStringKey {
-        switch self {
-        case .kanto: "Tokyo and the six prefectures around it"
-        case .kansai: "Osaka, Kyoto, Kobe and around"
-        case .tokai: "Nagoya, Shizuoka, Gifu and Mie"
-        case .north: "Hokkaidō, Tōhoku, Kōshin and Hokuriku"
-        case .west: "Chūgoku, Shikoku, Kyūshū and Okinawa"
-        }
-    }
-
     /// The site's own number for the area, from the table above — what its
     /// event search is handed as `area_id`.
     nonisolated var areaID: Int {

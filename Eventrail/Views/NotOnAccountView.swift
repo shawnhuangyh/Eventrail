@@ -38,14 +38,29 @@ struct NotOnAccountView: View {
                 if missing.isEmpty {
                     // Reachable by a Refresh that finds the last of them on
                     // the account, or by taking it out of the library.
-                    note("Everything in your library is on your Eventernote account.")
+                    EmptyNote("Everything in your library is on your Eventernote account.").padding(16).panel()
                 } else if groups.isEmpty {
-                    note(filter == .upcoming
-                         ? "Nothing still to come is missing from Eventernote."
-                         : "Nothing in the past is missing from Eventernote.")
+                    EmptyNote(filter == .upcoming
+                              ? "Nothing still to come is missing from Eventernote."
+                              : "Nothing in the past is missing from Eventernote.")
+                        .padding(16)
+                        .panel()
                 } else {
                     ForEach(groups) { group in
-                        section(group)
+                        EventGroupCard(group: group) { event, showsDivider in
+                            CompactEventRow(event: event, showsDivider: showsDivider,
+                                            open: { openEvent = event }) {
+                                Link(destination: event.sourceURL) {
+                                    Image(systemName: "arrow.up.forward.app")
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(Color.brandTint)
+                                        .frame(width: 38, height: 38)
+                                }
+                                .buttonStyle(.plain)
+                                .circlePanel()
+                                .accessibilityLabel("Add on Eventernote")
+                            }
+                        }
                     }
                 }
 
@@ -73,55 +88,14 @@ struct NotOnAccountView: View {
         }
     }
 
-    private func section(_ group: EventGroup) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GroupHeader(label: Text(group.label), count: group.events.count)
-                .padding(.leading, 4)
-
-            VStack(spacing: 0) {
-                ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
-                    CompactEventRow(event: event, showsDivider: index > 0,
-                                    open: { openEvent = event }) {
-                        Link(destination: event.sourceURL) {
-                            Image(systemName: "arrow.up.forward.app")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(Color.brandTint)
-                                .frame(width: 38, height: 38)
-                        }
-                        .buttonStyle(.plain)
-                        .circlePanel()
-                        .accessibilityLabel("Add on Eventernote")
-                    }
-                }
-            }
-            .padding(.vertical, 6)
-            .panel()
-        }
-    }
-
-    private func note(_ line: LocalizedStringKey) -> some View {
-        Text(line)
-            .scalingFont(size: 12)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .panel()
-    }
-
     /// The account's page on the site, and reading it again — the group a
     /// site page's ⋯ menu ends on.
     @ToolbarContentBuilder
     private var menu: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Menu {
-                EventernotePageItems(page: accountPage, isRefreshing: store.isRefreshing) {
-                    Task { await refresh() }
-                }
-            } label: {
-                Label("More", systemImage: "ellipsis")
+            EventernotePageMenu(page: accountPage, isRefreshing: store.isRefreshing) {
+                Task { await refresh() }
             }
-            .menuOrder(.fixed)
         }
     }
 

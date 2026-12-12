@@ -186,9 +186,7 @@ struct LibraryRow: View {
                         // counting down to a date nobody has kept would be the
                         // app deciding it mattered.
                         if let days = event.daysAway { DaysAway(days: days) }
-                        Image(systemName: "chevron.right")
-                            .scalingFont(size: 11, weight: .semibold)
-                            .foregroundStyle(.tertiary)
+                        RowChevron()
                     }
                 }
                 .frame(maxHeight: .infinity)
@@ -235,9 +233,7 @@ struct AppearanceRow: View {
                 let status = store.status(for: event)
                 HStack(spacing: 8) {
                     if status != .untracked { StatusBadge(status: status) }
-                    Image(systemName: "chevron.right")
-                        .scalingFont(size: 11, weight: .semibold)
-                        .foregroundStyle(.tertiary)
+                    RowChevron()
                 }
             }
             .padding(.horizontal, 5)

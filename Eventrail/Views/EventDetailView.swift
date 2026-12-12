@@ -1170,21 +1170,8 @@ struct EventDetailView: View {
                 Button {
                     isEditingTicket = true
                 } label: {
-                    HStack(alignment: .top, spacing: 9) {
-                        Image(systemName: "text.alignleft")
-                            .scalingFont(size: 12, weight: .semibold)
-                            .foregroundStyle(.tertiary)
-                            .padding(.top, 2)
-                        Text(tracking.note)
-                            .scalingFont(size: 13)
-                            .foregroundStyle(.secondary)
-                            .lineSpacing(2)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .contentShape(.rect)
+                    NoteLabel(note: tracking.note)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .panel(cornerRadius: 18)
@@ -1222,9 +1209,7 @@ struct EventDetailView: View {
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+                RowChevron()
             }
             .padding(.horizontal, 15)
             .padding(.vertical, 13)
@@ -1976,9 +1961,7 @@ struct EventDetailView: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                            Image(systemName: "chevron.right")
-                                .scalingFont(size: 11, weight: .semibold)
-                                .foregroundStyle(.tertiary)
+                            RowChevron()
                         }
                         .padding(.horizontal, 6)
                         .padding(.vertical, 10)
@@ -2059,9 +2042,7 @@ struct EventDetailView: View {
             NavigationLink(value: event.venueLink) {
                 HStack(spacing: 7) {
                     venueLines
-                    Image(systemName: "chevron.right")
-                        .scalingFont(size: 11, weight: .semibold)
-                        .foregroundStyle(.tertiary)
+                    RowChevron()
                 }
                 .contentShape(.rect)
             }

@@ -142,7 +142,10 @@ struct PerformerView: View {
                 // the menu is the whole of what can be done here — in the
                 // sheet's groups: the reader's own, passing it on, and the
                 // page it was read from.
-                Menu {
+                EventernotePageMenu(page: profile.pageURL, isRefreshing: listing.isRefreshing) {
+                    imagesCheckedSince = .now
+                    Task { await listing.refresh(byHand: true, store: store, notices: notices) }
+                } items: {
                     Button {
                         withAnimation(.snappy) { store.toggleFollow(profile) }
                     } label: {
@@ -157,15 +160,7 @@ struct PerformerView: View {
                     }
 
                     Divider()
-
-                    EventernotePageItems(page: profile.pageURL, isRefreshing: listing.isRefreshing) {
-                        imagesCheckedSince = .now
-                        Task { await listing.refresh(byHand: true, store: store, notices: notices) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
                 }
-                .menuOrder(.fixed)
                 .tint(.brandTint)
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)

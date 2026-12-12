@@ -127,7 +127,7 @@ struct NotificationTestView: View {
             Button(action: send) {
                 Text(verbatim: "Send Test Notification")
             }
-            .disabled(real == nil || !permission.canNotify)
+            .disabled(real == nil || !permission.status.canNotify)
         } footer: {
             Text(verbatim: "Lock the phone before it comes to see it on the Lock Screen. A tap goes where the real one goes: a Live Activity one also starts the event's real activity, where it can.")
         }
@@ -372,8 +372,6 @@ private extension NotificationTestView {
         var status = UNAuthorizationStatus.notDetermined
         var alerts = UNNotificationSetting.notSupported
         var timeSensitive = UNNotificationSetting.notSupported
-
-        var canNotify: Bool { status == .authorized || status == .provisional || status == .ephemeral }
 
         var statusName: String {
             switch status {

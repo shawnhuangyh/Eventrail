@@ -64,26 +64,9 @@ nonisolated struct VenueEntity: IndexedEntity, Codable, Hashable {
 
 @MainActor
 extension VenueEntity {
-    /// Every hall the library is held at, the most recent first, each once.
-    /// A placeholder the site files streams and undisclosed rooms under is no
-    /// hall (``Event/isAtHall``).
+    /// Every hall the library is held at — see ``EntitySource/venues()``.
     static func all(in store: EventStore) -> [VenueEntity] {
-        let events = store.library.filter(\.isAtHall).sortedIndirectly { $0.sortDate > $1.sortDate }
-        let placings = VenuePlaces.shared.mapItems(for: events)
-        var halls: [String: VenueEntity] = [:]
-        var order: [String] = []
-        for event in events {
-            let coordinate = placings[event.id]?.item.location.coordinate
-            if let held = halls[event.venue] {
-                halls[event.venue] = held.filling(from: event, at: coordinate)
-            } else {
-                halls[event.venue] = VenueEntity(id: event.venue, placeID: nil, address: nil,
-                                                 latitude: nil, longitude: nil)
-                    .filling(from: event, at: coordinate)
-                order.append(event.venue)
-            }
-        }
-        return order.compactMap { halls[$0] }
+        EntitySource(kept: store.library, dates: [], store: store).venues()
     }
 
     static func hall(named name: String, in store: EventStore) -> VenueEntity? {

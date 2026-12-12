@@ -473,15 +473,10 @@ struct SiteListingView: View {
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Menu {
-                EventernotePageItems(page: pageURL, isRefreshing: running != nil) {
-                    imagesCheckedSince = .now
-                    Task { await refresh(byHand: true) }
-                }
-            } label: {
-                Label("More", systemImage: "ellipsis")
+            EventernotePageMenu(page: pageURL, isRefreshing: running != nil) {
+                imagesCheckedSince = .now
+                Task { await refresh(byHand: true) }
             }
-            .menuOrder(.fixed)
         }
     }
 }
@@ -491,7 +486,9 @@ extension SiteListingView {
     /// wherever the reader is — and Today to go back. A day tapped is taken
     /// at once, as the results day's calendar takes one.
     private var dayPicker: some View {
-        VStack(spacing: 0) {
+        DayPickerPopover {
+            isPickingDay = false
+        } calendar: {
             DatePicker("Date", selection: Binding(
                 get: { shownInPicker },
                 set: { picked in
@@ -499,28 +496,14 @@ extension SiteListingView {
                     choose(picked)
                 }
             ), displayedComponents: .date)
-            .datePickerStyle(.graphical)
-            .labelsHidden()
-            .tint(.brandTint)
             .environment(\.timeZone, Event.publishedZone)
-
-            HStack {
-                Button("Today") {
-                    choose(.now)
-                    isPickingDay = false
-                }
-                .disabled(!isPickedDay)
-                Spacer()
-                Button("Done", systemImage: "checkmark") { isPickingDay = false }
-                    .labelStyle(.iconOnly)
-                    .fontWeight(.semibold)
+        } leading: {
+            Button("Today") {
+                choose(.now)
+                isPickingDay = false
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 4)
+            .disabled(!isPickedDay)
         }
-        .padding(12)
-        .frame(width: 340)
-        .presentationCompactAdaptation(.popover)
     }
 
     /// The list moved to the site's day `date` falls on — today's own slot

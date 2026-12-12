@@ -27,7 +27,7 @@ final class WatchLink: NSObject {
     private var sent: Data?
     /// What was last made to be sent, for a session that comes up after it.
     private var latest: WatchLibrary?
-    private var pending: Task<Void, Never>?
+    private let sending = AfterBurst()
 
     private override init() {
         super.init()
@@ -39,10 +39,8 @@ final class WatchLink: NSObject {
     /// edits — a note typed, a key at a time — reads the library once, after
     /// the last of them.
     func send(from store: EventStore) {
-        pending?.cancel()
-        pending = Task { [weak self, weak store] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self, let store else { return }
+        sending.run { [weak self, weak store] in
+            guard let self, let store else { return }
             latest = WatchLibrary(
                 events: store.onTheWatch.prefix(WatchLibrary.limit).map { event in
                     WatchEvent(event, tracking: store.tracking(for: event))

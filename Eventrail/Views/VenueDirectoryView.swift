@@ -14,7 +14,6 @@ nonisolated enum VenueDirectory: Hashable {
 /// each opening the halls filed under it. The site's own `/places` pages,
 /// read as the performers' directory is. Nothing is written back.
 struct VenueDirectoryView: View {
-    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @PlaceNaming private var places
 
     @State private var page = DirectoryPage(key: "directory/places", read: Self.read)
@@ -63,21 +62,7 @@ struct VenueDirectoryView: View {
         .washBackground()
         .navigationTitle("Venues")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    EventernotePageItems(page: EventernoteClient.venueDirectoryURL, isRefreshing: page.isReading) {
-                        Task { notices?.report(await page.refresh(), byHand: true) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-                .menuOrder(.fixed)
-            }
-        }
-        .task {
-            if let notice = await page.open() { notices?.report(notice, byHand: false) }
-        }
+        .directoryScreen(page, at: EventernoteClient.venueDirectoryURL)
     }
 }
 
@@ -91,7 +76,6 @@ struct VenueDirectoryView: View {
 /// folds (``LibrarySearch``). Only what was read is searched; nothing is asked
 /// of the site, and the words aren't remembered.
 struct VenuePrefectureView: View {
-    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @PlaceNaming private var places
 
     let prefecture: PrefectureListing
@@ -173,22 +157,7 @@ struct VenuePrefectureView: View {
         // Search tab's own, which asks Eventernote.
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
                     prompt: Text("Venue name"))
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    EventernotePageItems(page: EventernoteClient.venuesURL(inPrefecture: prefecture.id),
-                                         isRefreshing: page.isReading) {
-                        Task { notices?.report(await page.refresh(), byHand: true) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-                .menuOrder(.fixed)
-            }
-        }
-        .task {
-            if let notice = await page.open() { notices?.report(notice, byHand: false) }
-        }
+        .directoryScreen(page, at: EventernoteClient.venuesURL(inPrefecture: prefecture.id))
         // Run again each time the page comes back into view — from a hall
         // pushed over it, say — so a read already filed is left as it is.
         .task(id: page.content?.readAt) {

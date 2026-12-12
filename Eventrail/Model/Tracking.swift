@@ -240,6 +240,12 @@ nonisolated struct Tracking: Hashable, Codable {
         case lotteries = "lotteryEntries"
         case reminders, queueTickets, setLists, goodsNotices
         case saleOrder
+
+        /// What the reader plans for the event's day, each a list kept in
+        /// rows of its own (``LibraryPlanItem``).
+        static let plan: [Field] = [.reminders, .queueTickets, .setLists, .goodsNotices]
+        /// Every list kept in rows of its own rather than on the entry.
+        static let lists = [.lotteries] + plan
     }
 
     /// The date of a list a record says nothing about: written before the list
@@ -295,7 +301,7 @@ nonisolated struct Tracking: Hashable, Codable {
 
 nonisolated extension Tracking {
     /// Whether two records give the same answer to one question.
-    fileprivate func sameAnswer(for field: Field, as other: Tracking) -> Bool {
+    func sameAnswer(for field: Field, as other: Tracking) -> Bool {
         switch field {
         case .ticket: ticket == other.ticket
         case .seat: seat == other.seat
@@ -311,8 +317,8 @@ nonisolated extension Tracking {
         }
     }
 
-    /// Takes one answer from another record and leaves the other five alone.
-    fileprivate mutating func take(_ field: Field, from other: Tracking) {
+    /// Takes one answer from another record and leaves the others alone.
+    mutating func take(_ field: Field, from other: Tracking) {
         switch field {
         case .ticket: ticket = other.ticket
         case .seat: seat = other.seat

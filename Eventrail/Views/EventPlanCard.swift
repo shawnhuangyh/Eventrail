@@ -251,9 +251,7 @@ struct EventPlanCard: View {
                         .scalingFont(size: 14.5, weight: .medium)
                         .foregroundStyle(Color.brandTint)
                 }
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+                RowChevron()
             }
             .padding(.vertical, 8)
             .contentShape(.rect)
@@ -290,9 +288,7 @@ struct EventPlanCard: View {
                     Text("Add Link")
                         .scalingFont(size: 14.5, weight: .medium)
                         .foregroundStyle(Color.brandTint)
-                    Image(systemName: "chevron.right")
-                        .scalingFont(size: 11, weight: .semibold)
-                        .foregroundStyle(.tertiary)
+                    RowChevron()
                 }
                 .padding(.vertical, 8)
                 .contentShape(.rect)

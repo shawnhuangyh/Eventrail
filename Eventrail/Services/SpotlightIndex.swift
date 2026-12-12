@@ -31,7 +31,7 @@ import UniformTypeIdentifiers
 final class SpotlightIndex {
     static let shared = SpotlightIndex()
 
-    private static let log = Logger(subsystem: "moe.shawn.Eventrail", category: "spotlight")
+    private nonisolated static let log = Logger(subsystem: "moe.shawn.Eventrail", category: "spotlight")
 
     /// Bumped where what an item is made of changes in a way its fingerprint
     /// cannot see — an identifier, a domain — so every device writes the
@@ -84,15 +84,40 @@ final class SpotlightIndex {
     private func rewrite(from store: EventStore, followed: FollowedDates) async {
         watch(followed, store: store)
         guard CSSearchableIndex.isIndexingAvailable() else { return }
-        let entries = Self.entries(store: store, followed: followed)
+        let source = EntitySource(store: store, followed: followed)
+        let before = await indexed()
+        guard let pass = await Self.pass(over: source, against: before) else { return }
+        do {
+            try await writer.write(pass.changed, thumbnails: pass.thumbnails, deleting: pass.deletes,
+                                   whole: before == nil, state: pass.state)
+            written = pass.after
+            await Self.save(pass.after)
+        } catch {
+            written = nil
+            Self.log.error("Spotlight's copy could not be written: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    /// What has to be written for the index to hold what `source` makes, or
+    /// nil where it already does.
+    ///
+    /// Off the main actor: a thousand items made, spelled out and hashed to
+    /// find that one of them moved is three frames of a screen scrolling.
+    @concurrent
+    private nonisolated static func pass(over source: EntitySource, against before: [String: String]?) async -> SpotlightPass? {
+        let entries = source.events().map(SpotlightEntry.event)
+            + source.performers().map(SpotlightEntry.performer)
+            + source.venues().map(SpotlightEntry.venue)
         let flyers = await ImageCache.shared.stored(entries.compactMap(\.flyer))
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
         var after: [String: String] = [:]
         for entry in entries where after[entry.identifier] == nil {
-            after[entry.identifier] = entry.fingerprint(hasFlyer: entry.flyer.map(flyers.contains) ?? false)
+            after[entry.identifier] = entry.fingerprint(hasFlyer: entry.flyer.map(flyers.contains) ?? false,
+                                                        with: encoder)
         }
-        let before = await indexed()
         let plan = SpotlightPlan(before: before ?? [:], after: after)
-        if before != nil, plan.isEmpty { return }
+        if before != nil, plan.isEmpty { return nil }
 
         var changed: [SpotlightEntry] = []
         var flyered: [(id: String, flyer: URL)] = []
@@ -101,17 +126,8 @@ final class SpotlightIndex {
             changed.append(entry)
             if let flyer = entry.flyer, flyers.contains(flyer) { flyered.append((entry.identifier, flyer)) }
         }
-        let thumbnails = await Self.thumbnails(of: flyered)
-
-        do {
-            try await writer.write(changed, thumbnails: thumbnails, deleting: plan.deletes, whole: before == nil,
-                                   state: Self.digest(of: after))
-            written = after
-            Self.save(after)
-        } catch {
-            written = nil
-            Self.log.error("Spotlight's copy could not be written: \(error.localizedDescription, privacy: .public)")
-        }
+        return SpotlightPass(after: after, changed: changed, thumbnails: await thumbnails(of: flyered),
+                             deletes: plan.deletes, state: digest(of: after))
     }
 
     /// What the index holds, where the file and the index's client state agree
@@ -119,7 +135,7 @@ final class SpotlightIndex {
     /// emptied, a file thrown out of Caches.
     private func indexed() async -> [String: String]? {
         if let written { return written }
-        guard let stored = Self.load(), await writer.clientState() == Self.digest(of: stored) else { return nil }
+        guard let (stored, state) = await Self.load(), await writer.clientState() == state else { return nil }
         written = stored
         return stored
     }
@@ -165,16 +181,10 @@ final class SpotlightIndex {
 
     // MARK: - The items
 
-    private static func entries(store: EventStore, followed: FollowedDates) -> [SpotlightEntry] {
-        EventEntity.all(in: store, followed: followed).map(SpotlightEntry.event)
-            + PerformerEntity.all(in: store).map(SpotlightEntry.performer)
-            + VenueEntity.all(in: store).map(SpotlightEntry.venue)
-    }
-
     /// The flyers held for these items, made small, a few at a time — one
     /// after another, a whole index's worth waited on each read and each
     /// encode in turn.
-    private static func thumbnails(of flyers: [(id: String, flyer: URL)]) async -> [String: Data] {
+    private nonisolated static func thumbnails(of flyers: [(id: String, flyer: URL)]) async -> [String: Data] {
         await withTaskGroup(of: (String, Data?).self, returning: [String: Data].self) { group in
             var made: [String: Data] = [:]
             var waiting = flyers[...]
@@ -205,14 +215,20 @@ final class SpotlightIndex {
     // MARK: - What was written
 
     /// In Caches: losing it costs one pass writing the index whole.
-    private static let file = URL.cachesDirectory.appending(path: "Eventrail/Spotlight.json")
+    private nonisolated static let file = URL.cachesDirectory.appending(path: "Eventrail/Spotlight.json")
 
-    private static func load() -> [String: String]? {
-        guard let data = try? Data(contentsOf: file) else { return nil }
-        return try? JSONDecoder().decode([String: String].self, from: data)
+    /// What the file says was written, and the digest the index's client
+    /// state is held against.
+    @concurrent
+    private nonisolated static func load() async -> (written: [String: String], state: Data)? {
+        guard let data = try? Data(contentsOf: file),
+              let written = try? JSONDecoder().decode([String: String].self, from: data)
+        else { return nil }
+        return (written, digest(of: written))
     }
 
-    private static func save(_ written: [String: String]) {
+    @concurrent
+    private nonisolated static func save(_ written: [String: String]) async {
         do {
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
@@ -230,6 +246,17 @@ final class SpotlightIndex {
         }
         return Data(hash.finalize())
     }
+}
+
+/// One pass's work, as ``SpotlightIndex/pass(over:against:)`` found it: what
+/// the index will hold, by item, and what has to be written and taken out for
+/// it to.
+private nonisolated struct SpotlightPass: Sendable {
+    let after: [String: String]
+    let changed: [SpotlightEntry]
+    let thumbnails: [String: Data]
+    let deletes: [String]
+    let state: Data
 }
 
 /// One item in the index, as plain values ``SpotlightWriter`` makes the
@@ -257,9 +284,8 @@ private nonisolated enum SpotlightEntry: Sendable {
         if case .event(let event) = self { event.flyer } else { nil }
     }
 
-    func fingerprint(hasFlyer: Bool) -> String {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = .sortedKeys
+    /// `encoder` sorts its keys, so the same item always spells the same.
+    func fingerprint(hasFlyer: Bool, with encoder: JSONEncoder) -> String {
         let encoded: Data? = switch self {
         case .event(let event): try? encoder.encode(event)
         case .performer(let performer): try? encoder.encode(performer)

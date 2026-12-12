@@ -367,10 +367,6 @@ nonisolated extension Event {
 
     fileprivate static let monthGroupStyle = Date.FormatStyle.gregorian().month(.wide).year()
 
-    var monthGroupKey: DateComponents {
-        calendar.dateComponents([.year, .month], from: date)
-    }
-
     /// The written date this is published on, as an instant the reader's own
     /// calendar puts on that day.
     ///

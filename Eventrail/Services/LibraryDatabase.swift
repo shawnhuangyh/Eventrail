@@ -164,6 +164,9 @@ final class LibraryDatabase {
 
     /// Run once another device's changes have landed and been folded in.
     @ObservationIgnored var onRemoteChanges: (() -> Void)?
+    /// The rows the store was last settled with, until the index is made from
+    /// them — see ``takeRows()``.
+    @ObservationIgnored private var settled: LibraryRows?
     /// Run when iCloud stops the library syncing — the account changed, or
     /// the reader deleted its data there — to turn the switch off, which
     /// opens the store without CloudKit. Without it the store is simply
@@ -352,6 +355,7 @@ final class LibraryDatabase {
     }
 
     private func open() {
+        forgetSettledRows()
         // What the old container holds and has not written, folded into the
         // new one below so a swap never drops an edit: all of it while the
         // file would not open, and otherwise whatever a failed save left.
@@ -398,9 +402,13 @@ final class LibraryDatabase {
                 try Self.apply(held.merging(meanwhile), to: context)
                 try context.save()
             }
-            try Self.settle(in: context)
-            try Self.pruneReads(in: context)
+            settled = try Self.settle(in: context)
+            if try Self.pruneReads(in: context) {
+                settled?.marks = try context.fetch(FetchDescriptor<FollowingReadMark>())
+            }
         } catch {
+            // Some of them may have been deleted since.
+            forgetSettledRows()
             // A merge that would not save stays in the context, to be written
             // with the next edit.
             Self.log.error("Library could not be tidied: \(error.localizedDescription, privacy: .public)")
@@ -623,11 +631,12 @@ final class LibraryDatabase {
         }
         guard kind == .import else { return }
         do {
-            try Self.settle(in: context)
+            settled = try Self.settle(in: context)
         } catch {
             Self.log.error("Library could not be folded after an import: \(error.localizedDescription, privacy: .public)")
         }
         onRemoteChanges?()
+        settled = nil
     }
 
     static func status(for error: (any Error)?) -> SyncStatus {
@@ -657,11 +666,27 @@ final class LibraryDatabase {
     /// What is done to the store every time it opens and after every import
     /// from iCloud: what an older build left is taken in where nothing answers
     /// for it yet (``adoptLegacyRecords(in:)``), then two rows for one thing
-    /// are folded into one (``deduplicate(in:)``).
-    static func settle(in context: ModelContext) throws {
+    /// are folded into one (``deduplicate(in:)``). Answers with the rows it
+    /// read, for the index made next — nil where a fold moved any of them.
+    @discardableResult
+    static func settle(in context: ModelContext) throws -> LibraryRows? {
         try adoptLegacyRecords(in: context)
-        try deduplicate(in: context)
+        let rows = try LibraryRows(in: context)
+        return try deduplicate(rows, in: context) ? nil : rows
     }
+
+    /// Every row the store holds: those it was just settled with, or read
+    /// now. Reading them is most of what an open or an import costs the main
+    /// thread — a tenth of a second for nine hundred events — so each reads
+    /// them once, not once to settle and again to index.
+    func takeRows() throws -> LibraryRows {
+        defer { settled = nil }
+        return try settled ?? LibraryRows(in: context)
+    }
+
+    /// Lets go of the rows the store was settled with, where something may
+    /// have written to it since.
+    func forgetSettledRows() { settled = nil }
 
     /// Keeps one row of every set about one thing, and deletes the rest.
     ///
@@ -680,21 +705,23 @@ final class LibraryDatabase {
     /// (``LibrarySettings/absorb(_:)``).
     @discardableResult
     static func deduplicate(in context: ModelContext) throws -> Bool {
-        var changed = try keepOne(of: LibraryEntry.self, by: \.eventID,
-                                  preferring: LibraryEntry.isPreferred,
-                                  folding: { $0.absorb($1) }, in: context)
-        changed = try keepOne(of: LibraryEvent.self, by: \.eventID,
-                              preferring: LibraryEvent.isPreferred, in: context) || changed
-        changed = try keepOne(of: LibraryLottery.self, by: LotteryKey.init,
-                              preferring: LibraryLottery.isPreferred, in: context) || changed
-        changed = try keepOne(of: LibraryPlanItem.self, by: PlanKey.init,
-                              preferring: LibraryPlanItem.isPreferred, in: context) || changed
-        changed = try keepOne(of: FollowingReadMark.self, by: \.eventID,
-                              preferring: FollowingReadMark.isPreferred, in: context) || changed
-        changed = try keepOne(of: FollowedPerformer.self, by: \.actorID,
-                              preferring: FollowedPerformer.isPreferred, in: context) || changed
-        let settings = try context.fetch(FetchDescriptor<LibrarySettings>())
-            .sorted(by: LibrarySettings.isPreferred)
+        try deduplicate(LibraryRows(in: context), in: context)
+    }
+
+    private static func deduplicate(_ rows: LibraryRows, in context: ModelContext) throws -> Bool {
+        var changed = keepOne(of: rows.entries, by: \.eventID, preferring: LibraryEntry.isPreferred,
+                              folding: { $0.absorb($1) }, in: context)
+        changed = keepOne(of: rows.events, by: \.eventID,
+                          preferring: LibraryEvent.isPreferred, in: context) || changed
+        changed = keepOne(of: rows.lotteries, by: LotteryKey.init,
+                          preferring: LibraryLottery.isPreferred, in: context) || changed
+        changed = keepOne(of: rows.plan, by: PlanKey.init,
+                          preferring: LibraryPlanItem.isPreferred, in: context) || changed
+        changed = keepOne(of: rows.marks, by: \.eventID,
+                          preferring: FollowingReadMark.isPreferred, in: context) || changed
+        changed = keepOne(of: rows.performers, by: \.actorID,
+                          preferring: FollowedPerformer.isPreferred, in: context) || changed
+        let settings = rows.settings.sorted(by: LibrarySettings.isPreferred)
         if let kept = settings.first, settings.count > 1 {
             for extra in settings.dropFirst() {
                 kept.absorb(extra)
@@ -707,10 +734,9 @@ final class LibraryDatabase {
     }
 
     private static func keepOne<Row: PersistentModel, Key: Hashable>(
-        of type: Row.Type, by key: (Row) -> Key, preferring: (Row, Row) -> Bool,
+        of rows: [Row], by key: (Row) -> Key, preferring: (Row, Row) -> Bool,
         folding fold: ((_ kept: Row, _ extra: Row) -> Void)? = nil, in context: ModelContext
-    ) throws -> Bool {
-        let rows = try context.fetch(FetchDescriptor<Row>())
+    ) -> Bool {
         var changed = false
         for group in Dictionary(grouping: rows, by: key).values where group.count > 1 {
             let sorted = group.sorted(by: preferring)
@@ -1132,38 +1158,27 @@ final class LibraryDatabase {
     /// its own part's date (``LibraryEntry/changed(_:)``).
     nonisolated static func archive(in context: ModelContext) throws -> LibraryArchive {
         var archive = LibraryArchive()
-        let rows = index(try context.fetch(FetchDescriptor<LibraryEvent>()), by: \.eventID,
-                         preferring: LibraryEvent.isPreferred)
-        for (id, row) in rows {
+        let held = LibraryIndex(try LibraryRows(in: context))
+        for (id, row) in held.rows {
             if let facts = row.facts { archive.events[id] = facts }
         }
-        let entries = index(try context.fetch(FetchDescriptor<LibraryEntry>()), by: \.eventID,
-                            preferring: LibraryEntry.isPreferred)
-        let lotteries = lotteryIndex(try context.fetch(FetchDescriptor<LibraryLottery>()))
-        let shared = sharedIndex(lotteries)
-        let plans = planIndex(try context.fetch(FetchDescriptor<LibraryPlanItem>()))
-        for (id, entry) in entries {
+        for (id, entry) in held.entries {
             archive.membership[id] = Stamped(entry.inLibrary, at: entry.changed(.inLibrary))
             archive.favorites[id] = Stamped(entry.isFavorite, at: entry.changed(.favorite))
             // A pass in the record of every event it is for, as each reads
             // it: written back, it is one row again (``writeRounds``).
-            archive.tracking[id] = stampedTracking(of: entry, rows: lotteries[id], plan: plans[id],
-                                                   shared: shared[id], on: id)
+            archive.tracking[id] = stampedTracking(of: entry, rows: held.lotteries[id], plan: held.plans[id],
+                                                   shared: held.shared[id], on: id)
             if archive.events[id] == nil { archive.events[id] = entry.kept }
         }
-        let marks = index(try context.fetch(FetchDescriptor<FollowingReadMark>()), by: \.eventID,
-                          preferring: FollowingReadMark.isPreferred)
-        archive.followingReads = marks.compactMapValues(\.read)
-        let performers = index(try context.fetch(FetchDescriptor<FollowedPerformer>()), by: \.actorID,
-                               preferring: FollowedPerformer.isPreferred)
-        archive.follows = Dictionary(uniqueKeysWithValues: performers.compactMap { id, row in
+        archive.followingReads = held.marks.compactMapValues(\.read)
+        archive.follows = Dictionary(uniqueKeysWithValues: held.performers.compactMap { id, row in
             row.follow.map { (String(id), $0) }
         })
-        archive.followedPerformers = Dictionary(uniqueKeysWithValues: performers.compactMap { id, row in
+        archive.followedPerformers = Dictionary(uniqueKeysWithValues: held.performers.compactMap { id, row in
             row.profile.map { (String(id), $0) }
         })
-        if let settings = try context.fetch(FetchDescriptor<LibrarySettings>())
-            .sorted(by: LibrarySettings.isPreferred).first {
+        if let settings = held.settings {
             archive.recentSearches = settings.searches
             if settings.saleRoundsChanged != .distantPast { archive.saleRounds = settings.rounds }
             archive.eventernoteAccount = settings.eventernoteAccount
@@ -1225,17 +1240,9 @@ final class LibraryDatabase {
     /// Not saved; the caller saves.
     @discardableResult
     static func apply(_ archive: LibraryArchive, to context: ModelContext) throws -> Bool {
-        var rows = index(try context.fetch(FetchDescriptor<LibraryEvent>()), by: \.eventID,
-                         preferring: LibraryEvent.isPreferred)
-        let entries = index(try context.fetch(FetchDescriptor<LibraryEntry>()), by: \.eventID,
-                            preferring: LibraryEntry.isPreferred)
-        let marks = index(try context.fetch(FetchDescriptor<FollowingReadMark>()), by: \.eventID,
-                          preferring: FollowingReadMark.isPreferred)
-        let performers = index(try context.fetch(FetchDescriptor<FollowedPerformer>()), by: \.actorID,
-                               preferring: FollowedPerformer.isPreferred)
-        var lotteries = lotteryIndex(try context.fetch(FetchDescriptor<LibraryLottery>()))
-        var shared = sharedIndex(lotteries)
-        var plans = planIndex(try context.fetch(FetchDescriptor<LibraryPlanItem>()))
+        let index = LibraryIndex(try LibraryRows(in: context))
+        let entries = index.entries, marks = index.marks, performers = index.performers
+        var rows = index.rows, lotteries = index.lotteries, shared = index.shared, plans = index.plans
         var changed = false
 
         for (id, event) in archive.events where rows[id]?.facts != event {
@@ -1281,34 +1288,20 @@ final class LibraryDatabase {
                 // its list, and left as it stands where the archive says
                 // nothing of it: what an older build left is applied with no
                 // merge when the plan's rows land before the entry's.
-                if tracking.value.says(.reminders) {
-                    changed = applyPlan(answers.tracking.reminders, heldAs: heldAnswers.tracking.reminders,
-                                        dated: tracking.value.edits[.reminders] ?? tracking.modified,
+                func takePlan<Item: PlanItem & Hashable>(_ list: WritableKeyPath<Tracking, [Item]>, _ field: Tracking.Field) {
+                    let held = heldAnswers.tracking[keyPath: list]
+                    guard tracking.value.says(field) else {
+                        answers.tracking[keyPath: list] = held
+                        return
+                    }
+                    changed = applyPlan(answers.tracking[keyPath: list], heldAs: held,
+                                        dated: tracking.value.edits[field] ?? tracking.modified,
                                         for: id, rows: &plans, in: context) || changed
-                } else {
-                    answers.tracking.reminders = heldAnswers.tracking.reminders
                 }
-                if tracking.value.says(.queueTickets) {
-                    changed = applyPlan(answers.tracking.queueTickets, heldAs: heldAnswers.tracking.queueTickets,
-                                        dated: tracking.value.edits[.queueTickets] ?? tracking.modified,
-                                        for: id, rows: &plans, in: context) || changed
-                } else {
-                    answers.tracking.queueTickets = heldAnswers.tracking.queueTickets
-                }
-                if tracking.value.says(.setLists) {
-                    changed = applyPlan(answers.tracking.setLists, heldAs: heldAnswers.tracking.setLists,
-                                        dated: tracking.value.edits[.setLists] ?? tracking.modified,
-                                        for: id, rows: &plans, in: context) || changed
-                } else {
-                    answers.tracking.setLists = heldAnswers.tracking.setLists
-                }
-                if tracking.value.says(.goodsNotices) {
-                    changed = applyPlan(answers.tracking.goodsNotices, heldAs: heldAnswers.tracking.goodsNotices,
-                                        dated: tracking.value.edits[.goodsNotices] ?? tracking.modified,
-                                        for: id, rows: &plans, in: context) || changed
-                } else {
-                    answers.tracking.goodsNotices = heldAnswers.tracking.goodsNotices
-                }
+                takePlan(\.reminders, .reminders)
+                takePlan(\.queueTickets, .queueTickets)
+                takePlan(\.setLists, .setLists)
+                takePlan(\.goodsNotices, .goodsNotices)
                 // An event's own round order, where the archive says it: one
                 // an older build wrote says nothing of it.
                 if !tracking.value.says(.saleOrder) {
@@ -1318,11 +1311,7 @@ final class LibraryDatabase {
             // Whether there is anything to say, the lotteries included; the
             // entry's own parts are settled with them set aside.
             let saysNothing = answers.isEmpty
-            answers.tracking.lotteries = heldAnswers.tracking.lotteries
-            answers.tracking.reminders = heldAnswers.tracking.reminders
-            answers.tracking.queueTickets = heldAnswers.tracking.queueTickets
-            answers.tracking.setLists = heldAnswers.tracking.setLists
-            answers.tracking.goodsNotices = heldAnswers.tracking.goodsNotices
+            for list in Tracking.Field.lists { answers.tracking.take(list, from: heldAnswers.tracking) }
             // The entry's tracking is dated by its own answers, not by the
             // list beside it: dated by a newer list, it would outrank another
             // device's newer note in the fold (``LibraryEntry/absorb(_:)``).
@@ -1381,8 +1370,7 @@ final class LibraryDatabase {
             changed = true
         }
 
-        let settingsRows = try context.fetch(FetchDescriptor<LibrarySettings>()).sorted(by: LibrarySettings.isPreferred)
-        let held = settingsRows.first
+        let held = index.settings
         let wanted = (archive.recentSearches, archive.eventernoteAccount, archive.eventernoteProfile,
                       archive.lastRefreshed, archive.lastImported)
         let holds = held.map { ($0.searches, $0.eventernoteAccount, $0.eventernoteProfile,
@@ -1429,6 +1417,7 @@ final class LibraryDatabase {
         guard !isBlocked else { return nil }
         let contents = file.load()
         if !contents.archive.holdsNothing {
+            forgetSettledRows()
             do {
                 let held = try Self.archive(in: context)
                 try Self.apply(held.merging(contents.archive), to: context)
@@ -1451,5 +1440,55 @@ final class LibraryDatabase {
         let url = URL.applicationSupportDirectory.appending(path: "Eventrail/cloudkit.json")
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
         try? FileManager.default.removeItem(at: url)
+    }
+}
+
+/// Every row of the library, each kind read once.
+nonisolated struct LibraryRows {
+    let events: [LibraryEvent]
+    let entries: [LibraryEntry]
+    let lotteries: [LibraryLottery]
+    let plan: [LibraryPlanItem]
+    var marks: [FollowingReadMark]
+    let performers: [FollowedPerformer]
+    let settings: [LibrarySettings]
+
+    init(in context: ModelContext) throws {
+        events = try context.fetch(FetchDescriptor())
+        entries = try context.fetch(FetchDescriptor())
+        lotteries = try context.fetch(FetchDescriptor())
+        plan = try context.fetch(FetchDescriptor())
+        marks = try context.fetch(FetchDescriptor())
+        performers = try context.fetch(FetchDescriptor())
+        settings = try context.fetch(FetchDescriptor())
+    }
+}
+
+/// The row every screen and every write should use for each thing, by what it
+/// is about — the one ``LibraryDatabase/deduplicate(in:)`` keeps.
+nonisolated struct LibraryIndex {
+    var rows: [Event.ID: LibraryEvent] = [:]
+    var entries: [Event.ID: LibraryEntry] = [:]
+    /// By event and then by round.
+    var lotteries: [Event.ID: [String: LibraryLottery]] = [:]
+    /// The passes, by each event they are for and then by round.
+    var shared: [Event.ID: [String: LibraryLottery]] = [:]
+    /// By event and then by item.
+    var plans: [Event.ID: [String: LibraryPlanItem]] = [:]
+    var marks: [Event.ID: FollowingReadMark] = [:]
+    var performers: [Int: FollowedPerformer] = [:]
+    var settings: LibrarySettings?
+
+    init() {}
+
+    init(_ held: LibraryRows) {
+        rows = LibraryDatabase.index(held.events, by: \.eventID, preferring: LibraryEvent.isPreferred)
+        entries = LibraryDatabase.index(held.entries, by: \.eventID, preferring: LibraryEntry.isPreferred)
+        lotteries = LibraryDatabase.lotteryIndex(held.lotteries)
+        shared = LibraryDatabase.sharedIndex(lotteries)
+        plans = LibraryDatabase.planIndex(held.plan)
+        marks = LibraryDatabase.index(held.marks, by: \.eventID, preferring: FollowingReadMark.isPreferred)
+        performers = LibraryDatabase.index(held.performers, by: \.actorID, preferring: FollowedPerformer.isPreferred)
+        settings = held.settings.sorted(by: LibrarySettings.isPreferred).first
     }
 }

@@ -355,7 +355,7 @@ struct TicketStub: View {
         // print, which keeps to the foot.
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .bottomLeading)
         .overlay(alignment: .top) {
-            Perforation()
+            HorizontalRule()
                 .stroke(look.rule, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .frame(height: 1.5)
                 .padding(.horizontal, 16)
@@ -456,16 +456,6 @@ nonisolated private struct TicketHalf: Shape {
         notches.addEllipse(in: CGRect(x: rect.minX - notch, y: y - notch, width: notch * 2, height: notch * 2))
         notches.addEllipse(in: CGRect(x: rect.maxX - notch, y: y - notch, width: notch * 2, height: notch * 2))
         return body.subtracting(notches)
-    }
-}
-
-/// The line the stub tears along.
-nonisolated private struct Perforation: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        }
     }
 }
 

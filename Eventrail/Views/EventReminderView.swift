@@ -95,13 +95,7 @@ struct EventReminderView: View {
             draft.move(to: $0, in: zone)
         }
         return TicketForm.section("Time") {
-            // Said only where it could be taken for the reader's own.
-            if zone.identifier != TimeZone.current.identifier {
-                Text("Venue Time · \(event.offsetLine(in: zone))")
-                    .scalingFont(size: 12.5, weight: .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
+            VenueTimeNote(event: event)
         } content: {
             TicketForm.field(symbol: "clock") {
                 DatePicker("Date", selection: moment,

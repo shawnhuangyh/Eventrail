@@ -19,11 +19,9 @@ nonisolated struct LotteryList {
     let rows: [LotteryRow]
 
     init(events: some Sequence<Event>, tracking: (Event) -> Tracking) {
-        let events = events.filter(\.isUpcoming)
         // A pass once, on the first of its events still to come.
-        let owners = SharedRounds.owners(in: events, tracking: tracking)
-        rows = events.flatMap { event in
-            tracking(event).counted(on: event.id, owners: owners).lotteriesInOrder.enumerated()
+        rows = SharedRounds.counted(in: events.filter(\.isUpcoming), tracking: tracking).flatMap { event, record in
+            record.lotteriesInOrder.enumerated()
                 .filter(\.element.isLottery)
                 .map { LotteryRow(event: event, entry: $0.element, order: $0.offset) }
         }
@@ -46,6 +44,16 @@ nonisolated struct LotteryRow: Identifiable, Hashable {
     var order = 0
 
     var id: String { "\(event.id)/\(entry.id)" }
+
+    /// Every round of `events` that `isWanted` takes, first-come rounds
+    /// included, which a ``LotteryList`` leaves out — a round of several
+    /// events once, on the first still to come.
+    static func rows(in events: some Sequence<Event>, where isWanted: (LotteryEntry) -> Bool,
+                     tracking: (Event) -> Tracking) -> [LotteryRow] {
+        SharedRounds.counted(in: events, tracking: tracking).flatMap { event, record in
+            record.lotteries.filter(isWanted).map { LotteryRow(event: event, entry: $0) }
+        }
+    }
 
     /// Whether the event is over. Its rounds are only looked back on: one
     /// still pending is No Result — the ticket sheet's word for it — rather

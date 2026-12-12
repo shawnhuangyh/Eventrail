@@ -162,6 +162,20 @@ nonisolated enum ReminderLead {
     /// In minutes, as a reminder keeps it.
     static let choices = [0, 15, 30, 60, 120, 180, 24 * 60]
 
+    /// How "none" is written down, apart from nothing written yet, which is
+    /// the default.
+    private static let none = -1
+
+    /// A lead kept on this device: nil where the reader chose none.
+    static func stored(forKey key: String, default lead: Int) -> Int? {
+        let stored = UserDefaults.standard.object(forKey: key) as? Int ?? lead
+        return stored < 0 ? nil : stored
+    }
+
+    static func store(_ lead: Int?, forKey key: String) {
+        UserDefaults.standard.set(lead ?? none, forKey: key)
+    }
+
     static func label(of lead: Int) -> String {
         switch lead {
         case 0: String(localized: "At the Time", comment: "When a reminder's notification comes: at the time written down.")

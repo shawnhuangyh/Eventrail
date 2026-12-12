@@ -468,7 +468,10 @@ struct LotteryEntryView: View {
             }
         } content: {
             momentField(moment, of: entry)
-            if writtenMinute(moment, in: entry) != nil { venueTimeNote }
+            if writtenMinute(moment, in: entry) != nil {
+                VenueTimeNote(event: event)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
         }
     }
 
@@ -515,38 +518,9 @@ struct LotteryEntryView: View {
 
             // A time means nothing without its day.
             if let day {
-                timeControl(moment, on: day, at: minute)
+                WallClockTimeField(day: day, minute: Binding(get: { minute }, set: { setMinute($0, of: moment) }),
+                                   zone: event.timeZone, adding: moment.openingMinute)
             }
-        }
-    }
-
-    /// The time beside a day, and the ✕ that takes it off — or Add Time.
-    @ViewBuilder
-    private func timeControl(_ moment: Moment, on day: CalendarDay, at minute: Int?) -> some View {
-        let zone = event.timeZone
-        if let minute {
-            DatePicker("Time", selection: Binding<Date> {
-                day.date(at: minute, in: zone)
-            } set: { date in
-                let parts = Calendar.gregorian(in: zone).dateComponents([.hour, .minute], from: date)
-                setMinute((parts.hour ?? 0) * 60 + (parts.minute ?? 0), of: moment)
-            }, displayedComponents: .hourAndMinute)
-            .environment(\.timeZone, zone)
-            .tint(.brandTint)
-            .fixedSize()
-            removeButton(Text("Remove Time")) { setMinute(nil, of: moment) }
-        } else {
-            Button {
-                setMinute(moment.openingMinute, of: moment)
-            } label: {
-                Text("Add Time")
-                    .foregroundStyle(Color.brandTint)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .frame(minHeight: 46)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
         }
     }
 
@@ -605,40 +579,15 @@ struct LotteryEntryView: View {
         }
     }
 
-    /// Which clock a time is asked on, said only where it could be taken for
-    /// the reader's own.
-    @ViewBuilder
-    private var venueTimeNote: some View {
-        let zone = event.timeZone
-        if zone.identifier != TimeZone.current.identifier {
-            Text("Venue Time · \(event.offsetLine(in: zone))")
-                .scalingFont(size: 12.5, weight: .medium)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .trailing)
-        }
-    }
-
-    /// A small round ✕ inside a field, taking out what the field holds.
-    private func removeButton(_ label: Text, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 17))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
-                .frame(width: 34, height: 34)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
     /// A calendar, with Clear and a checkmark under it. A day tapped is taken
     /// at once; the checkmark takes the one shown, so a day already selected
     /// — today, on an entry with none yet — can be given too, which a tap on
     /// it would not.
     private func dayPicker(_ moment: Moment, of entry: LotteryEntry) -> some View {
-        VStack(spacing: 0) {
+        DayPickerPopover {
+            setDay(CalendarDay(pickedDay), of: moment)
+            pickingDay = nil
+        } calendar: {
             DatePicker(moment.title, selection: Binding(
                 get: { pickedDay },
                 set: { date in
@@ -646,31 +595,14 @@ struct LotteryEntryView: View {
                     setDay(CalendarDay(date), of: moment)
                 }
             ), in: selectableDays(moment, of: entry), displayedComponents: .date)
-            .datePickerStyle(.graphical)
-            .labelsHidden()
-            .tint(.brandTint)
-
-            HStack {
-                if writtenDay(moment, in: entry) != nil {
-                    Button("Clear", role: .destructive) {
-                        setDay(nil, of: moment)
-                        pickingDay = nil
-                    }
-                }
-                Spacer()
-                Button("Done", systemImage: "checkmark") {
-                    setDay(CalendarDay(pickedDay), of: moment)
+        } leading: {
+            if writtenDay(moment, in: entry) != nil {
+                Button("Clear", role: .destructive) {
+                    setDay(nil, of: moment)
                     pickingDay = nil
                 }
-                .labelStyle(.iconOnly)
-                .fontWeight(.semibold)
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 4)
         }
-        .padding(12)
-        .frame(width: 340)
-        .presentationCompactAdaptation(.popover)
     }
 
     /// The days the calendar offers. A deadline falls before the results

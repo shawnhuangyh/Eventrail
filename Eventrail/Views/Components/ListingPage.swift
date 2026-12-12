@@ -487,9 +487,7 @@ struct ListingSections<Subject: Codable & Sendable>: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                            Image(systemName: "chevron.right")
-                                .scalingFont(size: 11, weight: .semibold)
-                                .foregroundStyle(.tertiary)
+                            RowChevron()
                         }
                         .padding(.horizontal, 4)
                         .padding(.vertical, 8)

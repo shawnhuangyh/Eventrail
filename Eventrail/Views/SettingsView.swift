@@ -78,7 +78,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    section("General") {
+                    SettingSection("General") {
                         localeRow
                         SettingRowDivider()
                         appearanceRow
@@ -93,7 +93,7 @@ struct SettingsView: View {
                         SettingRowDivider()
                         ticketRoundsRow
                     }
-                    section("Backup") {
+                    SettingSection("Backup") {
                         exportRow
                         SettingRowDivider()
                         restoreRow
@@ -105,17 +105,17 @@ struct SettingsView: View {
                     .task(id: store.revision) { await prepareExport() }
                     .choosingBackup($isChoosingBackup)
 
-                    section("Advanced") {
+                    SettingSection("Advanced") {
                         venueLocationsRow
                         SettingRowDivider()
                         cacheRow
                     }
-                    section("About") {
+                    SettingSection("About") {
                         aboutRow
                         SettingRowDivider()
                         welcomeRow
                     }
-                    section("Danger Zone") {
+                    SettingSection("Danger Zone") {
                         deleteAllButton
                     }
                 }
@@ -147,22 +147,6 @@ struct SettingsView: View {
         .standsAsSettings(covered: isReplayingWelcome)
     }
 
-    // MARK: - The shape of the screen
-
-    /// A heading and the one card under it. Rows that share a card share
-    /// a question.
-    private func section<Rows: View>(
-        _ title: LocalizedStringKey,
-        @ViewBuilder rows: () -> Rows
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(label: title)
-                .padding(.top, 14)
-            VStack(spacing: 0, content: rows)
-                .panel()
-        }
-    }
-
     // MARK: - General
 
     /// How the app looks and speaks on this device, and the two switches that
@@ -174,29 +158,13 @@ struct SettingsView: View {
     /// ``LocaleSettingsView``. Just a chevron: with three answers behind it,
     /// naming one here would say only a third.
     private var localeRow: some View {
-        NavigationLink {
-            LocaleSettingsView()
-        } label: {
-            SettingRowLabel("globe", "Locale") {
-                SettingRowChevron()
-            }
-            .settingRowPadding()
-        }
-        .buttonStyle(.plain)
+        SettingLink("globe", "Locale") { LocaleSettingsView() }
     }
 
     /// The rounds a sale runs through, the reader's own among the five, on a
     /// screen of their own — see ``TicketRoundsView``.
     private var ticketRoundsRow: some View {
-        NavigationLink {
-            TicketRoundsView()
-        } label: {
-            SettingRowLabel("ticket", "Ticket Rounds") {
-                SettingRowChevron()
-            }
-            .settingRowPadding()
-        }
-        .buttonStyle(.plain)
+        SettingLink("ticket", "Ticket Rounds") { TicketRoundsView() }
     }
 
     private static let systemSettings = URL(string: UIApplication.openSettingsURLString)!
@@ -287,10 +255,7 @@ struct SettingsView: View {
             SettingRowLabel("calendar", "Calendar Sync",
                      status: calendarStatus, needsAttention: true) {
                 if calendarDenied {
-                    Link("Open Settings", destination: Self.systemSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
+                    OpenSettingsLink(destination: Self.systemSettings)
                 }
             }
         }
@@ -337,18 +302,10 @@ struct SettingsView: View {
     /// where a switch behind it is on and the system refuses the app
     /// notifications, so the refusal isn't hidden one screen down.
     private var notificationsRow: some View {
-        let isRefused = NotificationSettingsView.isRefused
-        return NavigationLink {
+        SettingLink("app.badge", "Notifications",
+                    status: NotificationSettingsView.isRefused ? Text("Notifications are off in Settings") : nil) {
             NotificationSettingsView()
-        } label: {
-            SettingRowLabel("app.badge", "Notifications",
-                            status: isRefused ? Text("Notifications are off in Settings") : nil,
-                            needsAttention: true) {
-                SettingRowChevron()
-            }
-            .settingRowPadding()
         }
-        .buttonStyle(.plain)
         .task { await reminders.refreshAuthorization() }
     }
 
@@ -492,18 +449,13 @@ struct SettingsView: View {
     /// screen of their own — see ``VenueLocationsView``. A run under way shows
     /// here too, so leaving that screen does not hide it.
     private var venueLocationsRow: some View {
-        NavigationLink {
+        SettingLink("map", "Venue Locations") {
             VenueLocationsView()
-        } label: {
-            SettingRowLabel("map", "Venue Locations") {
-                if store.isRefreshingVenues {
-                    ProgressView()
-                }
-                SettingRowChevron()
+        } trailing: {
+            if store.isRefreshingVenues {
+                ProgressView()
             }
-            .settingRowPadding()
         }
-        .buttonStyle(.plain)
     }
 
     /// Empties what this device has read from Eventernote and kept: the

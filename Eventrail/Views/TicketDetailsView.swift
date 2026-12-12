@@ -778,9 +778,7 @@ struct TicketDetailsView: View {
 /// one under another.
 private extension View {
     func formRow(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
-        listRowInsets(EdgeInsets(top: top, leading: 16, bottom: bottom, trailing: 16))
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+        bareRow(EdgeInsets(top: top, leading: 16, bottom: bottom, trailing: 16))
     }
 }
 

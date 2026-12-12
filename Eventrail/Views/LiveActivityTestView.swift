@@ -241,17 +241,7 @@ extension EventActivities {
         var image = await ImageCache.shared.storedImage(for: url)
         if image == nil { image = await ImageCache.shared.image(for: url) }
         guard let image else { return }
-        let size = CGSize(width: 108, height: 150)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let poster = UIGraphicsImageRenderer(size: size, format: format).image { _ in
-            let scale = max(size.width / image.size.width, size.height / image.size.height)
-            let drawn = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-            image.draw(in: CGRect(origin: CGPoint(x: (size.width - drawn.width) / 2,
-                                                  y: (size.height - drawn.height) / 2),
-                                  size: drawn))
-        }
-        guard let data = poster.jpegData(compressionQuality: 0.8) else { return }
+        guard let data = EventActivities.downsized(image).jpegData(compressionQuality: 0.8) else { return }
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(),
                                                  withIntermediateDirectories: true)
         try? data.write(to: file, options: .atomic)

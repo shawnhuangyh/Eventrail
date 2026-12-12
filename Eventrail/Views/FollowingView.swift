@@ -161,7 +161,7 @@ struct FollowingView: View {
         NavigationStack(path: $path) {
             List(selection: $selection.listSelection()) {
                 if performers.isEmpty {
-                    nobodyFollowed.bareRow()
+                    nobodyFollowed.headRow()
                 } else {
                     // A section of its own with no gap after it: the gap a
                     // month opens with is for the month before it, not for
@@ -177,7 +177,7 @@ struct FollowingView: View {
                                 filter = FollowingFilter()
                             }
                             .disabled(isSelecting)
-                            .bareRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
+                            .headRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
                         }
                         .listSectionSpacing(0)
                     }
@@ -185,7 +185,7 @@ struct FollowingView: View {
                     // nothing cached to fall back on. Otherwise the last copy
                     // stays up and the failure goes under it.
                     if let failure = followed.failure, !holdsAnything {
-                        SearchFailure(message: failure) { await reload() }.bareRow()
+                        SearchFailure(message: failure) { await reload() }.headRow()
                     } else if listing.groups.isEmpty {
                         Group {
                             if followed.isLoading {
@@ -204,11 +204,11 @@ struct FollowingView: View {
                                 noDatesPublished
                             }
                         }
-                        .bareRow()
+                        .headRow()
                         failureNote
                     } else {
                         sections(listing.groups, performers: performers)
-                        if followed.isLoading { SearchProgress(compact: true).bareRow() }
+                        if followed.isLoading { SearchProgress(compact: true).headRow() }
                         failureNote
                         footnote
                     }
@@ -593,7 +593,7 @@ struct FollowingView: View {
     @ViewBuilder private var failureNote: some View {
         if let failure = followed.failure, !followed.isLoading {
             RefreshFailureNote(message: failure)
-                .bareRow(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
+                .headRow(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
         }
     }
 
@@ -730,18 +730,7 @@ struct FollowingView: View {
 
     private var footnote: some View {
         Footnote(Text("Dates come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back."))
-            .bareRow(EdgeInsets(top: 6, leading: 26, bottom: 8, trailing: 26))
-    }
-}
-
-private extension View {
-    /// A row of the Following list that is not a date: no background, no
-    /// separator, and nothing to pick while dates are being picked.
-    func bareRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
-        listRowInsets(insets)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .selectionDisabled()
+            .headRow(EdgeInsets(top: 6, leading: 26, bottom: 8, trailing: 26))
     }
 }
 

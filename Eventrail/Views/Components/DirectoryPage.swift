@@ -88,3 +88,34 @@ struct DirectoryContent<Rows: View>: View {
         }
     }
 }
+
+extension View {
+    /// What every screen of a ``DirectoryPage`` does with it: opened as the
+    /// screen comes up — and again as `opening` changes, where one screen
+    /// holds two — and read again from the ⋯ menu, beside `site`, the page it
+    /// was read from.
+    func directoryScreen(_ page: DirectoryPage, at site: URL?, opening id: some Hashable = 0) -> some View {
+        modifier(DirectoryScreen(page: page, site: site, id: id))
+    }
+}
+
+private struct DirectoryScreen<ID: Hashable>: ViewModifier {
+    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
+    let page: DirectoryPage
+    let site: URL?
+    let id: ID
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    EventernotePageMenu(page: site, isRefreshing: page.isReading) {
+                        Task { notices?.report(await page.refresh(), byHand: true) }
+                    }
+                }
+            }
+            .task(id: id) {
+                if let notice = await page.open() { notices?.report(notice, byHand: false) }
+            }
+    }
+}

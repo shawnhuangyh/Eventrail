@@ -73,7 +73,7 @@ final class EventActivities {
     private var isRefreshing = false
     private var refreshesAgain = false
     /// The refresh a write is owed — see ``refreshSoon(from:)``.
-    private var pendingRefresh: Task<Void, Never>?
+    private let refreshing = AfterBurst()
 
     private init() {
         #if targetEnvironment(macCatalyst)
@@ -191,12 +191,7 @@ final class EventActivities {
     /// note is a write a keystroke.
     func refreshSoon(from store: EventStore) {
         guard !statuses.isEmpty else { return }
-        pendingRefresh?.cancel()
-        pendingRefresh = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled else { return }
-            await self?.refresh(from: store)
-        }
+        refreshing.run { [weak self] in await self?.refresh(from: store) }
     }
 
     /// Brings every activity up to where its event now stands, and — where the
@@ -368,7 +363,9 @@ final class EventActivities {
         }
     }
 
-    private static func downsized(_ image: UIImage) -> UIImage {
+    /// A flyer at the size the extension draws it — see
+    /// ``EventActivityAttributes/posterFile(for:)``.
+    static func downsized(_ image: UIImage) -> UIImage {
         let size = CGSize(width: 108, height: 150)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

@@ -57,10 +57,7 @@ struct TicketReviewView: View {
             List(selection: $selection.listSelection()) {
                 Section {
                     heading
-                        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 16, trailing: 20))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .selectionDisabled()
+                        .headRow(EdgeInsets(top: 4, leading: 20, bottom: 16, trailing: 20))
                 }
                 .listSectionSpacing(0)
 

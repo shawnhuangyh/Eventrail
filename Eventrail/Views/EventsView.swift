@@ -430,17 +430,6 @@ struct EventsView: View {
     }
 }
 
-private extension View {
-    /// A row of the list that is not an event: no background, no separator,
-    /// and nothing to pick while events are being picked.
-    func headRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
-        listRowInsets(insets)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .selectionDisabled()
-    }
-}
-
 #Preview {
     EventsView()
         .library(EventStore.preview)

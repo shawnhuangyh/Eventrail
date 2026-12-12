@@ -297,12 +297,10 @@ nonisolated struct TicketTodoList {
     let done: [TicketTodo]
 
     init(events: some Sequence<Event>, at now: Date = .now, tracking: (Event) -> Tracking) {
-        let events = Array(events)
-        // A pass's payment once, on the first of its events still to come.
-        let owners = SharedRounds.owners(in: events, at: now, tracking: tracking)
         var open: [TicketTodo] = [], done: [TicketTodo] = []
-        for event in events {
-            for todo in Self.todos(for: event, tracking: tracking(event).counted(on: event.id, owners: owners)) {
+        // A pass's payment once, on the first of its events still to come.
+        for (event, record) in SharedRounds.counted(in: events, at: now, tracking: tracking) {
+            for todo in Self.todos(for: event, tracking: record) {
                 if todo.isDone {
                     done.append(todo)
                 } else if event.isUpcoming(at: now) {
