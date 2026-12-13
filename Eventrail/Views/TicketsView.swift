@@ -8,7 +8,8 @@ import SwiftUI
 ///
 /// Two halves at the head, as My Events keeps its two: what is in progress —
 /// by what it asks next, Needs You, This Week and Later, under chips for the
-/// step waited on — and what is done, by month. A card's button takes the
+/// step waited on — and what is done, by month. A card with a page to apply or
+/// buy on opens it while that can still be done. A card's button takes the
 /// next step there and then: Won or Lost once the results are out, Mark as
 /// Paid, Mark as Issued, or Add Payment Deadline for a win with none written.
 /// A pill at the foot takes a result or a mark back. A done row swipes back
@@ -459,6 +460,7 @@ struct TicketRoundCard: View {
             TicketStepBar(steps: round.steps, tint: tint)
                 .padding(.top, 2)
 
+            if let page = round.page { pageLink(to: page) }
             actions
         }
         .padding(14)
@@ -511,6 +513,21 @@ struct TicketRoundCard: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .background(TicketForm.controlFill.opacity(0.7), in: .rect(cornerRadius: 14, style: .continuous))
+    }
+
+    /// The page the round is applied for on, or bought on, in the reader's
+    /// browser — filled while a first-come round is on sale, where being
+    /// quick is the whole of it.
+    private func pageLink(to page: URL) -> some View {
+        Link(destination: page) {
+            HStack(spacing: 7) {
+                round.entry.isFirstCome ? Text("Open Sale Page") : Text("Open Application Page")
+                Image(systemName: "arrow.up.right").fontWeight(.bold)
+            }
+            .cardButton(filled: round.stage == .resultsOut)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Opens in your browser"))
     }
 
     /// The one button for the next step: the result once it can be given,

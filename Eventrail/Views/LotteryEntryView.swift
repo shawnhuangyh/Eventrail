@@ -2,9 +2,10 @@ import SwiftUI
 
 /// One round of a sale the reader tried for, on a page of its own pushed over
 /// the ticket sheet: which round it was, how many times they applied in it,
-/// when it stops taking applications, the day — and time — its results come
-/// out, what they asked for in order of preference, and how it went — and
-/// once it is won, when it is paid by and its ticket issued from.
+/// when it stops taking applications and on which page it takes them, the day
+/// — and time — its results come out, what they asked for in order of
+/// preference, and how it went — and once it is won, when it is paid by and
+/// its ticket issued from.
 ///
 /// Those times are wall clocks at the hall, as the
 /// play guide prints them, asked on the hall's clock as every time written
@@ -50,6 +51,16 @@ struct LotteryEntryView: View {
     @State private var isAddingShow = false
     /// Whether this event's own list of rounds is up.
     @State private var isEditingRounds = false
+    /// The page the round is applied for or bought on, as typed or pasted, or
+    /// read off a QR code — kept on ``draft`` where it is a web page
+    /// (``LotteryEntry/link``).
+    @State private var page: String
+    @State private var isPickingCode = false
+    @State private var isScanningCode = false
+    @State private var isReadingCode = false
+    /// The pages a picture's codes held, where there is more than one to pick
+    /// from.
+    @State private var foundPages: [URL] = []
     /// The clock a show's day is printed on.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     /// The entry as the page opened on it.
@@ -72,6 +83,7 @@ struct LotteryEntryView: View {
         entry.readOn = nil
         _draft = State(initialValue: entry)
         _isResultGiven = State(initialValue: tracking.wrappedValue.lotteries.contains { $0.id == entry.id })
+        _page = State(initialValue: entry.link?.absoluteString ?? "")
         opened = entry
         self.event = event
         _tracking = tracking
@@ -91,7 +103,12 @@ struct LotteryEntryView: View {
     /// picked on a new entry counts, Pending included, though that is what
     /// the entry held already. A new entry left as it opened is let go
     /// without asking: nothing on it would be lost.
-    private var hasChanges: Bool { draft != opened || (isNew && isResultGiven) }
+    private var hasChanges: Bool { draft != opened || isPageUnreadable || (isNew && isResultGiven) }
+
+    /// Whether something is written for the round's page that is no web page.
+    private var isPageUnreadable: Bool { hasPageText && draft.link == nil }
+
+    private var hasPageText: Bool { !page.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     /// Makes one change to the page's copy.
     private func change(_ edit: (inout LotteryEntry) -> Void) {
@@ -154,10 +171,12 @@ struct LotteryEntryView: View {
                 Apart { showsSection(entry) }
                 if entry.isFirstCome {
                     Apart { momentSection(.onSale, of: entry) }
+                    if asksPage(entry) { Apart { pageSection(entry) } }
                 } else {
                     Apart { applicationsSection(entry) }
                     Apart { momentSection(.opens, of: entry) }
                     Apart { momentSection(.deadline, of: entry) }
+                    if asksPage(entry) { Apart { pageSection(entry) } }
                     Apart { momentSection(.results, of: entry) }
                 }
                 Apart { choicesSection(entry) }
@@ -185,6 +204,16 @@ struct LotteryEntryView: View {
             if typedClasses.isEmpty {
                 typedClasses = Array(store.typedSeatClasses().prefix(Self.offeredTypedClasses))
             }
+        }
+        // Read as an order's page is, so one pasted with the words around it
+        // is found among them.
+        .onChange(of: page) { _, page in
+            change { $0.link = QRCodeLink.link(typed: page) }
+        }
+        .readsQRCodes(isPicking: $isPickingCode, isScanning: $isScanningCode, isReading: $isReadingCode,
+                      prompt: "Point the camera at the page's QR code.",
+                      nothingFound: "Try again with a picture that shows the page's QR code clearly.") { links in
+            if links.count > 1 { foundPages = links } else { page = links.first?.absoluteString ?? page }
         }
         .addingSaleRound(isPresented: $isAddingRound) { round in
             change { $0.choose(round) }
@@ -227,9 +256,9 @@ struct LotteryEntryView: View {
                     Button("Back", systemImage: "chevron.left") { isConfirmingDiscard = true }
                         .tint(.primary)
                         // Escape asks too, as the sheet's own X does — save
-                        // while the shows' list stands over the page, which
-                        // takes it.
-                        .keyboardShortcut(isAddingShow || isEditingRounds ? nil : .cancelAction)
+                        // while the shows' list or Photos' picker stands over
+                        // the page, which takes it.
+                        .keyboardShortcut(isAddingShow || isEditingRounds || isPickingCode ? nil : .cancelAction)
                         .confirmationDialog(isNew ? Text("Discard this entry?") : Text("Discard your changes?"),
                                             isPresented: $isConfirmingDiscard,
                                             titleVisibility: .visible) {
@@ -250,6 +279,7 @@ struct LotteryEntryView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: save)
+                    .disabled(isPageUnreadable)
             }
         }
     }
@@ -644,6 +674,89 @@ struct LotteryEntryView: View {
             // A round written as drawn with its deadline still to come has
             // no day that keeps both; the calendar still opens, on today.
             return min(first, last)...last
+        }
+    }
+
+    // MARK: - The page it is applied for on
+
+    /// Whether the page is asked for: while the round waits, so there is
+    /// something to apply for or buy — a seat got first come has nothing left
+    /// to open — or one is written already.
+    private func asksPage(_ entry: LotteryEntry) -> Bool { entry.isPending || hasPageText }
+
+    /// Where the round is applied for, or its seats bought: pasted or typed,
+    /// or read off a QR code — a flyer's, or the slip in a CD — with the
+    /// camera or from a picture. It goes into the field either way, so the
+    /// reader sees where it leads before the checkmark keeps it. The same
+    /// page opens from the title, from the round's card on Tickets while it
+    /// can still be tried for, and from a button under the notifications
+    /// ahead of its opening and its deadline (``AlertPage``).
+    private func pageSection(_ entry: LotteryEntry) -> some View {
+        TicketForm.section(entry.isFirstCome ? "Sale Page" : "Application Page") {
+            if let link = entry.link {
+                Link(destination: link) {
+                    HStack(spacing: 4) {
+                        Text("Open Page")
+                        Image(systemName: "arrow.up.right")
+                            .scalingFont(size: 11, weight: .bold)
+                    }
+                    .scalingFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Opens in your browser"))
+            } else if hasPageText {
+                // Here rather than under the field, where the keyboard
+                // covers it while the checkmark is off for it.
+                Text("That isn’t a web address.")
+                    .scalingFont(size: 13, weight: .medium)
+                    .foregroundStyle(.secondary)
+            }
+        } content: {
+            TicketForm.field(symbol: "link", trailingInset: 6) {
+                TextField("Page", text: $page, prompt: Text(verbatim: "https://"))
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .accessibilityLabel(Text("Page"))
+                QRCodeMenu(isPicking: $isPickingCode, isScanning: $isScanningCode, isReading: isReadingCode) {
+                    Group {
+                        if isReadingCode {
+                            ProgressView()
+                                .controlSize(.small)
+                        } else {
+                            Image(systemName: "qrcode.viewfinder")
+                                .scalingFont(size: 17, weight: .medium)
+                                .foregroundStyle(Color.brandTint)
+                        }
+                    }
+                    .frame(width: 40, height: 40)
+                    .contentShape(.rect)
+                }
+                .accessibilityLabel(Text("Read a QR Code"))
+                .confirmationDialog("Which page is it?",
+                                    isPresented: Binding { !foundPages.isEmpty } set: { if !$0 { foundPages = [] } },
+                                    titleVisibility: .visible) {
+                    ForEach(Array(zip(foundPages, QRCodeLink.labels(tellingApart: foundPages))), id: \.0) { link, label in
+                        Button(label) { page = link.absoluteString }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(verbatim: foundPages.map(\.absoluteString).joined(separator: "\n"))
+                }
+            }
+            Group {
+                if entry.isFirstCome {
+                    Text("Where you buy. The alert before the sale has a button that opens it.")
+                } else {
+                    Text("Where you apply. The alerts before it opens and closes have a button that opens it.")
+                }
+            }
+            .scalingFont(size: 12.5, weight: .medium)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 4)
         }
     }
 

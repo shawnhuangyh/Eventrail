@@ -3713,6 +3713,29 @@
         }
       }
     },
+    "Application Page" : {
+      "comment" : "A section title on a lottery round's page: the web page it is applied for on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込ページ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請頁面"
+          }
+        }
+      }
+    },
     "Applications Open" : {
       "comment" : "A section title on a lottery round's page: the day and time it starts taking applications (受付開始).",
       "localizations" : {
@@ -13466,6 +13489,29 @@
         }
       }
     },
+    "Open Application Page" : {
+      "comment" : "A button on a lottery round's card on Tickets: opens the web page it is applied for on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込ページを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开申请页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開申請頁面"
+          }
+        }
+      }
+    },
     "Open Event" : {
       "comment" : "A button on the On This Day screen that opens an event's sheet.",
       "localizations" : {
@@ -13535,7 +13581,7 @@
       }
     },
     "Open Page" : {
-      "comment" : "A button under a notification: opens the web page the reader kept for paying or picking up a ticket.",
+      "comment" : "A button under a notification, and on a ticket round's page: opens the web page the reader kept for the round — where it is applied for or bought, or where the ticket won is paid for or picked up.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -13576,6 +13622,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開藝人"
+          }
+        }
+      }
+    },
+    "Open Sale Page" : {
+      "comment" : "A button on a first-come round's card on Tickets: opens the web page its tickets are bought on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売ページを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开购票页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開購票頁面"
           }
         }
       }
@@ -15083,6 +15152,28 @@
         }
       }
     },
+    "Point the camera at the page's QR code." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページのQRコードにカメラを向けてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把相机对准页面的二维码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將相機對準頁面的 QR Code。"
+          }
+        }
+      }
+    },
     "Point the camera at the QR code on your queue ticket." : {
       "localizations" : {
         "ja" : {
@@ -15392,6 +15483,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已讀"
+          }
+        }
+      }
+    },
+    "Read a QR Code" : {
+      "comment" : "An accessibility label: the button beside a link's field that reads the link off a QR code, with the camera or from a picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QRコードから読み取る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取 QR Code"
           }
         }
       }
@@ -16733,6 +16847,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開賣提醒"
+          }
+        }
+      }
+    },
+    "Sale Page" : {
+      "comment" : "A section title on a first-come round's page: the web page its tickets are bought on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売ページ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购票页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購票頁面"
           }
         }
       }
@@ -19785,6 +19922,28 @@
         }
       }
     },
+    "Try again with a picture that shows the page's QR code clearly." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページのQRコードがはっきり写った写真でもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请用一张能清楚看到页面二维码的照片再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請用一張能清楚看到頁面 QR Code 的照片再試一次。"
+          }
+        }
+      }
+    },
     "Tōkai" : {
       "localizations" : {
         "ja" : {
@@ -20978,6 +21137,52 @@
         }
       }
     },
+    "Where you apply. The alerts before it opens and closes have a button that opens it." : {
+      "comment" : "Under a lottery round's Application Page field. \"It\" is the round, then the page.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申し込むページです。受付開始前と締切前の通知のボタンからも開けます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填申请用的网页。开始申请和截止前的通知里，有按钮可以直接打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填申請用的網頁。開始申請和截止前的通知裡，有按鈕可以直接打開。"
+          }
+        }
+      }
+    },
+    "Where you buy. The alert before the sale has a button that opens it." : {
+      "comment" : "Under a first-come round's Sale Page field.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入するページです。発売前の通知のボタンからも開けます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填购票用的网页。开售前的通知里，有按钮可以直接打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "填購票用的網頁。開賣前的通知裡，有按鈕可以直接打開。"
+          }
+        }
+      }
+    },
     "Which choice did you win?" : {
       "comment" : "Asked after swiping Won on a lottery round that applied with several choices; each button is one choice.",
       "localizations" : {
@@ -21063,6 +21268,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其中哪些你去過？"
+          }
+        }
+      }
+    },
+    "Which page is it?" : {
+      "comment" : "A dialog's title, where a picture held several QR codes: which link is the round's application or sale page.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのページですか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是哪个页面？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是哪個頁面？"
           }
         }
       }
