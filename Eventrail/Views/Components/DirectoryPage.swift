@@ -27,7 +27,11 @@ final class DirectoryPage {
     /// stale — the app's own doing, so the notice it answers is said only
     /// where it failed.
     func open() async -> RefreshNotice? {
-        if content == nil { content = ListingCache.shared.directory(for: key) }
+        if content == nil {
+            let kept = await ListingCache.shared.directory(for: key)
+            // A read asked for meanwhile may have landed first.
+            if content == nil { content = kept }
+        }
         if content?.isFresh == true { return nil }
         return await refresh()
     }
@@ -55,10 +59,10 @@ final class DirectoryPage {
         do {
             var page = try await read()
             page.readAt = started
-            ListingCache.shared.store(page, for: key)
             content = page
             failure = nil
             refreshFailure = nil
+            await ListingCache.shared.store(page, for: key)
             return .updated
         } catch {
             let reason = error.localizedDescription

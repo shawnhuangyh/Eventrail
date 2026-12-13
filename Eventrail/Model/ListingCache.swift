@@ -101,14 +101,29 @@ final class ListingCache {
 
     /// A page of the site's directories as this device last read it — see
     /// ``CachedDirectory``.
-    func directory(for key: String) -> CachedDirectory? {
-        guard let data = try? Data(contentsOf: url(for: key)) else { return nil }
+    ///
+    /// Read and spelled out off the main actor, where a listing is not: one
+    /// page is every hall of 東京都 or every performer under 「あ」, about a
+    /// megabyte, and this is asked as its screen is being pushed.
+    func directory(for key: String) async -> CachedDirectory? {
+        await Self.decoded(at: url(for: key))
+    }
+
+    func store(_ directory: CachedDirectory, for key: String) async {
+        guard directory.readAt >= clearedAt, let data = await Self.encoded(directory),
+              // Asked again: the cache may have been cleared meanwhile.
+              directory.readAt >= clearedAt
+        else { return }
+        try? data.write(to: url(for: key), options: .atomic)
+    }
+
+    @concurrent private nonisolated static func decoded(at file: URL) async -> CachedDirectory? {
+        guard let data = try? Data(contentsOf: file) else { return nil }
         return try? JSONDecoder().decode(CachedDirectory.self, from: data)
     }
 
-    func store(_ directory: CachedDirectory, for key: String) {
-        guard directory.readAt >= clearedAt else { return }
-        try? JSONEncoder().encode(directory).write(to: url(for: key), options: .atomic)
+    @concurrent private nonisolated static func encoded(_ directory: CachedDirectory) async -> Data? {
+        try? JSONEncoder().encode(directory)
     }
 
     /// Writes down the pages the reader has scrolled on to since the last read,
