@@ -115,7 +115,11 @@ nonisolated struct LibraryBackup: Sendable {
     /// 18: an event may list its own rounds, in its own order
     /// (``Tracking/saleOrder``). A build that has never heard of it would
     /// drop them.
-    static let currentFormat: UInt8 = 18
+    ///
+    /// 19: a round carries the page it is applied for or bought on
+    /// (``LotteryEntry/link``). A build that has never heard of it would drop
+    /// it.
+    static let currentFormat: UInt8 = 19
 
     var app: String
     var created: Date

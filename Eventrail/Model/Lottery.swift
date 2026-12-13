@@ -58,6 +58,15 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// before it closes. Nil where none was written. A first-come round
     /// keeps one written while it was a lottery, as it keeps ``day``.
     var deadline: LotteryDeadline?
+    /// The page the round is applied for on, or a first-come round's seats
+    /// are bought on (申請ページ, 販売ページ), as the reader pasted it or read it
+    /// off a QR code — a play guide's, which opens in their browser and is
+    /// never read by the app. Nil where none was written. What the
+    /// notifications ahead of ``opens`` and ``deadline`` open with a button
+    /// (``AlertPage``), and a card on Tickets while the round can still be
+    /// tried for (``TicketRound/page``). The order's own page, once it
+    /// is won, is its payment's (``TicketMoment/link``).
+    var link: URL?
     /// For a round won, when it has to be paid for (入金締切), and from when
     /// its ticket can be issued (発券開始) — the steps between a win and a
     /// ticket in hand that Ticket To-Dos follows (``TicketTodo``). Asked on
@@ -835,8 +844,8 @@ nonisolated extension Tracking {
 
 nonisolated extension LotteryEntry: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, round, firstCome, applications, day, minute, opens, deadline, payment, pickup, choices, result,
-             wonChoice, shows, cost, currency
+        case id, round, firstCome, applications, day, minute, opens, deadline, link, payment, pickup, choices,
+             result, wonChoice, shows, cost, currency
     }
 
     init(from decoder: any Decoder) throws {
@@ -851,6 +860,7 @@ nonisolated extension LotteryEntry: Codable {
         // A deadline this build cannot read is dropped rather than the round.
         opens = (try? record.decodeIfPresent(SaleOpening.self, forKey: .opens)) ?? nil
         deadline = (try? record.decodeIfPresent(LotteryDeadline.self, forKey: .deadline)) ?? nil
+        link = (try? record.decodeIfPresent(URL.self, forKey: .link)) ?? nil
         payment = (try? record.decodeIfPresent(TicketMoment.self, forKey: .payment)) ?? nil
         pickup = (try? record.decodeIfPresent(TicketMoment.self, forKey: .pickup)) ?? nil
         choices = try record.decodeIfPresent([LotteryChoice].self, forKey: .choices) ?? []
@@ -882,6 +892,7 @@ nonisolated extension LotteryEntry: Codable {
         try record.encodeIfPresent(minute, forKey: .minute)
         try record.encodeIfPresent(opens, forKey: .opens)
         try record.encodeIfPresent(deadline, forKey: .deadline)
+        try record.encodeIfPresent(link, forKey: .link)
         try record.encodeIfPresent(payment, forKey: .payment)
         try record.encodeIfPresent(pickup, forKey: .pickup)
         if !choices.isEmpty { try record.encode(choices, forKey: .choices) }

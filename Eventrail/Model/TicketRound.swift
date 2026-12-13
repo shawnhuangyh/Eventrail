@@ -28,6 +28,10 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     let plan: [Line]
     /// How soon the next of them asks for the reader.
     let urgency: Urgency
+    /// The page it is applied for or bought on (``LotteryEntry/link``), while
+    /// it still can be: a lottery until it closes or its results are out, a
+    /// first-come round planned until the reader says how it went.
+    let page: URL?
     /// Its place among its event's rounds, in the order the event's sale
     /// runs them (``Tracking/lotteriesInOrder``).
     var order = 0
@@ -139,6 +143,7 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
         let plan = isOver ? [] : Self.plan(of: entry, at: stage, in: event.timeZone, at: now)
         self.plan = plan
         urgency = Self.urgency(of: stage, todo: todo, next: plan.first, at: now)
+        page = Self.canBeTriedFor(entry, at: stage, in: event.timeZone, at: now) ? entry.link : nil
     }
 
     /// Whether it is in progress: something still asked of it, for an event
@@ -288,6 +293,16 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
                 .compactMap { $0 }
         case .paid, .issued, .notPaid, .lost, .noResult:
             return []
+        }
+    }
+
+    /// Whether `entry` can still be applied for, or bought.
+    private static func canBeTriedFor(_ entry: LotteryEntry, at stage: Stage, in zone: TimeZone,
+                                      at now: Date) -> Bool {
+        switch stage {
+        case .awaitingResults: entry.isFirstCome || entry.deadline.map { $0.date(in: zone) > now } ?? true
+        case .resultsOut: entry.isFirstCome
+        default: false
         }
     }
 

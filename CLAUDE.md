@@ -315,7 +315,7 @@ Rows are cut by who writes them ([LibraryModels.swift](Eventrail/Model/LibraryMo
 
 **Backup** (`LibraryBackup`) is the one copy nothing done later can reach. A `.eventrail` file is `EVNTRAIL`, a version byte and zlib-compressed JSON — a container, not encryption (`UTType.eventrailBackup`); the importer also takes `.json`.
 
-- **A new field means a new version byte** (`currentFormat`, 18); a higher byte is refused.
+- **A new field means a new version byte** (`currentFormat`, 19); a higher byte is refused.
 - Opened from Files through `CFBundleDocumentTypes` (`Owner`), in place, by `onOpenURL` → `restoringBackup(_:asking:)`. **The type conforms to `public.data`, not `public.archive`**, which Files refused.
 - **Export goes through the share sheet** on a real temporary file (rewritten each `EventStore.revision`) for the system's preview, not a lazy `Transferable`; **on a Mac** the same file goes through `fileExporter` (`BackupFile`).
 - **Restoring is `LibraryArchive.restoring(_:)`, not `merging(_:)`**, which loses to tombstones: it raises the backup's *positive* records only, adding and never erasing.
