@@ -1424,10 +1424,32 @@ final class EventStore {
     }
 
     /// Holds on to what a search turned up, without adding any of it.
+    ///
+    /// Folded under a copy read from the event's own page rather than laid
+    /// over it: a listing hands in every row it has read, the ones before
+    /// among them, each time another page arrives, and a bare row over the
+    /// page took the times, the 概要 and the links off a sheet open beside
+    /// the list, and had the next one read the page again. A row that has
+    /// moved since (``EventMove/kinds(in:from:)``) does take its place: the
+    /// page's times would be another day's, and it is owed a fresh read.
     func remember(_ events: [Event]) {
-        for event in events where rows[event.id]?.facts == nil {
-            seen[event.id] = event
+        var held = seen
+        var changed = false
+        for event in events where facts(ofRow: event.id) == nil {
+            let copy = held[event.id].map { Self.remembering(event, over: $0) } ?? event
+            guard held[event.id] != copy else { continue }
+            held[event.id] = copy
+            changed = true
         }
+        // Once for the lot, and only where something came of it: each write
+        // draws again whatever is reading one of them.
+        if changed { seen = held }
+    }
+
+    private static func remembering(_ row: Event, over held: Event) -> Event {
+        guard held.isDetailed, !row.isDetailed else { return row }
+        let folded = held.merging(row)
+        return EventMove.kinds(from: ListingCopy(held), to: folded).isEmpty ? folded : row
     }
 
     /// Reads the next page of a listing once the reader has scrolled close

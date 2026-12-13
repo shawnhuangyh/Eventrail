@@ -132,6 +132,27 @@ struct EventStoreEventsTests {
         #expect(rows.first { $0.eventID == "7" }?.facts?.summary == "概要")
     }
 
+    /// A listing hands in every row it has read each time a page arrives: one
+    /// already opened keeps what its page said.
+    @Test func aListingsRowLeavesAPageAlreadyReadStanding() {
+        let store = store()
+        let row = Fixtures.event(id: "7", title: "Found in Search")
+        store.remember([row])
+        store.apply(Fixtures.event(id: "7", title: "Found in Search", startsAt: Fixtures.date(2027, 5, 9, 18),
+                                   summary: "概要", isDetailed: true), asked: .now)
+
+        store.remember([row, Fixtures.event(id: "8", title: "The next page's")])
+        #expect(store.event(id: "7")?.summary == "概要")
+        #expect(store.event(id: "7")?.startsAt == Fixtures.date(2027, 5, 9, 18))
+        #expect(store.event(id: "8")?.title == "The next page's")
+        #expect(store.library.isEmpty)
+
+        // Moved to another day since, the page's times are that day's no more.
+        let moved = Fixtures.event(id: "7", title: "Found in Search", date: Fixtures.date(2027, 6, 1))
+        store.remember([moved])
+        #expect(store.event(id: "7") == moved)
+    }
+
     /// Between an import and its fold, two entries for one event list it once,
     /// as the one written last says.
     @Test func twoEntriesForOneEventAnswerAsTheNewerSays() throws {
