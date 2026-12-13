@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 import WidgetKit
 
@@ -329,8 +330,13 @@ nonisolated enum WidgetFlyers {
         URL.cachesDirectory.appending(path: "Flyers", directoryHint: .isDirectory)
     }
 
-    private static func file(for id: String) -> URL {
-        folder.appending(path: "\(id).jpg", directoryHint: .notDirectory)
+    /// Named by the address as well as the event: given another, an event has
+    /// another flyer, and the one kept under the old one was drawn for the
+    /// rest of its week. That one goes as ``prune()`` finds it.
+    private static func file(for id: String, at url: URL) -> URL {
+        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+            .prefix(6).map { String(format: "%02x", $0) }.joined()
+        return folder.appending(path: "\(id)-\(digest).jpg", directoryHint: .notDirectory)
     }
 
     /// The kept copy of each flyer named, by event — fetched where none is
@@ -341,7 +347,7 @@ nonisolated enum WidgetFlyers {
         prune()
         return await withTaskGroup(of: (String, URL?).self) { group in
             for (id, url) in wanted {
-                group.addTask { (id, await file(for: id, at: url)) }
+                group.addTask { (id, await fetched(for: id, at: url)) }
             }
             var files: [String: URL] = [:]
             for await (id, file) in group {
@@ -351,8 +357,8 @@ nonisolated enum WidgetFlyers {
         }
     }
 
-    private static func file(for id: String, at url: URL) async -> URL? {
-        let file = file(for: id)
+    private static func fetched(for id: String, at url: URL) async -> URL? {
+        let file = file(for: id, at: url)
         let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if let modified, -modified.timeIntervalSinceNow < window { return file }
         let request = URLRequest(url: url, timeoutInterval: 10)
