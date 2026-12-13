@@ -94,6 +94,7 @@ struct EventRoundsView: View {
                 }
             }
         }
+        .opensFromOutside()
     }
 
     /// Keeps `rounds` as the event's own — or none, where they are the

@@ -1144,6 +1144,7 @@ private struct PassShowPicker: View {
                 }
             }
         }
+        .opensFromOutside()
     }
 
     private func row(_ show: Event) -> some View {
