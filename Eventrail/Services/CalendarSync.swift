@@ -419,16 +419,31 @@ actor CalendarSync {
 
     /// Everything in the app's calendar between two moments, read in chunks of
     /// ``window``.
+    ///
+    /// Each entry once: one running over the line between two chunks answers
+    /// to both, and read twice, its second copy found its event already
+    /// answered for and was taken out — the entry with it, and the reader's
+    /// own alerts on it (``mirror(_:departed:places:color:)``).
     private func entries(in calendar: EKCalendar, from start: Date, to end: Date) -> [EKEvent] {
         var start = start
         var found: [EKEvent] = []
+        var read: Set<Occurrence> = []
         while start < end {
             let chunk = min(start.addingTimeInterval(Self.window), end)
             let predicate = store.predicateForEvents(withStart: start, end: chunk, calendars: [calendar])
-            found.append(contentsOf: store.events(matching: predicate))
+            found += store.events(matching: predicate).filter {
+                read.insert(Occurrence(item: $0.calendarItemIdentifier, start: $0.startDate)).inserted
+            }
             start = chunk
         }
         return found
+    }
+
+    /// One entry as a read finds it: an entry the reader made repeat is one
+    /// item with a start for each time it comes round.
+    private struct Occurrence: Hashable {
+        let item: String
+        let start: Date?
     }
 
     // MARK: - One entry
