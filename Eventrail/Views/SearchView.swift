@@ -90,6 +90,21 @@ struct SearchView: View {
         let order: SearchOrder
     }
 
+    private var asked: Request {
+        Request(term: term, scope: scope, reading: filter.reading, order: order)
+    }
+
+    /// The search the results on screen answer, and when they came: a page
+    /// popped back off them, or the tab come back to, starts the task again,
+    /// and asked again it put the spinner back over everything read and the
+    /// place scrolled to. Nil once another is asked, or where it failed.
+    @State private var answered: (request: Request, at: Date)?
+
+    private var isAnswered: Bool {
+        guard let answered, answered.request == asked else { return false }
+        return answered.at.timeIntervalSinceNow > -Freshness.window
+    }
+
     /// How many pages are read for a filter that turns up nothing new in them
     /// before the reading waits on the reader — see ``readOn()``.
     private static let fruitlessLimit = 5
@@ -155,7 +170,7 @@ struct SearchView: View {
             .venueDestination()
             // Beside the results on an open iPhone Duo.
             .eventPane($openEvent)
-            .task(id: Request(term: term, scope: scope, reading: filter.reading, order: order)) { await search() }
+            .task(id: asked) { if !isAnswered { await search() } }
             .sheet(isPresented: $isFiltering) { filterSheet.macSheetSize(.form) }
             // A row is shown only once its hall is placed, while the area is
             // held here, so the halls of what has been read go on being placed.
@@ -194,9 +209,11 @@ struct SearchView: View {
     /// `task(id:)` cancels this when the reader types again, so the pause at the
     /// top is what keeps a request from going out per keystroke.
     private func search() async {
+        let asked = asked
         let term = term
         let filter = filter
         let order = order
+        answered = nil
         fruitlessPages = 0
         isSkipping = false
         // A reading on of the last search's results has nothing to say here.
@@ -213,7 +230,8 @@ struct SearchView: View {
         try? await Task.sleep(for: .milliseconds(350))
         guard !Task.isCancelled else { return }
 
-        switch scope {
+        let failure: String?
+        switch asked.scope {
         case .events:
             let areaID = filter.siteAreaID
             let source: Feed<Event>.Source = { page in
@@ -236,15 +254,20 @@ struct SearchView: View {
                 }
             }
             store.remember(events.items)
+            failure = events.failure
         case .performers:
             await performers.load { page in
                 try await EventernoteClient.shared.searchPerformers(keyword: term, page: page)
             }
+            failure = performers.failure
         case .venues:
             await venues.load { page in
                 try await EventernoteClient.shared.searchVenues(keyword: term, page: page)
             }
+            failure = venues.failure
         }
+        guard !Task.isCancelled, failure == nil else { return }
+        answered = (asked, .now)
     }
 
     // MARK: - A link
@@ -255,6 +278,8 @@ struct SearchView: View {
     /// search takes, since `task(id:)` cancels this as the field changes.
     private func readLink(_ link: EventernoteLink?) async {
         guard let link else { return }
+        // Found already, and only come back to.
+        if let linkRead, linkRead.link == link, case .found = linkRead.outcome { return }
         try? await Task.sleep(for: .milliseconds(350))
         guard !Task.isCancelled else { return }
         do {
