@@ -118,7 +118,7 @@ struct TicketDetailsView: View {
     /// put away.
     private func write(_ record: Tracking) {
         store.setTracking(store.tracking(for: event).applying(changesFrom: original, to: record), for: event)
-        // A results day or a deadline written down here is the moment to ask
+        // A results day, an opening or a deadline written down here is the moment to ask
         // whether the reader wants to hear about it — see ``LotteryReminders``.
         // On the checkmark rather than on an entry's own page, which a sheet
         // put away with its X undoes: asked there, a day thrown away still
@@ -127,6 +127,7 @@ struct TicketDetailsView: View {
         LotteryReminders.shared.askIfNeeded(for: record.lotteries.filter { entry in
             before[entry.id].map {
                 $0.day != entry.day || $0.minute != entry.minute || $0.deadline != entry.deadline
+                    || $0.opens != entry.opens
                     || $0.payment?.day != entry.payment?.day || $0.payment?.minute != entry.payment?.minute
                     || $0.pickup?.day != entry.pickup?.day || $0.pickup?.minute != entry.pickup?.minute
                     || $0.isWon != entry.isWon
