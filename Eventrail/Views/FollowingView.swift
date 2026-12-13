@@ -422,7 +422,7 @@ struct FollowingView: View {
     /// Whose dates the list is held to, in as few words as will say it.
     private var peopleSummary: Text {
         let picked = performers.filter { filter.people.contains($0.id) }
-        guard let first = picked.first else { return Text("Everyone") }
+        guard let first = picked.first else { return Text("All") }
         let name = Text(verbatim: first.name)
         return picked.count == 1 ? name : Text("\(name) +\(picked.count - 1)")
     }
@@ -698,9 +698,9 @@ struct FollowingFilter: Equatable {
     }
 }
 
-/// Whose dates Following is held to, under Performers in its ``FilterSheet``: Everyone,
+/// Whose dates Following is held to, under Performers in its ``FilterSheet``: All,
 /// then each followed performer as a chip with how many dates they would
-/// leave. Several at once; Everyone lets them all go.
+/// leave. Several at once; All lets them go.
 private struct PeopleFilterSection: View {
     @Binding var people: Set<PerformerProfile.ID>
     let performers: [PerformerProfile]
@@ -712,7 +712,7 @@ private struct PeopleFilterSection: View {
     var body: some View {
         FilterSection(title: "Performers", summary: summary) {
             FlowLayout(spacing: 7) {
-                FilterChip(label: Text("Everyone"), count: count(nil), isOn: people.isEmpty) {
+                FilterChip(label: Text("All"), count: count(nil), isOn: people.isEmpty) {
                     people = []
                 }
                 ForEach(performers) { followee in
@@ -726,7 +726,7 @@ private struct PeopleFilterSection: View {
     }
 }
 
-/// Whose dates Following is held to, at the head of its list: Everyone, then a
+/// Whose dates Following is held to, at the head of its list: All (Shawn: not Everyone), then a
 /// pill for each followed performer — a dot while any of their dates is unread,
 /// the name and how many they have, and nothing more (Shawn) — and everyone
 /// followed, in full, at the end (``FollowedPerformersView``).
@@ -836,7 +836,7 @@ private struct PerformerRail: View {
     }
 
     private var everyonePill: some View {
-        pill(Text("Everyone"), count: everyone, isOn: people.isEmpty) { people = [] }
+        pill(Text("All"), count: everyone, isOn: people.isEmpty) { people = [] }
     }
 
     private func pill(_ performer: PerformerProfile) -> some View {
