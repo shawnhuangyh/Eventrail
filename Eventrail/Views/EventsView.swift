@@ -186,6 +186,9 @@ struct EventsView: View {
             // longer shows it.
             .onChange(of: filter) { selection.removeAll() }
             .onChange(of: query) { selection.removeAll() }
+            // Nothing stays picked behind an area that no longer shows it, or
+            // once it has left the half by itself.
+            .onChange(of: shown.ids) { _, shown in selection.formIntersection(shown) }
             // Read again as the sheet closes, against the copy the sheet has
             // just read: the row was marked as it stood when tapped, and a
             // page that had changed since would otherwise come back Updated
@@ -397,7 +400,8 @@ struct EventsView: View {
 
     @ViewBuilder
     private func emptyState(_ shown: Shown) -> some View {
-        if !search.isEmpty {
+        // What the search found and the area holds back is the area's to say.
+        if !search.isEmpty, shown.half.isEmpty {
             ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespacesAndNewlines))
                 .padding(.top, 40)
         } else if area.isNarrowing {
