@@ -1,10 +1,4 @@
-import AVFoundation
-import PhotosUI
 import SwiftUI
-#if !targetEnvironment(macCatalyst)
-import Vision
-import VisionKit
-#endif
 
 /// What the reader has planned around a kept event, on its sheet: the goods
 /// sale at the hall (会場物販) — where it is told of (``GoodsNotice``), when
@@ -18,7 +12,6 @@ import VisionKit
 /// since nothing may move the page while one is up (``EventSheetsHold``).
 struct EventPlanCard: View {
     @Environment(EventStore.self) private var store
-    @Environment(\.openURL) private var openURL
 
     let event: Event
     /// The clock the sheet prints on.
@@ -62,16 +55,10 @@ struct EventPlanCard: View {
     }
 
     @State private var codeList = CodeList.queueTickets
-    @State private var picture: PhotosPickerItem?
     @State private var isReading = false
     /// The links a code held, until the reader has seen where they go.
     @State private var found: [URL] = []
-    @State private var isFoundNothing = false
     @State private var isAlreadyHeld = false
-    @State private var isCameraRefused = false
-    /// What the camera read, until it has gone: asked about while it was still
-    /// going, the dialog never came.
-    @State private var scanned: URL?
     /// The ticket whose number is being asked for, and what has been typed.
     @State private var numbering: QueueTicket?
     @State private var typedNumber = ""
@@ -86,20 +73,8 @@ struct EventPlanCard: View {
     /// comes back holding it.
     @State private var isNotALink = false
 
-    /// Where there is a camera that can read a code live. An iPad without one,
-    /// the Simulator and a Mac read pictures alone.
-    private var canScan: Bool {
-        #if targetEnvironment(macCatalyst)
-        false
-        #else
-        DataScannerViewController.isSupported
-        #endif
-    }
-
     var body: some View {
         let tracking = store.tracking(for: event)
-        // Read here so that the cover opens on the list that asked.
-        let cameraPrompt = codeList.cameraPrompt
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: "Goods Sale")
             VStack(spacing: 0) {
@@ -139,47 +114,13 @@ struct EventPlanCard: View {
         .padding(18)
         .panel(cornerRadius: 28)
         .padding(.horizontal, 18)
-        // Photos' own picker, which runs outside the app: it asks for no
-        // permission and hands over the one picture picked.
-        .photosPicker(isPresented: $isPicking, selection: $picture, matching: .images,
-                      preferredItemEncoding: .current)
-        .onChange(of: isPicking) { _, picking in
-            if !picking { releaseHold() }
-        }
-        .onChange(of: picture) { _, picture in
-            guard let picture else { return }
-            self.picture = nil
-            read(picture)
-        }
-        #if !targetEnvironment(macCatalyst)
-        .fullScreenCover(isPresented: $isScanning) {
-            releaseHold()
-            if let scanned {
-                self.scanned = nil
-                take([scanned])
-            }
-        } content: {
-            QRCodeCamera(prompt: cameraPrompt) { link in
-                scanned = link
-                isScanning = false
-            }
-        }
-        #endif
-        .alert("No Link Found", isPresented: $isFoundNothing) {
-            Button("OK") {}
-        } message: {
-            Text(codeList.nothingFound)
-        }
+        .readsQRCodes(isPicking: $isPicking, isScanning: $isScanning, isReading: $isReading,
+                      prompt: codeList.cameraPrompt, nothingFound: codeList.nothingFound,
+                      closed: releaseHold, take: take)
         .alert("Already Added", isPresented: $isAlreadyHeld) {
             Button("OK") {}
         } message: {
             Text(codeList.alreadyHeld)
-        }
-        .alert("Couldn't Open the Camera", isPresented: $isCameraRefused) {
-            Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Eventrail isn't allowed to use the camera. You can allow it in Settings.")
         }
         .alert("Queue Ticket Number",
                isPresented: Binding { numbering != nil } set: { if !$0 { numbering = nil } },
@@ -327,21 +268,11 @@ struct EventPlanCard: View {
 
     /// Asked from the button, so the dialog points at what opened it.
     private func addCodeControl<Label: View>(for list: CodeList, @ViewBuilder label: () -> Label) -> some View {
-        Group {
-            if canScan {
-                Menu {
-                    Button("Scan QR Code", systemImage: "qrcode.viewfinder") { openCamera(for: list) }
-                    Button("Choose from Photos", systemImage: "photo.on.rectangle") { openPhotos(for: list) }
-                } label: {
-                    label()
-                }
-                .menuOrder(.fixed)
-            } else {
-                Button { openPhotos(for: list) } label: { label() }
-            }
+        QRCodeMenu(isPicking: $isPicking, isScanning: $isScanning, isReading: isReading) {
+            codeList = list
+        } label: {
+            label()
         }
-        .buttonStyle(.plain)
-        .disabled(isReading)
         .accessibilityLabel(Text(list.addLabel))
         .confirmationDialog(found.count > 1 ? Text(list.whichQuestion) : Text(list.addQuestion),
                             isPresented: Binding { codeList == list && !found.isEmpty } set: { if !$0 { found = [] } },
@@ -498,44 +429,8 @@ struct EventPlanCard: View {
         numbering = ticket
     }
 
-    private func openPhotos(for list: CodeList) {
-        codeList = list
-        isPicking = true
-    }
-
-    /// The camera, once it is allowed: asked for the first time here, and
-    /// pointed at Settings where it was refused.
-    private func openCamera(for list: CodeList) {
-        codeList = list
-        switch AVCaptureDevice.authorizationStatus(for: .video) {
-        case .authorized:
-            isScanning = true
-        case .notDetermined:
-            Task {
-                if await AVCaptureDevice.requestAccess(for: .video) { isScanning = true }
-            }
-        default:
-            isCameraRefused = true
-        }
-    }
-
-    /// Reads the picture picked in Photos, which goes as soon as it is read.
-    private func read(_ picture: PhotosPickerItem) {
-        isReading = true
-        Task {
-            defer { isReading = false }
-            let data = try? await picture.loadTransferable(type: Data.self)
-            let links = if let data { (try? await QRCodeReader.links(in: data)) ?? [] } else { [URL]() }
-            take(links)
-        }
-    }
-
-    /// Asks about what a code held — or says it held nothing to add.
+    /// Asks about what a code held — or says it held nothing new to add.
     private func take(_ links: [URL]) {
-        guard !links.isEmpty else {
-            isFoundNothing = true
-            return
-        }
         let tracking = store.tracking(for: event)
         let held = Set(codeList == .queueTickets ? tracking.queueTickets.map(\.link) : tracking.setLists.map(\.link))
         let new = links.filter { !held.contains($0) }
@@ -551,82 +446,3 @@ struct EventPlanCard: View {
         }
     }
 }
-
-#if !targetEnvironment(macCatalyst)
-/// The camera, reading QR codes as it looks: pointed at a code in a crowd,
-/// nothing has to be held still for a shutter, and a blurred frame only means
-/// the next one is read. The first code holding a web page is handed over; any
-/// other is passed by.
-private struct QRCodeCamera: View {
-    @Environment(\.dismiss) private var dismiss
-    /// Moved once the cover has come up, which asks the scanner again: asked
-    /// while it was still on its way, it may not start.
-    @State private var isUp = false
-    let prompt: LocalizedStringKey
-    let found: (URL) -> Void
-
-    var body: some View {
-        QRCodeScanner(isUp: isUp, found: found)
-            .ignoresSafeArea()
-            .task {
-                try? await Task.sleep(for: .milliseconds(500))
-                isUp = true
-            }
-            .overlay(alignment: .topTrailing) {
-                CloseButton { dismiss() }
-                    .padding(16)
-            }
-            .overlay(alignment: .bottom) {
-                Text(prompt)
-                    .scalingFont(size: 14, weight: .medium)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .glassCapsule()
-                    .padding(24)
-            }
-    }
-}
-
-private struct QRCodeScanner: UIViewControllerRepresentable {
-    let isUp: Bool
-    let found: (URL) -> Void
-
-    func makeUIViewController(context: Context) -> DataScannerViewController {
-        let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr, .microQR])],
-                                                qualityLevel: .accurate,
-                                                isHighFrameRateTrackingEnabled: false,
-                                                isHighlightingEnabled: true)
-        scanner.delegate = context.coordinator
-        return scanner
-    }
-
-    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
-        if !scanner.isScanning { try? scanner.startScanning() }
-    }
-
-    static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Coordinator) {
-        scanner.stopScanning()
-    }
-
-    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
-
-    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
-        private let found: (URL) -> Void
-        private var isDone = false
-
-        init(found: @escaping (URL) -> Void) { self.found = found }
-
-        func dataScanner(_ scanner: DataScannerViewController, didAdd items: [RecognizedItem],
-                         allItems: [RecognizedItem]) {
-            guard !isDone else { return }
-            for case .barcode(let code) in items {
-                guard let text = code.payloadStringValue, let link = QRCodeLink.link(inCode: text) else { continue }
-                isDone = true
-                found(link)
-                return
-            }
-        }
-    }
-}
-#endif
