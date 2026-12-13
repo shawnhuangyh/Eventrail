@@ -261,6 +261,25 @@ struct EventReminderTests {
         #expect(!sooner.isScheduled(as: alert.request))
     }
 
+    /// An interval counts from whenever it is asked, so a copy scheduled a
+    /// while ago answers with a later and later date: it is known by the
+    /// moment it carries instead. One from before any was is scheduled again.
+    @Test func aCopyScheduledAWhileAgoIsStillTheSame() throws {
+        let show = event()
+        let alert = try #require(ReminderAlert(reminder: reminder(on: show), event: show, lead: 30))
+        let request = alert.request
+        let interval = try #require((request.trigger as? UNTimeIntervalNotificationTrigger)?.timeInterval)
+        let hourOld = UNNotificationRequest(
+            identifier: request.identifier, content: request.content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval + 3600, repeats: false))
+        #expect(alert.isScheduled(as: hourOld))
+
+        let unstamped = try #require(request.content.mutableCopy() as? UNMutableNotificationContent)
+        unstamped.userInfo = alert.userInfo
+        #expect(!alert.isScheduled(as: UNNotificationRequest(identifier: request.identifier, content: unstamped,
+                                                             trigger: request.trigger)))
+    }
+
     /// What is about to close comes through a Focus; what is a day off waits.
     @Test func onlyWhatCannotWaitIsTimeSensitive() throws {
         let show = event()

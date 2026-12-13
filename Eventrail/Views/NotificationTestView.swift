@@ -416,7 +416,10 @@ private extension NotificationTestView {
             // Every one of the three names its event under this key.
             eventID = request.content.userInfo[ReminderAlert.eventKey] as? String
             fires = switch request.trigger {
-            case let trigger as UNTimeIntervalNotificationTrigger: trigger.nextTriggerDate()
+            // An interval counts from now whenever it is asked.
+            case let trigger as UNTimeIntervalNotificationTrigger:
+                (request.content.userInfo[momentKey] as? String).flatMap(TimeInterval.init)
+                    .map(Date.init(timeIntervalSince1970:)) ?? trigger.nextTriggerDate()
             case let trigger as UNCalendarNotificationTrigger: trigger.nextTriggerDate()
             default: nil
             }

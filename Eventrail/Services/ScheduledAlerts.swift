@@ -25,9 +25,18 @@ nonisolated protocol ScheduledAlert {
     /// Names the buttons under it, or empty for none.
     var category: String { get }
     var trigger: UNNotificationTrigger { get }
-    /// Whether `trigger`, off a request already pending, comes when this does.
+    /// The instant it comes at, or nil for one at an hour on whatever clock
+    /// the phone keeps. Carried by the request (``momentKey``): a trigger by
+    /// interval counts from whenever it is asked, so one already pending
+    /// cannot say when it will come.
+    var moment: Date? { get }
+    /// Whether `trigger`, off a request already pending, is the one this
+    /// would be given — the ``moment`` apart, which is compared by itself.
     func comes(with trigger: UNNotificationTrigger?) -> Bool
 }
+
+/// Names the moment a pending request comes at — see ``ScheduledAlert/moment``.
+nonisolated let momentKey = "moment"
 
 /// One that comes at an instant, wherever the phone is by then: a trigger by
 /// interval rather than an hour on whatever clock the phone keeps.
@@ -37,13 +46,21 @@ nonisolated protocol MomentAlert: ScheduledAlert {
 
 nonisolated extension MomentAlert {
     var trigger: UNNotificationTrigger { .at(date) }
+    var moment: Date? { date }
 
-    func comes(with trigger: UNNotificationTrigger?) -> Bool { trigger.comes(at: date) }
+    func comes(with trigger: UNNotificationTrigger?) -> Bool { trigger is UNTimeIntervalNotificationTrigger }
 }
 
 nonisolated extension ScheduledAlert {
     var isTimeSensitive: Bool { false }
     var category: String { "" }
+
+    /// What the request carries: what a tap is read by, and its ``moment``
+    /// to the second.
+    private var carried: [String: String] {
+        guard let moment else { return userInfo }
+        return userInfo.merging([momentKey: String(Int(moment.timeIntervalSince1970))]) { own, _ in own }
+    }
 
     private var interruptionLevel: UNNotificationInterruptionLevel {
         isTimeSensitive ? .timeSensitive : .active
@@ -57,13 +74,13 @@ nonisolated extension ScheduledAlert {
         content.sound = .default
         content.interruptionLevel = interruptionLevel
         content.threadIdentifier = thread
-        content.userInfo = userInfo
+        content.userInfo = carried
         content.categoryIdentifier = category
         return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
     }
 
     /// Whether `request` is this one as it would be scheduled now: the same
-    /// moment (``comes(with:)``), the same words — which change with the
+    /// ``moment`` and kind of trigger (``comes(with:)``), the same words — which change with the
     /// event's title, Settings' clock or the app's language — buttons and
     /// page, and just as urgent.
     func isScheduled(as request: UNNotificationRequest?) -> Bool {
@@ -74,7 +91,7 @@ nonisolated extension ScheduledAlert {
             && content.body == body
             && content.interruptionLevel == interruptionLevel
             && content.categoryIdentifier == category
-            && content.userInfo as? [String: String] == userInfo
+            && content.userInfo as? [String: String] == carried
     }
 }
 
@@ -82,16 +99,6 @@ nonisolated extension UNNotificationTrigger {
     /// Comes at `date`, or a second from now where that has been.
     static func at(_ date: Date) -> UNNotificationTrigger {
         UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
-    }
-}
-
-nonisolated extension UNNotificationTrigger? {
-    /// Whether it comes within a minute of `date`: an interval is counted
-    /// from the moment it was asked for, so it never lands twice on the same
-    /// one.
-    func comes(at date: Date) -> Bool {
-        guard let next = (self as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate() else { return false }
-        return abs(next.timeIntervalSince(date)) < 60
     }
 }
 

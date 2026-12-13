@@ -463,8 +463,10 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
         return UNCalendarNotificationTrigger(dateMatching: Self.components(of: day), repeats: false)
     }
 
+    var moment: Date? { announced }
+
     func comes(with trigger: UNNotificationTrigger?) -> Bool {
-        if let announced { return trigger.comes(at: announced) }
+        if announced != nil { return trigger is UNTimeIntervalNotificationTrigger }
         guard let when = (trigger as? UNCalendarNotificationTrigger)?.dateComponents else { return false }
         let wanted = Self.components(of: day)
         return when.era == wanted.era && when.year == wanted.year && when.month == wanted.month
