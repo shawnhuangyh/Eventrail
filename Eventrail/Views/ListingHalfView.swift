@@ -102,7 +102,10 @@ struct ListingHalfView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                VStack(spacing: 0) {
+                // Lazy, since it is a row coming on screen that reads the next
+                // page: built all at once, every row asked at once, and See
+                // All read the listing to its end in one burst.
+                LazyVStack(spacing: 0) {
                     ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
                         if index > 0 { Divider().opacity(0.45).padding(.leading, 17) }
                         AppearanceRow(event: event, subject: subject) { openEvent = event }
