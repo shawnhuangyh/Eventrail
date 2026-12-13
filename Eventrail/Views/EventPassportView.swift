@@ -217,10 +217,14 @@ struct EventPassportView: View {
     /// Whether any ticket the reader went to was paid in a currency other
     /// than the one the card adds up in — the only time the rates are asked
     /// for. Over the whole library rather than the year, so a year chip does
-    /// not set off a read.
+    /// not set off a read. A pass is paid for on its round rather than on the
+    /// event (``LotteryEntry/price``), and is converted like any other.
     private var needsRates: Bool {
         attended.contains { event in
-            store.tracking(for: event).price.map { $0.currency != currency } ?? false
+            let record = store.tracking(for: event)
+            let passes = record.lotteries.lazy.filter { $0.isPass && $0.holdsTicket }.compactMap(\.price)
+            return record.price.map { $0.currency != currency } ?? false
+                || passes.contains { $0.currency != currency }
         }
     }
 
