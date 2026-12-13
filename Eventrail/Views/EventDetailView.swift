@@ -20,6 +20,9 @@ struct EventDetailView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    /// Moved on at midnight, when a page left open is to count by the second
+    /// rather than the minute — see ``timelineCard``.
+    @Environment(\.today) private var today
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     /// Where this sheet starts; ``clockChoice`` is where the reader took it.
@@ -752,6 +755,9 @@ struct EventDetailView: View {
     /// An em dash stands in for a time the public page does not carry — the
     /// app never fills one in itself.
     private var timelineCard: some View {
+        // Drawn again as the day turns, or a page standing open beside the
+        // list overnight went on being redrawn by the minute all its day.
+        _ = today
         let isToday = EventProgress(event: event, at: .now).isToday
         return TimelineView(.periodic(from: .now, by: isToday ? 1 : 60)) { context in
             timelineCard(EventProgress(event: event, at: context.date), at: context.date)
