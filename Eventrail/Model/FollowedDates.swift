@@ -533,10 +533,37 @@ final class FollowedDates {
     /// How many of one performer's dates are among `ids` — what a search and
     /// a filter left of everyone's dates — or nil while their listing has not
     /// been read. A pass over their listing alone, where narrowing it again
-    /// would retime and sort it: Following's title menu counts every
-    /// performer it names this way at every redraw.
+    /// would retime and sort it: the filter sheet counts every performer it
+    /// names this way at every redraw.
     func count(for performer: PerformerProfile, among ids: Set<Event.ID>) -> Int? {
         dates[performer.id]?.count { ids.contains($0.id) }
+    }
+
+    /// What one performer has among some of the dates: how many, the soonest,
+    /// and whether any is unread.
+    struct Ahead {
+        var count = 0
+        var next: Event?
+        var hasUnread = false
+    }
+
+    /// What each performer has among `events`, soonest first — everyone's
+    /// dates, or what a search and a filter left of them — with nothing for
+    /// someone whose listing has not been read. One pass over the dates for
+    /// all of them: Following's pills are drawn from it at every redraw.
+    func ahead(in events: [Event], isUnread: (Event) -> Bool) -> [PerformerProfile.ID: Ahead] {
+        var ahead = dates.mapValues { _ in Ahead() }
+        for event in events {
+            let listed = listings(of: event.id) ?? []
+            guard !listed.isEmpty else { continue }
+            let unread = isUnread(event)
+            for id in listed {
+                ahead[id]?.count += 1
+                if ahead[id]?.next == nil { ahead[id]?.next = event }
+                if unread { ahead[id]?.hasUnread = true }
+            }
+        }
+        return ahead
     }
 
     /// Every date published for the given performers, soonest first and each

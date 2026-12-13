@@ -110,7 +110,7 @@ extension FollowedDatesTests {
 }
 
 extension FollowedDatesTests {
-    /// The title menu's counts: each performer's dates among what a search
+    /// The filter sheet's counts: each performer's dates among what a search
     /// and a filter left of everyone's — what narrowing their listing alone
     /// would leave — and nothing yet for someone not read.
     @Test func aPerformerIsCountedAmongWhatTheFilterLeftOfEveryone() {
@@ -131,6 +131,37 @@ extension FollowedDatesTests {
             #expect(followed.count(for: followee, among: left) == narrowed)
         }
         #expect(followed.count(for: unread, among: left) == nil)
+    }
+
+    /// What the pills at the head of Following say: each performer's dates
+    /// among those left, the soonest of them, a date shared by two counted
+    /// for both — none of them and not read yet told apart.
+    @Test func eachPerformersPillSaysWhatTheyHaveAhead() {
+        let ahead = Date.now.addingTimeInterval(7 * 86400)
+        let other = PerformerProfile(id: 2, name: "B", reading: nil, fanCount: nil, slug: "b")
+        let nothing = PerformerProfile(id: 3, name: "C", reading: nil, fanCount: nil, slug: "c")
+        let unread = PerformerProfile(id: 4, name: "D", reading: nil, fanCount: nil, slug: "d")
+        let first = Fixtures.event(id: "first", date: ahead)
+        let shared = Fixtures.event(id: "shared", date: ahead.addingTimeInterval(86400))
+        let last = Fixtures.event(id: "last", date: ahead.addingTimeInterval(2 * 86400))
+        let followed = FollowedDates(dates: [performer.id: [first, shared, last], other.id: [shared], nothing.id: []])
+        followed.hallZone = { _ in Event.publishedZone }
+        let everyone = followed.events(for: [performer, other, nothing, unread])
+
+        let all = followed.ahead(in: everyone) { $0.id == "last" }
+        #expect(all[performer.id]?.count == 3)
+        #expect(all[performer.id]?.next?.id == "first")
+        #expect(all[performer.id]?.hasUnread == true)
+        #expect(all[other.id]?.count == 1)
+        #expect(all[other.id]?.next?.id == "shared")
+        #expect(all[other.id]?.hasUnread == false)
+        #expect(all[nothing.id]?.count == 0)
+        #expect(all[nothing.id]?.next == nil)
+        #expect(all[unread.id] == nil)
+
+        let left = followed.ahead(in: everyone.filter { $0.id == "last" }) { _ in false }
+        #expect(left[performer.id]?.next?.id == "last")
+        #expect(left[other.id]?.count == 0)
     }
 }
 

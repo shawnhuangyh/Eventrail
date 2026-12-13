@@ -52,10 +52,6 @@ struct FollowingView: View {
     @State private var isSelecting = false
     @State private var selection: Set<Event.ID> = []
 
-    /// Where the title's menu stands on screen, read off UIKit, for the menu
-    /// laid over it — see ``titleCover(_:)``.
-    @State private var titleSpot = TitleSpot()
-
     /// Everyone followed, by name.
     private var performers: [PerformerProfile] { store.followedProfiles }
 
@@ -163,21 +159,31 @@ struct FollowingView: View {
                 if performers.isEmpty {
                     nobodyFollowed.headRow()
                 } else {
-                    // A section of its own with no gap after it: the gap a
+                    // Sections of their own with no gap after them: the gap a
                     // month opens with is for the month before it, not for
-                    // the tokens.
-                    if filter.isNarrowing {
+                    // the pills or the tokens. One person followed is nobody
+                    // to pick among.
+                    if performers.count > 1 {
+                        Section {
+                            rail(listing)
+                                .disabled(isSelecting)
+                                .headRow(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                        }
+                        .listSectionSpacing(0)
+                    }
+                    if !shownTokens.isEmpty {
                         Section {
                             // How the list is broken up after what holds it
                             // back, where that is not by month, as My Events
                             // says it.
-                            FilterTokens(tokens: tokens,
+                            FilterTokens(tokens: shownTokens,
                                          note: order == .date ? nil : Text("Sorted by \(Text(order.label))"),
                                          open: { isFiltering = true }) {
                                 filter = FollowingFilter()
                             }
                             .disabled(isSelecting)
-                            .headRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
+                            .headRow(EdgeInsets(top: performers.count > 1 ? 0 : 8, leading: 0,
+                                                 bottom: 14, trailing: 0))
                         }
                         .listSectionSpacing(0)
                     }
@@ -219,13 +225,6 @@ struct FollowingView: View {
             // Down the trailing edge while the dates stand under their
             // performers.
             .listSectionIndexVisibility(order == .performer ? .visible : .hidden)
-            // Whether the title stands where it rests — see ``titleCover(_:)``.
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                abs(geometry.contentOffset.y + geometry.contentInsets.top) < 1
-            } action: { _, atHead in
-                titleSpot.listAtHead = atHead
-                titleSpot.settle()
-            }
             // On the list itself, inside the destinations and the sheet below.
             // A `.refreshable` is carried down the environment into whatever is
             // pushed or presented from beneath it, and a performer's page or an
@@ -241,11 +240,7 @@ struct FollowingView: View {
             .washBackground()
             .navigationTitle("Following")
             .navigationSubtitle(subtitle)
-            // The title is the performer menu there too, drawn by the app
-            // where a Mac draws no title of its own.
-            .largeTitleMenuOnMac(Text("Following"), subtitle: subtitle, offered: offersTitleMenu(listing)) {
-                titleMenu(listing)
-            }
+            .largeTitleOnMac(Text("Following"), subtitle: subtitle)
             // As on My Events: the dates already read, searched here alone,
             // under the title and tucked away until asked for.
             .searchable(text: $query, isPresented: $isSearching,
@@ -280,7 +275,6 @@ struct FollowingView: View {
             .onChange(of: listing.ids) { _, shown in selection.formIntersection(shown) }
             .environment(\.imagesCheckedSince, imagesCheckedSince)
         }
-        .overlay(alignment: .topLeading) { titleCover(listing) }
     }
 
     /// What the tab adds up to: how many people, and how much they have coming.
@@ -314,13 +308,6 @@ struct FollowingView: View {
     @ToolbarContentBuilder
     private func toolbar(_ listing: Listing) -> some ToolbarContent {
         if !listing.performers.isEmpty {
-            // The title is the performer menu, drawn where the system draws
-            // its large title. Not `ToolbarTitleMenu`: beside a large title
-            // it drew no chevron and folded the bar's buttons into a ⋯
-            // (iOS 27). Collapsed, the bar's own inline title stands.
-            if !isMac {
-                ToolbarItem(placement: .largeTitle) { titleMenuButton(listing) }
-            }
             if isSelecting {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Done", systemImage: "checkmark") { isSelecting = false }
@@ -380,77 +367,23 @@ struct FollowingView: View {
 
     // MARK: - The filter
 
-    /// How much lower than the placement's own place the system draws a
-    /// large title, and how much nearer its subtitle — see
-    /// ``titleMenuButton(_:)``. Scaled with the title's type.
-    @ScaledMetric(relativeTo: .largeTitle) private var titleDrop: CGFloat = 25
-    @ScaledMetric(relativeTo: .largeTitle) private var titleTuck: CGFloat = 8
-
-    /// Whether the title opens the performer menu: not before anybody is
-    /// followed, nor while dates are being picked, when the tokens stand
-    /// down too.
-    private func offersTitleMenu(_ listing: Listing) -> Bool { !listing.performers.isEmpty && !isSelecting }
-
-    /// The large title, opening the performer menu — still the title while
-    /// dates are picked, its menu standing down with the tokens.
-    private func titleMenuButton(_ listing: Listing) -> some View {
-        Menu {
-            titleMenu(listing)
-        } label: {
-            TitleMenuLabel(title: Text("Following"))
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .disabled(!offersTitleMenu(listing))
-        // Where it stands, for the menu laid over it — see ``titleCover(_:)``.
-        .background(TitleSpotReader(spot: titleSpot))
-        // At the leading edge, where the system's own title stands: the
-        // placement centres what it is handed.
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // And at its height. The placement stands what it is handed right
-        // under the bar's buttons, its subtitle a line's leading below it;
-        // the system's own title stands lower and nearer its subtitle, and
-        // switching tabs moved the title (iOS 27).
-        .padding(.top, titleDrop)
-        .padding(.bottom, -titleTuck)
-    }
-
-    /// The title's menu again, clear, laid over the title in front of the
-    /// whole stack — what a tap on the title opens.
+    /// Whose dates the list is held to, at its head — see ``PerformerRail``.
     ///
-    /// **On iOS 27.2 nothing in the large title's place takes a tap.** The
-    /// large title moved into the list's scroll view, and two things now
-    /// stand in front of it: the screen's hosting view claims the item's
-    /// whole row for itself and opens nothing, and the bar's stand-in for the
-    /// list's `.refreshable` covers it, where a tap revealed the search field
-    /// as the magnifying glass does. So the title is still drawn there, and
-    /// still read by VoiceOver, but tapped here.
-    ///
-    /// Only while the title rests where it stands: the list at its head (the
-    /// search field tucked or not), nothing pushed over it, nothing being
-    /// searched or picked. Scrolled, pulled or collapsed, there is no title
-    /// under it to tap, and a clear menu left in front of the bar would take
-    /// whatever was tapped there. Placed by the title's own frame in its
-    /// window as UIKit has it (``TitleSpot``): SwiftUI's own frame for it is
-    /// not moved with the scroll view it now stands in.
-    @ViewBuilder
-    private func titleCover(_ listing: Listing) -> some View {
-        if !isMac, path.isEmpty, !isSearching, offersTitleMenu(listing) {
-            TitleCover(spot: titleSpot) { titleMenu(listing) }
-        }
-    }
-
-    /// Whose dates the list is held to, from the title — see
-    /// ``PerformerTitleMenu``. Everyone's dates are held to the search and
-    /// the rest of the filter once, and each name counted over its own
-    /// listing against them: as many full narrowings as there are people
-    /// followed, at every redraw, would be the filter sheet's way of counting
-    /// paid while the menu is shut.
-    private func titleMenu(_ listing: Listing) -> PerformerTitleMenu {
-        let left = filtered(searched(listing.everyone))
-        let ids = Set(left.map(\.id))
-        return PerformerTitleMenu(people: $filter.people, performers: listing.performers, everyone: left.count,
-                                  count: { followed.count(for: $0, among: ids) }) {
+    /// In the order of each performer's next date whatever the search and the
+    /// filter leave, so no pill moves as either does; what a pill says is of
+    /// what they leave, as every count in the filter sheet is.
+    private func rail(_ listing: Listing) -> PerformerRail {
+        let whole = followed.ahead(in: listing.everyone, isUnread: store.isUnread)
+        let isHeld = filter.date.isNarrowing || filter.area.isNarrowing || !search.isEmpty
+        let left = isHeld ? filtered(searched(listing.everyone)) : listing.everyone
+        return PerformerRail(
+            people: $filter.people,
+            performers: listing.performers.sortedIndirectly {
+                (whole[$0.id]?.next?.sortDate ?? .distantFuture) < (whole[$1.id]?.next?.sortDate ?? .distantFuture)
+            },
+            everyone: left.count,
+            ahead: isHeld ? followed.ahead(in: left, isUnread: store.isUnread) : whole
+        ) {
             path.append(FollowingPage.performers)
         }
     }
@@ -464,8 +397,8 @@ struct FollowingView: View {
         let published = listing.published
         let performers = listing.performers
         // What the days and the location leave of everyone's dates, once:
-        // each performer's chip counts their own among them, as the title's
-        // menu does, rather than merging their listing again for each chip.
+        // each performer's chip counts their own among them rather than
+        // merging their listing again for each chip.
         let left = filtered(searched(listing.everyone))
         let leftIDs = Set(left.map(\.id))
         return FilterSheet(scope: Text("Following"), counts: (filtered(published).count, listing.everyone.count),
@@ -494,8 +427,11 @@ struct FollowingView: View {
         return picked.count == 1 ? name : Text("\(name) +\(picked.count - 1)")
     }
 
-    /// Each part of the filter holding anything back, as a token under the
-    /// title.
+    /// The tokens drawn over the list: whoever is picked is said by their pill
+    /// instead — see ``PerformerRail``.
+    private var shownTokens: [FilterToken] { tokens.filter { $0.id != "people" } }
+
+    /// Each part of the filter holding anything back, as a token.
     private var tokens: [FilterToken] {
         var tokens: [FilterToken] = []
         if filter.date.isNarrowing {
@@ -790,154 +726,225 @@ private struct PeopleFilterSection: View {
     }
 }
 
-/// Whose dates Following is held to, from its title (the design's Following ·
-/// Performers Menu): Everyone, then each followed performer, ticked while
-/// picked and counted as the rest of the filter leaves them — the people of
-/// the filter sheet's Performers, counted the same way, a tap away rather
-/// than a sheet away. It stays open while names are ticked, so several are
-/// picked in one go. Then everyone followed, in full
-/// (``FollowedPerformersView``).
+/// Whose dates Following is held to, at the head of its list: Everyone, then a
+/// pill for each followed performer — a dot while any of their dates is unread,
+/// the name and how many they have, and nothing more (Shawn) — and everyone
+/// followed, in full, at the end (``FollowedPerformersView``).
 ///
-/// Picks here are the filter's (``FollowingFilter/people``): the token under
-/// the title says them, the filter fills in the tint, and the sheet shows the
-/// same chips on.
-private struct PerformerTitleMenu: View {
+/// What else holds the list back stands under them as ``FilterTokens``, smaller
+/// and only washed with the tint, each with its symbol and ✕, where a pill here
+/// is drawn as a card is and filled whole once picked. A performer picked is
+/// said by their pill, and takes no token.
+///
+/// Several at once (Shawn): a tap adds a performer and a tap on one picked
+/// lets them go, as the filter sheet's chips do over the same
+/// ``FollowingFilter/people``. While anyone is picked, a ✕ stands at the
+/// trailing end, out of the scroll, and lets them all go — there rather than
+/// at the head, where its coming would move every pill from under the finger
+/// between one pick and the next.
+private struct PerformerRail: View {
     @Binding var people: Set<PerformerProfile.ID>
+    /// Everyone followed, whoever has the next date first.
     let performers: [PerformerProfile]
     /// How many dates everyone's leave as the rest of the filter stands.
     let everyone: Int
-    /// How many dates a performer's leave as the rest of the filter stands;
-    /// nil while their listing is still to read.
-    let count: (PerformerProfile) -> Int?
+    /// What each performer's leave; nothing for a listing still to be read.
+    let ahead: [PerformerProfile.ID: FollowedDates.Ahead]
     let showPerformers: () -> Void
 
+    /// Whether what `people` is about to hold is a pill tapped here.
+    @State private var isTapped = false
+
+    private static let height: CGFloat = 36
+    /// What a tap has to land in, over and under the pill too.
+    private static let reach: CGFloat = 44
+    private static let everyoneID = -1
+
     var body: some View {
-        Group {
-            Section {
-                Toggle(isOn: Binding(get: { people.isEmpty }, set: { _ in people = [] })) {
-                    Text("Everyone")
-                    dates(everyone)
+        HStack(spacing: 0) {
+            pills
+            if !people.isEmpty {
+                clearButton
+                    .padding(.trailing, 12)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
+        // However they were let go: here, in the sheet, from the tokens.
+        .animation(.snappy, value: people.isEmpty)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Performers"))
+    }
+
+    private var pills: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                // Lazy, at a height of its own: an account can follow
+                // hundreds, and the row is drawn again at every write.
+                LazyHStack(spacing: 8) {
+                    everyonePill.id(Self.everyoneID)
+                    ForEach(performers) { pill($0) }
+                    allButton
+                }
+                .frame(height: Self.reach)
+            }
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            // Run out at either end rather than cut: beside an open event the
+            // list ends in the middle of the wash, with no edge to go under.
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 14)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 14)
                 }
             }
-            Section {
-                ForEach(performers) { followee in
-                    Toggle(isOn: Binding(get: { people.contains(followee.id) },
-                                         set: { _ in people.toggle(followee.id) })) {
-                        Text(verbatim: followee.name)
-                        if let count = count(followee) { dates(count) }
+            // Whoever was just picked, here half out of sight or in the filter
+            // sheet, is brought on screen, and no further than that: the next
+            // one is picked from beside them. Everyone let go at once goes
+            // back to the start; the last of them tapped off does not, since
+            // someone else is likely next.
+            .onChange(of: people) { before, people in
+                let added = performers.first { people.contains($0.id) && !before.contains($0.id) }
+                withAnimation(.snappy) {
+                    if let added {
+                        proxy.scrollTo(added.id)
+                    } else if people.isEmpty, !isTapped {
+                        proxy.scrollTo(Self.everyoneID)
+                    }
+                }
+                isTapped = false
+            }
+        }
+    }
+
+    private var clearButton: some View {
+        Button {
+            withAnimation(.snappy) { people = [] }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: Self.height, height: Self.height)
+                .circlePanel()
+                .frame(width: Self.reach, height: Self.reach)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Clear"))
+    }
+
+    private var everyonePill: some View {
+        pill(Text("Everyone"), count: everyone, isOn: people.isEmpty) { people = [] }
+    }
+
+    private func pill(_ performer: PerformerProfile) -> some View {
+        let isOn = people.contains(performer.id)
+        let ahead = ahead[performer.id]
+        return pill(Text(verbatim: performer.name), count: ahead?.count, hasUnread: ahead?.hasUnread == true,
+                    isOn: isOn) {
+            isTapped = true
+            people.toggle(performer.id)
+        }
+        // Nothing of theirs to show, as the search and the filter stand.
+        .opacity((ahead?.count ?? 0) == 0 && !isOn ? 0.55 : 1)
+        .id(performer.id)
+    }
+
+    private var allButton: some View {
+        Button(action: showPerformers) {
+            HStack(spacing: 6) {
+                Text("See All")
+                    .font(.system(size: 14, weight: .semibold))
+                RowChevron()
+            }
+            .foregroundStyle(Color.brandTint)
+            .padding(.horizontal, 10)
+            .frame(height: Self.reach)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Following Performers"))
+    }
+
+    /// The unread dot leads, as in Mail: between the name and the count it read
+    /// as a separator. `count` is nil while their listing is still to be read:
+    /// none of them, and not asked yet, are different things to say.
+    private func pill(_ name: Text, count: Int?, hasUnread: Bool = false, isOn: Bool,
+                      choose: @escaping () -> Void) -> some View {
+        Button {
+            withAnimation(.snappy) { choose() }
+        } label: {
+            HStack(spacing: 6) {
+                if hasUnread {
+                    Circle()
+                        .fill(isOn ? Self.inkOnTint : Color.brandTint)
+                        .frame(width: 6, height: 6)
+                }
+                // The count on the name's baseline, as a count beside a name
+                // is everywhere else.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    WidthLimit(most: 180) {
+                        name
+                            .font(.system(size: 14, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    if let count {
+                        Text(count, format: .number)
+                            .font(.system(size: 12, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(isOn ? AnyShapeStyle(Self.inkOnTint.opacity(0.8)) : AnyShapeStyle(.secondary))
                     }
                 }
             }
-        }
-        .menuActionDismissBehavior(.disabled)
-        Section {
-            Button("Following Performers", systemImage: "person.2", action: showPerformers)
-        }
-    }
-
-    /// How many dates a name leaves, as the item's subtitle: the second text
-    /// of a menu item's label. A menu item has no trailing value of its own
-    /// for the design's count to stand in, and takes no badge.
-    private func dates(_ count: Int) -> Text {
-        Text("^[\(count) event](inflect: true)")
-    }
-}
-
-/// Where Following's title stands on screen — the frame UIKit has for it in its
-/// window, read at the moment it is asked, through a view laid under it
-/// (``TitleSpotReader``). Since iOS 27.2 the large title stands in the list's
-/// scroll view, which moves it without telling SwiftUI, so SwiftUI's own frame
-/// for it went stale; UIKit's is always where it is drawn.
-///
-/// Only ``resting`` draws anything again, and only ``TitleCover`` reads it:
-/// kept in the screen's own state, it drew the whole tab again, and went
-/// through every date on the list, in the frame each scroll began in.
-@MainActor @Observable
-private final class TitleSpot {
-    @ObservationIgnored weak var view: UIView?
-    /// Whether the list rests at its head, the title where it stands.
-    @ObservationIgnored var listAtHead = true
-    /// The title's frame in its window while the list rests at its head; nil
-    /// while the list is scrolled or pulled.
-    private(set) var resting: CGRect?
-
-    private var frame: CGRect? {
-        guard let view, view.window != nil else { return nil }
-        return view.convert(view.bounds, to: nil)
-    }
-
-    /// Says where the title rests, as the list or the title moves.
-    func settle() {
-        let title = listAtHead ? frame : nil
-        if title != resting { resting = title }
-    }
-}
-
-/// The title's menu again, clear, standing where the title rests — see
-/// ``FollowingView/titleCover(_:)``.
-private struct TitleCover<Items: View>: View {
-    let spot: TitleSpot
-    @ViewBuilder let menu: () -> Items
-
-    var body: some View {
-        if let title = spot.resting {
-            GeometryReader { proxy in
-                let origin = proxy.frame(in: .global).origin
-                Menu {
-                    menu()
-                } label: {
-                    Color.clear.contentShape(.rect)
+            .fixedSize()
+            .padding(.horizontal, 15)
+            .frame(height: Self.height)
+            .foregroundStyle(isOn ? AnyShapeStyle(Self.inkOnTint) : AnyShapeStyle(.primary))
+            // The choice is the tint alone, as a chip's is.
+            .background {
+                if isOn {
+                    Capsule().fill(Color.brandTint)
+                } else {
+                    Color.clear.capsulePanel()
                 }
-                .menuStyle(.button)
-                .buttonStyle(.plain)
-                .frame(width: title.width, height: title.height)
-                .offset(x: title.minX - origin.x, y: title.minY - origin.y)
             }
-            // The title under it is the one VoiceOver reads and opens.
-            .accessibilityHidden(true)
+            .frame(height: Self.reach)
+            .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(count.map { Text("\(name), ^[\($0) event](inflect: true)") } ?? name)
+        .accessibilityValue(hasUnread ? Text("Unread") : Text(verbatim: ""))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
+
+    /// What is written on the tint: near white where the tint is deep, near
+    /// black where dark mode makes it pale — white there left the count
+    /// unreadable.
+    private static let inkOnTint = Color.washBase
 }
 
-/// A UIKit view under the title, to read ``TitleSpot`` off, settled whenever
-/// it is laid out or put in a window. It takes no touches.
-private struct TitleSpotReader: UIViewRepresentable {
-    let spot: TitleSpot
+/// Its content at the size it asks for, but no wider than `most` — where a
+/// `frame(maxWidth:)` in a row that scrolls sideways, offered no width, lets
+/// a long name run on out of its frame.
+private struct WidthLimit: Layout {
+    let most: CGFloat
 
-    func makeUIView(context: Context) -> SpotView {
-        let view = SpotView()
-        view.isUserInteractionEnabled = false
-        return view
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let ideal = content.sizeThatFits(.unspecified)
+        return ideal.width <= most ? ideal : content.sizeThatFits(ProposedViewSize(width: most, height: nil))
     }
 
-    func updateUIView(_ view: SpotView, context: Context) {
-        spot.view = view
-        view.moved = { [weak spot] in spot?.settle() }
-    }
-
-    final class SpotView: UIView {
-        var moved: () -> Void = {}
-
-        override func didMoveToWindow() {
-            super.didMoveToWindow()
-            report()
-        }
-
-        override func layoutSubviews() {
-            super.layoutSubviews()
-            report()
-        }
-
-        /// After the pass that moved it, so nothing is written mid-update.
-        private func report() {
-            Task { @MainActor [weak self] in self?.moved() }
-        }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }
 
 /// What Following pushes besides a performer or a hall.
 private enum FollowingPage: Hashable {
-    /// Everyone followed, in full, from the title menu's foot.
+    /// Everyone followed, in full, from the end of the performers' pills.
     case performers
 }
 
