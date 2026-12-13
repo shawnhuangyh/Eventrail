@@ -887,24 +887,16 @@ nonisolated struct PassportStats {
 
     // MARK: - Where an event was, and when
 
-    /// Every prefecture the site spells, which is also how each one is spelled
-    /// at the head of the addresses it publishes. ``Region`` already writes the
-    /// whole list out so nobody has to fetch the page to check it; this is the
-    /// same 47 read flat.
-    private static let allPrefectures = Region.allCases.flatMap(\.prefectures)
-
     /// The prefecture a hall stands in, read off the address Eventernote
     /// published for it.
     ///
-    /// A Japanese address opens with its prefecture, so the name at the front
-    /// settles it. An address naming none — a hall abroad, or a line that
+    /// A Japanese address opens with its prefecture, past a postal code where
+    /// one is left on it (``Region/prefecture(inAddress:)``), so the name at
+    /// the front settles it. An address naming none — a hall abroad, or a line that
     /// turned out not to be an address — places the hall nowhere rather than
     /// somewhere guessed, for the reason ``Region/containing(address:)`` gives.
     static func prefecture(of event: Event) -> String? {
-        guard let address = (event.venueAddress ?? event.venueDetail)?
-            .trimmingCharacters(in: .whitespacesAndNewlines), !address.isEmpty
-        else { return nil }
-        return allPrefectures.first { address.hasPrefix($0) }
+        (event.venueAddress ?? event.venueDetail).flatMap(Region.prefecture(inAddress:))
     }
 
     /// The year an event falls in, read where it was held.

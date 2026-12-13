@@ -73,6 +73,15 @@ struct PassportStatsTests {
         #expect(stats.prefectures == 2)
     }
 
+    /// A postal code left at the head of an address is read past, as the Area
+    /// filter reads it: the hall stands in Japan, not abroad.
+    @Test func readsAPrefecturePastAPostalCode() {
+        let event = Fixtures.event(venue: "日本武道館", venueAddress: "〒102-8321 " + Self.budokan)
+        #expect(PassportStats.prefecture(of: event) == "東京都")
+        #expect(PassportStats.prefecture(of: Fixtures.event(venueAddress: "1600 Main St")) == nil)
+        #expect(PassportStats.prefecture(of: Fixtures.event()) == nil)
+    }
+
     /// A stream, an undisclosed room and a row with no venue are events the
     /// reader went to, but none of them is a hall.
     @Test func leavesPlaceholderVenuesOutOfTheHalls() {
