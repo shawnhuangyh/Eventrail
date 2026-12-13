@@ -273,7 +273,7 @@ struct TicketTodoTests {
         entry.payment?.link = URL(string: "https://eplus.jp/")
         let linked = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 24 * 60, at: now))
         #expect(linked.request.content.categoryIdentifier == TicketStageAlert.category(of: .payment, linked: true))
-        #expect(linked.request.content.userInfo[TicketStageAlert.linkKey] as? String == "https://eplus.jp/")
+        #expect(linked.request.content.userInfo[AlertPage.linkKey] as? String == "https://eplus.jp/")
     }
 
     /// A scheduled copy is left alone; another moment, page or lead is not.

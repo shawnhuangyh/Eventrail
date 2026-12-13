@@ -35,6 +35,8 @@ struct TestNotificationTests {
         let deadline = LotteryDeadline(day: CalendarDay(year: 2026, month: 11, day: 20))
         let reals = [try real(),
                      LotteryReminder(testing: show, entry: nil).request,
+                     LotteryOpeningAlert(event: show, entry: entry, opening: SaleOpening(day: deadline.day),
+                                         lead: 60, comingAt: .now, clock: .venue).request,
                      LotteryDeadlineAlert(event: show, entry: entry, deadline: deadline, lead: 60,
                                           comingAt: .now, clock: .venue).request,
                      TicketStageAlert(event: show, entry: entry, stage: .payment, lead: 60,

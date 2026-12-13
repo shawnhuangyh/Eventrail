@@ -130,9 +130,10 @@ final class LotteryReminders: NSObject {
         openingLead = ReminderLead.stored(forKey: Self.openingLeadKey, default: Self.defaultOpeningLead)
         super.init()
         center.delegate = self
-        // The buttons under a ticket to-do's notification, which the system
-        // has to know of before one of them is pressed.
-        center.setNotificationCategories(TicketStageAlert.categories)
+        // The buttons under a ticket to-do's notification, and under one
+        // ahead of a round with a page, which the system has to know of
+        // before one of them is pressed.
+        center.setNotificationCategories(TicketStageAlert.categories.union([AlertPage.roundCategory]))
     }
 
     // MARK: - Scheduling
@@ -268,7 +269,10 @@ extension LotteryReminders: UNUserNotificationCenterDelegate {
         #endif
         let info = request.content.userInfo
         let take: @MainActor @Sendable () -> Void
-        if identifier.hasPrefix(ActivityReminder.prefix) {
+        if response.actionIdentifier == AlertPage.openAction, let link = AlertPage.link(in: info) {
+            // Open Page, under whichever of them carries a page.
+            take = { UIApplication.shared.open(link) }
+        } else if identifier.hasPrefix(ActivityReminder.prefix) {
             let event = info[ActivityReminder.eventKey] as? String
             take = { ActivityReminders.shared.opened = event }
         } else if identifier.hasPrefix(ReminderAlert.prefix) {
@@ -278,15 +282,12 @@ extension LotteryReminders: UNUserNotificationCenterDelegate {
                   let event = info[LotteryReminder.eventKey] as? String,
                   let entry = (info[LotteryReminder.entryKey] as? String).flatMap(UUID.init(uuidString:)) {
             let stage = (info[TicketStageAlert.stageKey] as? String).flatMap(TicketStage.init(rawValue:))
-            let link = (info[TicketStageAlert.linkKey] as? String).flatMap(QRCodeLink.link(inCode:))
-            // One of the buttons under it, or the notification itself, which
-            // opens the round's page as a results-day reminder does.
-            switch response.actionIdentifier {
-            case TicketStageAlert.doneAction:
+            // The button under it that marks its step, or the notification
+            // itself, which opens the round's page as a results-day reminder
+            // does.
+            if response.actionIdentifier == TicketStageAlert.doneAction {
                 take = { if let stage { self.markDone(stage, of: entry, at: event) } }
-            case TicketStageAlert.openAction:
-                take = { if let link { UIApplication.shared.open(link) } }
-            default:
+            } else {
                 take = { self.opened = Opened(eventID: event, entryID: entry) }
             }
         } else if identifier.hasPrefix(NewDateAlert.prefix) {
@@ -313,6 +314,35 @@ extension LotteryReminders: UNUserNotificationCenterDelegate {
             take()
             done()
         }
+    }
+}
+
+/// The button under a notification that opens a page the reader kept, in
+/// their browser: where a round is applied for or bought, ahead of the moment
+/// it opens or closes (``LotteryEntry/link``), and where a ticket won is paid
+/// for or picked up (``TicketMoment/link``).
+nonisolated enum AlertPage {
+    static let openAction = "ticketTodo.open"
+    /// Where a notification's `userInfo` carries the page.
+    static let linkKey = "link"
+    /// Names the one button under ``LotteryOpeningAlert`` and
+    /// ``LotteryDeadlineAlert`` where the round has a page.
+    static let round = "lotteryRound.link"
+
+    static var button: UNNotificationAction {
+        UNNotificationAction(identifier: openAction,
+                             title: String(localized: "Open Page",
+                                           comment: "A button under a notification, and on a ticket round's page: opens the web page the reader kept for the round — where it is applied for or bought, or where the ticket won is paid for or picked up."),
+                             options: .foreground,
+                             icon: UNNotificationActionIcon(systemImageName: "arrow.up.right.square"))
+    }
+
+    static var roundCategory: UNNotificationCategory {
+        UNNotificationCategory(identifier: round, actions: [button], intentIdentifiers: [])
+    }
+
+    static func link(in info: [AnyHashable: Any]) -> URL? {
+        (info[linkKey] as? String).flatMap(QRCodeLink.link(inCode:))
     }
 }
 
@@ -460,7 +490,8 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
 /// applications (``LotteryDeadline``), saying it is about to close: the last
 /// chance to put another 申込券 in. Tapped, it opens the ticket sheet on that
 /// round, as a results-day reminder does — the same keys in its `userInfo`, so
-/// the delegate reads the two alike.
+/// the delegate reads the two alike. Where the round has a page to apply on
+/// (``LotteryEntry/link``), a button under it opens that (``AlertPage``).
 ///
 /// Owed while the round is still waiting on a result and its alert is still
 /// to come, as long before the deadline as Settings says for every round
@@ -478,6 +509,8 @@ nonisolated struct LotteryDeadlineAlert: MomentAlert, Hashable {
     /// When it comes: the deadline less the lead.
     let date: Date
     let isTimeSensitive: Bool
+    /// Where the round is applied for, where the reader kept a page.
+    let link: URL?
 
     static let prefix = "lottery-deadline/"
 
@@ -513,6 +546,7 @@ nonisolated struct LotteryDeadlineAlert: MomentAlert, Hashable {
         body = entry.round.isEmpty ? when : "\(LotteryRound.label(of: entry.round)) · \(when)"
         self.date = date
         isTimeSensitive = lead < ReminderAlert.calmLead
+        link = entry.link
     }
 
     static func identifier(of entry: LotteryEntry.ID, at event: Event.ID) -> String {
@@ -547,8 +581,11 @@ nonisolated struct LotteryDeadlineAlert: MomentAlert, Hashable {
 
     /// Several closing on one night stack as one.
     var thread: String { "lottery-deadlines" }
+    var category: String { link == nil ? "" : AlertPage.round }
     var userInfo: [String: String] {
-        [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
+        var info = [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
+        info[AlertPage.linkKey] = link?.absoluteString
+        return info
     }
 }
 
@@ -556,7 +593,9 @@ nonisolated struct LotteryDeadlineAlert: MomentAlert, Hashable {
 /// (受付開始) — or a first-come round goes on sale (発売開始), which is when a
 /// seat is fought for — as long before it as Settings says for every round
 /// (``LotteryReminders/openingLead``). Tapped, it opens the round's page, the
-/// same keys in its `userInfo` as a results-day reminder's.
+/// same keys in its `userInfo` as a results-day reminder's; and where the
+/// reader kept the page it is applied for or bought on
+/// (``LotteryEntry/link``), a button under it opens that (``AlertPage``).
 ///
 /// Owed while the round is still waiting — a lottery with no result, a
 /// first-come round planned (``LotteryEntry/isPlannedSale``) — and its alert
@@ -572,6 +611,8 @@ nonisolated struct LotteryOpeningAlert: MomentAlert, Hashable {
     /// When it comes: the opening less the lead.
     let date: Date
     let isTimeSensitive: Bool
+    /// Where the round is applied for or bought, where the reader kept a page.
+    let link: URL?
 
     static let prefix = "lottery-opening/"
 
@@ -585,10 +626,18 @@ nonisolated struct LotteryOpeningAlert: MomentAlert, Hashable {
         else { return nil }
         let date = opens.alertDate(in: row.event.timeZone, lead: lead)
         guard date > now else { return nil }
-        eventID = row.event.id
+        self.init(event: row.event, entry: entry, opening: opens, lead: lead, comingAt: date, clock: clock)
+    }
+
+    /// The alert for `opens` on `entry`, `lead` minutes ahead, coming at
+    /// `date` whatever that says — what ``init(_:lead:clock:at:)`` makes once
+    /// it is owed.
+    init(event: Event, entry: LotteryEntry, opening opens: SaleOpening, lead: Int, comingAt date: Date,
+         clock: TimeDisplay) {
+        eventID = event.id
         entryID = entry.id
-        eventTitle = row.event.title
-        let moment = row.event.printedOpening(of: opens, on: clock)
+        eventTitle = event.title
+        let moment = event.printedOpening(of: opens, on: clock)
         let when = entry.isFirstCome
             ? String(localized: "On sale \(moment)",
                      comment: "When a first-come ticket sale opens. The argument is a date, with a time where one was written, such as Nov 20, 10:00.")
@@ -602,6 +651,7 @@ nonisolated struct LotteryOpeningAlert: MomentAlert, Hashable {
                      comment: "A notification's title, ahead of the moment a lottery round starts taking applications.")
         self.date = date
         isTimeSensitive = lead < ReminderAlert.calmLead
+        link = entry.link
     }
 
     static func identifier(of entry: LotteryEntry.ID, at event: Event.ID) -> String {
@@ -637,8 +687,11 @@ nonisolated struct LotteryOpeningAlert: MomentAlert, Hashable {
     }
 
     var thread: String { "lottery-openings" }
+    var category: String { link == nil ? "" : AlertPage.round }
     var userInfo: [String: String] {
-        [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
+        var info = [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString]
+        info[AlertPage.linkKey] = link?.absoluteString
+        return info
     }
 }
 
@@ -716,14 +769,11 @@ nonisolated struct TicketStageAlert: MomentAlert, Hashable {
 
     static let prefix = "lottery-ticket/"
     static let stageKey = "stage"
-    static let linkKey = "link"
     /// The button that marks the step reached, without opening the app.
     static let doneAction = "ticketTodo.done"
-    /// The button that opens the page the reader kept for it.
-    static let openAction = "ticketTodo.open"
 
     /// The category of a notification for `stage`: each says what its button
-    /// marks, and each again with the button for a page.
+    /// marks, and each again with the button for a page (``AlertPage``).
     static func category(of stage: TicketStage, linked: Bool) -> String {
         "ticketTodo.\(stage.rawValue)\(linked ? ".link" : "")"
     }
@@ -739,15 +789,10 @@ nonisolated struct TicketStageAlert: MomentAlert, Hashable {
             }
             let done = UNNotificationAction(identifier: doneAction, title: title,
                                             icon: UNNotificationActionIcon(systemImageName: "checkmark"))
-            let open = UNNotificationAction(identifier: openAction,
-                                            title: String(localized: "Open Page",
-                                                          comment: "A button under a notification: opens the web page the reader kept for paying or picking up a ticket."),
-                                            options: .foreground,
-                                            icon: UNNotificationActionIcon(systemImageName: "arrow.up.right.square"))
             return [UNNotificationCategory(identifier: category(of: stage, linked: false), actions: [done],
                                            intentIdentifiers: []),
-                    UNNotificationCategory(identifier: category(of: stage, linked: true), actions: [done, open],
-                                           intentIdentifiers: [])]
+                    UNNotificationCategory(identifier: category(of: stage, linked: true),
+                                           actions: [done, AlertPage.button], intentIdentifiers: [])]
         })
     }
 
@@ -859,7 +904,7 @@ nonisolated struct TicketStageAlert: MomentAlert, Hashable {
     var userInfo: [String: String] {
         var info = [LotteryReminder.eventKey: eventID, LotteryReminder.entryKey: entryID.uuidString,
                     Self.stageKey: stage.rawValue]
-        info[Self.linkKey] = link?.absoluteString
+        info[AlertPage.linkKey] = link?.absoluteString
         return info
     }
 }
