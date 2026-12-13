@@ -2967,21 +2967,31 @@ private struct SeatStyles {
 }
 
 /// A class of seat's badge: its letter on its colour.
+///
+/// At the largest of a few sizes that stands inside the circle, each drawn
+/// whole: 一般 at a letter's size is exactly as wide as the circle, and left
+/// to `minimumScaleFactor` it ran to the edges, or was cut to 一….
 private struct SeatBadge: View {
     let style: SeatStyle
 
     /// The name it stands beside.
     static let nameFont = UIFont.systemFont(ofSize: 13.5, weight: .semibold)
 
+    private static let sizes: [CGFloat] = [11, 10, 8.5, 6.5]
+
     var body: some View {
-        style.badge
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .frame(width: 22, height: 22)
-            .background(style.color, in: .circle)
-            .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            ForEach(Self.sizes, id: \.self) { size in
+                style.badge
+                    .font(.system(size: size, weight: .bold))
+                    .fixedSize()
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 1.5)
+        .frame(width: 22, height: 22)
+        .background(style.color, in: .circle)
+        .accessibilityHidden(true)
     }
 }
 
