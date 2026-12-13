@@ -1530,7 +1530,7 @@ final class EventStore {
     /// `announcing` where nobody is looking at the event as it lands —
     /// Refresh's pass over every page — so a kept event found moved is said
     /// (``onMoved``). Not from its own sheet, which is showing it.
-    private func apply(_ imported: Event, asked: Date, announcing: Bool = false) {
+    func apply(_ imported: Event, asked: Date, announcing: Bool = false) {
         pageReads?.record(imported.id, asked: asked)
         if let row = rows[imported.id], let held = row.facts {
             let read = held.merging(imported)
@@ -1538,8 +1538,19 @@ final class EventStore {
             row.write(read)
             converted[imported.id] = nil
             if announcing { noticeMove(from: held, to: read) }
+        } else if let entry = entries[imported.id], entry.inLibrary || entry.isFavorite {
+            // Kept, its facts not here yet (``LibraryEntry/kept``): they are
+            // now. Held with the searches instead, the read was never shown —
+            // the entry's own copy is asked first — nor kept, so every
+            // refresh read the page again. The row still on its way is a
+            // second about one event, folded as any two are.
+            let held = entry.kept
+            let read = held?.merging(imported) ?? imported
+            makeRow(for: imported.id).write(read)
+            converted[imported.id] = nil
+            if announcing, let held { noticeMove(from: held, to: read) }
         } else {
-            seen[imported.id] = imported
+            seen[imported.id] = seen[imported.id]?.merging(imported) ?? imported
         }
     }
 

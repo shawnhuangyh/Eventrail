@@ -107,6 +107,31 @@ struct EventStoreEventsTests {
         #expect(store.library.map(\.title) == ["Arrived first"])
     }
 
+    /// A page read while the facts are still on their way is the event's facts
+    /// from then on: held as a search result is, it stood behind the entry's
+    /// own copy, never shown and never saved.
+    @Test func aPageReadForAnEntryWithoutFactsIsShownAndKept() throws {
+        let store = store()
+        let entry = LibraryEntry(eventID: "7")
+        store.database.context.insert(entry)
+        entry.inLibrary = true
+        entry.modified = .now
+        entry.kept = Fixtures.event(id: "7", title: "Arrived first")
+        try store.database.context.save()
+        store.database.onRemoteChanges?()
+
+        var read = Fixtures.event(id: "7", title: "Arrived first", startsAt: Fixtures.date(2027, 5, 9, 18),
+                                  summary: "概要", isDetailed: true)
+        read.readAt = .now
+        store.apply(read, asked: .now)
+        #expect(store.event(id: "7")?.summary == "概要")
+        // Listed so from the next write on, which every reader of a page makes.
+        store.toggleLibraryMembership(Fixtures.event(id: "8"))
+        #expect(store.library.first { $0.id == "7" }?.startsAt == Fixtures.date(2027, 5, 9, 18))
+        let rows = try store.database.context.fetch(FetchDescriptor<LibraryEvent>())
+        #expect(rows.first { $0.eventID == "7" }?.facts?.summary == "概要")
+    }
+
     /// Between an import and its fold, two entries for one event list it once,
     /// as the one written last says.
     @Test func twoEntriesForOneEventAnswerAsTheNewerSays() throws {
