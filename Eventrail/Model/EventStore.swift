@@ -1749,9 +1749,14 @@ final class EventStore {
     /// second import of a library that has not moved asks Maps nothing, says
     /// nothing, and mirrors nothing.
     private func placeArrivedVenues() {
-        venuePlacement?.cancel()
+        let previous = venuePlacement
+        previous?.cancel()
         venuePlacement = Task { [weak self] in
-            guard let self, venues != nil, !isRefreshingVenues else { return }
+            // The run this replaces is let stop first: it says it is asking
+            // until it has, and asked beside it this one took that for a
+            // refresh already going and placed nothing.
+            await previous?.value
+            guard let self, venues != nil, !Task.isCancelled, !isRefreshingVenues else { return }
             let outcome = await venues?.placeUnplaced(placeableEvents) { progress in
                 self.venueStatus = progress
             }
@@ -1759,6 +1764,11 @@ final class EventStore {
             // nothing new may still have settled which clock a hall abroad
             // keeps, and the events there are owed that.
             if retimeEvents() { save() }
+            // Replaced: what came of it is the next run's to say and mirror.
+            guard !Task.isCancelled else {
+                venueStatus = nil
+                return
+            }
             // Nothing to ask about is nothing to report: a status here would
             // put "Placed 0 of 0 venues" under a Settings row that had done
             // no work, where nil correctly leaves it saying what it would do.
