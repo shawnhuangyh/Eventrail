@@ -52,6 +52,9 @@ final class Feed<Item: Identifiable & Sendable> {
         hasMore = false
         failure = nil
         moreFailure = nil
+        // Whatever page was on its way is the listing before's, and not what
+        // the next one of this one waits for.
+        isLoadingMore = false
         isLoading = true
         defer { if generation == self.generation { isLoading = false } }
 
@@ -88,6 +91,8 @@ final class Feed<Item: Identifiable & Sendable> {
         self.hasMore = hasMore
         failure = nil
         moreFailure = nil
+        isLoading = false
+        isLoadingMore = false
     }
 
     /// Loads the page after the one on screen. Safe to call from a row that
@@ -99,8 +104,8 @@ final class Feed<Item: Identifiable & Sendable> {
     func loadMore() async {
         guard let source, hasMore, moreFailure == nil, !isLoading, !isLoadingMore else { return }
         isLoadingMore = true
-        defer { isLoadingMore = false }
         let generation = generation
+        defer { if generation == self.generation { isLoadingMore = false } }
 
         do {
             let result = try await source(page + 1)
@@ -134,6 +139,8 @@ final class Feed<Item: Identifiable & Sendable> {
         hasMore = false
         failure = nil
         moreFailure = nil
+        isLoading = false
+        isLoadingMore = false
     }
 
     /// True when `item` is close enough to the end of the loaded pages that the
