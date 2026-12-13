@@ -10,15 +10,21 @@ import Foundation
 /// else: no SwiftData, no iCloud, no Eventernote page — only the flyers, from
 /// the host the phone already reads them from.
 ///
-/// Compiled into the app, the watch app and — being in `Shared` — the widget
-/// extension, which has no use for it.
+/// The watch app keeps it in the watch's own App Group container
+/// (``file``), where its complications read it.
+///
+/// Compiled into the app, the watch app, its complications and — being in
+/// `Shared` — the iPhone's widget extension, which has no use for it.
 nonisolated struct WatchLibrary: Codable, Equatable, Sendable {
     var events: [WatchEvent]
     /// Whether days and times are printed on the reader's own clock rather
     /// than each hall's — Settings › Time Zone, as the phone has it.
     var showsLocalTime: Bool
+    /// When the phone sent it: nil in a copy from a phone on a build from
+    /// before the complications. See ``isNewer(than:asOf:)``.
+    var sent: Date? = nil
 
-    /// The application context's one key.
+    /// The one key it travels under.
     static let contextKey = "library"
 
     /// How many events are sent: the context has a ceiling, and the watch is
@@ -76,6 +82,39 @@ nonisolated enum LotteryStanding: String, Sendable {
     case lost
 }
 
+// MARK: - The copy on the watch
+
+nonisolated extension WatchLibrary {
+    /// Where the watch app keeps the copy it was last sent, for itself and
+    /// its complications. Nil where the build is not signed for the group.
+    static var file: URL? {
+        AppGroup.container?
+            .appending(path: "Watch", directoryHint: .isDirectory)
+            .appending(path: "library.json", directoryHint: .notDirectory)
+    }
+
+    /// The copy the watch app last kept; nil where it has kept none, or none
+    /// this build can read.
+    static func read() -> WatchLibrary? {
+        guard let file, let data = try? Data(contentsOf: file) else { return nil }
+        return try? JSONDecoder().decode(WatchLibrary.self, from: data)
+    }
+
+    /// Whether this copy is to be taken over the one `held`.
+    ///
+    /// A copy comes two ways (`WatchLink`): as the application context, which
+    /// is only ever the latest, and for a complication as a user info, which
+    /// waits its turn in a queue and can come in behind a context sent after
+    /// it. So the later sent stands. A copy that does not say when it was sent
+    /// is from a phone that only ever sends contexts, and is taken; and a held
+    /// one dated ahead of the watch's own clock was sent while the phone's was
+    /// wrong, and holds nothing back.
+    func isNewer(than held: WatchLibrary?, asOf now: Date = .now) -> Bool {
+        guard let sent, let before = held?.sent, before <= now else { return true }
+        return sent >= before
+    }
+}
+
 // MARK: - Reading a copy from another build
 
 /// Read one key at a time, for the reason `Tracking` is: the phone and the
@@ -92,6 +131,7 @@ nonisolated extension WatchLibrary {
         events = try copy.decodeIfPresent([Readable<WatchEvent>].self, forKey: .events)?
             .compactMap(\.value) ?? []
         showsLocalTime = try copy.decodeIfPresent(Bool.self, forKey: .showsLocalTime) ?? false
+        sent = try copy.decodeIfPresent(Date.self, forKey: .sent)
     }
 }
 

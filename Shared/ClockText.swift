@@ -19,3 +19,13 @@ extension Text {
         return Text(time)
     }
 }
+
+nonisolated extension Date {
+    /// "17:00", "5:00" — the AM or PM left off, as the compact island leaves
+    /// it, for a round accessory, which has room for five characters.
+    func shortClock(in zone: TimeZone) -> String {
+        var style = Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute()
+        style.timeZone = zone
+        return formatted(style)
+    }
+}

@@ -58,7 +58,7 @@ struct EventMoment {
         }
         let ends = event.ends.flatMap { $0 > starts ? $0 : nil }
         let doors = event.doors.flatMap { $0 < starts ? $0 : nil }
-        let runsTo = ends ?? starts.addingTimeInterval(EventActivityStage.assumedLength)
+        let runsTo = event.runsTo ?? starts
         self.doors = doors
         self.starts = starts
         self.ends = ends
@@ -111,13 +111,7 @@ struct EventMoment {
 
     /// The moments something drawn changes by itself — a stage giving way —
     /// for the screens to be drawn again at.
-    var changes: [Date] {
-        guard let starts, let runsTo else { return [] }
-        return [(doors ?? starts).addingTimeInterval(-EventActivityStage.lead),
-                doors, starts.addingTimeInterval(-EventActivityStage.soonBeforeStart), starts, runsTo]
-            .compactMap(\.self)
-            .filter { $0 > now }
-    }
+    var changes: [Date] { event.stageChanges.filter { $0 > now } }
 
     // MARK: - Words
 

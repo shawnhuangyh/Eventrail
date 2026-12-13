@@ -18,7 +18,8 @@ import Foundation
 /// one only when what is in it changes.
 ///
 /// Compiled into the app and the widget extension, and kept out of the watch
-/// app, which has no widgets.
+/// app and its complications, which draw the copy the phone sends the watch
+/// (``WatchLibrary``).
 nonisolated struct WidgetLibrary: Codable, Equatable, Sendable {
     /// The library's events still to come, soonest first — a few of them, so
     /// the Next Event widget can move on past one that is over before the app
@@ -184,9 +185,7 @@ nonisolated extension WidgetLibrary {
     /// `Widgets` in the App Group's container, which the app writes and the
     /// extension reads.
     static var folder: URL? {
-        FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: EventActivityAttributes.appGroup)?
-            .appending(path: "Widgets", directoryHint: .isDirectory)
+        AppGroup.container?.appending(path: "Widgets", directoryHint: .isDirectory)
     }
 
     static var file: URL? {

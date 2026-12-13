@@ -96,16 +96,12 @@ nonisolated extension EventActivityAttributes.ContentState {
 }
 
 nonisolated extension EventActivityAttributes {
-    /// The container the app and the extension share. The flyer is written
-    /// there by the app, since the extension cannot download anything as it
-    /// draws.
-    static let appGroup = "group.moe.shawn.Eventrail"
-
     /// Where the flyer for `eventID` is kept while its activity lasts, sized
-    /// for the largest place the activity draws it.
+    /// for the largest place the activity draws it: the container the app and
+    /// the extension share, written by the app, since the extension cannot
+    /// download anything as it draws.
     static func posterFile(for eventID: String) -> URL? {
-        FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+        AppGroup.container?
             .appending(path: "LiveActivity", directoryHint: .isDirectory)
             .appending(path: "\(eventID).jpg", directoryHint: .notDirectory)
     }

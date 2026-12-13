@@ -22,6 +22,17 @@ nonisolated extension Calendar {
     var asGregorian: Calendar {
         identifier == .gregorian ? self : .gregorian(in: timeZone)
     }
+
+    /// The next `count` midnights after `now` on this calendar's clock — when
+    /// a widget's or a complication's day count moves on.
+    func midnights(after now: Date, count: Int) -> [Date] {
+        var midnight = startOfDay(for: now)
+        return (0 ..< count).compactMap { _ in
+            guard let next = date(byAdding: .day, value: 1, to: midnight) else { return nil }
+            midnight = next
+            return next
+        }
+    }
 }
 
 nonisolated extension FormatStyle where Self == Date.FormatStyle {

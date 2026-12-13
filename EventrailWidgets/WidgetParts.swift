@@ -283,14 +283,6 @@ enum WidgetText {
         return date.formatted(style)
     }
 
-    /// "17:00", "5:00" — the AM or PM left off, as the compact island leaves
-    /// it, for the round accessory, which has room for five characters.
-    static func clock(_ date: Date, in zone: TimeZone) -> String {
-        var style = Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute()
-        style.timeZone = zone
-        return date.formatted(style)
-    }
-
     /// When a payment must be made by: "Today 23:59", "Tomorrow 23:59", else
     /// "Nov 25 23:59" — on `zone`'s clock.
     static func deadline(_ date: Date, in zone: TimeZone, asOf now: Date) -> String {
@@ -382,21 +374,6 @@ nonisolated enum WidgetFlyers {
             if let modified, -modified.timeIntervalSinceNow > 4 * window {
                 try? FileManager.default.removeItem(at: file)
             }
-        }
-    }
-}
-
-// MARK: - Midnights
-
-nonisolated extension Calendar {
-    /// The next `count` midnights after `now` on this calendar's clock — when
-    /// a widget's day count moves on.
-    func midnights(after now: Date, count: Int) -> [Date] {
-        var midnight = startOfDay(for: now)
-        return (0 ..< count).compactMap { _ in
-            guard let next = date(byAdding: .day, value: 1, to: midnight) else { return nil }
-            midnight = next
-            return next
         }
     }
 }

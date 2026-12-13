@@ -382,9 +382,9 @@ struct NextEventFace: View {
                     } else if let stage = moment.stage {
                         switch stage {
                         case .beforeDoors:
-                            Text(verbatim: WidgetText.clock(moment.event.doors ?? moment.event.starts!, in: moment.event.timeZone))
+                            Text(verbatim: (moment.event.doors ?? moment.event.starts!).shortClock(in: moment.event.timeZone))
                         case .beforeShow, .doorsOpen, .startingSoon:
-                            Text(verbatim: WidgetText.clock(moment.event.starts!, in: moment.event.timeZone))
+                            Text(verbatim: moment.event.starts!.shortClock(in: moment.event.timeZone))
                         case .onNow, .wrapped:
                             Text("LIVE")
                         }
