@@ -1074,15 +1074,14 @@ private struct PassportEventsCard: View {
         stats.tally(by: .year).count > 1 ? PassportCadence.allCases : [.month, .weekday]
     }
 
-    /// The cut actually drawn, which is the chosen one unless the year filter
-    /// has just taken it away underneath the reader.
-    private var shown: PassportCadence {
-        cadences.contains(cadence) ? cadence : .month
-    }
-
-    private var tallies: [PassportStats.Tally] { stats.tally(by: shown) }
-
     var body: some View {
+        let cadences = self.cadences
+        // The cut actually drawn, which is the chosen one unless the year
+        // filter has just taken it away underneath the reader.
+        let shown = cadences.contains(cadence) ? cadence : .month
+        // Once a drawing and handed down: each tally is a pass over every
+        // event, and asked for by the bar it was some forty of them.
+        let tallies = stats.tally(by: shown)
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(title: "Events") {
                 PassportShareButton(action: share)
@@ -1093,8 +1092,8 @@ private struct PassportEventsCard: View {
                 .kerning(-1.4)
                 .monospacedDigit()
 
-            picker
-            chart
+            picker(of: cadences, shown: shown)
+            chart(of: tallies, by: shown)
                 .frame(height: 148)
                 .accessibilityLabel(Text("Events per \(Text(shown.label))"))
         }
@@ -1106,7 +1105,7 @@ private struct PassportEventsCard: View {
     /// over the whole screen is the one control worth reading from across the
     /// room, and a second capsule inside a panel would both outshout it and
     /// box the card.
-    private var picker: some View {
+    private func picker(of cadences: [PassportCadence], shown: PassportCadence) -> some View {
         HStack(spacing: 6) {
             Text("Events Per")
                 .font(.system(size: 11, weight: .medium))
@@ -1140,8 +1139,12 @@ private struct PassportEventsCard: View {
     /// and a point on that scale never quite lands on the name printed under
     /// it. Bars stand *in* their year, so a column and its label cannot come
     /// apart.
-    private var chart: some View {
-        Chart(tallies) { tally in
+    private func chart(of tallies: [PassportStats.Tally], by shown: PassportCadence) -> some View {
+        // A share of the space each column is given, except where there are so
+        // few columns that the share is a slab: a library two years old should
+        // read as two bars rather than as two walls.
+        let barWidth: MarkDimension = tallies.count > 4 ? .ratio(0.55) : .fixed(44)
+        return Chart(tallies) { tally in
             BarMark(
                 x: .value("When", tally.label),
                 y: .value("Events", tally.count),
@@ -1153,24 +1156,17 @@ private struct PassportEventsCard: View {
         .chartXScale(domain: tallies.map(\.label))
         .modifier(PassportChartStyle())
         .chartXAxis {
-            AxisMarks(values: axisLabels) { when in
+            AxisMarks(values: axisLabels(of: tallies, by: shown)) { when in
                 axisName(when.as(String.self), centered: true)
             }
         }
-    }
-
-    /// A share of the space each column is given, except where there are so
-    /// few columns that the share is a slab: a library two years old should
-    /// read as two bars rather than as two walls.
-    private var barWidth: MarkDimension {
-        tallies.count > 4 ? .ratio(0.55) : .fixed(44)
     }
 
     /// Every month and every weekday is named. Years are thinned to five or
     /// six, counted back from the last one so the year the reader is in is
     /// always one of the ones printed — a decade of them named in full is a
     /// smear.
-    private var axisLabels: [String] {
+    private func axisLabels(of tallies: [PassportStats.Tally], by shown: PassportCadence) -> [String] {
         guard shown == .year else { return tallies.map(\.label) }
         let step = max(1, (tallies.count + 4) / 5)
         return tallies.enumerated()
