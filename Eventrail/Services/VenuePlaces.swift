@@ -327,14 +327,13 @@ final class VenuePlaces {
     /// in Japan stays at the register's block and one of those abroad stays
     /// unplaced. See ``VenueBuildings``.
     ///
-    /// Per-device, like every other preference here, and on by default: it is
-    /// only ever reached for a hall Maps could not place at all, and without
-    /// it such a hall stays pinned to the middle of its 丁目. The switch exists
-    /// because the service is donated and its policy is a real constraint, so
-    /// the reader gets to stop this app from using it.
+    /// Per-device, like every other preference here, and off until the reader
+    /// turns it on (Shawn): the service is donated and its policy is a real
+    /// constraint, and it is one more host told which halls are looked at.
+    /// Pins it already gave stand with it off (``carrying(_:from:)``).
     var usesOpenStreetMap: Bool {
         get {
-            UserDefaults.standard.object(forKey: Self.buildingsKey) as? Bool ?? true
+            UserDefaults.standard.bool(forKey: Self.buildingsKey)
         }
         set {
             guard newValue != usesOpenStreetMap else { return }
