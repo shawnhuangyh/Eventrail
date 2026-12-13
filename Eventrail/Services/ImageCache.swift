@@ -140,8 +140,18 @@ actor ImageCache {
     func storedImage(for url: URL, fit: Fit = .whole) -> UIImage? {
         if let image = cache(fit).object(forKey: url as NSURL) { return image }
         let (file, _) = paths(for: url)
-        guard let stored = try? Data(contentsOf: file) else { return nil }
+        guard let stored = Self.bytes(at: file) else { return nil }
         return remember(stored, for: url, fit: fit)
+    }
+
+    /// An image's file, mapped rather than read in: a flyer runs from a
+    /// megabyte to eleven, and a row asks for its file twice as it is first
+    /// drawn — once for the picture, once to see whether the host is owed a
+    /// question — where the second looks at none of it. Safe since a file
+    /// here is only ever replaced whole or taken out, which leaves the one
+    /// mapped as it was.
+    private static func bytes(at file: URL) -> Data? {
+        try? Data(contentsOf: file, options: .mappedIfSafe)
     }
 
     /// Which of `urls` this device holds a copy of, asking the host nothing.
@@ -153,7 +163,7 @@ actor ImageCache {
     /// in memory — for ``SpotlightIndex``, which makes a small copy of every
     /// flyer held and draws none of them.
     func storedData(for url: URL) -> Data? {
-        try? Data(contentsOf: paths(for: url).image)
+        Self.bytes(at: paths(for: url).image)
     }
 
     /// The image at `url`: from memory, from this device, or downloaded — in
@@ -188,7 +198,7 @@ actor ImageCache {
     func file(for url: URL, named name: String, checkedSince: Date? = nil) async -> URL? {
         _ = await copy(of: url, checkedSince: checkedSince)
         let (stored, _) = paths(for: url)
-        guard let data = try? Data(contentsOf: stored) else { return nil }
+        guard let data = Self.bytes(at: stored) else { return nil }
         let kind = CGImageSourceCreateWithData(data as CFData, nil)
             .flatMap(CGImageSourceGetType)
             .flatMap { UTType($0 as String) }
@@ -256,7 +266,7 @@ actor ImageCache {
     private func load(_ url: URL, checkedSince: Date?) async -> Copy? {
         let epoch = epoch
         let (file, sidecar) = paths(for: url)
-        let stored = try? Data(contentsOf: file)
+        let stored = Self.bytes(at: file)
         let validation = (try? Data(contentsOf: sidecar))
             .flatMap { try? JSONDecoder().decode(Validation.self, from: $0) }
 
