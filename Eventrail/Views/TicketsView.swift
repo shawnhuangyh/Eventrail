@@ -962,13 +962,14 @@ struct TicketDayTile: View {
     }
 
     /// The month and the day: a moment's on the chosen clock, a day alone's
-    /// as the hall's calendar has it.
+    /// as the hall's calendar has it. The figure alone either way: a day
+    /// formatted as a date is 21日 in Japanese and Chinese.
     private var face: (month: String, day: String)? {
         guard let next = round.next, let day = next.day else { return nil }
         if next.minute != nil, let date = next.date {
             let zone = clock == .local ? TimeZone.current : round.event.timeZone
             return (date.formatted(.gregorian(in: zone).month(.abbreviated)),
-                    date.formatted(.gregorian(in: zone).day()))
+                    Calendar.gregorian(in: zone).component(.day, from: date).formatted())
         }
         return (day.date().formatted(.gregorian().month(.abbreviated)), day.day.formatted())
     }

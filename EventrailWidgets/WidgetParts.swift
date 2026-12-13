@@ -205,7 +205,9 @@ struct PaymentTile: View {
                 .kerning(0.5)
                 .textCase(.uppercase)
                 .opacity(0.85)
-            Text(verbatim: payment.due.formatted(.gregorian(in: payment.timeZone).day()))
+            // The figure alone, as a round's: formatted as a date it is 21日
+            // in Japanese and Chinese.
+            Text(verbatim: Calendar.gregorian(in: payment.timeZone).component(.day, from: payment.due).formatted())
                 .font(.system(size: 15, weight: .bold))
                 .monospacedDigit()
         }
