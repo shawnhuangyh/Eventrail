@@ -84,7 +84,9 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     }
 
     /// How soon a round in progress asks for the reader.
-    nonisolated enum Urgency: Hashable, Sendable {
+    ///
+    /// In the order the list runs, which its raw value is.
+    nonisolated enum Urgency: Int, Hashable, Sendable {
         /// Its results are out, or its payment is under
         /// ``TicketTodo/urgency`` away, or past.
         case needsYou
@@ -441,8 +443,7 @@ nonisolated struct TicketRoundList {
     /// The ones that need the reader first, then the soonest next date — no
     /// date last — then the event and the order the sale runs its rounds in.
     static func byNextStep(_ lhs: TicketRound, _ rhs: TicketRound) -> Bool {
-        let rank: (TicketRound.Urgency) -> Int = { [.needsYou, .thisWeek, .later].firstIndex(of: $0) ?? 3 }
-        if lhs.urgency != rhs.urgency { return rank(lhs.urgency) < rank(rhs.urgency) }
+        if lhs.urgency != rhs.urgency { return lhs.urgency.rawValue < rhs.urgency.rawValue }
         let left = lhs.next?.date ?? .distantFuture, right = rhs.next?.date ?? .distantFuture
         return left != right ? left < right : byEvent(lhs, rhs)
     }
