@@ -920,4 +920,20 @@ nonisolated struct PassportStats {
     static func events(_ events: [Event], in scope: PassportScope) -> [Event] {
         events.filter(scope.contains)
     }
+
+    /// The year a Passport read over `scope` can be made a year in review of:
+    /// the one chosen — or the only one the library has, which All Time is
+    /// then the whole of and no chip is offered for.
+    static func reviewYear(in scope: PassportScope, of years: [Int]) -> Int? {
+        switch scope {
+        case .year(let year): year
+        case .allTime: years.count == 1 ? years.first : nil
+        }
+    }
+
+    /// Whether `year` has ended in Japan, so that its newest event is its
+    /// last.
+    static func isOver(_ year: Int, at now: Date = .now) -> Bool {
+        Calendar.gregorian(in: Event.publishedZone).component(.year, from: now) > year
+    }
 }

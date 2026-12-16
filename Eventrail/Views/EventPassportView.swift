@@ -233,6 +233,7 @@ struct EventPassportView: View {
         // Once a drawing, over the whole library: the chips read it three
         // times, in either of the places they can stand.
         let years = self.years
+        let review = PassportStats.reviewYear(in: scope, of: years)
         Group {
             if isTriptych {
                 // The columns' own margins meet between them, twice a margin.
@@ -243,7 +244,7 @@ struct EventPassportView: View {
                 // column the bar follows, and the other two ran under the
                 // title and the chips unfrosted.
                 HStack(alignment: .top, spacing: -16) {
-                    page { places(stats) }
+                    page { places(stats, review: review) }
                         .modifier(PageUnderBar(page: PassportPage.first, pages: $pagesUnderBar, isTracking: true))
                     page {
                         rankings(stats)
@@ -276,7 +277,7 @@ struct EventPassportView: View {
                 // the Duo, on Shawn's word, none does.
                 FoldSplitLayout(fold: fold) {
                     secondPage(stats)
-                    firstPage(stats)
+                    firstPage(stats, review: review)
                 }
                 .scrollEdgeEffectHidden(true, for: .top)
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barDepth = $0 }
@@ -288,7 +289,7 @@ struct EventPassportView: View {
                 }
             } else {
                 page {
-                    places(stats)
+                    places(stats, review: review)
                     tickets(stats)
                     rankings(stats)
                 }
@@ -326,10 +327,13 @@ struct EventPassportView: View {
         // single year and hides itself. Either way the filter has outlived the
         // control that sets it, and the screen falls back to what it opens on.
         .onChange(of: years) { _, available in
-            guard case .year(let year) = scope else { return }
-            if available.count <= 1 || !available.contains(year) {
+            if case .year(let year) = scope, available.count <= 1 || !available.contains(year) {
                 withAnimation(.snappy) { scope = .allTime }
             }
+            // Its picture goes with it, rather than being drawn again over
+            // all time under the year's name.
+            if case .review(let year) = sharing,
+               PassportStats.reviewYear(in: scope, of: available) != year { sharing = nil }
         }
         // Every See All opens a drawer rather than pushing a screen: every one
         // of these lists is the card it sits under, read to the end, and the
@@ -354,15 +358,16 @@ struct EventPassportView: View {
         // as anything it is read from moves.
         .sheet(item: $sharing) { card in
             PassportShareSheet(
-                card: card, scope: scope,
+                card: card, scope: shareScope(of: card),
                 drawing: ShareDrawing(revision: store.revision, placed: placings.count,
                                       rates: ExchangeRates.shared.rates?.published),
-                map: card == .summary
+                map: card == .summary || card.isReview
                     ? PassportMapPicture.Request(rect: PassportMapFrame.japan(for: venues(on: stats)),
                                                  aspect: Self.mapAspect)
-                    : nil
-            ) { picture in
-                sharedCard(card, stats: stats, picture: picture)
+                    : nil,
+                offersSpending: card.isReview && !stats.tickets.isEmpty
+            ) { picture, spending in
+                sharedCard(card, stats: stats, picture: picture, spending: spending)
             }
             .macSheetSize(.form)
         }
@@ -437,9 +442,9 @@ struct EventPassportView: View {
 
     /// The page before the fold: where the reader went, and who and where
     /// most.
-    private func firstPage(_ stats: PassportStats) -> some View {
+    private func firstPage(_ stats: PassportStats, review: Int?) -> some View {
         page {
-            places(stats)
+            places(stats, review: review)
             rankings(stats)
         }
         .modifier(PageUnderBar(page: PassportPage.first, pages: $pagesUnderBar, isTracking: barEdge == nil))
@@ -464,14 +469,18 @@ struct EventPassportView: View {
     }
 
     /// Where the reader has been: the map and its totals, the events and the
-    /// time spent at them.
+    /// time spent at them — and over them, where the page is one year's, the
+    /// way to that year as a picture.
     @ViewBuilder
-    private func places(_ stats: PassportStats) -> some View {
+    private func places(_ stats: PassportStats, review: Int?) -> some View {
         // Over the year chosen: a year of lotteries alone has nothing to
         // stamp, and is said so rather than drawn as a map of none.
         if stats.totalEvents == 0 {
             emptyState
         } else {
+            if let review {
+                PassportReviewRow(year: review) { sharing = .review(review) }
+            }
             Apart { summaryCard(stats) }
             PassportEventsCard(stats: stats, cadence: $cadence) { sharing = .events }
             Apart { timeCard(stats) }
@@ -521,10 +530,11 @@ struct EventPassportView: View {
 
     /// `card` as ``PassportShareSheet`` draws it: as it stands on screen,
     /// read over the same slice, cut the same way and in the same currency,
-    /// with the map as `picture`.
+    /// with the map as `picture` — and a year's with what the tickets cost
+    /// where `spending`.
     @ViewBuilder
     private func sharedCard(_ card: PassportCard, stats: PassportStats,
-                            picture: PassportMapPicture?) -> some View {
+                            picture: PassportMapPicture?, spending: Bool) -> some View {
         switch card {
         case .summary:
             summaryCard(stats, asPicture: true, map: picture)
@@ -548,7 +558,43 @@ struct EventPassportView: View {
                 openList: .constant(nil),
                 share: {}
             ) { _ in }
+        case .review(let year):
+            Apart { reviewCards(of: year, stats: stats, picture: picture, spending: spending) }
         }
+    }
+
+    /// A year as one picture: the Passport's own cards under the year, how
+    /// the lotteries went kept to the rate, and what the tickets cost only
+    /// where the reader asked for it.
+    private func reviewCards(of year: Int, stats: PassportStats, picture: PassportMapPicture?,
+                             spending: Bool) -> some View {
+        VStack(spacing: 14) {
+            PassportReviewHeading(year: year)
+            Apart { summaryCard(stats, asPicture: true, map: picture) }
+            rankings(stats)
+            if stats.lotteryTally.drawn > 0 {
+                PassportLotteryCard(stats: stats, limit: Self.cardLimit, isBrief: true,
+                                    openList: .constant(nil), share: {}) { _ in }
+            }
+            Apart { PassportReviewEndsCard(stats: stats, isOver: PassportStats.isOver(year)) }
+            if spending, !stats.tickets.isEmpty {
+                PassportSpendingCard(
+                    stats: stats,
+                    currency: .constant(stats.currency),
+                    defaultCurrency: defaultCurrency,
+                    isBrief: true,
+                    seatFilter: .constant(nil),
+                    openList: .constant(nil),
+                    share: {}
+                ) { _ in }
+            }
+        }
+    }
+
+    /// The slice a card's picture names itself by: the page's, or the year a
+    /// review is of — which a library of one year reads as All Time.
+    private func shareScope(of card: PassportCard) -> PassportScope {
+        if case .review(let year) = card { .year(year) } else { scope }
     }
 
     /// What a card drawn as a picture is read from, besides what cannot move
@@ -1970,6 +2016,9 @@ private struct PassportLotteryCard: View {
     let stats: PassportStats
     /// How many of the events applied for hardest the card shows.
     let limit: Int
+    /// Whether the card stops at the rate and how the rounds went, as a
+    /// year's picture draws it.
+    var isBrief = false
     /// The list of events open over the card, if any — held by the Passport,
     /// which draws it (``drawer(_:stats:)``): the card is made again as the
     /// Duo opens and folds, and an open list held here went with it.
@@ -1999,11 +2048,13 @@ private struct PassportLotteryCard: View {
             }
             headline
             outcomes
-            readings
-            if !stats.lotteryRounds.isEmpty { byRound }
-            if !stats.lotterySeats.isEmpty { bySeat }
-            if !stats.winTypes.isEmpty { entriesToWin }
-            topEntries
+            if !isBrief {
+                readings
+                if !stats.lotteryRounds.isEmpty { byRound }
+                if !stats.lotterySeats.isEmpty { bySeat }
+                if !stats.winTypes.isEmpty { entriesToWin }
+                topEntries
+            }
         }
         .padding(16)
         .panel(cornerRadius: 28)
@@ -2465,6 +2516,9 @@ private struct PassportSpendingCard: View {
     @Binding var currency: String
     /// Settings' — marked Default in the menu.
     let defaultCurrency: String
+    /// Whether the card stops at the total and the readings under it, as a
+    /// year's picture draws it.
+    var isBrief = false
     /// The class the dearest and cheapest are read over; nil for every ticket.
     /// Held by the Passport with the list below, for the reason the lottery
     /// card's list is.
@@ -2541,10 +2595,12 @@ private struct PassportSpendingCard: View {
                                          paid: paid(stats.tickets.last?.paid), label: "Lowest")
                 }
 
-                types(styles)
-                // Two tickets before there are two ends, for the reason the
-                // time card waits for two timed events.
-                if stats.tickets.count >= 2 { extremes(styles) }
+                if !isBrief {
+                    types(styles)
+                    // Two tickets before there are two ends, for the reason
+                    // the time card waits for two timed events.
+                    if stats.tickets.count >= 2 { extremes(styles) }
+                }
             }
         }
         .padding(16)

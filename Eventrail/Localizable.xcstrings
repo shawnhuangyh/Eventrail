@@ -8182,6 +8182,28 @@
         }
       }
     },
+    "First Event" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一場活動"
+          }
+        }
+      }
+    },
     "First Lottery" : {
       "comment" : "A ticket sale round: the ticket agencies' lottery after the earliest one, プレイガイド先行.",
       "localizations" : {
@@ -9183,6 +9205,29 @@
         }
       }
     },
+    "Include ticket spending" : {
+      "comment" : "A switch under the year in review picture: whether it also shows what the year's tickets cost.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケット代を含める"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含门票花费"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含門票花費"
+          }
+        }
+      }
+    },
     "Issued" : {
       "comment" : "A ticket to-do's step: the ticket has been issued or picked up.",
       "localizations" : {
@@ -9627,6 +9672,29 @@
         }
       }
     },
+    "Last Event" : {
+      "comment" : "The last event the reader went to in a year that is over, on the year in review picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后一场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後一場活動"
+          }
+        }
+      }
+    },
     "Later" : {
       "comment" : "A header on Tickets over the rounds whose next date is more than a week off.",
       "localizations" : {
@@ -9646,6 +9714,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "之後"
+          }
+        }
+      }
+    },
+    "Latest Event" : {
+      "comment" : "The newest event the reader went to in the year still running, on the year in review picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一場活動"
           }
         }
       }
@@ -21472,6 +21563,29 @@
         }
       }
     },
+    "Year in Review" : {
+      "comment" : "A picture summing up one year of the reader's events, like “2026 / Year in Review”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年間まとめ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度回顾"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度回顧"
+          }
+        }
+      }
+    },
     "Years" : {
       "localizations" : {
         "ja" : {
@@ -21578,6 +21692,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這場活動已經沒有門票了，座位和票價將不再顯示。"
+          }
+        }
+      }
+    },
+    "Your %@ as one picture, to save or share" : {
+      "comment" : "Under Year in Review on the Event Passport. The variable is a year, such as 2026.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@年を1枚の画像にまとめて保存・共有"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 %@ 年做成一张长图，可保存或分享"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將 %@ 年做成一張長圖，可儲存或分享"
           }
         }
       }

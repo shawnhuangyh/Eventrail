@@ -458,6 +458,22 @@ struct PassportStatsTests {
         #expect(PassportStats.events(Self.events, in: .allTime).count == 4)
     }
 
+    /// All Time is a year's only where the library has no other, and then no
+    /// chip offers the year.
+    @Test func offersAReviewOfOneYearAlone() {
+        #expect(PassportStats.reviewYear(in: .year(2025), of: [2025, 2023]) == 2025)
+        #expect(PassportStats.reviewYear(in: .allTime, of: [2025, 2023]) == nil)
+        #expect(PassportStats.reviewYear(in: .allTime, of: [2025]) == 2025)
+        #expect(PassportStats.reviewYear(in: .allTime, of: []) == nil)
+    }
+
+    /// A year ends as Japan's does, whatever clock the reader is on.
+    @Test func aYearIsOverOnceJapanIsInTheNext() {
+        #expect(!PassportStats.isOver(2026, at: Fixtures.date(2026, 12, 31, 23, 59)))
+        #expect(PassportStats.isOver(2026, at: Fixtures.date(2027, 1, 1)))
+        #expect(PassportStats.isOver(2025, at: Fixtures.date(2026, 12, 16)))
+    }
+
     /// A zone as far east as the calendar goes, so its New Year's midnight is
     /// still the 31st of December wherever the tests happen to run.
     @Test func readsTheYearWhereTheEventWasHeld() {
