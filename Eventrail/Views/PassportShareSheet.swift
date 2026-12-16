@@ -109,7 +109,11 @@ struct PassportMapPicture {
 
     /// The map `request` asks for, as wide as the card drawn as a picture,
     /// in `scheme` — or nil where it could not be drawn, offline say.
-    static func take(_ request: Request, scheme: ColorScheme) async -> PassportMapPicture? {
+    ///
+    /// At `displayScale`, the screen's own: Maps refuses any other, and asked
+    /// for at the picture's three, an iPad's came out with no map.
+    static func take(_ request: Request, scheme: ColorScheme,
+                     displayScale: CGFloat) async -> PassportMapPicture? {
         let width = PassportCardImage.cardWidth
         let options = MKMapSnapshotter.Options()
         options.size = CGSize(width: width, height: width / request.aspect)
@@ -121,7 +125,7 @@ struct PassportMapPicture {
         options.preferredConfiguration = configuration
         options.traitCollection = UITraitCollection { traits in
             traits.userInterfaceStyle = scheme == .dark ? .dark : .light
-            traits.displayScale = PassportCardImage.scale
+            traits.displayScale = displayScale
         }
         guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
         return PassportMapPicture(image: snapshot.image)
@@ -196,6 +200,7 @@ enum PassportCardImage {
 struct PassportShareSheet<Card: View>: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
 
     let card: PassportCard
     let scope: PassportScope
@@ -287,7 +292,7 @@ struct PassportShareSheet<Card: View>: View {
     private func draw(_ key: Key) async {
         var picture: PassportMapPicture?
         if let map {
-            picture = await PassportMapPicture.take(map, scheme: key.scheme)
+            picture = await PassportMapPicture.take(map, scheme: key.scheme, displayScale: displayScale)
             guard !Task.isCancelled else { return }
         }
         guard let image = PassportCardImage.render(content(picture), scope: scope, scheme: key.scheme),
