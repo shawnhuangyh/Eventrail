@@ -834,9 +834,13 @@ final class VenuePlaces {
     /// provider, which cannot ask Maps about a hall in Japan, refreshed every
     /// hall Maps had placed back to the register's block, or to nothing where
     /// the register graded the address below its bar.
+    ///
+    /// Nor does finding nothing take away a place found: a block or a building
+    /// another source gave is still where the hall stands when Maps and the
+    /// register come back empty.
     private static func carrying(_ fresh: Answer, from known: Answer?) -> Answer {
-        if let known, known.source == Source.maps.rawValue, known.wasFound, stillStands(known),
-           fresh.source != Source.maps.rawValue {
+        if let known, known.wasFound, stillStands(known), fresh.source != Source.maps.rawValue,
+           known.source == Source.maps.rawValue || !fresh.wasFound {
             var kept = known
             kept.asked = fresh.asked
             return kept
