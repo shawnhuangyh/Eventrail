@@ -285,10 +285,14 @@ actor ImageCache {
         }
         do {
             let (data, response) = try await session.data(for: request)
-            // Cleared while this was on its way: what it brought is drawn for
-            // whoever asked, and kept nowhere.
-            guard epoch == self.epoch else { return Copy(data: data, isKept: false) }
             let http = response as? HTTPURLResponse
+            // Cleared while this was on its way: what it brought is drawn for
+            // whoever asked, and kept nowhere — the copy held when it was
+            // asked for, where the host vouched for that or sent no picture.
+            guard epoch == self.epoch else {
+                let drawn = http?.statusCode == 200 && Self.isImage(data) ? data : stored
+                return drawn.map { Copy(data: $0, isKept: false) }
+            }
             // Unchanged, whether the host says so or sends the same bytes
             // again: the copy already drawn stays, rather than being decoded
             // a second time and swapped for an identical picture.
