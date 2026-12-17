@@ -2361,10 +2361,16 @@ final class EventStore {
     ///
     /// Edits are written after a short pause; the app leaving the foreground
     /// cuts that pause short, so the last one is committed here rather than lost.
+    /// The calendar owed that edit is brought into line here too: only the
+    /// pause cut short would have done it, and an event added just before a
+    /// glance at Notification Center had no entry until some later edit.
     func saveNow() {
         pendingSave?.cancel()
         pendingSave = nil
         commit()
+        guard owesMirror else { return }
+        owesMirror = false
+        Task { await mirrorCalendar() }
     }
 
     /// Another device's changes have landed and been folded in — see
