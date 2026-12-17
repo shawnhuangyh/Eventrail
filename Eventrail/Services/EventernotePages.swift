@@ -190,9 +190,11 @@ nonisolated enum EventernotePages {
             printed += 1
             var row = HTMLCursor(slice)
             row.advance(past: #"<a href="/actors/"#)
+            // A row that cannot be read is passed over rather than ending the
+            // list there.
             guard let path = row.take(upTo: "\""), let id = Int(path.split(separator: "/").last ?? "")
-            else { break }
-            guard row.advance(past: ">") else { break }
+            else { continue }
+            guard row.advance(past: ">") else { continue }
             let billed = (row.take(upTo: "<span") ?? row.rest).htmlText
             let count = row.text(after: ">", upTo: "</span>").flatMap(number(in:))
             let (name, reading) = splitReading(billed)
@@ -318,9 +320,10 @@ nonisolated enum EventernotePages {
         var rows = HTMLCursor(list)
         var places: [PlaceListing] = []
         while rows.advance(past: #"<a href="/places/"#) {
-            guard let path = rows.take(upTo: "\""), let id = Int(path) else { break }
-            // A hall filed with no name — a prefecture's list opens on two —
-            // is passed over rather than ending the list there.
+            // A row that cannot be read is passed over rather than ending the
+            // list there — as is a hall filed with no name, two of which a
+            // prefecture's list opens on.
+            guard let path = rows.take(upTo: "\""), let id = Int(path) else { continue }
             guard let name = rows.text(after: ">", upTo: "</a>") else { continue }
             places.append(PlaceListing(id: id, name: name))
         }
@@ -353,7 +356,7 @@ nonisolated enum EventernotePages {
         while rows.advance(past: #"<a href="/places/prefecture/"#) {
             guard let path = rows.take(upTo: "\""), let id = Int(path),
                   let listed = rows.text(after: ">", upTo: "</a>")
-            else { break }
+            else { continue }
             let (name, count) = splitCount(listed)
             guard !name.isEmpty, let count else { continue }
             prefectures.append(PrefectureListing(id: id, name: name, count: count))
@@ -390,7 +393,7 @@ nonisolated enum EventernotePages {
             while rows.advance(past: #"<a href="/actors/initial/"#) {
                 guard let kana = rows.text(after: "「", upTo: "」"),
                       let count = rows.text(after: ">", upTo: "</span>").flatMap(number(in:))
-                else { break }
+                else { continue }
                 initials.append(KanaInitial(kana: kana, count: count))
             }
         }
@@ -469,7 +472,7 @@ nonisolated enum EventernotePages {
             guard let path = rows.take(upTo: "\""),
                   let id = Int(path.split(separator: "/").last ?? ""),
                   let name = rows.text(after: ">", upTo: "</a>")
-            else { break }
+            else { continue }
             let slug = path.split(separator: "/").dropLast().joined(separator: "/")
             // The block prints no reading, and the number beside a name here is
             // the site's fan count, which this page does not carry at all.
@@ -534,10 +537,12 @@ nonisolated enum EventernotePages {
         var performers: [Performer] = []
         if let billing = section("出演者", in: html) {
             var names = HTMLCursor(billing)
+            // A name that cannot be read is passed over rather than ending the
+            // bill there, as in every list read here.
             while names.advance(past: #"<a href="/actors/"#) {
                 guard let path = names.take(upTo: "\""),
                       let name = names.text(after: ">", upTo: "</a>")
-                else { break }
+                else { continue }
                 performers.append(Performer(name: name, actorID: Int(path.split(separator: "/").last ?? "")))
             }
         }
@@ -574,9 +579,10 @@ nonisolated enum EventernotePages {
         guard let markup = section(heading, in: html) else { return [] }
         var cursor = HTMLCursor(markup)
         var links: [URL] = []
-        // Read through ``HTMLCursor/text(after:upTo:)`` rather than taken raw,
-        // so "&amp;" in a query is a "&" by the time it is parsed as a URL.
-        while let href = cursor.text(after: #"<a href=""#, upTo: "\"") {
+        // Read as text rather than taken raw, so "&amp;" in a query is a "&"
+        // by the time it is parsed as a URL. A link to nowhere is passed over
+        // rather than ending the list there.
+        while cursor.advance(past: #"<a href=""#), let href = cursor.take(upTo: "\"")?.htmlText {
             guard let url = URL(string: href), url.scheme?.hasPrefix("http") == true,
                   // The same address twice is the same link, and two rows that
                   // are the same row is one identity too few for a `ForEach`.
