@@ -179,6 +179,11 @@ actor CalendarSync {
             Self.log.info("mirrored \(events.count, privacy: .public) events, \(located, privacy: .public) with a place on the map")
             return .mirrored(events.count)
         } catch {
+            // What was saved before the failure is still waiting in the store
+            // and would go in with the next mirror's commit, which reads the
+            // calendar as it stands and writes the same entries again beside
+            // it.
+            store.reset()
             return .failed(error.localizedDescription)
         }
     }
