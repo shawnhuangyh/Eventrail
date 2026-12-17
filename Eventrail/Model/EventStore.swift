@@ -1709,9 +1709,12 @@ final class EventStore {
         // A history that failed still leaves events worth re-reading, so the
         // second pass runs either way and the first failure is the one reported.
         var landed = false
-        if let history = await importHistory(restoring: true), history.read > 0 {
-            importSummary = ImportSummary(read: history.read, added: history.added.count)
+        if let history = await importHistory(restoring: true) {
+            // An account with nothing on it yet was read all the same.
             landed = true
+            if history.read > 0 {
+                importSummary = ImportSummary(read: history.read, added: history.added.count)
+            }
         }
         if await reimportDetails() { landed = true }
 
@@ -1953,8 +1956,10 @@ final class EventStore {
         library.filter { $0.isUpcoming || !$0.isDetailed || $0.isOwedRead }
     }
 
-    /// Reads those pages a few at a time, reporting whether the pass got
-    /// through at all. An event whose page failed keeps the copy already held.
+    /// Reads those pages a few at a time, reporting whether any of them
+    /// arrived — none where there was none to read, so a run that failed to
+    /// reach the history is not called a success by a library with nothing
+    /// upcoming in it. An event whose page failed keeps the copy already held.
     ///
     /// Stops handing out pages the moment the site says it is being asked too
     /// often. The four already in flight are let finish, and everything not
@@ -1962,7 +1967,7 @@ final class EventStore {
     /// on would only have been refused for longer.
     private func reimportDetails() async -> Bool {
         let events = needsReading
-        guard !events.isEmpty else { return true }
+        guard !events.isEmpty else { return false }
         refreshStage = .reimporting(read: 0, total: events.count)
 
         let client = client
