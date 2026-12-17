@@ -324,12 +324,12 @@ struct ListingSections<Subject: Codable & Sendable>: View {
         } else {
             statistics
             section(half: .upcoming, count: hasEveryUpcoming ? upcoming.count : nil,
-                    events: upcoming, hasMore: hasMoreUpcoming)
+                    events: upcoming, hasMore: hasMoreUpcoming, isWhole: hasEveryUpcoming)
             // The count is left off while pages are still coming: a heading
             // that said "12" beside a listing the reader can keep scrolling
             // would be counting the reading, not the performer or the hall.
             section(half: .past, count: feed.hasMore ? nil : past.count,
-                    events: past, hasMore: hasMorePast)
+                    events: past, hasMore: hasMorePast, isWhole: !feed.hasMore)
             FeedFooter(feed: feed) { store.remember(feed.items) }
             if !billedMost.isEmpty { billedMostCard }
             if let refreshFailure = listing.refreshFailure {
@@ -385,7 +385,7 @@ struct ListingSections<Subject: Codable & Sendable>: View {
     // MARK: - The halves
 
     private func section(
-        half: ListingHalfView.Half, count: Int?, events: [Event], hasMore: Bool
+        half: ListingHalfView.Half, count: Int?, events: [Event], hasMore: Bool, isWhole: Bool
     ) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             CardHeader(title: half.title(of: subject), count: count) {
@@ -393,9 +393,19 @@ struct ListingSections<Subject: Codable & Sendable>: View {
             }
             .padding(.horizontal, 17)
             .padding(.top, 16)
-            .padding(.bottom, events.isEmpty ? 0 : 5)
+            .padding(.bottom, !events.isEmpty ? 5 : isWhole ? 0 : 16)
 
-            if events.isEmpty {
+            if !events.isEmpty {
+                ForEach(
+                    Array(events.prefix(Self.sectionLimit).enumerated()), id: \.element.id
+                ) { index, event in
+                    if index > 0 { Divider().opacity(0.45).padding(.leading, 12) }
+                    AppearanceRow(event: event, subject: subject) { openEvent = event }
+                        .task { await store.pageOn(feed, after: event) }
+                }
+            } else if isWhole {
+                // Not said of a past still behind pages nobody has read, all
+                // of those read being dates ahead: See All goes on to it.
                 Text(half.emptyNote)
                     .scalingFont(size: 12)
                     .foregroundStyle(.secondary)
@@ -404,14 +414,6 @@ struct ListingSections<Subject: Codable & Sendable>: View {
                     .padding(.horizontal, 17)
                     .padding(.top, 8)
                     .padding(.bottom, 17)
-            } else {
-                ForEach(
-                    Array(events.prefix(Self.sectionLimit).enumerated()), id: \.element.id
-                ) { index, event in
-                    if index > 0 { Divider().opacity(0.45).padding(.leading, 12) }
-                    AppearanceRow(event: event, subject: subject) { openEvent = event }
-                        .task { await store.pageOn(feed, after: event) }
-                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
