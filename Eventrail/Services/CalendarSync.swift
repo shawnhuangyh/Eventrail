@@ -455,10 +455,7 @@ actor CalendarSync {
         // Eventernote announces plenty of events months before it publishes a
         // time. Those land as all-day entries rather than at an invented hour.
         let isAllDay = event.startsAt == nil
-        let start = event.startsAt ?? Self.floatingDay(of: event)
-        let end = event.endsAt
-            ?? event.startsAt?.addingTimeInterval(Event.assumedLength)
-            ?? start
+        let (start, end) = Self.span(of: event)
         // An all-day entry has no zone: Calendar draws it on its day wherever
         // the diary is read, and reads its dates back as this device's
         // midnight and last second of that day. So it is written floating and
@@ -508,6 +505,24 @@ actor CalendarSync {
             changed = true
         }
         return changed
+    }
+
+    /// When the event's entry starts and ends: ``Event/assumedLength`` after
+    /// the start where no end is published, and on its day alone where no
+    /// start is, whatever end is printed.
+    ///
+    /// Never an end before the start, which a copy stored by an older build
+    /// can hold: an end past midnight kept on the evening's own day, or one
+    /// left behind on the day the event moved from. EventKit refuses such an
+    /// entry, and one refusal ends the whole mirror: nothing in the calendar
+    /// was written again until that event left the library.
+    nonisolated static func span(of event: Event, in calendar: Calendar = .current) -> (start: Date, end: Date) {
+        guard let start = event.startsAt else {
+            let day = floatingDay(of: event, in: calendar)
+            return (day, day)
+        }
+        if let end = Event.inOrder(nil, start, event.endsAt).ends, end > start { return (start, end) }
+        return (start, start.addingTimeInterval(Event.assumedLength))
     }
 
     /// Whether an entry's date falls on `day`, on this device's clock.
