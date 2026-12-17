@@ -1941,14 +1941,16 @@ final class EventStore {
     /// refresh would be a great many requests for facts that cannot move.
     /// One never read is fetched whenever it falls, which is what fills in a
     /// freshly imported history; a page that fails stays undetailed and is
-    /// picked up again by the next refresh.
+    /// picked up again by the next refresh. So is one the account's list says
+    /// has moved, whose page was not read again before its day went by
+    /// (``Event/isOwedRead``).
     ///
     /// Not held to ``PageReads/freshness``, however recently a page was read:
     /// this is the reader tapping Refresh, and a refresh they asked for reads
     /// what they asked it to. The window governs only what the app reads by
     /// itself — see ``isStale(_:)``.
     private var needsReading: [Event] {
-        library.filter { $0.isUpcoming || !$0.isDetailed }
+        library.filter { $0.isUpcoming || !$0.isDetailed || $0.isOwedRead }
     }
 
     /// Reads those pages a few at a time, reporting whether the pass got
