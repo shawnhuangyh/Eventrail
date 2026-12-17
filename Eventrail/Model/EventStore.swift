@@ -1032,7 +1032,16 @@ final class EventStore {
     /// built from a row's columns each time: a selection of hundreds is
     /// turned into events this way at every redraw.
     func event(id: Event.ID) -> Event? {
-        facts(ofRow: id) ?? entries[id]?.kept ?? seen[id]
+        facts(ofRow: id) ?? factsOutsideRow(id)
+    }
+
+    /// The copy held of an event with no row of its own: its entry's where
+    /// the reader keeps it, else what Search or its own page brought — which
+    /// is where ``apply(_:asked:announcing:)`` puts a read of one taken out of
+    /// the library, over the older copy its entry still carries.
+    private func factsOutsideRow(_ id: Event.ID) -> Event? {
+        guard let entry = entries[id], let kept = entry.kept else { return seen[id] }
+        return entry.inLibrary || entry.isFavorite ? kept : seen[id] ?? kept
     }
 
     /// The clock the library's copy of an event keeps, read through the
@@ -1040,7 +1049,7 @@ final class EventStore {
     /// columns — what ``FollowedDates/hallZone`` asks of every Following date
     /// on every redraw.
     func keptTimeZone(of id: Event.ID) -> TimeZone? {
-        (facts(ofRow: id) ?? entries[id]?.kept ?? seen[id])?.timeZone
+        (facts(ofRow: id) ?? factsOutsideRow(id))?.timeZone
     }
 
     // MARK: - Writing

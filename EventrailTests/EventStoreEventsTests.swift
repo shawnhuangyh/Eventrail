@@ -79,6 +79,24 @@ struct EventStoreEventsTests {
         #expect(store.departedEvents == ["1", "2", "3"])
     }
 
+    /// A page read again for an event taken out of the library is held beside
+    /// the copy its entry still carries, and is the one to draw.
+    @Test func anEventTakenOutIsDrawnAsLastRead() throws {
+        let store = store()
+        let entry = LibraryEntry(eventID: "7")
+        store.database.context.insert(entry)
+        entry.inLibrary = false
+        entry.modified = .now
+        entry.kept = Fixtures.event(id: "7", title: "As it was")
+        try store.database.context.save()
+        store.database.onRemoteChanges?()
+        #expect(store.event(id: "7")?.title == "As it was")
+
+        store.apply(Fixtures.event(id: "7", title: "As its page says", isDetailed: true), asked: .now)
+        #expect(store.event(id: "7")?.title == "As its page says")
+        #expect(store.library.isEmpty)
+    }
+
     @Test func anEventTakenOutIsNotListed() {
         let store = store()
         let event = Fixtures.event(id: "1")
