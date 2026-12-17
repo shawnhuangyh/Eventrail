@@ -111,6 +111,14 @@ struct AccountFinder: View {
     @State private var failure: String?
     @FocusState private var isFocused: Bool
 
+    /// Opens on the name already settled on, where a screen comes back to the
+    /// question — the welcome's Back. Opened empty, it took the answer back
+    /// without a word, and Continue went on with no account linked.
+    init(chosen: Binding<EventernoteProfile?>) {
+        _chosen = chosen
+        _typed = State(initialValue: chosen.wrappedValue?.handle ?? "")
+    }
+
     private var query: String { typed.trimmingCharacters(in: .whitespaces) }
 
     var body: some View {
@@ -135,7 +143,9 @@ struct AccountFinder: View {
                     .padding(.horizontal, 6)
             }
         }
-        .onAppear { typed = store.eventernoteHandle ?? "" }
+        .onAppear {
+            if typed.isEmpty { typed = store.eventernoteHandle ?? "" }
+        }
         .task(id: query) { await look() }
     }
 
@@ -202,6 +212,11 @@ struct AccountFinder: View {
     /// keystroke rather than on every one. `task(id:)` cancels the previous
     /// look on each change, so only the name they stopped on is ever asked for.
     private func look() async {
+        // Already confirmed: the answer this screen was opened with.
+        if let chosen, chosen.handle == query {
+            found = chosen
+            return
+        }
         found = nil
         chosen = nil
         missed = false
