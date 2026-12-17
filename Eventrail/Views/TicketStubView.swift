@@ -556,7 +556,9 @@ struct TicketStubView: View {
     private struct Drawing: Hashable {
         let face: TicketStubFace
         let options: TicketStubOptions
-        let hasFlyer: Bool
+        /// The picture itself: one flyer loaded over another is another image
+        /// to draw, and not only whether there is one.
+        let flyer: UIImage?
     }
 
     private struct Drawn {
@@ -571,7 +573,7 @@ struct TicketStubView: View {
 
     var body: some View {
         let face = face
-        let drawing = Drawing(face: face, options: options, hasFlyer: flyer != nil)
+        let drawing = Drawing(face: face, options: options, flyer: flyer)
         let file = drawn?.drawing == drawing ? drawn?.file : nil
         VStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -617,7 +619,7 @@ struct TicketStubView: View {
     /// Draws the image for `drawing` and writes it to a file, throwing away
     /// the one it replaces.
     private func draw(_ drawing: Drawing) async {
-        let ticket = TicketStub(face: drawing.face, options: drawing.options, flyer: drawing.hasFlyer ? flyer : nil)
+        let ticket = TicketStub(face: drawing.face, options: drawing.options, flyer: drawing.flyer)
         guard let image = TicketStubImage.render(ticket),
               let file = try? await TicketStubImage.files.write(image, named: ImageCache.fileName(drawing.face.title))
         else { return }
