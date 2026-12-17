@@ -279,11 +279,19 @@ struct VenueView: View {
     /// or nil where it holds none. Members type it, often in full-width
     /// figures — ０３－３２１６－０５５５, which a `tel:` link carried as
     /// percent-escapes no phone dials — and now and then as 非公開.
+    ///
+    /// The first number alone: the hours written after it (10:00〜17:00), or a
+    /// second line's number, run on to it made one no phone has.
     nonisolated static func dialURL(for phone: String) -> URL? {
         let halfwidth = phone.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? phone
-        let number = String(halfwidth.filter { $0.isASCII && ($0.isNumber || $0 == "+") })
-        guard number.filter(\.isNumber).count >= 6 else { return nil }
-        return URL(string: "tel:\(number)")
+        // Groups of figures, bracketed or not, with no more than a space or a
+        // dash between one and the next — and not an hour, 10:00 or 10時.
+        let written = /\+?(?:\([0-9]+\)|[0-9]+)(?: ?[-‐‑‒–—―−ｰー.]? ?(?![0-9]{1,2}[:時])(?:\([0-9]+\)|[0-9]+))*/
+        for match in halfwidth.matches(of: written) {
+            let number = match.output.filter { $0.isASCII && ($0.isNumber || $0 == "+") }
+            if number.count(where: \.isNumber) >= 6 { return URL(string: "tel:\(number)") }
+        }
+        return nil
     }
 
     /// One published fact about the hall, and where tapping it goes when the
