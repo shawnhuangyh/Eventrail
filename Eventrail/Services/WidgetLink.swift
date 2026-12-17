@@ -31,6 +31,9 @@ final class WidgetLink {
     /// What was last written — read back from the file the first time, so a
     /// launch that finds the library as it left it asks no widget to draw.
     private var written: WidgetLibrary?
+    /// The answers written down whose files are still there — see
+    /// ``takeAnswers(into:)``.
+    private var taken: Set<URL> = []
     private let sending = AfterBurst()
 
     private init() {}
@@ -42,15 +45,18 @@ final class WidgetLink {
         guard !isMac else { return }
         sending.run { [weak self, weak store] in
             guard let self, let store else { return }
-            await write(WidgetLibrary(store, display: .stored))
+            // The answers this copy carries: one taken in while it is being
+            // written waits for the next.
+            await write(WidgetLibrary(store, display: .stored), carrying: taken)
         }
     }
 
-    private func write(_ library: WidgetLibrary) async {
+    private func write(_ library: WidgetLibrary, carrying answers: Set<URL>) async {
         guard let folder = WidgetLibrary.folder, let file = WidgetLibrary.file else { return }
         let before = written ?? WidgetLibrary.read()
         guard library != before else {
             written = library
+            if letGo(of: answers) { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.lotteries) }
             return
         }
         do {
@@ -63,7 +69,7 @@ final class WidgetLink {
         // Only the widgets whose part changed: a note typed on a past event
         // moves On This Day and nothing else.
         if library.upcoming != before?.upcoming { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.nextEvent) }
-        if library.rounds != before?.rounds || library.payments != before?.payments {
+        if letGo(of: answers) || library.rounds != before?.rounds || library.payments != before?.payments {
             WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.lotteries)
         }
         if library.memories != before?.memories { WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.onThisDay) }
@@ -79,8 +85,21 @@ final class WidgetLink {
         try encoder.encode(library).write(to: file, options: .atomic)
     }
 
+    /// Throws away the answers the copy just written carries, and says
+    /// whether there were any: the widget left their rounds out until now,
+    /// and whatever the library says of them from here on is what it draws.
+    private func letGo(of answers: Set<URL>) -> Bool {
+        guard !answers.isEmpty else { return false }
+        for file in answers { try? FileManager.default.removeItem(at: file) }
+        taken.subtract(answers)
+        return true
+    }
+
     /// Writes down every result given from the Lotteries widget since the app
-    /// last ran, and lets go of each.
+    /// last ran. Each is let go of once the widgets' copy carries it
+    /// (``send(from:)``): let go of here, the widget drew the copy from before
+    /// and asked Won or Lost again about a round just answered. Until then it
+    /// is not written down a second time.
     ///
     /// Only where the round is still waiting and its results day has come:
     /// the widget offered Won and Lost only then, and a result written since
@@ -95,13 +114,10 @@ final class WidgetLink {
         guard !isMac, !store.libraryFileIsBlocked else { return }
         let waiting = WidgetAnswer.waiting()
         guard !waiting.isEmpty else { return }
-        for (file, answer) in waiting.sorted(by: { $0.answer.given < $1.answer.given }) {
+        for (file, answer) in waiting.sorted(by: { $0.answer.given < $1.answer.given }) where !taken.contains(file) {
             give(answer, in: store)
-            try? FileManager.default.removeItem(at: file)
+            taken.insert(file)
         }
-        // The widget left these rounds out until now; whatever the library
-        // says of them from here on is what it draws.
-        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.lotteries)
     }
 
     /// One answer written down, where the rules above allow.
