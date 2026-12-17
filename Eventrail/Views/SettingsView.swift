@@ -92,6 +92,8 @@ struct SettingsView: View {
                         notificationsRow
                         SettingRowDivider()
                         ticketRoundsRow
+                        SettingRowDivider()
+                        performerGroupsRow
                     }
                     SettingSection("Backup") {
                         exportRow
@@ -165,6 +167,12 @@ struct SettingsView: View {
     /// screen of their own — see ``TicketRoundsView``.
     private var ticketRoundsRow: some View {
         SettingLink("ticket", "Ticket Rounds") { TicketRoundsView() }
+    }
+
+    /// Who is in each of the reader's performer groups, and how a group and
+    /// its members are counted — see ``PerformerGroupsView``.
+    private var performerGroupsRow: some View {
+        SettingLink("person.3", "Performer Groups") { PerformerGroupsView() }
     }
 
     private static let systemSettings = URL(string: UIApplication.openSettingsURLString)!

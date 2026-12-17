@@ -1181,6 +1181,7 @@ final class LibraryDatabase {
         if let settings = held.settings {
             archive.recentSearches = settings.searches
             if settings.saleRoundsChanged != .distantPast { archive.saleRounds = settings.rounds }
+            if settings.performerGroupsChanged != .distantPast { archive.performerGroups = settings.groups }
             archive.eventernoteAccount = settings.eventernoteAccount
             archive.eventernoteProfile = settings.eventernoteProfile
             archive.lastRefreshed = settings.lastRefreshed
@@ -1381,13 +1382,18 @@ final class LibraryDatabase {
         let rounds = archive.saleRounds.flatMap { theirs in
             theirs.modified > (held?.saleRoundsChanged ?? .distantPast) ? theirs : nil
         }
+        // The groups the same way, for the same reason.
+        let groups = archive.performerGroups.flatMap { theirs in
+            theirs.modified > (held?.performerGroupsChanged ?? .distantPast) ? theirs : nil
+        }
         let saysSomething = archive.recentSearches.modified != .distantPast || archive.eventernoteAccount != nil
             || archive.lastRefreshed != nil || archive.lastImported != nil
         let writesRest = saysSomething && (holds.map({ $0 != wanted }) ?? true)
-        if writesRest || rounds != nil {
+        if writesRest || rounds != nil || groups != nil {
             let settings = held ?? LibrarySettings()
             if held == nil { context.insert(settings) }
             if let rounds { settings.rounds = rounds }
+            if let groups { settings.groups = groups }
             if writesRest {
                 settings.searches = archive.recentSearches
                 settings.eventernoteAccount = archive.eventernoteAccount

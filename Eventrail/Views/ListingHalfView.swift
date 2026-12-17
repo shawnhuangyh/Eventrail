@@ -27,6 +27,17 @@ nonisolated enum ListingSubject: Hashable {
         case .venue(let name): event.venue == name
         }
     }
+
+    /// Whether one of the reader's events counts for this subject: a hall as
+    /// ``includes(_:)`` has it, a performer through the reader's `groups` —
+    /// read as `counting` says, or with none as their own page reads it, every
+    /// event they were at (``PerformerGroups/counts(_:on:counting:)``).
+    func counts(_ event: Event, groups: PerformerGroups, counting: PerformerCounting?) -> Bool {
+        switch self {
+        case .performer(let name): groups.counts(name, on: event, counting: counting)
+        case .venue: includes(event)
+        }
+    }
 }
 
 /// One half of a listing in full — every upcoming date, or everything already

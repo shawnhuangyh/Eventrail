@@ -332,7 +332,8 @@ nonisolated final class FollowedPerformer {
 }
 
 /// What belongs to the whole library rather than to one event: the linked
-/// account, recent searches and when the account was last read. One row,
+/// account, recent searches, when the account was last read, the reader's
+/// ticket rounds and who is in each of their performer groups. One row,
 /// however many devices wrote one.
 @Model
 nonisolated final class LibrarySettings {
@@ -351,6 +352,10 @@ nonisolated final class LibrarySettings {
     /// answer, dated as a whole as the searches are.
     var saleRounds: String = ""
     var saleRoundsChanged: Date = Date.distantPast
+    /// Who is in each group the reader has said so of (``PerformerGroup``):
+    /// JSON, empty for none. One answer, dated as a whole as the rounds are.
+    var performerGroups: String = ""
+    var performerGroupsChanged: Date = Date.distantPast
 
     init() {}
 }
@@ -861,6 +866,14 @@ nonisolated extension LibrarySettings {
         }
     }
 
+    var groups: Stamped<[PerformerGroup]> {
+        get { Stamped(PerformerGroupText.groups(inText: performerGroups), at: performerGroupsChanged) }
+        set {
+            update(\.performerGroups, to: PerformerGroupText.text(of: newValue.value))
+            update(\.performerGroupsChanged, to: newValue.modified)
+        }
+    }
+
     var eventernoteAccount: Stamped<String?>? {
         get { accountChanged.map { Stamped(account, at: $0) } }
         set {
@@ -894,6 +907,7 @@ nonisolated extension LibrarySettings {
     func absorb(_ other: LibrarySettings) {
         if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
         if other.saleRoundsChanged > saleRoundsChanged { rounds = other.rounds }
+        if other.performerGroupsChanged > performerGroupsChanged { groups = other.groups }
         if (other.accountChanged ?? .distantPast) > (accountChanged ?? .distantPast) {
             eventernoteAccount = other.eventernoteAccount
             eventernoteProfile = other.eventernoteProfile

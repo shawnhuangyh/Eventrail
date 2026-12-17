@@ -475,8 +475,14 @@ nonisolated struct PassportStats {
     /// The lottery figures are counted over `applied` where it is given — the
     /// whole of the slice's past, every event the reader tried for whether or
     /// not they won — and over the attended events otherwise.
+    ///
+    /// The performers are counted through the reader's `groups`, read as
+    /// `counting` says (``PerformerGroups/names(on:counting:)``): a group and
+    /// the members billed beside it are one name or the members' several,
+    /// never both.
     init(events attended: [Event], lotteriesOf applied: [Event]? = nil,
          currency: String = Currencies.yen, rates: CurrencyRates? = nil,
+         groups: PerformerGroups = .none, counting: PerformerCounting = .groups,
          tracking: (Event) -> Tracking) {
         let events = attended.sortedIndirectly { $0.sortDate > $1.sortDate }
         self.events = events
@@ -500,8 +506,9 @@ nonisolated struct PassportStats {
         var venuePrefectures: [String: String] = [:]
         for event in events {
             // Counted once per event however the page bills them: a performer
-            // named twice on one event is one event they were at.
-            for name in Set(event.performers.map(\.name)) {
+            // named twice on one event is one event they were at — and a
+            // group and its members once, as the reader counts them.
+            for name in groups.names(on: event, counting: counting) {
                 performerCounts[name, default: 0] += 1
             }
             // An event still counts when it was a stream or the room was never

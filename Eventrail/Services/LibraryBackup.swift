@@ -119,7 +119,11 @@ nonisolated struct LibraryBackup: Sendable {
     /// 19: a round carries the page it is applied for or bought on
     /// (``LotteryEntry/link``). A build that has never heard of it would drop
     /// it.
-    static let currentFormat: UInt8 = 19
+    ///
+    /// 20: the library carries who is in each of the reader's performer
+    /// groups (``PerformerGroup``). A build that has never heard of them
+    /// would drop them, and count every group and its members apart again.
+    static let currentFormat: UInt8 = 20
 
     var app: String
     var created: Date

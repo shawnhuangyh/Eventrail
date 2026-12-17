@@ -261,13 +261,24 @@ struct ListingPageHeader<Subtitle: View>: View {
 /// upcoming date sits at the front of it. That is what lets the page split
 /// the listing in two and still count the upcoming half honestly while the
 /// past half is still paging in.
-struct ListingSections<Subject: Codable & Sendable>: View {
+struct ListingSections<Subject: Codable & Sendable, Cards: View>: View {
     @Environment(EventStore.self) private var store
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
 
     let subject: ListingSubject
     let listing: ListingRead<Subject>
     @Binding var openEvent: Event?
+    /// What the page adds of its own over who is billed there most — a
+    /// performer's group, or the groups they are in.
+    @ViewBuilder let cards: Cards
+
+    init(subject: ListingSubject, listing: ListingRead<Subject>, openEvent: Binding<Event?>,
+         @ViewBuilder cards: () -> Cards) {
+        self.subject = subject
+        self.listing = listing
+        _openEvent = openEvent
+        self.cards = cards()
+    }
 
     /// How much of each half a section shows before sending the rest to a
     /// screen of its own. Enough to say what is coming and what has just
@@ -331,6 +342,7 @@ struct ListingSections<Subject: Codable & Sendable>: View {
             section(half: .past, count: feed.hasMore ? nil : past.count,
                     events: past, hasMore: hasMorePast, isWhole: !feed.hasMore)
             FeedFooter(feed: feed) { store.remember(feed.items) }
+            cards
             if !billedMost.isEmpty { billedMostCard }
             if let refreshFailure = listing.refreshFailure {
                 RefreshFailureNote(message: refreshFailure)
@@ -356,14 +368,16 @@ struct ListingSections<Subject: Codable & Sendable>: View {
 
     /// How many of the library's events the reader went to here — over the
     /// library rather than the listing read so far, so the number is the whole
-    /// of it however little of the listing has been paged in — see
-    /// ``ListingSubject/includes(_:)`` — opening what they were
+    /// of it however little of the listing has been paged in — a member's
+    /// counting the events their group was billed for alone, see
+    /// ``ListingSubject/counts(_:groups:counting:)`` — opening what they were
     /// (``AttendedHistoryView``) where there are any. Not offering this page
     /// again from there, since it is the page underneath.
     @ViewBuilder
     private var attendedTile: some View {
+        let groups = store.performerGroups
         let count = store.library.count {
-            store.hasAttended($0) && subject.includes($0)
+            store.hasAttended($0) && subject.counts($0, groups: groups, counting: nil)
         }
         let tile = StatTile(tint: .trackAttended, value: count.formatted(), label: "You attended")
         if count > 0 {
@@ -519,6 +533,12 @@ struct ListingSections<Subject: Codable & Sendable>: View {
         }
         .padding(.horizontal, 26)
         .padding(.top, 2)
+    }
+}
+
+extension ListingSections where Cards == EmptyView {
+    init(subject: ListingSubject, listing: ListingRead<Subject>, openEvent: Binding<Event?>) {
+        self.init(subject: subject, listing: listing, openEvent: openEvent) { EmptyView() }
     }
 }
 

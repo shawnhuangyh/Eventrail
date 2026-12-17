@@ -1517,6 +1517,31 @@ final class EventStore {
         return round
     }
 
+    /// Who is in each group the reader has said so of (``PerformerGroup``),
+    /// synced with the library — what every count of performers reads a bill
+    /// through (``PerformerCounting``).
+    var performerGroups: PerformerGroups {
+        let text = settings?.performerGroups ?? ""
+        if let keptGroups, keptGroups.text == text { return keptGroups.groups }
+        let groups = PerformerGroups(PerformerGroupText.groups(inText: text))
+        keptGroups = (text, groups)
+        return groups
+    }
+
+    /// ``performerGroups`` as last read from its column: every event the
+    /// Passport counts asks it, and the column is JSON.
+    @ObservationIgnored private var keptGroups: (text: String, groups: PerformerGroups)?
+
+    /// Keeps `members` as who is in `group` — and `group` as no group at all
+    /// where nobody is, not suggested again (``PerformerGroups/dismissed``).
+    func setMembers(_ members: [String], of group: String) {
+        let kept = performerGroups.kept
+        let groups = PerformerGroups.setting(members, of: group, in: kept)
+        guard groups != kept else { return }
+        makeSettingsRow().groups = Stamped(groups)
+        save()
+    }
+
     func clearRecentSearches() {
         let settings = makeSettingsRow()
         settings.searches = Stamped([])

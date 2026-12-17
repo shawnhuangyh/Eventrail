@@ -125,6 +125,10 @@ struct EventPassportView: View {
     @State private var spendingCurrency: String?
     /// Where an open iPhone Duo's fold crosses the screen — see ``body``.
     @State private var fold: Fold?
+    /// How a group and its members are counted — see ``PerformerCounting``.
+    @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
+    /// Whether Performer Groups is open over the screen, from Top Performers.
+    @State private var openGroups: PerformerGroupsOpening?
 
     /// Whether the Duo is opening onto a screen whose fold is not known yet
     /// — see ``View/readingDuoOpening(into:fold:)``.
@@ -198,12 +202,15 @@ struct EventPassportView: View {
         let attended = past.filter(store.hasAttended)
         let currency = currency
         let rates = ExchangeRates.shared.rates
+        let groups = store.performerGroups
+        let counting = counting
         let key = PassportStatsMemo.Key(revision: store.revision, scope: scope, currency: currency, rates: rates,
+                                        groups: groups, counting: counting,
                                         past: past.map(\.id), attended: attended.map(\.id))
         return statsMemo.stats(for: key) {
             PassportStats(events: PassportStats.events(attended, in: scope),
                           lotteriesOf: PassportStats.events(past, in: scope),
-                          currency: currency, rates: rates) {
+                          currency: currency, rates: rates, groups: groups, counting: counting) {
                 store.tracking(for: $0)
             }
         }
@@ -354,6 +361,7 @@ struct EventPassportView: View {
             PassportSpendingCard.drawer($0, stats: stats, seatFilter: seatFilter)
         }
         .sheet(item: $reviewing) { TicketReviewView(events: $0.events).macSheetSize(.form) }
+        .sheet(item: $openGroups) { _ in PerformerGroupsSheet().macSheetSize(.form) }
         // A card as a picture, drawn from the card as it stands; drawn again
         // as anything it is read from moves.
         .sheet(item: $sharing) { card in
@@ -891,8 +899,13 @@ struct EventPassportView: View {
     private func performersCard(_ stats: PassportStats) -> some View {
         rankCard(.performers, title: "Top Performers", rows: stats.topPerformers, total: stats.totalEvents,
                  tint: .trackAttended, showsShare: true,
-                 seeAll: stats.topPerformers.count > Self.cardLimit
-                     ? .performers(scope) : nil) { AttendedLink(subject: .performer($0.name), scope: scope) }
+                 seeAll: stats.topPerformers.count > Self.cardLimit ? .performers(scope) : nil) {
+            AttendedLink(subject: .performer($0.name), scope: scope, counting: counting)
+        } control: {
+            PerformerCountingMenu(counting: $counting, hasGroups: !store.performerGroups.isEmpty) {
+                openGroups = PerformerGroupsOpening()
+            }
+        }
     }
 
     private func venuesCard(_ stats: PassportStats) -> some View {
@@ -909,15 +922,17 @@ struct EventPassportView: View {
     /// A row opens what the reader went to there, in this slice
     /// (``AttendedHistoryView``), the performer's or the hall's own page a row
     /// further on.
-    private func rankCard<Value: Hashable>(
+    private func rankCard<Value: Hashable, Control: View>(
         _ card: PassportCard, title: LocalizedStringKey, rows: [PassportStats.Ranking], total: Int,
         tint: Color, showsShare: Bool, seeAll: PassportRanking?,
-        destination: @escaping (PassportStats.Ranking) -> Value
+        destination: @escaping (PassportStats.Ranking) -> Value,
+        @ViewBuilder control: () -> Control = { EmptyView() }
     ) -> some View {
         let shown = Array(rows.prefix(Self.cardLimit))
         let most = max(1, shown.first?.count ?? 1)
         return VStack(alignment: .leading, spacing: 13) {
             CardHeader(title: title) {
+                control()
                 PassportShareButton { sharing = card }
             }
             ForEach(shown) { row in
@@ -1043,6 +1058,8 @@ private final class PassportStatsMemo {
         let scope: PassportScope
         let currency: String
         let rates: CurrencyRates?
+        let groups: PerformerGroups
+        let counting: PerformerCounting
         let past: [Event.ID]
         let attended: [Event.ID]
     }
@@ -1378,13 +1395,17 @@ private struct PassportRankingSheet: View {
     /// Passport's own stack — see ``body``.
     @Environment(\.closesPassportDrawer) private var closesBesideFold
 
+    /// How a group and its members are counted, as on the card.
+    @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
+
     let ranking: PassportRanking
 
     /// Read here rather than handed in, for the reason the screen reads it:
     /// one slice, derived from the library, so nothing can be stale.
     private var stats: PassportStats {
         PassportStats(events: PassportStats.events(store.library.filter(store.hasAttended),
-                                                  in: ranking.scope)) {
+                                                  in: ranking.scope),
+                      groups: store.performerGroups, counting: counting) {
             store.tracking(for: $0)
         }
     }
@@ -1435,7 +1456,8 @@ private struct PassportRankingSheet: View {
                         // opens it.
                         NavigationLink(value: AttendedLink(
                             subject: ranking.isPerformers ? .performer(row.name) : .venue(row.name),
-                            scope: ranking.scope)) { label }
+                            scope: ranking.scope,
+                            counting: ranking.isPerformers ? counting : nil)) { label }
                             .buttonStyle(.plain)
                     }
                 }
@@ -3429,4 +3451,53 @@ private struct PassportBar: View {
         EventPassportView()
     }
     .library(EventStore.preview)
+}
+
+/// Performer Groups opened from Top Performers — a value of its own for
+/// `sheet(item:)`, which opens on what it is handed rather than on a flag
+/// read later.
+struct PerformerGroupsOpening: Identifiable {
+    let id = UUID()
+}
+
+/// How Top Performers counts a group and its members, as a capsule in the
+/// card's header beside its Share, opening the two ways (``PerformerCounting``)
+/// and Performer Groups. Before any group is kept it says nothing about
+/// counting — there is nothing to count either way — and opens the way to
+/// keeping one. Left out of the card drawn as a picture.
+struct PerformerCountingMenu: View {
+    @Binding var counting: PerformerCounting
+    let hasGroups: Bool
+    let openGroups: () -> Void
+
+    var body: some View {
+        Menu {
+            if hasGroups {
+                Picker("Count Performers", selection: $counting) {
+                    ForEach(PerformerCounting.allCases) { Text($0.label).tag($0) }
+                }
+                Divider()
+            }
+            Button("Performer Groups", systemImage: "person.3", action: openGroups)
+        } label: {
+            HStack(spacing: 5) {
+                if hasGroups {
+                    Text(counting.label)
+                        .font(.system(size: 14, weight: .semibold))
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                } else {
+                    Image(systemName: "person.3")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+            }
+            .passportHeaderCapsule()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Count Performers"))
+        .accessibilityValue(hasGroups ? Text(counting.label) : Text(verbatim: ""))
+        .sensoryFeedback(.selection, trigger: counting)
+        .leftOutOfPassportImage()
+    }
 }

@@ -30,6 +30,9 @@ struct MeView: View {
     @State private var editingRound: TicketRound?
     /// Which clock the card's deadlines are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
+    /// How a group and its members are counted in Performers Seen — see
+    /// ``PerformerCounting``.
+    @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
     @State private var isLinking = false
     @State private var isConfirmingUnlink = false
     @State private var isShowingSettings = false
@@ -552,7 +555,10 @@ struct MeView: View {
                     // undisclosed room adds none — see ``Event/isAtHall``.
                     passportTile(Set(attended.filter(\.isAtHall).map(\.venue)).count, tint: .trackTicket,
                                  label: "Venues visited", isFirst: false)
-                    passportTile(Set(attended.flatMap { $0.performers.map(\.name) }).count,
+                    // A group and its members once, as the Passport counts
+                    // them — see ``PerformerCounting``.
+                    let groups = store.performerGroups
+                    passportTile(Set(attended.flatMap { groups.names(on: $0, counting: counting) }).count,
                                  tint: .trackAttended, label: "Performers seen", isFirst: false)
                 }
             }

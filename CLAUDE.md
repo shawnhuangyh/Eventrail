@@ -63,6 +63,7 @@ xcodebuild test -scheme Eventrail -destination 'platform=iOS Simulator,name=iPho
 - To-dos (`TicketTodo`, `TicketRound`) are read off the rounds, never stored.
 - A round can cover several events: count it once (`SharedRounds.owners`, `Tracking.counted(on:owners:)`).
 - Rounds, classes and places are stored as printed; show them through `label`, `badge`, `TicketNames` and `PlaceNames`.
+- **Count performers through `PerformerGroups`** (`names(on:counting:)`), never the bill alone: a group and the members the reader named are counted once, by group or by member (`PerformerCounting`).
 - Every way out of the library asks first, through `confirmingRemoval`.
 - **A new field** on `Event`, `Tracking`, `FollowingRead` or `PerformerProfile` needs a column with a default, its accessor, `decodeIfPresent` and, on `Tracking`, a `Tracking.Field`. A new list on `Tracking` follows `unsaid`. Bump `LibraryBackup.currentFormat`.
 

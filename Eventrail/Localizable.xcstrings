@@ -4,6 +4,29 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ is a member of %@. Picking members for it takes it out." : {
+      "comment" : "On a performer's member picker, when the performer is already a member of a group: a group is never in another, so picking members takes them out of it. The first %@ is the performer, the second the list of their groups.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@のメンバーです。メンバーを選ぶと、%2$@から外れます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 是 %2$@ 的成员。为其选择成员后，将不再属于 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 是 %2$@ 的成員。為其選擇成員後，將不再屬於 %2$@。"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "ja" : {
@@ -1753,6 +1776,29 @@
         }
       }
     },
+    "^[%lld member](inflect: true)" : {
+      "comment" : "How many members a group has.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メンバー%lld人"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 位成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 位成員"
+          }
+        }
+      }
+    },
     "^[%lld past event](inflect: true) without a ticket" : {
       "localizations" : {
         "ja" : {
@@ -2601,6 +2647,29 @@
         }
       }
     },
+    "A group counts for each of its members, never as itself. Where an event bills the group alone, every member counts." : {
+      "comment" : "Under the By Group / By Member switch, with By Member chosen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループは各メンバーとして数え、グループ自体は数えません。グループ名だけが記載されたイベントは、全メンバーを数えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合计入每位成员，组合本身不计。活动只列出组合名时，计入全部成员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合計入每位成員，組合本身不計。活動只列出組合名稱時，計入全部成員。"
+          }
+        }
+      }
+    },
     "A keepsake image to save or share" : {
       "comment" : "Under Ticket Stub on an event's sheet, where no seat is written down to mask.",
       "localizations" : {
@@ -2642,6 +2711,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可分享的紀念圖片——先遮住座位"
+          }
+        }
+      }
+    },
+    "A member billed beside their group counts under the group. Billed without it, they count as themselves." : {
+      "comment" : "Under the By Group / By Member switch, with By Group chosen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループと一緒に出演したメンバーはグループとして数えます。グループなしで出演した場合は、メンバー本人として数えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与组合一同出演的成员计入组合；不随组合出演时，计入成员本人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與組合一同出演的成員計入組合；不隨組合出演時，計入成員本人。"
           }
         }
       }
@@ -2930,6 +3022,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增活動"
+          }
+        }
+      }
+    },
+    "Add Group" : {
+      "comment" : "A button on Performer Groups that adds a group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增組合"
           }
         }
       }
@@ -3442,6 +3557,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已新增"
+          }
+        }
+      }
+    },
+    "Also Billed With" : {
+      "comment" : "A section header on a group's member picker: the other names billed beside the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他の共演者"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他同台艺人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他同台藝人"
           }
         }
       }
@@ -4275,6 +4413,29 @@
         }
       }
     },
+    "By Group" : {
+      "comment" : "How the Passport and the Me tab count a group and its members: a member billed beside their group counts under the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ単位"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按組合"
+          }
+        }
+      }
+    },
     "By Kana" : {
       "localizations" : {
         "ja" : {
@@ -4293,6 +4454,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按假名"
+          }
+        }
+      }
+    },
+    "By Member" : {
+      "comment" : "How the Passport and the Me tab count a group and its members: a group counts for each of its members, never as itself.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メンバー単位"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按成員"
           }
         }
       }
@@ -5226,6 +5410,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法翻譯"
+          }
+        }
+      }
+    },
+    "Count Performers" : {
+      "comment" : "A setting and a menu on the Passport's Top Performers: whether a group and its members are counted by group or by member.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者の数え方"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人统计方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人統計方式"
           }
         }
       }
@@ -6991,6 +7198,29 @@
         }
       }
     },
+    "Eventernote bills a group before its members, so these are names your events bill the same people after. Check who is in each before you add it; one you turn down isn't suggested again." : {
+      "comment" : "The footer under Performer Groups' suggestions.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernoteではグループ名の後にメンバーが記載されるため、ライブラリのイベントで同じ人たちが続けて記載されている名前を挙げています。追加する前にメンバーを確認してください。「グループではない」にしたものは、再び表示されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernote 会先列出组合名，再列出成员，因此这里列出的是在你的活动中总是紧跟着同一批人的名字。添加前请确认成员；标为“不是组合”的不会再被建议。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernote 會先列出組合名稱，再列出成員，因此這裡列出的是在你的活動中總是緊接著同一批人的名稱。新增前請確認成員；標為「不是組合」的不會再被建議。"
+          }
+        }
+      }
+    },
     "Eventernote did not answer. Try again in a moment." : {
       "localizations" : {
         "ja" : {
@@ -7009,6 +7239,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 未響應。請稍後重試。"
+          }
+        }
+      }
+    },
+    "Eventernote doesn't say who is in a group, so pick them from the names billed beside it. Counts of performers then take the group and its members once: by group or by member, as Performer Groups is set." : {
+      "comment" : "Under the heading of a group's member picker.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernoteはグループのメンバーを公開していないため、一緒に出演した名前から選んでください。出演者の集計では、グループとメンバーを一度だけ数えます。グループ単位かメンバー単位かは「出演者グループ」で設定できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernote 不提供组合的成员信息，请从一同出演的名字中选择。之后统计艺人时，组合与成员只计一次：按组合或按成员，取决于“艺人组合”中的设置。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernote 不提供組合的成員資訊，請從一同出演的名字中選擇。之後統計藝人時，組合與成員只計一次：按組合或按成員，取決於「藝人組合」中的設定。"
+          }
+        }
+      }
+    },
+    "Eventernote doesn't say who is in a group, so the members are yours to name. They sync with your library." : {
+      "comment" : "The footer under Performer Groups' list.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernoteはグループのメンバーを公開していないため、メンバーはご自身で指定します。ライブラリと一緒に同期されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernote 不提供组合的成员信息，因此成员由你自己指定，并随资料库同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernote 不提供組合的成員資訊，因此成員由你自行指定，並隨資料庫同步。"
           }
         }
       }
@@ -7471,6 +7747,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "參加過的活動"
+          }
+        }
+      }
+    },
+    "Events billed as %@ without naming who came count for every member." : {
+      "comment" : "Under the counts of a member's attended events, counted by member or on their own page. %@ is the list of their groups.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@としてのみ記載され、出演メンバーが書かれていないイベントは、全メンバーに数えています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只列出 %@、未注明出演成员的活动，计入每位成员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只列出 %@、未註明出演成員的活動，計入每位成員。"
+          }
+        }
+      }
+    },
+    "Events billed with %@ are counted under the group." : {
+      "comment" : "Under the counts of a member's attended events, counted by group. %@ is the list of their groups.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@と一緒に出演したイベントは、グループとして数えています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 一同出演的活动计入组合。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 %@ 一同出演的活動計入組合。"
           }
         }
       }
@@ -8803,6 +9125,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「搶到了」和「沒搶到」在開賣後才能選擇。"
+          }
+        }
+      }
+    },
+    "Group Members" : {
+      "comment" : "A menu item on a performer's page: say who is in this group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループのメンバー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合成員"
+          }
+        }
+      }
+    },
+    "Groups" : {
+      "comment" : "A section header on Performer Groups, and a card on a performer's page listing the groups they are in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合"
           }
         }
       }
@@ -10905,6 +11273,29 @@
         }
       }
     },
+    "Members" : {
+      "comment" : "A card on a group's performer page listing who the reader said is in the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メンバー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成員"
+          }
+        }
+      }
+    },
     "Mirror your library into your own calendar. You can turn it off any time in Settings." : {
       "localizations" : {
         "ja" : {
@@ -11278,6 +11669,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增截止時間"
+          }
+        }
+      }
+    },
+    "New Group" : {
+      "comment" : "The title of the sheet that picks which performer is a new group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいグループ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新組合"
           }
         }
       }
@@ -11795,6 +12209,29 @@
         }
       }
     },
+    "No groups yet. Add one with +, or with Group Members on a group's page." : {
+      "comment" : "Performer Groups with none kept.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループはまだありません。＋から、またはグループのページの「グループのメンバー」から追加できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有组合。点按 + 添加，或在组合页面中使用“组合成员”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有組合。點一下 + 新增，或在組合頁面中使用「組合成員」。"
+          }
+        }
+      }
+    },
     "No Link Found" : {
       "localizations" : {
         "ja" : {
@@ -11879,6 +12316,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有已結束的活動"
+          }
+        }
+      }
+    },
+    "No performer in your library matches." : {
+      "comment" : "Under New Group's list, when the search matches nobody billed in the library.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリに一致する出演者はいません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中没有匹配的艺人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫中沒有相符的藝人。"
           }
         }
       }
@@ -12240,6 +12700,29 @@
         }
       }
     },
+    "Not a Group" : {
+      "comment" : "A swipe action on a suggested group on Performer Groups: turn the suggestion down, so it is not suggested again.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループではない"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是組合"
+          }
+        }
+      }
+    },
     "Not a Link" : {
       "comment" : "An alert's title: what was typed as the goods sale's notice is not a web link.",
       "localizations" : {
@@ -12305,6 +12788,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本場沒有的輪次"
+          }
+        }
+      }
+    },
+    "Not billed beside it in your library" : {
+      "comment" : "Under a member already kept for a group whom no event in the library bills beside it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリでは共演なし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中未曾同台"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫中未曾同台"
           }
         }
       }
@@ -12709,6 +13215,29 @@
         }
       }
     },
+    "Nothing in your library bills anyone beside %@ yet." : {
+      "comment" : "A group's member picker with no names to offer. %@ is the group's name as Eventernote bills it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリには、%@と一緒に出演した人がまだいません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中还没有与 %@ 一同出演的艺人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫中還沒有與 %@ 一同出演的藝人。"
+          }
+        }
+      }
+    },
     "Nothing is erased" : {
       "localizations" : {
         "ja" : {
@@ -13109,6 +13638,29 @@
         }
       }
     },
+    "Often Billed Together" : {
+      "comment" : "A section header on a group's member picker: the names billed beside the group on half its bills or more, likely its members.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よく一緒に出演"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经常一同出演"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "經常一同出演"
+          }
+        }
+      }
+    },
     "Often on the same bill" : {
       "localizations" : {
         "ja" : {
@@ -13193,6 +13745,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最早優先"
+          }
+        }
+      }
+    },
+    "On %lld of its %lld bills" : {
+      "comment" : "Under a name on a group's member picker: how many of the group's events billed this name beside it, out of how many events billed the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld回中%1$lld回共演"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 场中同台 %1$lld 场"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 場中同台 %1$lld 場"
           }
         }
       }
@@ -14931,6 +15506,29 @@
         }
       }
     },
+    "Performer Groups" : {
+      "comment" : "A Settings row and the title of its screen: the groups the reader has said who is in (a band and its voice actors), so a group and its members are not counted twice.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者グループ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人組合"
+          }
+        }
+      }
+    },
     "Performers" : {
       "localizations" : {
         "ja" : {
@@ -15037,6 +15635,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電話"
+          }
+        }
+      }
+    },
+    "Pick Suggested" : {
+      "comment" : "A button on a group's member picker that picks the names under Often Billed Together.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候補を選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择推荐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇推薦"
           }
         }
       }
@@ -18739,6 +19360,29 @@
         }
       }
     },
+    "Suggested" : {
+      "comment" : "A section header on Performer Groups: groups the library's bills look to hold, for the reader to confirm.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おすすめ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建議"
+          }
+        }
+      }
+    },
     "Suggestions" : {
       "localizations" : {
         "ja" : {
@@ -19179,6 +19823,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 最新新增的 %lld 個活動"
+          }
+        }
+      }
+    },
+    "The names billed beside it most often are picked. Check them, then tap Done." : {
+      "comment" : "On a group's member picker, when it opens with its likely members already picked.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よく一緒に出演している名前を選択済みです。確認して「完了」をタップしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选中最常一同出演的名字。确认后点按“完成”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已選取最常一同出演的名稱。確認後點一下「完成」。"
           }
         }
       }
@@ -21341,6 +22008,29 @@
         }
       }
     },
+    "Which one is the group?" : {
+      "comment" : "A section header on New Group, over the performers billed in the library.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どれがグループですか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪一个是组合？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪一個是組合？"
+          }
+        }
+      }
+    },
     "Which page is it?" : {
       "comment" : "A dialog's title, where a picture held several QR codes: which link is the round's application or sale page.",
       "localizations" : {
@@ -21360,6 +22050,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "是哪個頁面？"
+          }
+        }
+      }
+    },
+    "Who is in %@?" : {
+      "comment" : "The heading of a group's member picker. %@ is the group's name as Eventernote bills it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のメンバーは？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的成员有谁？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的成員有誰？"
           }
         }
       }

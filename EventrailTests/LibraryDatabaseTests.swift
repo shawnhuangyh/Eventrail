@@ -71,6 +71,8 @@ struct LibraryDatabaseTests {
         archive.eventernoteProfile = LinkedProfile(name: "Reader", avatarURL: URL(string: "https://example.com/a.png"))
         archive.recentSearches = Stamped(["A"], at: earlier)
         archive.saleRounds = Stamped(SaleRounds.whole([SaleRound(name: "FC先行", isFirstCome: false)]), at: earlier)
+        archive.performerGroups = Stamped([PerformerGroup(name: "MyGO!!!!!", members: ["羊宮妃那", "立石凛"])],
+                                          at: earlier)
         archive.lastImported = earlier
         archive.lastRefreshed = later
         return LibraryArchive().merging(archive)
@@ -90,6 +92,7 @@ struct LibraryDatabaseTests {
         var profile: LinkedProfile?
         var searches: [String]
         var rounds: [SaleRound]?
+        var groups: [PerformerGroup]?
 
         init(_ archive: LibraryArchive) {
             events = archive.events
@@ -107,6 +110,7 @@ struct LibraryDatabaseTests {
             profile = archive.eventernoteProfile
             searches = archive.recentSearches.value
             rounds = archive.saleRounds?.value
+            groups = archive.performerGroups?.value
         }
     }
 

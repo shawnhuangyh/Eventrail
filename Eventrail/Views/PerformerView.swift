@@ -41,6 +41,8 @@ struct PerformerView: View {
     /// When the page was last refreshed by hand, so the flyers on it are asked
     /// about again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
     @State private var imagesCheckedSince: Date?
+    /// Who is in the group this page is, open over it (``PerformerGroupSheet``).
+    @State private var editingMembers: MembersOpening?
 
     init(link: PerformerLink) {
         self.link = link
@@ -67,9 +69,39 @@ struct PerformerView: View {
                     imagesCheckedSince: imagesCheckedSince) {
             subtitle
         } found: {
-            ListingSections(subject: subject, listing: listing, openEvent: $openEvent)
+            ListingSections(subject: subject, listing: listing, openEvent: $openEvent) {
+                groupCard
+            }
         }
         .toolbar { actionBar }
+        // The names billed beside the group are read off the library and
+        // this page's listing as far as it has been read.
+        .sheet(item: $editingMembers) { _ in
+            PerformerGroupSheet(group: link.name, events: store.library + listing.feed.items)
+                .macSheetSize(.form)
+        }
+    }
+
+    // MARK: - The group
+
+    /// Who is in the group this page is, or which groups they are in — as
+    /// the reader has said (``EventStore/performerGroups``), since
+    /// Eventernote never does.
+    @ViewBuilder
+    private var groupCard: some View {
+        let groups = store.performerGroups
+        if let group = groups.group(named: link.name) {
+            PerformerGroupCard(title: "Members", names: group.members) {
+                editingMembers = MembersOpening()
+            }
+        } else if !groups.groups(of: link.name).isEmpty {
+            PerformerGroupCard(title: "Groups", names: groups.groups(of: link.name), edit: nil)
+        }
+    }
+
+    /// The members sheet opened — a value of its own for `sheet(item:)`.
+    private struct MembersOpening: Identifiable {
+        let id = UUID()
     }
 
     /// Turns whatever the page was opened with into a profile: nil where the
@@ -153,6 +185,10 @@ struct PerformerView: View {
                               systemImage: isFollowing ? "checkmark" : "plus")
                     }
 
+                    Button("Group Members", systemImage: "person.3") {
+                        editingMembers = MembersOpening()
+                    }
+
                     Divider()
 
                     ShareLink(item: profile.pageURL) {
@@ -178,4 +214,47 @@ struct PerformerView: View {
         )
     }
     .library(EventStore.preview)
+}
+
+/// The names a performer's group holds, or the groups a performer is in, on
+/// their page: each opening their own page, with Edit where it is the group's
+/// own list.
+struct PerformerGroupCard: View {
+    let title: LocalizedStringKey
+    let names: [String]
+    let edit: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: title, count: names.count) {
+                if let edit {
+                    Button("Edit", action: edit)
+                        .scalingFont(size: 14, weight: .semibold)
+                        .foregroundStyle(Color.brandTint)
+                        .buttonStyle(.plain)
+                }
+            }
+
+            VStack(spacing: 3) {
+                ForEach(names, id: \.self) { name in
+                    NavigationLink(value: PerformerLink.billed(name: name)) {
+                        HStack(spacing: 12) {
+                            Text(verbatim: name)
+                                .scalingFont(size: 14, weight: .semibold)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            RowChevron()
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 8)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(17)
+        .panel(cornerRadius: 28)
+        .padding(.horizontal, 18)
+    }
 }
