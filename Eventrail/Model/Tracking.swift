@@ -267,6 +267,7 @@ nonisolated struct Tracking: Hashable, Codable {
     /// recently that happened.
     var isEmpty: Bool {
         isTicketBlank && reminders.isEmpty && queueTickets.isEmpty && setLists.isEmpty && goodsNotices.isEmpty
+            && saleOrder.isEmpty
     }
 
     /// Whether Ticket Details holds nothing: a goods sale planned for or a set

@@ -52,6 +52,8 @@ struct EventRoundsTests {
         #expect(store.tracking(for: event).saleOrder == ["FC先行", "一般発売"])
         // Not a ticket written down: the past event still asks about one.
         #expect(store.tracking(for: event).isTicketBlank)
+        // Something written down all the same: a record of it alone is kept.
+        #expect(!store.tracking(for: event).isEmpty)
         store.setTracking(Tracking(), for: event)
         #expect(store.tracking(for: event).saleOrder.isEmpty)
     }
