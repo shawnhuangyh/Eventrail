@@ -78,6 +78,7 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 - Duplicate rows are expected; `deduplicate(in:)` keeps the same one on every device.
 - **One store per process**, from `Launch.shared`: a second mirror of the file fails (134422).
 - Don't reopen the container to force a fetch.
+- An import is read only where the store's history shows somebody else wrote (`LibraryHistory`), so whatever writes to the store signs itself `LibraryHistory.author` — and reindexes by itself if it is not the main context.
 - Restore backups with `restoring(_:)`, not `merging(_:)`. The backup type conforms to `public.data`, not `public.archive`.
 - Device-only findings go in a `KeptFile`; `UserDefaults` holds settings only.
 

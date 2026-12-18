@@ -3,6 +3,7 @@ import CoreData
 import Foundation
 import OSLog
 import SwiftData
+import UIKit
 
 /// Where the reader's library is kept, and how it reaches their other devices.
 ///
@@ -167,6 +168,12 @@ final class LibraryDatabase {
     /// The rows the store was last settled with, until the index is made from
     /// them — see ``takeRows()``.
     @ObservationIgnored private var settled: LibraryRows?
+    /// What tells an import that brought something from one that did not —
+    /// see ``takeImport()``.
+    @ObservationIgnored private var history = LibraryHistory()
+    /// The imports ended and not looked at yet — see ``importEnded(at:)``.
+    @ObservationIgnored private var owedImport: (since: ContinuousClock.Instant, end: Date)?
+    @ObservationIgnored private var pendingImport: Task<Void, Never>?
     /// Run when iCloud stops the library syncing — the account changed, or
     /// the reader deleted its data there — to turn the switch off, which
     /// opens the store without CloudKit. Without it the store is simply
@@ -395,7 +402,12 @@ final class LibraryDatabase {
             block()
         }
         defer { onReopened?() }
+        // Every row is about to be read, whatever an import had brought.
+        pendingImport?.cancel()
+        owedImport = nil
         guard !isBlocked else { return }
+        history = LibraryHistory()
+        history.begin()
         do {
             if let meanwhile, !meanwhile.holdsNothing {
                 let held = try Self.archive(in: context)
@@ -430,6 +442,7 @@ final class LibraryDatabase {
         letGoOfRetired()
         retired = outgoing
         retiredMirrors = containerMirrors
+        opened.mainContext.author = LibraryHistory.author
         container = opened
         containerMirrors = mirroring
         // Let go once the screens have drawn on the new one. The store keeps
@@ -611,12 +624,8 @@ final class LibraryDatabase {
         })
     }
 
-    /// An import or an export has ended. After an import, what landed is
-    /// taken as it landed: the only things done to it are taking in what an
-    /// older build left there and folding two rows for one thing into one
-    /// (``settle(in:)``). Then the screens and the calendar are told, whatever
-    /// the import brought — even a failed one may have landed part of what it
-    /// read.
+    /// An import or an export has ended: how syncing stands is said at once,
+    /// and what an import brought is read a moment later.
     private func finished(_ kind: SyncOutcomes.Kind, at date: Date, succeeded: Bool, error: (any Error)?) {
         guard isSyncing else { return }
         let failure = succeeded ? nil : Self.status(for: error)
@@ -629,7 +638,41 @@ final class LibraryDatabase {
             outcomes.record(kind, failure: failure)
             syncStatus = outcomes.status
         }
-        guard kind == .import else { return }
+        if kind == .import { importEnded(at: date) }
+    }
+
+    /// Reads what an import brought once no other has ended for
+    /// ``importPause``, so several in a row are read as one — a library
+    /// arriving on a new device comes in dozens. Never put off past
+    /// ``importPatience``, and not at all in the background, where the app may
+    /// be stopped before the pause is over.
+    private func importEnded(at date: Date) {
+        let now = ContinuousClock.now
+        let since = owedImport?.since ?? now
+        owedImport = (since, max(owedImport?.end ?? date, date))
+        pendingImport?.cancel()
+        let pause = min(Self.importPause, Self.importPatience - (now - since))
+        guard pause > .zero, UIApplication.shared.applicationState != .background else { return takeImport() }
+        pendingImport = Task { [weak self] in
+            try? await Task.sleep(for: pause)
+            guard !Task.isCancelled else { return }
+            self?.takeImport()
+        }
+    }
+
+    private static let importPause: Duration = .milliseconds(300)
+    private static let importPatience: Duration = .seconds(2)
+
+    /// What landed is taken as it landed: the only things done to it are
+    /// taking in what an older build left there and folding two rows for one
+    /// thing into one (``settle(in:)``). Then the screens and the calendar are
+    /// told. An import that brought nothing changes neither
+    /// (``LibraryHistory``); a failed one may have landed part of what it
+    /// read, and is looked at like any other.
+    private func takeImport() {
+        guard let owed = owedImport else { return }
+        owedImport = nil
+        guard isSyncing, history.hasNews(ofImportEndedAt: owed.end, in: context) else { return }
         do {
             settled = try Self.settle(in: context)
         } catch {
