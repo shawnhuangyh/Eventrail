@@ -140,11 +140,14 @@ struct FollowingView: View {
         let everyone = followed.events(for: performers)
         let published = searched(shown == performers ? everyone : followed.events(for: shown))
         let events = narrowed(published)
+        let performerGroups = store.performerGroups
         let groups = switch order {
         case .date: EventGroup.byMonth(events)
         // Among those on screen: a date shared with someone the filter leaves
-        // out goes under the one picked.
-        case .performer: EventGroup.byPerformer(events) { followed.billed(on: $0, among: shown).first }
+        // out goes under the one picked, or the group they are billed beside.
+        case .performer: EventGroup.byPerformer(events) {
+            followed.credited(on: $0, among: shown, groups: performerGroups).first
+        }
         }
         return Listing(performers: performers, shown: shown, everyone: everyone, published: published,
                        events: events, groups: groups, ids: Set(events.map(\.id)))
@@ -575,15 +578,17 @@ struct FollowingView: View {
     /// long list of published dates is read by month, or by performer, so the
     /// month or the name being read stays on screen while it is being read.
     @ViewBuilder private func sections(_ groups: [EventGroup], performers: [PerformerProfile]) -> some View {
+        let performerGroups = store.performerGroups
         ForEach(groups) { group in
             Section {
                 ForEach(group.events) { event in
                     let unread = store.unread(event)
                     let isUnread = unread != nil
                     FollowedDateRow(event: event,
-                                    billing: followed.billed(on: event, among: performers),
+                                    billing: followed.credited(on: event, among: performers,
+                                                               groups: performerGroups),
                                     unread: unread,
-                                    showPerformer: { path.append(PerformerLink.profile($0)) },
+                                    showPerformer: { path.append($0) },
                                     open: { open(event) })
                         // In edit mode the row belongs to the selection, not to
                         // the sheet or to the controls drawn on it.
@@ -943,18 +948,20 @@ private enum FollowingPage: Hashable {
 }
 
 /// One published date, captioned with whichever followed performers are billed
-/// on it. Tapping the caption opens that performer; the circular control adds
-/// the event to the library, or takes it out again. The tag after the names says
-/// the reader has not looked at this copy of it yet — New, or Updated where the
-/// listing changed after they did, with what changed under the date. A tag
+/// on it, a group standing for its members
+/// (``FollowedDates/credited(on:among:groups:)``). Tapping the caption opens
+/// that performer; the circular control adds the event to the library, or takes
+/// it out again. The tag after the names says the reader has not looked at this
+/// copy of it yet — New, or Updated where the listing changed after they did,
+/// with what changed under the date. A tag
 /// rather than a dot, because the caption above already leads with one.
 private struct FollowedDateRow: View {
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     let event: Event
-    let billing: [PerformerProfile]
+    let billing: [PerformerLink]
     let unread: FollowingUnread?
-    let showPerformer: (PerformerProfile) -> Void
+    let showPerformer: (PerformerLink) -> Void
     let open: () -> Void
 
     var body: some View {

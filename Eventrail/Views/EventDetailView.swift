@@ -32,6 +32,8 @@ struct EventDetailView: View {
     /// Nil follows Settings. See ``clock``.
     @State private var clockChoice: TimeDisplay?
     @Namespace private var clockSwitchSpace
+    /// How a group and its members are counted — see ``PerformerCounting``.
+    @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
     @Environment(\.colorScheme) private var colorScheme
 
     private let source: Event
@@ -1946,40 +1948,85 @@ struct EventDetailView: View {
     ///
     /// The billing carries no link to the person's own page either, so opening
     /// a row looks the name up first; ``PerformerView`` does that.
+    ///
+    /// Where the reader has said who is in a group billed here, its members
+    /// stand under it rather than beside it (``PerformerGroups/lines(of:)``).
     private var performersCard: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            CardHeader(title: "Performers", count: event.performers.count)
+        let groups = store.performerGroups
+        return VStack(alignment: .leading, spacing: 13) {
+            CardHeader(title: "Performers", count: groups.names(on: event, counting: counting).count)
 
             VStack(spacing: 3) {
-                ForEach(event.performers) { performer in
-                    NavigationLink(value: PerformerLink.billed(name: performer.name)) {
-                        HStack(spacing: 12) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(performer.name)
-                                    .scalingFont(size: 14, weight: .semibold)
-
-                                if isFollowed(performer) {
-                                    Image(systemName: "person.fill.checkmark")
-                                        .scalingFont(size: 12, weight: .semibold)
-                                        .foregroundStyle(Color.trackAttended)
-                                        .accessibilityLabel("Followed")
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            RowChevron()
-                        }
-                        .padding(.vertical, 10)
-                        .contentShape(.rect)
+                ForEach(groups.lines(of: event)) { line in
+                    if line.members.isEmpty {
+                        performerRow(line.performer)
+                    } else {
+                        groupRows(line)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens the performer")
                 }
             }
         }
         .padding(18)
         .panel(cornerRadius: 28)
         .padding(.horizontal, 18)
+    }
+
+    /// A group with whoever of it is billed here: its own row, larger, and its
+    /// members stepped in under it along a line down from its name.
+    private func groupRows(_ line: BillLine) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            performerRow(line.performer, memberCount: line.members.count)
+
+            VStack(spacing: 0) {
+                ForEach(line.members) { performerRow($0, isMember: true) }
+            }
+            .padding(.leading, 16)
+            .overlay(alignment: .leading) {
+                Capsule()
+                    .fill(Color.brandTint.opacity(0.35))
+                    .frame(width: 2)
+                    .padding(.vertical, 4)
+            }
+            .padding(.leading, 2)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Members"))
+        }
+        .padding(.bottom, 4)
+    }
+
+    /// One name billed, opening their page: a group's with how many of its
+    /// members stand under it, a member's a step smaller than anybody else's.
+    private func performerRow(_ performer: Performer, memberCount: Int? = nil, isMember: Bool = false) -> some View {
+        NavigationLink(value: PerformerLink.billed(name: performer.name)) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(performer.name)
+                            .scalingFont(size: memberCount != nil ? 16 : isMember ? 13.5 : 14,
+                                         weight: memberCount != nil ? .bold : isMember ? .medium : .semibold)
+
+                        if isFollowed(performer) {
+                            Image(systemName: "person.fill.checkmark")
+                                .scalingFont(size: 12, weight: .semibold)
+                                .foregroundStyle(Color.trackAttended)
+                                .accessibilityLabel("Followed")
+                        }
+                    }
+                    if let memberCount {
+                        Text("^[\(memberCount) member](inflect: true)")
+                            .scalingFont(size: 11.5)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                RowChevron()
+            }
+            .padding(.vertical, isMember ? 9 : 10)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the performer")
     }
 
     /// Whether a billed name is somebody the reader follows: the same actor

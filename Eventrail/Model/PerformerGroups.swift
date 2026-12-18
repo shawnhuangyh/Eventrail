@@ -160,6 +160,58 @@ nonisolated struct PerformerGroups: Hashable, Sendable {
     }
 }
 
+// MARK: - The bill, group by group
+
+/// One line of an event's bill laid out by group: somebody billed, and — for
+/// a group — whoever of its members is billed beside it.
+nonisolated struct BillLine: Identifiable, Hashable, Sendable {
+    let performer: Performer
+    /// In the bill's order. Empty for a group billed alone, and for anybody
+    /// who is no group.
+    var members: [Performer] = []
+
+    var id: Performer.ID { performer.id }
+}
+
+nonisolated extension PerformerGroups {
+    /// Which group each member billed on `event` stands under: one of theirs
+    /// billed there too. Nobody who is billed without a group of theirs.
+    ///
+    /// Each once, under one group: with two of theirs on the bill, the last
+    /// billed before them, since Eventernote bills a group before its members
+    /// — else the first billed at all.
+    func holders(on event: Event) -> [String: String] {
+        guard !byName.isEmpty else { return [:] }
+        let bill = event.performers.map(\.name)
+        let billed = bill.filter { byName[$0] != nil }
+        guard !billed.isEmpty else { return [:] }
+        var holders: [String: String] = [:]
+        var above: [String] = []
+        for name in bill {
+            if byName[name] != nil { above.append(name); continue }
+            guard holders[name] == nil, let theirs = byMember[name] else { continue }
+            holders[name] = above.last(where: theirs.contains) ?? billed.first(where: theirs.contains)
+        }
+        return holders
+    }
+
+    /// `event`'s bill in its order, each member billed beside a group of
+    /// theirs under that group (``holders(on:)``) — how its sheet lays the
+    /// bill out (Shawn). Everybody billed is on it once.
+    func lines(of event: Event) -> [BillLine] {
+        let holders = holders(on: event)
+        guard !holders.isEmpty else { return event.performers.map { BillLine(performer: $0) } }
+        let members = Dictionary(grouping: event.performers.filter { holders[$0.name] != nil }) { holders[$0.name] ?? "" }
+        var placed = Set<String>()
+        return event.performers.compactMap { performer in
+            guard holders[performer.name] == nil else { return nil }
+            // A name printed twice takes its members once.
+            let theirs = placed.insert(performer.name).inserted ? members[performer.name] ?? [] : []
+            return BillLine(performer: performer, members: theirs)
+        }
+    }
+}
+
 // MARK: - Picking the members
 
 /// One name the member picker offers for a group: how many of the group's

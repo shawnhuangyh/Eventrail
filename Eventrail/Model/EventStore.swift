@@ -110,24 +110,30 @@ struct EventGroup: Identifiable {
     /// Following's dates broken up by whom they are followed for — its Sort
     /// By Performer.
     ///
-    /// Each date once, under `performer(event)`: the first followed performer
-    /// billed on it, the name its caption leads with. Listed under each, a date
-    /// shared by two would be two rows to pick and two sections adding up to
-    /// more than the list holds. A date nobody followed is found on (none
-    /// should be) stands under its own artist rather than dropping out.
+    /// Each date once, under `performer(event)`: the name its caption leads
+    /// with, the first followed performer billed on it or the group they are
+    /// billed beside (``FollowedDates/credited(on:among:groups:)``). Listed
+    /// under each, a date shared by two would be two rows to pick and two
+    /// sections adding up to more than the list holds. A date nobody followed
+    /// is found on (none should be) stands under its own artist rather than
+    /// dropping out.
     ///
     /// Within each, the order the dates came in, soonest first; the
     /// performers ``filedByName(_:)``, each by the reading the site prints
     /// beside the name where there is one.
-    static func byPerformer(_ events: [Event], performer: (Event) -> PerformerProfile?) -> [EventGroup] {
+    static func byPerformer(_ events: [Event], performer: (Event) -> PerformerLink?) -> [EventGroup] {
         var names: [String: (name: String, reading: String?)] = [:]
         var buckets: [String: [Event]] = [:]
         for event in events {
             let key: String
-            if let performer = performer(event) {
+            switch performer(event) {
+            case .profile(let performer):
                 key = "performer/\(performer.id)"
                 names[key] = (performer.name, performer.reading)
-            } else {
+            case .billed(let name):
+                key = "billed/\(name)"
+                names[key] = (name, nil)
+            case nil:
                 key = "artist/\(event.artist)"
                 names[key] = (event.artist, nil)
             }

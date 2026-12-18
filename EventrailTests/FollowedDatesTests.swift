@@ -222,4 +222,30 @@ extension FollowedDatesTests {
         #expect(followed.billed(on: over, among: [performer, other]).isEmpty)
         #expect(followed.events(for: [performer, other]).map(\.id) == ["on"])
     }
+
+    /// A group stands for its members billed beside it, first, followed or
+    /// not; billed without it, they are named themselves.
+    @Test func aGroupIsNamedForItsMembersBilledBesideIt() {
+        func profile(_ id: Int, _ name: String) -> PerformerProfile {
+            PerformerProfile(id: id, name: name, reading: nil, fanCount: nil, slug: "\(id)")
+        }
+        let guest = profile(1, "A Guest"), rana = profile(2, "青木陽菜"), tomori = profile(3, "羊宮妃那")
+        let mygo = profile(4, "MyGO!!!!!")
+        let groups = PerformerGroups([PerformerGroupsTests.mygo])
+        let ahead = Date.now.addingTimeInterval(7 * 86400)
+        let live = Fixtures.event(id: "live", date: ahead, performers: ["MyGO!!!!!", "羊宮妃那", "青木陽菜"])
+        let shared = Fixtures.event(id: "shared", date: ahead, performers: ["A Guest", "MyGO!!!!!", "羊宮妃那"])
+        let solo = Fixtures.event(id: "solo", date: ahead, performers: ["羊宮妃那", "青木陽菜"])
+        let followed = FollowedDates(dates: [guest.id: [shared], rana.id: [live, solo],
+                                             tomori.id: [live, shared, solo], mygo.id: [live, shared]])
+        let everyone = [guest, mygo, rana, tomori]
+        #expect(followed.credited(on: live, among: everyone, groups: groups) == [.profile(mygo)])
+        #expect(followed.credited(on: shared, among: everyone, groups: groups) == [.profile(mygo), .profile(guest)])
+        #expect(followed.credited(on: solo, among: everyone, groups: groups) == [.profile(rana), .profile(tomori)])
+        // The group not followed: named as billed, for whoever of it is.
+        #expect(followed.credited(on: live, among: [rana, tomori], groups: groups) == [.billed(name: "MyGO!!!!!")])
+        // Nobody said to be in a group: everyone by their own name.
+        #expect(followed.credited(on: live, among: everyone, groups: .none).map(\.name)
+            == ["MyGO!!!!!", "青木陽菜", "羊宮妃那"])
+    }
 }

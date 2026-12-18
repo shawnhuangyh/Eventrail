@@ -48,6 +48,28 @@ struct PerformerGroupsTests {
         #expect(groups.names(on: festival, counting: .members) == ["羊宮妃那", "相羽あいな", "愛美"])
     }
 
+    /// A bill laid out: each member under the group of theirs billed with
+    /// them, in the bill's order, and everybody on it once.
+    @Test func aBillIsLaidOutWithMembersUnderTheirGroup() {
+        func laidOut(_ event: Event, by groups: PerformerGroups) -> [[String]] {
+            groups.lines(of: event).map { [$0.performer.name] + $0.members.map(\.name) }
+        }
+        #expect(laidOut(live, by: groups) == [["MyGO!!!!!"] + Self.mygo.members])
+        #expect(laidOut(greeting, by: groups) == [["MyGO!!!!!", "羊宮妃那", "立石凛"]])
+        #expect(laidOut(screening, by: groups) == [["MyGO!!!!!"]])
+        #expect(laidOut(solo, by: groups) == [["羊宮妃那"], ["水瀬いのり"]])
+        #expect(laidOut(live, by: .none) == live.performers.map { [$0.name] })
+        // A guest keeps their place, and a member billed first still goes under.
+        let festival = Fixtures.event(id: "fes", performers: ["相羽あいな", "MyGO!!!!!", "羊宮妃那", "愛美", "Roselia", "工藤晴香"])
+        #expect(laidOut(festival, by: groups)
+            == [["MyGO!!!!!", "羊宮妃那"], ["愛美"], ["Roselia", "相羽あいな", "工藤晴香"]])
+        // In two groups on the bill: under the one billed last before them.
+        let units = PerformerGroups([PerformerGroup(name: "Band", members: ["A", "B"]),
+                                     PerformerGroup(name: "Unit", members: ["A"])])
+        let both = Fixtures.event(id: "both", performers: ["Band", "B", "Unit", "A"])
+        #expect(laidOut(both, by: units) == [["Band", "B"], ["Unit", "A"]])
+    }
+
     /// Their own page counts every event a member was at: billed, or their
     /// group billed for all of them.
     @Test func aMembersOwnPageCountsTheirGroupBilledAlone() {

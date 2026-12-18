@@ -660,6 +660,34 @@ final class FollowedDates {
         return performers.filter { listing.contains($0.id) }
     }
 
+    /// Whose date an event is, as Following says it: the followed performers
+    /// billed on it, with a group standing for every member of it billed
+    /// beside it, followed itself or not, and the groups first (Shawn). A band
+    /// and its five, all followed, were six names on a row that holds two.
+    ///
+    /// A group among `performers` is the one followed, and any other is
+    /// opened by the name it is billed under.
+    func credited(on event: Event, among performers: [PerformerProfile],
+                  groups: PerformerGroups) -> [PerformerLink] {
+        let billed = billed(on: event, among: performers)
+        guard !groups.isEmpty else { return billed.map { .profile($0) } }
+        let holders = groups.holders(on: event)
+        var leading: [PerformerLink] = []
+        var others: [PerformerLink] = []
+        var named = Set<String>()
+        for performer in billed {
+            if let group = holders[performer.name] {
+                guard named.insert(group).inserted else { continue }
+                leading.append(performers.first { $0.name == group }.map { .profile($0) } ?? .billed(name: group))
+            } else if groups.group(named: performer.name) != nil {
+                if named.insert(performer.name).inserted { leading.append(.profile(performer)) }
+            } else {
+                others.append(.profile(performer))
+            }
+        }
+        return leading + others
+    }
+
     /// Who lists each date, made from ``dates`` as ``billed(on:among:)``
     /// first asks after a change — see there.
     @ObservationIgnored private var listedFor: [Event.ID: Set<PerformerProfile.ID>]?

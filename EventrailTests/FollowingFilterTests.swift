@@ -149,7 +149,7 @@ struct FollowingFilterTests {
         let dates = [soon, shared, later, Fixtures.event(id: "4", date: Fixtures.date(2026, 12, 10)),
                      Fixtures.event(id: "5", date: Fixtures.date(2026, 12, 11)), stray,
                      Fixtures.event(id: "7", date: Fixtures.date(2026, 12, 23))]
-        let groups = EventGroup.byPerformer(dates) { billing[$0.id] }
+        let groups = EventGroup.byPerformer(dates) { billing[$0.id].map { .profile($0) } }
         #expect(groups.map(\.label) == ["相羽あいな", "青木陽菜", "櫻川めぐ", "MyGO!!!!!", "Guest", "Roselia"])
         #expect(groups.map(\.indexLabel) == ["あ", nil, "さ", "ま", "G", "R"])
         #expect(groups[1].events.map(\.id) == ["2", "3"])
