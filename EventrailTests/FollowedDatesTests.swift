@@ -334,3 +334,25 @@ extension FollowedDatesTests {
         }
     }
 }
+
+extension FollowedDatesTests {
+    @Test func whatWasKeptIsThereOnceItsReadIsWaitedFor() throws {
+        let url = URL.temporaryDirectory.appending(path: "followed-\(UUID().uuidString).json")
+        let coming = Fixtures.event(id: "coming", date: .now.addingTimeInterval(7 * 86400))
+        let over = Fixtures.event(id: "over", date: .now.addingTimeInterval(-7 * 86400))
+        let read = Date(timeIntervalSince1970: 1_800_000_000)
+        try JSONEncoder().encode(FollowedDates.Cache(dates: [1: [over, coming], 2: []], readAt: [1: read]))
+            .write(to: url)
+        let kept = FollowedDates.KeptRead(at: url).finished()
+        #expect(kept.dates[1] == [coming])
+        #expect(kept.dates[2] == [])
+        #expect(kept.readAt == [1: read])
+    }
+
+    @Test func aFileThatIsNotThereOrCannotBeReadIsNothingKept() throws {
+        let url = URL.temporaryDirectory.appending(path: "followed-\(UUID().uuidString).json")
+        #expect(FollowedDates.KeptRead(at: url).finished().dates.isEmpty)
+        try Data("{\"dates\":".utf8).write(to: url)
+        #expect(FollowedDates.KeptRead(at: url).finished().dates.isEmpty)
+    }
+}

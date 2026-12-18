@@ -566,8 +566,9 @@ final class Launch {
     /// address keeps that; and a hall placed under any address — the reader
     /// opening the event places it — answers by its name.
     private init() {
+        let kept = FollowedDates.startReading()
         let store = EventStore()
-        let followed = FollowedDates()
+        let followed = FollowedDates(kept: kept)
         let venues = VenueRegions()
         followed.hallZone = { event in
             if venues.region(of: event) != nil { return Event.publishedZone }

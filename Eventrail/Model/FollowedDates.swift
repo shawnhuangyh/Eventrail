@@ -1,5 +1,6 @@
 import Foundation
 import os
+import Synchronization
 
 /// Every date Eventernote has published for the performers the reader follows.
 ///
@@ -124,19 +125,16 @@ final class FollowedDates {
     /// Previews pass the dates in, exactly as they pass a library to
     /// ``EventStore``, so a preview neither reaches Eventernote nor sits
     /// spinning while it waits for something that will never answer. The
-    /// default reads whatever this device already had.
-    init(client: EventernoteClient = .shared, dates: [PerformerProfile.ID: [Event]]? = nil) {
+    /// default reads whatever this device already had, `kept` where that was
+    /// begun earlier (``startReading()``).
+    init(client: EventernoteClient = .shared, dates: [PerformerProfile.ID: [Event]]? = nil, kept: KeptRead? = nil) {
         self.client = client
         if let dates {
             self.dates = dates
             persists = false
         } else {
-            let cached = Self.stored
-            // A listing holds what was upcoming when it was read, and a date
-            // that has since passed is not a date the Following tab shows.
-            // Over everywhere, since no hall's clock is known yet: the rest is
-            // ``dropFinished()``'s, once it is.
-            self.dates = cached.dates.mapValues { $0.filter(\.isUpcomingAnywhere) }
+            let cached = (kept ?? Self.startReading()).finished()
+            self.dates = cached.dates
             readAt = cached.readAt
             persists = true
         }
@@ -769,7 +767,7 @@ final class FollowedDates {
     /// `nonisolated`, because the encoding it is handed to happens off the
     /// main actor — a conformance isolated to this class could not be used
     /// there.
-    private nonisolated struct Cache: Codable, Sendable {
+    nonisolated struct Cache: Codable, Sendable {
         var dates: [PerformerProfile.ID: [Event]] = [:]
         var readAt: [PerformerProfile.ID: Date] = [:]
     }
@@ -784,9 +782,43 @@ final class FollowedDates {
         return directory.appending(path: "followedDates.json")
     }()
 
-    private static var stored: Cache {
-        guard let data = try? Data(contentsOf: cacheURL) else { return Cache() }
-        return (try? JSONDecoder().decode(Cache.self, from: data)) ?? Cache()
+    /// Starts reading what this device kept, aside from the main thread.
+    ///
+    /// A long Following list is close to a megabyte, and decoding it held the
+    /// launch up for as long as it took. ``Launch`` starts it before it opens
+    /// the library, which takes the main thread longer than this takes
+    /// another, so it is there by the time it is asked for — and nothing ever
+    /// sees this object without its dates.
+    static func startReading() -> KeptRead { KeptRead(at: cacheURL) }
+
+    /// One read of the kept listings, started as it is made.
+    nonisolated final class KeptRead: Sendable {
+        private let cache = Mutex(Cache())
+        private let reading = DispatchGroup()
+
+        init(at url: URL) {
+            reading.enter()
+            // As urgent as the launch that waits for it.
+            DispatchQueue.global(qos: .userInteractive).async { [self] in
+                if let data = try? Data(contentsOf: url),
+                   var read = try? JSONDecoder().decode(Cache.self, from: data) {
+                    // A listing holds what was upcoming when it was read, and
+                    // a date that has since passed is not a date the Following
+                    // tab shows. Over everywhere, since no hall's clock is
+                    // known yet: the rest is ``dropFinished()``'s, once it is.
+                    read.dates = read.dates.mapValues { $0.filter(\.isUpcomingAnywhere) }
+                    cache.withLock { $0 = read }
+                }
+                reading.leave()
+            }
+        }
+
+        /// What was kept, waited for where it is not read yet. Nothing where
+        /// there is no file, or none this build can read.
+        func finished() -> Cache {
+            reading.wait()
+            return cache.withLock { $0 }
+        }
     }
 
     /// Writes after a pause, and off the main actor.
