@@ -244,6 +244,17 @@ struct LibraryArchiveTests {
         #expect(backup.merging(device).stars?.mapValues(\.value) == ["10": false, "20": true])
     }
 
+    /// The order given up since is put back; one made since stays.
+    @Test func aRestorePutsThePerformersBackInOrder() {
+        var backup = LibraryArchive()
+        backup.followOrder = Stamped([20, 10], at: earlier)
+        var device = LibraryArchive()
+        device.followOrder = Stamped([], at: later)
+        #expect(device.restoring(backup).followOrder?.value == [20, 10])
+        device.followOrder = Stamped([10, 20], at: later)
+        #expect(device.restoring(backup).followOrder?.value == [10, 20])
+    }
+
     // MARK: - What the archive holds
 
     @Test func aFreshArchiveHoldsNothing() {

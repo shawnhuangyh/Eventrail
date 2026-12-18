@@ -293,6 +293,10 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             stars[key] = Stamped(true, at: now)
         }
         if !stars.isEmpty { raised.stars = stars }
+        // An order given up, by Delete All or by Reset, is a no as well.
+        if let order = backup.followOrder, !order.value.isEmpty, followOrder?.value.isEmpty ?? true {
+            raised.followOrder = Stamped(order.value, at: now)
+        }
         var reads = raised.followingReads ?? [:]
         for (id, record) in backup.followingReads ?? [:]
         where record.value.fingerprint != nil && followingReads?[id]?.value.fingerprint == nil {
