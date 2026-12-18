@@ -302,8 +302,10 @@ final class FollowedDates {
     ///
     /// Handed to `.task(id:)`, so following somebody new re-reads — and so
     /// does clearing the cache out from under a screen that is already open.
+    /// Whatever order they come in: a star or a drag moves somebody among
+    /// them, and is no reason to ask the site again.
     func loadKey(for performers: [PerformerProfile]) -> [String] {
-        performers.map { String($0.id) } + ["generation \(generation)"]
+        performers.map(\.id).sorted().map(String.init) + ["generation \(generation)"]
     }
 
     /// Whether this performer's dates are in hand and recent enough to stand.

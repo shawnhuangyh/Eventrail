@@ -356,3 +356,14 @@ extension FollowedDatesTests {
         #expect(FollowedDates.KeptRead(at: url).finished().dates.isEmpty)
     }
 }
+
+extension FollowedDatesTests {
+    /// A star or a drag puts the same performers in another order, and reads
+    /// no listing again.
+    @Test func onlyWhoIsFollowedReadsTheListingsAgain() {
+        let other = PerformerProfile(id: 2, name: "B", reading: nil, fanCount: nil, slug: "b")
+        let followed = dates([])
+        #expect(followed.loadKey(for: [performer, other]) == followed.loadKey(for: [other, performer]))
+        #expect(followed.loadKey(for: [performer]) != followed.loadKey(for: [performer, other]))
+    }
+}
