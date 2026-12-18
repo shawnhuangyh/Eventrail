@@ -96,6 +96,25 @@ actor ImageCache {
     /// One download per image, however many rows ask for it at once, and
     /// whatever size each will decode it at.
     private var inFlight: [URL: Task<Copy?, Never>] = [:]
+
+    /// One picture at one size.
+    private struct Decoding: Hashable {
+        let url: URL
+        let fit: Fit
+    }
+
+    /// The decodes going on now, one for each picture and size however many
+    /// rows ask for it at once. One taken out before it is done — the cache
+    /// cleared, or another picture landed under the address — is drawn by
+    /// whoever waited for it and kept nowhere.
+    private var decoding: [Decoding: Task<UIImage?, Never>] = [:]
+    /// How many pictures are decoded at once. Off this actor, which does one
+    /// thing at a time: decoded here, a screen of flyers scrolled to came in
+    /// one by one, the last after all the others. Four, so a fast scroll
+    /// leaves cores for everything else and holds few whole pictures at once.
+    private static let decodesAtOnce = 4
+    private var decodes = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
     /// When the host last vouched for each image held in memory, so a copy
     /// kept decoded past ``Freshness/window`` is asked about again rather
     /// than drawn for the rest of the launch. Only what this launch settled
@@ -111,8 +130,9 @@ actor ImageCache {
         var checked: Date
     }
 
-    private init() {
-        directory = URL.cachesDirectory.appending(path: "Eventrail/Images", directoryHint: .isDirectory)
+    /// Anywhere else only for the tests.
+    init(directory: URL = .cachesDirectory.appending(path: "Eventrail/Images", directoryHint: .isDirectory)) {
+        self.directory = directory
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         // The copies are this cache's own; the shared URL cache would only
         // hold every one of them a second time.
@@ -120,7 +140,6 @@ actor ImageCache {
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         session = URLSession(configuration: configuration)
-        let directory = directory
         Task.detached(priority: .background) { Self.prune(directory) }
     }
 
@@ -137,11 +156,11 @@ actor ImageCache {
     ///
     /// What a view draws first, so a stale flyer is on screen while
     /// ``image(for:checkedSince:fit:)`` asks about it rather than a placeholder.
-    func storedImage(for url: URL, fit: Fit = .whole) -> UIImage? {
+    func storedImage(for url: URL, fit: Fit = .whole) async -> UIImage? {
         if let image = cache(fit).object(forKey: url as NSURL) { return image }
         let (file, _) = paths(for: url)
         guard let stored = Self.bytes(at: file) else { return nil }
-        return remember(stored, for: url, fit: fit)
+        return await remember(stored, for: url, fit: fit)
     }
 
     /// An image's file, mapped rather than read in: a flyer runs from a
@@ -183,8 +202,9 @@ actor ImageCache {
             return image
         }
         guard let copy = await copy(of: url, checkedSince: checkedSince) else { return nil }
-        guard copy.isKept else { return Self.decode(copy.data, fit: fit) }
-        return cache(fit).object(forKey: url as NSURL) ?? remember(copy.data, for: url, fit: fit)
+        guard copy.isKept else { return await decodeInTurn(copy.data, fit: fit) }
+        if let image = cache(fit).object(forKey: url as NSURL) { return image }
+        return await remember(copy.data, for: url, fit: fit)
     }
 
     /// The image at `url` as a file of its own, the host's bytes as sent,
@@ -233,6 +253,7 @@ actor ImageCache {
         epoch += 1
         for task in inFlight.values { task.cancel() }
         inFlight = [:]
+        decoding = [:]
         validated = [:]
         memory.removeAllObjects()
         rowMemory.removeAllObjects()
@@ -311,6 +332,7 @@ actor ImageCache {
             // whoever asks next decodes this one and is handed a new object.
             memory.removeObject(forKey: url as NSURL)
             rowMemory.removeObject(forKey: url as NSURL)
+            for fit in [Fit.whole, .row] { decoding[Decoding(url: url, fit: fit)] = nil }
             try? data.write(to: file, options: .atomic)
             write(Validation(etag: http?.value(forHTTPHeaderField: "ETag"), checked: .now), to: sidecar)
             validated[url] = .now
@@ -332,11 +354,40 @@ actor ImageCache {
     /// Decodes the bytes once, ready to draw, and keeps the result in memory.
     /// Decoded here rather than as the row draws, which is what keeps a list
     /// of flyers from stuttering as it scrolls.
-    private func remember(_ data: Data, for url: URL, fit: Fit) -> UIImage? {
-        guard let image = Self.decode(data, fit: fit) else { return nil }
-        let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? data.count
-        cache(fit).setObject(image, forKey: url as NSURL, cost: cost)
+    private func remember(_ data: Data, for url: URL, fit: Fit) async -> UIImage? {
+        let key = Decoding(url: url, fit: fit)
+        let task = decoding[key] ?? Task { await decodeInTurn(data, fit: fit) }
+        decoding[key] = task
+        let image = await task.value
+        // Only the first of those waiting finds it still here, and only
+        // where nothing took its place meanwhile.
+        if decoding[key] == task {
+            decoding[key] = nil
+            if let image {
+                let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? data.count
+                cache(fit).setObject(image, forKey: url as NSURL, cost: cost)
+            }
+        }
         return image
+    }
+
+    /// Decodes `data` off this actor once fewer than ``decodesAtOnce`` are
+    /// being decoded, in the order asked.
+    private func decodeInTurn(_ data: Data, fit: Fit) async -> UIImage? {
+        if decodes < Self.decodesAtOnce {
+            decodes += 1
+        } else {
+            // Handed the turn of the one that ends, which stays counted.
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        defer {
+            if waiting.isEmpty { decodes -= 1 } else { waiting.removeFirst().resume() }
+        }
+        return await Self.decodeAside(data, fit: fit)
+    }
+
+    @concurrent private static func decodeAside(_ data: Data, fit: Fit) async -> UIImage? {
+        decode(data, fit: fit)
     }
 
     /// The picture in `data`, ready to draw: whole, or for a ``Fit/row`` no
@@ -371,7 +422,7 @@ actor ImageCache {
 
     /// Named by a digest of the address, with what the host said about it
     /// beside it.
-    private func paths(for url: URL) -> (image: URL, sidecar: URL) {
+    func paths(for url: URL) -> (image: URL, sidecar: URL) {
         let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
             .map { String(format: "%02x", $0) }.joined()
         return (directory.appending(path: digest), directory.appending(path: "\(digest).json"))
