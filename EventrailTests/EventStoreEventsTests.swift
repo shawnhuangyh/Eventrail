@@ -794,3 +794,24 @@ extension EventStoreEventsTests {
         #expect(store.clocksRevision == counted)
     }
 }
+
+extension EventStoreEventsTests {
+    /// Two devices' rows folded into one can leave a star on a performer
+    /// unfollowed since; it is not there once they are followed again.
+    @Test func aFollowBeginsWithNoStar() throws {
+        let store = store()
+        let performer = PerformerProfile(id: 10, name: "A", reading: nil, fanCount: nil, slug: "a")
+        let row = FollowedPerformer(actorID: 10)
+        store.database.context.insert(row)
+        row.follow = Stamped(false)
+        row.star = Stamped(true)
+        try store.database.context.save()
+        store.database.onRemoteChanges?()
+
+        store.toggleFollow(performer)
+        #expect(store.isFollowing(performer))
+        #expect(!store.isStarred(performer))
+        store.toggleStar(performer)
+        #expect(store.isStarred(performer))
+    }
+}

@@ -2010,7 +2010,7 @@ final class EventStore {
             // the first read of them, and a tombstone is undone by the same act
             // that would have to undo it — asking Eventernote again.
             if row.follow?.value != true {
-                row.follow = Stamped(true, at: now)
+                beginFollow(row, at: now)
                 added += 1
                 changed = true
             }
@@ -2904,7 +2904,7 @@ final class EventStore {
     func toggleFollow(_ performer: PerformerProfile) {
         let following = !isFollowing(performer)
         let row = makePerformerRow(for: performer.id)
-        row.follow = Stamped(following)
+        if following { beginFollow(row) } else { row.follow = Stamped(false) }
         // Unfollowing leaves a tombstone but no profile, which is what keeps
         // the store from carrying people it no longer follows all the way to
         // iCloud.
@@ -2920,8 +2920,9 @@ final class EventStore {
     /// Nothing for anybody not followed, who is not there to put first.
     func toggleStar(_ performer: PerformerProfile) {
         guard isFollowing(performer) else { return }
-        let row = makePerformerRow(for: performer.id)
-        row.star = Stamped(!row.isStarred)
+        // As the star tapped showed it, whatever lands meanwhile.
+        let isStarred = !isStarred(performer)
+        makePerformerRow(for: performer.id).star = Stamped(isStarred)
         save()
     }
 
@@ -2936,6 +2937,14 @@ final class EventStore {
     }
 
     /// Stops following someone from a list that shows them, where the profile
+    /// Follows whoever `row` is, with no star left from a follow before: two
+    /// rows folded into one can leave one on a performer unfollowed since
+    /// (``FollowedPerformer/absorb(_:)``).
+    private func beginFollow(_ row: FollowedPerformer, at now: Date = .now) {
+        row.follow = Stamped(true, at: now)
+        if row.isStarred { row.star = Stamped(false, at: now) }
+    }
+
     /// is the only handle on who they are.
     func unfollow(_ performer: PerformerProfile) {
         guard isFollowing(performer) else { return }
