@@ -394,6 +394,13 @@ nonisolated struct PassportStats {
     /// screen says so rather than letting a part-filled column read as a whole.
     var lotteryEvents: Int { topLotteries.count }
 
+    /// How many of those had a round drawn, won or lost: what the win rate is
+    /// out of, beside ``LotteryTally/drawn``. Over ``lotteryEvents``, seven
+    /// drawn rounds were said to be "across 9 events".
+    var drawnLotteryEvents: Int {
+        topLotteries.count { $0.outcomes.contains { $0 != .pending } }
+    }
+
     /// How many rounds a win took on average, over the events one was won
     /// at — see ``Lottery/roundsToWin``. Nil where none was.
     var roundsToWin: Double? {

@@ -53,8 +53,6 @@ struct PerformerGroupsView: View {
                     }
                 } header: {
                     SectionLabel(label: "Suggested")
-                } footer: {
-                    Text("Eventernote bills a group before its members, so these are names your events bill the same people after. Check who is in each before you add it; one you turn down isn't suggested again.")
                 }
             }
             Section {
@@ -82,8 +80,6 @@ struct PerformerGroupsView: View {
                 }
             } header: {
                 SectionLabel(label: "Groups")
-            } footer: {
-                Text("Eventernote doesn't say who is in a group, so the members are yours to name. They sync with your library.")
             }
         }
         .listStyle(.insetGrouped)
@@ -472,10 +468,6 @@ struct PerformerGroupMembers: View {
         return VStack(alignment: .leading, spacing: 6) {
             Text("Who is in \(group)?")
                 .scalingFont(size: 20, weight: .bold)
-            Text("Eventernote doesn't say who is in a group, so pick them from the names billed beside it. Counts of performers then take the group and its members once: by group or by member, as Performer Groups is set.")
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             if isGuess {
                 Text("The names billed beside it most often are picked. Check them, then tap Done.")
                     .scalingFont(size: 13)

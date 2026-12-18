@@ -663,37 +663,32 @@ struct SearchView: View {
                         .textCase(.uppercase)
                         .foregroundStyle(.tertiary)
                     Spacer()
-                    Button("Clear") { store.clearRecentSearches() }
-                        .scalingFont(size: 12, weight: .medium)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.brandTint)
+                    Button { store.clearRecentSearches() } label: {
+                        Text("Clear")
+                            .scalingFont(size: 12, weight: .medium)
+                            .foregroundStyle(Color.brandTint)
+                            .widerTapArea()
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 4)
 
                 FlowLayout(spacing: 8) {
                     ForEach(recentSearches, id: \.self) { recent in
-                        Button(recent) { query = recent }
-                            .font(.system(size: 13, weight: .medium))
-                            .buttonStyle(.plain)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .capsulePanel()
+                        // Padded inside the button: outside it, only the
+                        // word took a tap, and the pill round it none.
+                        Button { query = recent } label: {
+                            Text(verbatim: recent)
+                                .font(.system(size: 13, weight: .medium))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .contentShape(.capsule)
+                        }
+                        .buttonStyle(.plain)
+                        .capsulePanel()
                     }
                 }
             }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Searching public Eventernote pages")
-                    .scalingFont(size: 13.5, weight: .semibold)
-                Text("Results come from publicly accessible event pages. Nothing you tag here is written back to Eventernote.")
-                    .scalingFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .panel()
-            .padding(.top, 6)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 10)

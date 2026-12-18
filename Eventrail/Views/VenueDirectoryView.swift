@@ -50,8 +50,7 @@ struct VenueDirectoryView: View {
                             .padding(.top, area.id == Region.allCases.first?.rawValue ? 0 : 8)
                         PrefectureGrid(prefectures: area.prefectures)
                     }
-                    Footnote(Text("Every venue on Eventernote, filed by the prefecture it is in."),
-                             updated: content.readAt)
+                    Footnote(updated: content.readAt)
                         .padding(.horizontal, 10)
                         .padding(.top, 6)
                 }
@@ -135,8 +134,7 @@ struct VenuePrefectureView: View {
                         .sectionIndexLabel(section.label)
                     }
                     if search.isEmpty {
-                        Footnote(Text("Every venue on Eventernote in \(places.spelling(ofPrefecture: prefecture.name)), from its public pages."),
-                                 updated: content.readAt)
+                        Footnote(updated: content.readAt)
                             .listRowInsets(EdgeInsets(top: 12, leading: 26, bottom: 8, trailing: 26))
                     }
                 } else {

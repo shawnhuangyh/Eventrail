@@ -68,7 +68,7 @@ struct PerformerDirectoryView: View {
                     case .kana:
                         KanaGrid(initials: content.initials)
                     }
-                    Footnote(footnote, updated: content.readAt)
+                    Footnote(updated: content.readAt)
                         .padding(.horizontal, 10)
                         .padding(.top, 6)
                 }
@@ -84,14 +84,6 @@ struct PerformerDirectoryView: View {
 
     private var pageURL: URL? {
         list == .popular ? EventernoteClient.popularPerformersURL : EventernoteClient.performerDirectoryURL
-    }
-
-    private var footnote: Text {
-        switch list {
-        case .popular: Text("Eventernote's ranking by fans, from its public pages.")
-        case .newest: Text("The performers most recently added to Eventernote, from its public pages.")
-        case .kana: Text("Every performer on Eventernote, filed by the kana their reading starts with.")
-        }
     }
 }
 
@@ -117,8 +109,7 @@ struct PerformerInitialView: View {
                 DirectoryContent(page: page) { content in
                     SectionLabel(label: "^[\(content.performers.count) performer](inflect: true)")
                     ForEach(content.performers) { PerformerRow(performer: $0) }
-                    Footnote(Text("Every performer on Eventernote whose reading starts with \(initial.kana), from its public pages."),
-                             updated: content.readAt)
+                    Footnote(updated: content.readAt)
                         .padding(.horizontal, 10)
                         .padding(.top, 6)
                 }

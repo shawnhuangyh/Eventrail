@@ -9,7 +9,7 @@ import SwiftUI
 /// because a mistyped one would import a stranger's history into their library.
 ///
 /// The asking itself is ``AccountFinder``, shared with ``WelcomeView``. What is
-/// left here is the frame around it: a sheet, an explanation, and Link.
+/// left here is the frame around it: a sheet, a heading, and Link.
 struct EventernoteAccountSheet: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -23,7 +23,6 @@ struct EventernoteAccountSheet: View {
                 VStack(alignment: .leading, spacing: 14) {
                     masthead
                     AccountFinder(chosen: $chosen)
-                    explanation
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
@@ -66,16 +65,6 @@ struct EventernoteAccountSheet: View {
                 : "Eventrail imports what your Eventernote profile already lists — the events you have been to, and the performers you favourite."
         )
         .padding(.top, 2)
-    }
-
-    private var explanation: some View {
-        Text("Eventrail reads the same public page anyone visiting your profile would see. It does not sign in, and it never writes anything back to Eventernote. An event you remove here comes back on the next refresh if your account still lists it. An import only ever puts events in your library — what you wrote on one is yours, and nothing here writes over it.")
-            .font(.system(size: 11))
-            .foregroundStyle(.tertiary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 8)
-            .padding(.top, 4)
     }
 }
 

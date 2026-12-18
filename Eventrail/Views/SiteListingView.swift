@@ -40,16 +40,6 @@ extension SiteListing {
             return Text("The latest \(EventernoteClient.newestCount) on Eventernote")
         }
     }
-
-    /// What the small print says the list is, after when it was read.
-    var footnote: Text {
-        switch self {
-        case .today:
-            Text("Everything Eventernote lists for this date in Japan, earliest start first, from its public pages — nothing is written back.")
-        case .justAdded:
-            Text("The events most recently added to Eventernote, newest first, from its public pages — some already past, added late. Nothing is written back.")
-        }
-    }
 }
 
 /// One of the site's own lists in full, opened from the Search tab before
@@ -377,7 +367,7 @@ struct SiteListingView: View {
             FeedFooter(feed: feed) { store.remember(feed.items) }
             keepLooking
             failureNote
-            Footnote(listing.footnote, updated: readAt)
+            Footnote(updated: readAt)
                 .padding(.horizontal, 10)
                 .padding(.top, 6)
         }

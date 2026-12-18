@@ -315,16 +315,12 @@ struct TicketDeadlineView: View {
                     .autocorrectionDisabled()
                     .submitLabel(.done)
             }
-            Group {
-                if isPageUnreadable {
-                    Text("That isn’t a web address.")
-                } else {
-                    Text("The play guide’s page for this order, if you want it one tap away. It opens in your browser.")
-                }
+            if isPageUnreadable {
+                Text("That isn’t a web address.")
+                    .scalingFont(size: 12.5, weight: .medium)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .scalingFont(size: 12.5, weight: .medium)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

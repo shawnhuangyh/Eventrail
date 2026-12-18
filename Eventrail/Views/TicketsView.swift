@@ -163,9 +163,6 @@ struct TicketsView: View {
                     .listRowInsets(GroupHeader.insets)
             }
         }
-        if !groups.isEmpty {
-            note("Each round runs from its entry to its ticket. Recording a result or marking a step done stops that step’s notification — undo brings it back.")
-        }
     }
 
     /// The chips In Progress is held to: all of it, or the step waited on.
@@ -251,9 +248,6 @@ struct TicketsView: View {
                     .listRowInsets(GroupHeader.insets)
             }
         }
-        if groups.contains(where: { $0.rounds.contains { !$0.isOver } }) {
-            note("Swipe a row to move it back a step — its reminders come back for any time still ahead.")
-        }
     }
 
     private func stepBack(_ round: TicketRound) {
@@ -264,15 +258,6 @@ struct TicketsView: View {
     }
 
     // MARK: - Around the list
-
-    private func note(_ text: LocalizedStringKey) -> some View {
-        Text(text)
-            .scalingFont(size: 12.5)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .bareRow(EdgeInsets(top: 10, leading: 22, bottom: 24, trailing: 22))
-    }
 
     /// Centred under the halves, as the design draws an empty half: a title
     /// and a line under it.
@@ -416,7 +401,7 @@ struct TicketRoundCard: View {
                     HStack(spacing: 8) {
                         TicketStageBadge(round: round)
                         Spacer(minLength: 8)
-                        TicketRoundText.due(of: round)
+                        TicketRoundText.cardDue(of: round)
                             .font(.system(size: 13, weight: .bold))
                             .monospacedDigit()
                             .foregroundStyle(isUrgent ? AnyShapeStyle(.red)
@@ -1039,10 +1024,32 @@ enum TicketRoundText {
     }
 
     /// The Me card's line over the title: as the badge, save that a round
-    /// waiting on a results day still to come is "Results".
+    /// waiting on a results day still to come is named by its next date,
+    /// which is what the line under the title says — its applications
+    /// closing tonight read as results out tonight, under "Results".
     static func headline(of round: TicketRound) -> Text {
         guard round.stage == .awaitingResults else { return stage(of: round) }
-        return round.entry.isFirstCome ? Text("On Sale") : Text("Results")
+        if round.entry.isFirstCome { return Text("On Sale") }
+        return applying(round) ?? Text("Results")
+    }
+
+    /// What a lottery's next date is, while that is its applications opening
+    /// or closing rather than its results.
+    private static func applying(_ round: TicketRound) -> Text? {
+        guard round.stage == .awaitingResults, !round.entry.isFirstCome else { return nil }
+        return switch round.next?.kind {
+        case .opens: Text("Entries Open")
+        case .closes: Text("Entries Close")
+        default: nil
+        }
+    }
+
+    /// How far off the next date is, at the head of a card: as ``due(of:at:)``,
+    /// saying which date it is where the badge beside it, "Awaiting Results",
+    /// names another — "Entries Close · Today".
+    static func cardDue(of round: TicketRound) -> Text {
+        let due = due(of: round)
+        return applying(round).map { Text("\($0) · \(due)") } ?? due
     }
 
     /// How far off the next date is: "Out since Nov 27", "In 4 days",
@@ -1324,10 +1331,6 @@ struct TicketProgressSection: View {
                 }
             }
             .background(TicketForm.fieldFill, in: .rect(cornerRadius: 18, style: .continuous))
-            Text("Pick where the ticket stands. Each step you reach stops its notification — the same as in Tickets.")
-                .scalingFont(size: 12.5)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

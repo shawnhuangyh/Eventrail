@@ -16,6 +16,8 @@ struct FavoriteEventsView: View {
     @Environment(\.today) private var today
 
     @State private var filter: LibraryFilter = .upcoming
+    /// Whether the screen has chosen the half it opens on — see ``body``.
+    @State private var hasChosenHalf = false
     @State private var grouping: Grouping = .date
     @State private var openEvent: Event?
 
@@ -109,6 +111,16 @@ struct FavoriteEventsView: View {
             }
         }
         .eventPane($openEvent)
+        // Opened on the past where nothing hearted is still to come, as Not on
+        // Your Account is, rather than on an empty Upcoming behind a card that
+        // has just shown a favourite. Once, so coming back from an event
+        // leaves the half the reader chose.
+        .onAppear {
+            guard !hasChosenHalf else { return }
+            hasChosenHalf = true
+            let favorites = self.favorites
+            if !favorites.isEmpty, !favorites.contains(where: \.isUpcoming) { filter = .past }
+        }
         .onChange(of: filter) { selection.removeAll() }
     }
 

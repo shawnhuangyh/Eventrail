@@ -56,14 +56,17 @@ struct FilterTokens: View {
                     tokenView(token)
                 }
                 if tokens.count > 1 {
-                    Button("Clear All") {
+                    Button {
                         withAnimation(.snappy) { clearAll() }
+                    } label: {
+                        Text("Clear All")
+                            .font(.system(size: 13.5, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 8)
+                            .contentShape(.rect)
                     }
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(.secondary)
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 8)
                 }
                 if let note {
                     note

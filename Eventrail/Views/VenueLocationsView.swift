@@ -86,13 +86,10 @@ struct VenueLocationsView: View {
             SettingRowDivider()
             PlacingStep(
                 "scope", "OpenStreetMap", count: breakdown.openStreetMap,
-                detail: "Only while Refine with OpenStreetMap is on. Narrows a block to its building, and in mainland China places halls outside Japan and the mainland."
+                detail: "Only while Refine with OpenStreetMap is on. Places the building."
             )
             SettingRowDivider()
-            PlacingStep(
-                "mappin.slash", "Not Placed Yet", count: breakdown.unplaced,
-                detail: "Shown by name until one of the three finds it."
-            )
+            PlacingStep("mappin.slash", "Not Placed Yet", count: breakdown.unplaced)
         }
         .panel()
     }
@@ -106,17 +103,17 @@ struct VenueLocationsView: View {
         VStack(spacing: 0) {
             PlacingStep(
                 "globe.asia.australia", "Outside Mainland China",
-                detail: "Apple Maps is asked first and places nearly every hall. Nothing on this screen needs changing."
+                detail: "Apple Maps places nearly every hall. Nothing here needs changing."
             )
             SettingRowDivider()
             PlacingStep(
                 "exclamationmark.triangle", "In Mainland China",
-                detail: "Apple Maps is served by a local provider that carries few venues outside the mainland, so a search for a hall in Japan often finds nothing. Such a hall falls through to the address register, which places only its block, and a hall elsewhere abroad is not placed at all. Turn on Refine with OpenStreetMap to narrow a block to its building and to place halls abroad."
+                detail: "Apple Maps there carries few halls abroad, so most in Japan are placed only to their block, and others not at all. Turn on Refine with OpenStreetMap."
             )
             SettingRowDivider()
             PlacingStep(
                 "airplane", "After Leaving Mainland China",
-                detail: "Halls placed while you were there keep the block or building they were given. Refresh Venue Locations once you are elsewhere, and Apple Maps is asked for them again."
+                detail: "Refresh Venue Locations to ask Apple Maps again."
             )
         }
         .panel()
@@ -164,16 +161,17 @@ struct VenueLocationsView: View {
 }
 
 /// One of the answers a hall can be placed by: the settings row's icon gutter
-/// and name, how many halls it placed on the right, and what it does under.
-/// The Why card draws its two cases the same way, with no count.
+/// and name, how many halls it placed on the right, and what it does under
+/// where that needs saying. The Why card draws its cases the same way, with
+/// no count.
 private struct PlacingStep: View {
     let symbol: String
     let title: LocalizedStringKey
     /// How many halls it placed; nil on a row that explains rather than counts.
     var count: Int?
-    let detail: LocalizedStringKey
+    var detail: LocalizedStringKey?
 
-    init(_ symbol: String, _ title: LocalizedStringKey, count: Int? = nil, detail: LocalizedStringKey) {
+    init(_ symbol: String, _ title: LocalizedStringKey, count: Int? = nil, detail: LocalizedStringKey? = nil) {
         self.symbol = symbol
         self.title = title
         self.count = count
@@ -187,11 +185,13 @@ private struct PlacingStep: View {
                     SettingRowValue(Text(count, format: .number))
                 }
             }
-            Text(detail)
-                .scalingFont(size: 11.5)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.leading, 32)
+            if let detail {
+                Text(detail)
+                    .scalingFont(size: 11.5)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 32)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)

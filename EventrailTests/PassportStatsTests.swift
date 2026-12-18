@@ -99,6 +99,7 @@ struct PassportStatsTests {
 
     @Test func countsLotteriesOverTheEventsTheyWereWrittenOn() {
         #expect(stats.lotteryEvents == 2)
+        #expect(stats.drawnLotteryEvents == 0)
         #expect(stats.lotteryEntries == 7)
         #expect(stats.topLotteries.map(\.event.id) == ["a", "b"])
         // Nothing was drawn, so there is no rate — rather than a 0%.
@@ -155,6 +156,8 @@ struct PassportStatsTests {
         #expect(stats.lotteryTally == PassportStats.LotteryTally(won: 2, lost: 2, unknown: 1))
         #expect(stats.lotteryTally.winRate == 0.5)
         #expect(stats.lotteryEvents == 3)
+        // "d" has only a round with no result: the rate is not out of it.
+        #expect(stats.drawnLotteryEvents == 2)
         #expect(stats.lotteryEntries == 7)
         // Ties on applications go to the newer event.
         #expect(stats.topLotteries.map(\.event.id) == ["d", "a", "b"])

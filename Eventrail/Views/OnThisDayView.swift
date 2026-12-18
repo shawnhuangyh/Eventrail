@@ -49,9 +49,6 @@ struct OnThisDayView: View {
                         }
                     }
                 }
-
-                Footnote(Text("Events you went to on \(today.dayText) in earlier years, from your own library. Nothing here is read from Eventernote."))
-                    .padding(.horizontal, 6)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)

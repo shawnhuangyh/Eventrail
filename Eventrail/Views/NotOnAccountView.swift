@@ -64,7 +64,7 @@ struct NotOnAccountView: View {
                     }
                 }
 
-                Footnote(Text("Eventrail never writes to Eventernote. Open each event there and tap 参加する; it leaves this list the next time your account is read."),
+                Footnote(Text("Open each event on Eventernote and tap 参加する; it leaves this list the next time your account is read."),
                          updated: store.accountListingRead)
                     .padding(.horizontal, 6)
             }

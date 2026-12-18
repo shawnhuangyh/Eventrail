@@ -518,21 +518,12 @@ struct ListingSections<Subject: Codable & Sendable, Cards: View>: View {
         .padding(.horizontal, 18)
     }
 
-    // MARK: - Provenance
+    // MARK: - When it was read
 
     private var footnote: some View {
-        Group {
-            switch subject {
-            case .performer:
-                Footnote(Text("Appearances come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back."),
-                         updated: listing.readAt)
-            case .venue:
-                Footnote(Text("Venue details and events come from publicly accessible Eventernote pages. The map is drawn from the published address — nothing is written back."),
-                         updated: listing.readAt)
-            }
-        }
-        .padding(.horizontal, 26)
-        .padding(.top, 2)
+        Footnote(updated: listing.readAt)
+            .padding(.horizontal, 26)
+            .padding(.top, 2)
     }
 }
 

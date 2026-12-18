@@ -323,15 +323,6 @@ struct TicketDetailsView: View {
             Text("You already have a ticket for this event.")
         }
         .formRow()
-
-        if entries.isEmpty {
-            Text("One entry for each lottery applied to — the choices ranked and how it went.")
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
-                .formRow()
-        }
     }
 
     /// How many times the reader applied across the lottery rounds, and how
@@ -1050,7 +1041,10 @@ enum LotteryText {
         formatter.dateTimeStyle = .named
         formatter.unitsStyle = .full
         formatter.formattingContext = context
+        // Kept on one line where the line it ends is wrapped: "in" over
+        // "3 days" read as two things.
         return formatter.localizedString(from: DateComponents(day: day.daysAway()))
+            .replacing(" ", with: "\u{00A0}")
     }
 
     /// What a choice won: the class and how many, or how many alone where
@@ -1215,13 +1209,20 @@ enum TicketForm {
 
     static func addButton(_ title: Text, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label { title } icon: { Image(systemName: "plus").font(.system(size: 13, weight: .bold)) }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.brandTint)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(Color.brandTint.opacity(0.09), in: fieldShape)
-                .contentShape(fieldShape)
+            // Not a `Label`: in a `List`, as on Ticket Details, one stands its
+            // icon off by the list's own column.
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .bold))
+                    .accessibilityHidden(true)
+                title
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Color.brandTint)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(Color.brandTint.opacity(0.09), in: fieldShape)
+            .contentShape(fieldShape)
         }
         .buttonStyle(.plain)
     }

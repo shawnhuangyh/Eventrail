@@ -31,8 +31,7 @@ struct SameDayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            CardHeader(title: "Same Day", count: pairs.count,
-                       caption: Text("From one show's end to the next one's start"))
+            CardHeader(title: "Same Day", count: pairs.count)
 
             VStack(spacing: 3) {
                 ForEach(pairs, id: \.self) { pair in
@@ -71,7 +70,6 @@ struct SameDayCard: View {
 
                 RowChevron()
             }
-            .padding(.horizontal, 6)
             .padding(.vertical, 10)
             .contentShape(.rect)
         }

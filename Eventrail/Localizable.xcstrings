@@ -760,50 +760,6 @@
         }
       }
     },
-    "%@ The page was last edited %@." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ページの最終編集：%@。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 页面最后编辑于 %@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 頁面最後編輯於 %@。"
-          }
-        }
-      }
-    },
-    "%@ The page was last edited by %@ %@." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ページは %@ が %@ に最終編集しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 页面最后由 %@ 编辑于 %@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 頁面最後由 %@ 編輯於 %@。"
-          }
-        }
-      }
-    },
     "%@ will be added to your library. Nothing already on this device is erased." : {
       "localizations" : {
         "ja" : {
@@ -3740,28 +3696,6 @@
         }
       }
     },
-    "Appearances come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出演情報は公開されているEventernoteページから取得します。フォローは自分のライブラリに保存され、Eventernoteには書き込まれません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "演出信息来自公开可访问的 Eventernote 页面。关注信息保存在你的资料库中——不会写回 Eventernote。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "演出資訊來自公開可存取的 Eventernote 頁面。關注資訊儲存在你的資料庫中——不會寫回 Eventernote。"
-          }
-        }
-      }
-    },
     "Apple Maps" : {
       "localizations" : {
         "ja" : {
@@ -3784,46 +3718,46 @@
         }
       }
     },
-    "Apple Maps is asked first and places nearly every hall. Nothing on this screen needs changing." : {
+    "Apple Maps places nearly every hall. Nothing here needs changing." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple マップが最初に検索され、ほぼすべての会場の位置が決まります。この画面の設定を変える必要はありません。"
+            "value" : "Apple マップでほぼすべての会場の位置が決まります。設定を変える必要はありません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "优先使用 Apple 地图，几乎所有场馆都能由它定位，无需调整本页的任何设置。"
+            "value" : "Apple 地图几乎能定位所有场馆，无需调整设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "優先使用 Apple 地圖，幾乎所有場館都能由它定位，無需調整本頁的任何設定。"
+            "value" : "Apple 地圖幾乎能定位所有場館，無需調整設定。"
           }
         }
       }
     },
-    "Apple Maps is served by a local provider that carries few venues outside the mainland, so a search for a hall in Japan often finds nothing. Such a hall falls through to the address register, which places only its block, and a hall elsewhere abroad is not placed at all. Turn on Refine with OpenStreetMap to narrow a block to its building and to place halls abroad." : {
+    "Apple Maps there carries few halls abroad, so most in Japan are placed only to their block, and others not at all. Turn on Refine with OpenStreetMap." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple マップが現地の地図提供元から配信され、中国本土以外の会場はほとんど収録されていないため、日本の会場を検索しても見つからないことがよくあります。その場合は住所検索に回り、街区の位置までしか分かりません。日本・中国本土以外の会場は位置が特定されません。「OpenStreetMap で位置を絞り込む」をオンにすると、建物まで絞り込み、海外の会場の位置も特定します。"
+            "value" : "中国本土の Apple マップには海外の会場がほとんど収録されていないため、日本の会場の多くは街区の位置まで、それ以外の会場は位置が特定されません。「OpenStreetMap で位置を絞り込む」をオンにしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 地图由本地服务商提供，几乎不收录境外场馆，因此搜索日本的场馆常常一无所获。这类场馆会转由地址检索定位，但只能精确到街区；日本和中国大陆以外的场馆则不会被定位。开启「用 OpenStreetMap 细化位置」后，会定位到具体建筑，也会定位这些海外场馆。"
+            "value" : "中国大陆的 Apple 地图几乎不收录境外场馆，日本的场馆大多只能定位到街区，其他地方的则无法定位。请开启「用 OpenStreetMap 细化位置」。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 地圖由當地服務商提供，幾乎不收錄境外場館，因此搜尋日本的場館常常一無所獲。這類場館會轉由地址檢索定位，但只能精確到街區；日本和中國大陸以外的場館則不會被定位。開啟「用 OpenStreetMap 細化位置」後，會定位到具體建築，也會定位這些海外場館。"
+            "value" : "中國大陸的 Apple 地圖幾乎不收錄境外場館，日本的場館大多只能定位到街區，其他地方的則無法定位。請開啟「用 OpenStreetMap 細化位置」。"
           }
         }
       }
@@ -5661,28 +5595,6 @@
         }
       }
     },
-    "Dates come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日程は公開されているEventernoteページから取得します。フォローは自分のライブラリに保存され、Eventernoteには書き込まれません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日期来自公开可访问的 Eventernote 页面。关注信息保存在你的资料库中——不会写回 Eventernote。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日期來自公開可存取的 Eventernote 頁面。關注資訊儲存在你的資料庫中——不會寫回 Eventernote。"
-          }
-        }
-      }
-    },
     "Day" : {
       "localizations" : {
         "ja" : {
@@ -6460,51 +6372,6 @@
         }
       }
     },
-    "Each one picked counts as attended. Its round can be filled in later from the event's Ticket Details." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだイベントは参加済みとして数えられます。どの抽選・販売で取ったかは、あとからイベントのチケット詳細で記入できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选中的活动会计为已参加。是哪一轮抽选或发售拿到的票，之后可以在活动的“门票详情”里补充。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選中的活動會計為已參加。是哪一輪抽選或發售拿到的票，之後可以在活動的「門票詳情」裡補充。"
-          }
-        }
-      }
-    },
-    "Each round runs from its entry to its ticket. Recording a result or marking a step done stops that step’s notification — undo brings it back." : {
-      "comment" : "Under the rounds in progress on Tickets.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "各抽選は応募からチケットを手にするまで続きます。結果を記録したり段階を完了にしたりすると、その段階の通知は止まります。取り消すと元に戻ります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每一轮从申请一直到拿到票。记下结果或将一步标记为完成，会停止这一步的通知——撤销即可恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每一輪從申請一直到拿到票。記下結果或將一步標記為完成，會停止這一步的通知——撤銷即可恢復。"
-          }
-        }
-      }
-    },
     "Earliest Presale Lottery" : {
       "comment" : "A ticket sale round: the first lottery, applied for with a code packed in a CD or Blu-ray, 最速先行抽選.",
       "localizations" : {
@@ -6974,6 +6841,29 @@
         }
       }
     },
+    "Entries Close" : {
+      "comment" : "On the Me tab's Tickets card, over the event's title: the round's next date is when its lottery stops taking applications.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込締切"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請截止"
+          }
+        }
+      }
+    },
     "Entries close %@" : {
       "comment" : "A date on a round's card on Tickets: when the lottery stops taking applications. The argument is a day and time.",
       "localizations" : {
@@ -6993,6 +6883,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "申請截止 %@"
+          }
+        }
+      }
+    },
+    "Entries Open" : {
+      "comment" : "On the Me tab's Tickets card, over the event's title: the round's next date is when its lottery starts taking applications.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始申請"
           }
         }
       }
@@ -7061,28 +6974,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活動"
-          }
-        }
-      }
-    },
-    "Event data imported from the public Eventernote page." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "イベント情報は公開されているEventernoteページから読み込みました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动数据导入自公开的 Eventernote 页面。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活動資料匯入自公開的 Eventernote 頁面。"
           }
         }
       }
@@ -7198,29 +7089,6 @@
         }
       }
     },
-    "Eventernote bills a group before its members, so these are names your events bill the same people after. Check who is in each before you add it; one you turn down isn't suggested again." : {
-      "comment" : "The footer under Performer Groups' suggestions.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteではグループ名の後にメンバーが記載されるため、ライブラリのイベントで同じ人たちが続けて記載されている名前を挙げています。追加する前にメンバーを確認してください。「グループではない」にしたものは、再び表示されません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 会先列出组合名，再列出成员，因此这里列出的是在你的活动中总是紧跟着同一批人的名字。添加前请确认成员；标为“不是组合”的不会再被建议。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 會先列出組合名稱，再列出成員，因此這裡列出的是在你的活動中總是緊接著同一批人的名稱。新增前請確認成員；標為「不是組合」的不會再被建議。"
-          }
-        }
-      }
-    },
     "Eventernote did not answer. Try again in a moment." : {
       "localizations" : {
         "ja" : {
@@ -7239,52 +7107,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 未響應。請稍後重試。"
-          }
-        }
-      }
-    },
-    "Eventernote doesn't say who is in a group, so pick them from the names billed beside it. Counts of performers then take the group and its members once: by group or by member, as Performer Groups is set." : {
-      "comment" : "Under the heading of a group's member picker.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteはグループのメンバーを公開していないため、一緒に出演した名前から選んでください。出演者の集計では、グループとメンバーを一度だけ数えます。グループ単位かメンバー単位かは「出演者グループ」で設定できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 不提供组合的成员信息，请从一同出演的名字中选择。之后统计艺人时，组合与成员只计一次：按组合或按成员，取决于“艺人组合”中的设置。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 不提供組合的成員資訊，請從一同出演的名字中選擇。之後統計藝人時，組合與成員只計一次：按組合或按成員，取決於「藝人組合」中的設定。"
-          }
-        }
-      }
-    },
-    "Eventernote doesn't say who is in a group, so the members are yours to name. They sync with your library." : {
-      "comment" : "The footer under Performer Groups' list.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteはグループのメンバーを公開していないため、メンバーはご自身で指定します。ライブラリと一緒に同期されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 不提供组合的成员信息，因此成员由你自己指定，并随资料库同步。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 不提供組合的成員資訊，因此成員由你自行指定，並隨資料庫同步。"
           }
         }
       }
@@ -7531,28 +7353,6 @@
         }
       }
     },
-    "Eventernote's ranking by fans, from its public pages." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、ファン数のランキングです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上的粉丝数排行。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上的粉絲數排行。"
-          }
-        }
-      }
-    },
     "Eventrail" : {
       "localizations" : {
         "ja" : {
@@ -7637,50 +7437,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventrail 未獲准使用相機。你可以在「設定」中允許。"
-          }
-        }
-      }
-    },
-    "Eventrail never writes to Eventernote. Open each event there and tap 参加する; it leaves this list the next time your account is read." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EventrailはEventernoteに書き込みません。各イベントをEventernoteで開いて「参加する」をタップしてください。次にアカウントを読み込んだときにこのリストから外れます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 不会写入 Eventernote。请在 Eventernote 打开各场活动并轻点「参加する」；账号下次读取后，该活动即从本列表移除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 不會寫入 Eventernote。請在 Eventernote 打開各場活動並輕點「参加する」；帳號下次讀取後，該活動即從本列表移除。"
-          }
-        }
-      }
-    },
-    "Eventrail reads the same public page anyone visiting your profile would see. It does not sign in, and it never writes anything back to Eventernote. An event you remove here comes back on the next refresh if your account still lists it. An import only ever puts events in your library — what you wrote on one is yours, and nothing here writes over it." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrailは、誰でも閲覧できるプロフィールの公開ページだけを読み取ります。ログインせず、Eventernoteに書き込むこともありません。ここで削除したイベントも、アカウントにまだ残っていれば次回の更新で戻ります。読み込みではイベントをライブラリに追加するだけで、自分で入力した内容が上書きされることはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 读取任何人访问你的个人资料时都能看到的同一公开页面。它不会登录，也绝不会向 Eventernote 写入任何内容。在此移除的活动，如果账号中仍列出，会在下次刷新时恢复。导入只会将活动放入资料库——你为活动填写的内容归你所有，这里不会覆盖它们。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 讀取任何人存取你的個人資料時都能看到的同一公開頁面。它不會登入，也絕不會向 Eventernote 寫入任何內容。在此移除的活動，如果帳號中仍列出，會在下次重新整理時恢復。匯入只會將活動放入資料庫——你為活動填寫的內容歸你所有，這裡不會覆蓋它們。"
           }
         }
       }
@@ -7885,29 +7641,6 @@
         }
       }
     },
-    "Events you went to on %@ in earlier years, from your own library. Nothing here is read from Eventernote." : {
-      "comment" : "The On This Day screen's footnote. The argument is today's month and day, such as October 10.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以前の年の%@に参加したイベントを、ライブラリから表示しています。ここではEventernoteから何も読み込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "往年%@你参加过的活动，来自你的资料库。这里的内容不从 Eventernote 读取。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "往年%@你參加過的活動，來自你的資料庫。這裡的內容不從 Eventernote 讀取。"
-          }
-        }
-      }
-    },
     "Every event, favorite and followed performer goes from all your devices, along with the notes you wrote on them, and your Eventernote account is unlinked. Your settings are kept." : {
       "localizations" : {
         "ja" : {
@@ -7930,94 +7663,6 @@
         }
       }
     },
-    "Every performer on Eventernote whose reading starts with %@, from its public pages." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、読みが「%@」で始まる出演者すべてです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上，读音以「%@」开头的全部艺人。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上，讀音以「%@」開頭的全部藝人。"
-          }
-        }
-      }
-    },
-    "Every performer on Eventernote, filed by the kana their reading starts with." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteの出演者すべてを、読みの最初の文字で分けています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部艺人，按读音的首个假名分类。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部藝人，依讀音的首個假名分類。"
-          }
-        }
-      }
-    },
-    "Every venue on Eventernote in %@, from its public pages." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、%@の会場すべてです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上，位于%@的全部场馆。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上，位於%@的全部場館。"
-          }
-        }
-      }
-    },
-    "Every venue on Eventernote, filed by the prefecture it is in." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteの会場すべてを、所在する都道府県で分けています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部场馆，按所在都道府县分类。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部場館，依所在都道府縣分類。"
-          }
-        }
-      }
-    },
     "Everything already imported stays in your library, whichever account you name. Only where Eventrail reads next changes." : {
       "localizations" : {
         "ja" : {
@@ -8036,28 +7681,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無論你指定哪個帳號，已匯入的內容都會保留在資料庫中。改變的只是 Eventrail 下次讀取的來源。"
-          }
-        }
-      }
-    },
-    "Everything Eventernote lists for this date in Japan, earliest start first, from its public pages — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、日本でのこの日のイベントすべてを開演の早い順に表示します。Eventernoteには何も書き込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上列出的、日本当天的全部活动，按开演时间从早到晚排列——不会写回任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上列出的、日本當天的全部活動，按開演時間從早到晚排列——不會寫回任何內容。"
           }
         }
       }
@@ -8638,24 +8261,24 @@
         }
       }
     },
-    "Follow a performer from their page to keep them here. It stays in your library and is never written back to Eventernote." : {
+    "Follow a performer from their page to keep them here." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出演者のページからフォローすると、ここに保存できます。フォローはライブラリに保存され、Eventernoteには書き込まれません。"
+            "value" : "出演者のページからフォローすると、ここに保存できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从艺人页面关注他们，即可保存在这里。关注信息会留在你的资料库中，绝不会写回 Eventernote。"
+            "value" : "从艺人页面关注他们，即可保存在这里。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從藝人頁面關注他們，即可儲存在這裡。關注資訊會留在你的資料庫中，絕不會寫回 Eventernote。"
+            "value" : "從藝人頁面關注他們，即可儲存在這裡。"
           }
         }
       }
@@ -8810,28 +8433,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自 Eventernote 連結"
-          }
-        }
-      }
-    },
-    "From one show's end to the next one's start" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "終演から次の開演まで"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从上一场结束到下一场开演"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從上一場結束到下一場開演"
           }
         }
       }
@@ -9193,28 +8794,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "國土地理院地址搜尋"
-          }
-        }
-      }
-    },
-    "Halls placed while you were there keep the block or building they were given. Refresh Venue Locations once you are elsewhere, and Apple Maps is asked for them again." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国本土にいた間に決まった会場は、そのときの街区や建物の位置のままです。本土を出てから「会場の位置を更新」を行うと、Apple マップで改めて検索します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在中国大陆期间定位的场馆，会保持当时得到的街区或建筑位置。离开大陆后点击「刷新场馆位置」，就会重新用 Apple 地图查询，得到准确定位。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在中國大陸期間定位的場館，會保持當時得到的街區或建築位置。離開大陸後點擊「重新整理場館位置」，就會重新用 Apple 地圖查詢，得到準確定位。"
           }
         }
       }
@@ -11091,72 +10670,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已標記為中選"
-          }
-        }
-      }
-    },
-    "Marking it issued stops the Ticket Pickup reminder too." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "発券済みにすると発券開始のリマインダーも止まります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记为已出票后，取票提醒也会停止。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標記為已出票後，取票提醒也會停止。"
-          }
-        }
-      }
-    },
-    "Marking it paid stops the Payment Deadline reminder." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入金済みにすると入金締切のリマインダーは止まります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记为已付款后，付款截止提醒会停止。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標記為已付款後，付款截止提醒會停止。"
-          }
-        }
-      }
-    },
-    "Marking it paid stops the Payment Deadline reminder. Ticket Pickup keeps its alert until the ticket is issued." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入金済みにすると入金締切のリマインダーは止まります。発券開始の通知は、発券済みにするまで残ります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记为已付款后，付款截止提醒会停止。取票提醒会保留到出票为止。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標記為已付款後，付款截止提醒會停止。取票提醒會保留到出票為止。"
           }
         }
       }
@@ -13260,29 +12773,6 @@
         }
       }
     },
-    "Nothing more will be said about this. Back a Step brings back a reminder whose time is still ahead." : {
-      "comment" : "On a done ticket to-do's sheet.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これ以上の通知はありません。1つ前に戻すと、まだ先のリマインダーが再び有効になります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此项不会再有提醒。退回一步后，尚未到时间的提醒会恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此項不會再有提醒。退回一步後，尚未到時間的提醒會恢復。"
-          }
-        }
-      }
-    },
     "Nothing of this kind is waiting." : {
       "localizations" : {
         "ja" : {
@@ -13978,28 +13468,6 @@
         }
       }
     },
-    "One entry for each lottery applied to — the choices ranked and how it went." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "応募した抽選ごとに1件。希望順と結果を記録できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次抽选记一条——按志愿顺序，并记下结果。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次抽選記一筆——依志願順序，並記下結果。"
-          }
-        }
-      }
-    },
     "Only the heart comes off — they stay in your library, and you can heart them again any time." : {
       "localizations" : {
         "ja" : {
@@ -14088,24 +13556,24 @@
         }
       }
     },
-    "Only while Refine with OpenStreetMap is on. Narrows a block to its building, and in mainland China places halls outside Japan and the mainland." : {
+    "Only while Refine with OpenStreetMap is on. Places the building." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「OpenStreetMap で位置を絞り込む」がオンのときだけ使います。街区から建物まで絞り込み、中国本土では日本・中国本土以外の会場の位置も特定します。"
+            "value" : "「OpenStreetMap で位置を絞り込む」がオンのときだけ使います。建物の位置を示します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在开启「用 OpenStreetMap 细化位置」时使用。从街区细化到建筑；在中国大陆时，也用它定位日本和中国大陆以外的场馆。"
+            "value" : "仅在开启「用 OpenStreetMap 细化位置」时使用，定位到建筑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅在開啟「用 OpenStreetMap 細化位置」時使用。從街區細化到建築；在中國大陸時，也用它定位日本和中國大陸以外的場館。"
+            "value" : "僅在開啟「用 OpenStreetMap 細化位置」時使用，定位到建築。"
           }
         }
       }
@@ -14152,6 +13620,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開申請頁面"
+          }
+        }
+      }
+    },
+    "Open each event on Eventernote and tap 参加する; it leaves this list the next time your account is read." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各イベントをEventernoteで開いて「参加する」をタップしてください。次にアカウントを読み込んだときにこのリストから外れます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Eventernote 打开各场活动并轻点「参加する」；账号下次读取后，该活动即从本列表移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在 Eventernote 打開各場活動並輕點「参加する」；帳號下次讀取後，該活動即從本列表移除。"
           }
         }
       }
@@ -15752,29 +15242,6 @@
         }
       }
     },
-    "Pick where the ticket stands. Each step you reach stops its notification — the same as in Tickets." : {
-      "comment" : "Under Progress on Ticket Details.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "チケットの状況を選んでください。進めた段階の通知は、「チケット」と同じように止まります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择这张票目前的进度。到达的每一步都会停止对应的通知，与“门票”相同。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇這張票目前的進度。到達的每一步都會停止對應的通知，與「門票」相同。"
-          }
-        }
-      }
-    },
     "Picked" : {
       "localizations" : {
         "ja" : {
@@ -16488,6 +15955,28 @@
         }
       }
     },
+    "Refresh Venue Locations to ask Apple Maps again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「会場の位置を更新」を行うと、Apple マップで改めて検索します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击「刷新场馆位置」，重新用 Apple 地图查询。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點擊「重新整理場館位置」，重新用 Apple 地圖查詢。"
+          }
+        }
+      }
+    },
     "Refreshed %@" : {
       "localizations" : {
         "ja" : {
@@ -16506,6 +15995,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新整理於 %@"
+          }
+        }
+      }
+    },
+    "Refreshed just now" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "たった今更新"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚刚刷新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛剛重新整理"
           }
         }
       }
@@ -17126,28 +16637,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "結果公布日"
-          }
-        }
-      }
-    },
-    "Results come from publicly accessible event pages. Nothing you tag here is written back to Eventernote." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "検索結果は公開されているイベントページから取得します。ここで付けた情報はEventernoteに書き込まれません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "结果来自公开可访问的活动页面。你在这里标记的任何内容都不会写回 Eventernote。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結果來自公開可存取的活動頁面。你在這裡標記的任何內容都不會寫回 Eventernote。"
           }
         }
       }
@@ -17896,28 +17385,6 @@
         }
       }
     },
-    "Searching public Eventernote pages" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteの公開ページを検索中"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在搜索公开的 Eventernote 页面"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在搜尋公開的 Eventernote 頁面"
-          }
-        }
-      }
-    },
     "Seat" : {
       "localizations" : {
         "ja" : {
@@ -18578,28 +18045,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在顯示之前讀取的內容。"
-          }
-        }
-      }
-    },
-    "Shown by name until one of the three finds it." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "見つかるまで会場名のみを表示します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找到之前只显示场馆名称。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "找到之前只顯示場館名稱。"
           }
         }
       }
@@ -19405,29 +18850,6 @@
         }
       }
     },
-    "Swipe a row to move it back a step — its reminders come back for any time still ahead." : {
-      "comment" : "Under the done rounds on Tickets.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行をスワイプすると1つ前の段階に戻せます。まだ先のリマインダーは再び有効になります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻扫一行可将其退回一步，尚未到时间的提醒会恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動一列可將其退回一步，尚未到時間的提醒會恢復。"
-          }
-        }
-      }
-    },
     "System" : {
       "localizations" : {
         "ja" : {
@@ -19783,28 +19205,6 @@
         }
       }
     },
-    "The events most recently added to Eventernote, newest first, from its public pages — some already past, added late. Nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページから、最近登録されたイベントを新しい順に表示します。あとから登録された、すでに終わったイベントも含まれます。Eventernoteには何も書き込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "来自公开可访问的 Eventernote 页面、最近添加的活动，最新的在前——其中也有事后补登的已结束活动。不会写回任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "來自公開可存取的 Eventernote 頁面、最近新增的活動，最新的在前——其中也有事後補登的已結束活動。不會寫回任何內容。"
-          }
-        }
-      }
-    },
     "The latest %lld on Eventernote" : {
       "localizations" : {
         "ja" : {
@@ -19850,46 +19250,48 @@
         }
       }
     },
-    "The performers most recently added to Eventernote, from its public pages." : {
+    "The page was last edited %@." : {
+      "comment" : "At the foot of an event's sheet, after when it was read. %@ is how long ago, such as \"2 years ago\".",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、最近追加された出演者です。"
+            "value" : "ページの最終編集：%@。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上最近加入的艺人。"
+            "value" : "页面最后编辑于 %@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上最近加入的藝人。"
+            "value" : "頁面最後編輯於 %@。"
           }
         }
       }
     },
-    "The play guide’s page for this order, if you want it one tap away. It opens in your browser." : {
+    "The page was last edited by %@ %@." : {
+      "comment" : "At the foot of an event's sheet, after when it was read. The first %@ is the Eventernote member's handle, the second how long ago, such as \"2 years ago\".",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この申込のプレイガイドのページを入れておくと、ワンタップで開けます。ブラウザで開きます。"
+            "value" : "ページは %@ が %@ に最終編集しました。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可填入售票平台上这笔订单的页面，方便一键打开。会在浏览器中打开。"
+            "value" : "页面最后由 %@ 编辑于 %@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可填入售票平台上這筆訂單的頁面，方便一鍵打開。會在瀏覽器中打開。"
+            "value" : "頁面最後由 %@ 編輯於 %@。"
           }
         }
       }
@@ -21429,28 +20831,6 @@
         }
       }
     },
-    "Venue details and events come from publicly accessible Eventernote pages. The map is drawn from the published address — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会場情報とイベントは公開されているEventernoteページから取得します。地図は公開住所をもとに表示し、情報を書き戻すことはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "场馆详情和活动来自公开可访问的 Eventernote 页面。地图根据已发布的地址绘制——不会写回任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "場館詳情和活動來自公開可存取的 Eventernote 頁面。地圖根據已發布的地址繪製——不會寫回任何內容。"
-          }
-        }
-      }
-    },
     "Venue Locations" : {
       "localizations" : {
         "ja" : {
@@ -21869,52 +21249,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "地點"
-          }
-        }
-      }
-    },
-    "Where you apply. The alerts before it opens and closes have a button that opens it." : {
-      "comment" : "Under a lottery round's Application Page field. \"It\" is the round, then the page.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "申し込むページです。受付開始前と締切前の通知のボタンからも開けます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "填申请用的网页。开始申请和截止前的通知里，有按钮可以直接打开。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "填申請用的網頁。開始申請和截止前的通知裡，有按鈕可以直接打開。"
-          }
-        }
-      }
-    },
-    "Where you buy. The alert before the sale has a button that opens it." : {
-      "comment" : "Under a first-come round's Sale Page field.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "購入するページです。発売前の通知のボタンからも開けます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "填购票用的网页。开售前的通知里，有按钮可以直接打开。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "填購票用的網頁。開賣前的通知裡，有按鈕可以直接打開。"
           }
         }
       }

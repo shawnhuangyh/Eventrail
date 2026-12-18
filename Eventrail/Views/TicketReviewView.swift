@@ -125,10 +125,6 @@ struct TicketReviewView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Which of these did you go to?")
                 .scalingFont(size: 20, weight: .bold)
-            Text("Each one picked counts as attended. Its round can be filled in later from the event's Ticket Details.")
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             if !unpaid.isEmpty {
                 Text("A win tagged Not Paid was never marked paid. Picked, it is marked paid.")
                     .scalingFont(size: 13)

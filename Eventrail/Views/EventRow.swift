@@ -49,20 +49,22 @@ struct EventRowContent<Billing: View, Trailing: View>: View {
                         .scalingFont(size: 12)
                         .foregroundStyle(style(changed: changes?.venueChanged, else: .secondary))
                         .lineLimit(1)
-                    HStack(spacing: 7) {
-                        Text(event.shown(on: timeDisplay).dayLine)
-                            .scalingFont(size: 12, weight: .semibold)
-                            .monospacedDigit()
-                            .foregroundStyle(style(changed: changes?.changed(.day), else: .primary))
-                        Circle()
-                            .fill(.tertiary)
-                            .frame(width: 3, height: 3)
-                        // The start: a row prints no other time, and a clash
-                        // mark after it keeps its own red.
-                        detail
-                            .scalingFont(size: 12, weight: .medium)
-                            .monospacedDigit()
-                            .foregroundStyle(style(changed: changes?.changed(.time(.startsAt)), else: .secondary))
+                    // The day and the start on one line while they fit, and
+                    // the start under the day where they do not: at the
+                    // largest text sizes the day broke in two beside it —
+                    // "Thu, Apr" over "29, 2027".
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 7) {
+                            day
+                            Circle()
+                                .fill(.tertiary)
+                                .frame(width: 3, height: 3)
+                            start
+                        }
+                        VStack(alignment: .leading, spacing: 3) {
+                            day
+                            start
+                        }
                     }
                     .padding(.top, 1)
                     if let changes { ListingChangesLine(changes: changes) }
@@ -74,6 +76,22 @@ struct EventRowContent<Billing: View, Trailing: View>: View {
             trailing
         }
         .padding(12)
+    }
+
+    private var day: some View {
+        Text(event.shown(on: timeDisplay).dayLine)
+            .scalingFont(size: 12, weight: .semibold)
+            .monospacedDigit()
+            .foregroundStyle(style(changed: changes?.changed(.day), else: .primary))
+    }
+
+    /// The start: a row prints no other time, and a clash mark after it keeps
+    /// its own red.
+    private var start: some View {
+        detail
+            .scalingFont(size: 12, weight: .medium)
+            .monospacedDigit()
+            .foregroundStyle(style(changed: changes?.changed(.time(.startsAt)), else: .secondary))
     }
 
     /// ``Color/changedListing`` where the field changed, else its usual style.

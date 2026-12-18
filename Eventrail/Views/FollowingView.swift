@@ -216,7 +216,6 @@ struct FollowingView: View {
                         sections(listing.groups, performers: performers)
                         if followed.isLoading { SearchProgress(compact: true).headRow() }
                         failureNote
-                        footnote
                     }
                 }
             }
@@ -662,11 +661,6 @@ struct FollowingView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 40)
-    }
-
-    private var footnote: some View {
-        Footnote(Text("Dates come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back."))
-            .headRow(EdgeInsets(top: 6, leading: 26, bottom: 8, trailing: 26))
     }
 }
 

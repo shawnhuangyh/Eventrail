@@ -296,13 +296,17 @@ struct MeView: View {
             }
             .padding(16)
 
-            refreshDetail
-                .scalingFont(size: 12)
-                .foregroundStyle(store.refreshFailure == nil ? .secondary : Color.favorite)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.bottom, 14)
+            // Redrawn by the minute, as a page's footnote is: left open, the
+            // tab went on saying "10 seconds ago".
+            TimelineView(.everyMinute) { _ in
+                refreshDetail
+                    .scalingFont(size: 12)
+                    .foregroundStyle(store.refreshFailure == nil ? .secondary : Color.favorite)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
 
             if let fraction = refreshFraction {
                 ProgressView(value: fraction)
@@ -417,6 +421,7 @@ struct MeView: View {
         // second: said by Refresh's alone, a library read an hour ago by
         // itself still said a fortnight.
         if let lastRead = store.accountLastRead {
+            guard Date.now.timeIntervalSince(lastRead) >= 60 else { return Text("Refreshed just now") }
             return Text("Refreshed \(lastRead, format: .relative(presentation: .named))")
         }
         return Text("Never refreshed")

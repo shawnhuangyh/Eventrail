@@ -2132,7 +2132,7 @@ private struct PassportLotteryCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 3) {
                 Text("of ^[\(tally.drawn) drawn round](inflect: true)")
-                Text("across ^[\(stats.lotteryEvents) event](inflect: true)")
+                Text("across ^[\(stats.drawnLotteryEvents) event](inflect: true)")
             }
             .font(.system(size: 11.5))
             .monospacedDigit()

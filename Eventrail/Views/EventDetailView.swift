@@ -485,8 +485,8 @@ struct EventDetailView: View {
         Apart { summaryCard }
     }
 
-    /// Why the page could not be read, where it could not, and where its
-    /// facts came from — the foot of the page, or of its second column.
+    /// Why the page could not be read, where it could not, and when it was
+    /// read and last edited — the foot of the page, or of its second column.
     @ViewBuilder
     private var provenanceLines: some View {
         if let importFailure {
@@ -1969,7 +1969,6 @@ struct EventDetailView: View {
 
                             RowChevron()
                         }
-                        .padding(.horizontal, 6)
                         .padding(.vertical, 10)
                         .contentShape(.rect)
                     }
@@ -2074,29 +2073,25 @@ struct EventDetailView: View {
     // MARK: - Provenance
 
     private var footnote: some View {
-        Footnote(isImporting
-                 ? Text("Importing this event from its public Eventernote page…")
-                 : provenance,
+        Footnote(isImporting ? Text("Importing this event from its public Eventernote page…") : edited,
                  updated: isImporting ? nil : store.lastRead(of: event))
             .padding(.horizontal, 26)
             .padding(.top, 2)
     }
 
-    /// Where the facts came from and, where the page's history says so, who
-    /// wrote them down last.
+    /// Who wrote the page down last, and when, where its history says so.
     ///
     /// Eventernote's event pages are written by its members rather than by the
     /// promoter, so how recently one was touched is part of reading it: an
     /// upcoming event last edited two years ago has doors nobody has checked
     /// since. The handle is shown as the site prints it.
-    private var provenance: Text {
-        let source = Text("Event data imported from the public Eventernote page.")
-        guard let editedAt = event.editedAt else { return source }
+    private var edited: Text? {
+        guard let editedAt = event.editedAt else { return nil }
         let when = Text(editedAt, format: .relative(presentation: .named))
         guard let handle = event.editedBy else {
-            return Text("\(source) The page was last edited \(when).")
+            return Text("The page was last edited \(when).")
         }
-        return Text("\(source) The page was last edited by \(Text(verbatim: handle)) \(when).")
+        return Text("The page was last edited by \(Text(verbatim: handle)) \(when).")
     }
 }
 

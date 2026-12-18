@@ -565,8 +565,7 @@ struct FollowedPerformerRow: View {
 
     /// What stands where these rows would, when there are none — for the
     /// reason ``FavoriteEventRow/emptyNote`` gives.
-    static let emptyNote: LocalizedStringKey =
-        "Follow a performer from their page to keep them here. It stays in your library and is never written back to Eventernote."
+    static let emptyNote: LocalizedStringKey = "Follow a performer from their page to keep them here."
 
     let performer: PerformerProfile
     var showsDivider = false

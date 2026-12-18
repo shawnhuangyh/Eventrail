@@ -746,17 +746,6 @@ struct LotteryEntryView: View {
                     Text(verbatim: foundPages.map(\.absoluteString).joined(separator: "\n"))
                 }
             }
-            Group {
-                if entry.isFirstCome {
-                    Text("Where you buy. The alert before the sale has a button that opens it.")
-                } else {
-                    Text("Where you apply. The alerts before it opens and closes have a button that opens it.")
-                }
-            }
-            .scalingFont(size: 12.5, weight: .medium)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 4)
         }
     }
 

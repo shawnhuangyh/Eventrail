@@ -93,11 +93,6 @@ struct TicketTodoSheet: View {
                         }
                     }
                     .panel(cornerRadius: 22)
-                    footnote(todo)
-                        .scalingFont(size: 12.5)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
                 }
             }
             .padding(.horizontal, 16)
@@ -431,16 +426,6 @@ struct TicketTodoSheet: View {
     private func stoppedBy(_ stage: TicketStage, of todo: TicketTodo) -> Text {
         if todo.entry[stage]?.missed == true { return TicketTodoText.name(of: .notPaid) }
         return TicketTodoText.name(of: stage == .payment ? .paid : .issued)
-    }
-
-    private func footnote(_ todo: TicketTodo) -> Text {
-        switch todo.state {
-        case .awaitingPayment where todo.pickup != nil:
-            Text("Marking it paid stops the Payment Deadline reminder. Ticket Pickup keeps its alert until the ticket is issued.")
-        case .awaitingPayment: Text("Marking it paid stops the Payment Deadline reminder.")
-        case .paid, .awaitingPickup: Text("Marking it issued stops the Ticket Pickup reminder too.")
-        case .issued, .notPaid: Text("Nothing more will be said about this. Back a Step brings back a reminder whose time is still ahead.")
-        }
     }
 
     // MARK: - The foot
