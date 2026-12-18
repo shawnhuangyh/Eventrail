@@ -318,6 +318,10 @@ nonisolated final class FollowedPerformer {
     var actorID: Int = 0
     var isFollowing: Bool = false
     var followChanged: Date?
+    /// Whether Following puts them first (``EventStore/toggleStar(_:)``), and
+    /// when the reader last said; nil where they never did.
+    var isStarred: Bool = false
+    var starChanged: Date?
     /// Whether the columns below say who they are — see
     /// ``LibraryArchive/followedPerformers``.
     var hasProfile: Bool = false
@@ -333,8 +337,8 @@ nonisolated final class FollowedPerformer {
 
 /// What belongs to the whole library rather than to one event: the linked
 /// account, recent searches, when the account was last read, the reader's
-/// ticket rounds and who is in each of their performer groups. One row,
-/// however many devices wrote one.
+/// ticket rounds, who is in each of their performer groups and the order
+/// Following puts performers in. One row, however many devices wrote one.
 @Model
 nonisolated final class LibrarySettings {
     var uid: UUID = UUID()
@@ -356,6 +360,11 @@ nonisolated final class LibrarySettings {
     /// JSON, empty for none. One answer, dated as a whole as the rounds are.
     var performerGroups: String = ""
     var performerGroupsChanged: Date = Date.distantPast
+    /// The followed performers' actor ids in the order the reader arranged
+    /// them (``EventStore/arrangeFollowed(_:)``), empty for no order of
+    /// theirs. One answer, dated as a whole as the rounds are.
+    var followOrder: [Int] = []
+    var followOrderChanged: Date = Date.distantPast
 
     init() {}
 }
@@ -824,6 +833,20 @@ nonisolated extension FollowedPerformer {
         }
     }
 
+    var star: Stamped<Bool>? {
+        get { starChanged.map { Stamped(isStarred, at: $0) } }
+        set {
+            update(\.isStarred, to: newValue?.value ?? false)
+            update(\.starChanged, to: newValue?.modified)
+        }
+    }
+
+    /// Takes the star another row for the performer was given later: the
+    /// follow written last says nothing of it.
+    func absorb(_ other: FollowedPerformer) {
+        if (other.starChanged ?? .distantPast) > (starChanged ?? .distantPast) { star = other.star }
+    }
+
     var profile: PerformerProfile? {
         get {
             hasProfile
@@ -874,6 +897,14 @@ nonisolated extension LibrarySettings {
         }
     }
 
+    var arranged: Stamped<[Int]> {
+        get { Stamped(followOrder, at: followOrderChanged) }
+        set {
+            update(\.followOrder, to: newValue.value)
+            update(\.followOrderChanged, to: newValue.modified)
+        }
+    }
+
     var eventernoteAccount: Stamped<String?>? {
         get { accountChanged.map { Stamped(account, at: $0) } }
         set {
@@ -908,6 +939,7 @@ nonisolated extension LibrarySettings {
         if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
         if other.saleRoundsChanged > saleRoundsChanged { rounds = other.rounds }
         if other.performerGroupsChanged > performerGroupsChanged { groups = other.groups }
+        if other.followOrderChanged > followOrderChanged { arranged = other.arranged }
         if (other.accountChanged ?? .distantPast) > (accountChanged ?? .distantPast) {
             eventernoteAccount = other.eventernoteAccount
             eventernoteProfile = other.eventernoteProfile

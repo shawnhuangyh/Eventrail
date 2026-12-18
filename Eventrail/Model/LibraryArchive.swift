@@ -80,6 +80,10 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     /// Without this the Following tab would know only that some actor id
     /// matters and have no way to name it or ask the site for its dates.
     var followedPerformers: [String: PerformerProfile]?
+    /// The followed performers Following puts first, keyed the same way as
+    /// ``follows`` and stamped as it is: a star taken off travels too.
+    /// Optional for the reason ``follows`` is.
+    var stars: [String: Stamped<Bool>]?
     /// Which dates on the Following tab the reader has looked at, keyed by
     /// event id — see ``FollowingRead``.
     ///
@@ -99,6 +103,10 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     /// Who is in each group the reader has said so of (``PerformerGroup``).
     /// Optional for the reason ``eventernoteAccount`` is.
     var performerGroups: Stamped<[PerformerGroup]>?
+    /// The followed performers' actor ids in the order the reader arranged
+    /// them, empty for no order of theirs. Optional for the reason
+    /// ``eventernoteAccount`` is.
+    var followOrder: Stamped<[Int]>?
     var lastRefreshed: Date?
     /// The Eventernote account the reader imports their history from.
     ///
@@ -140,6 +148,7 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             && recentSearches.value.isEmpty
             && (saleRounds?.value.isEmpty ?? true)
             && (performerGroups?.value.isEmpty ?? true)
+            && (followOrder?.value.isEmpty ?? true)
     }
 
     func isInLibrary(_ id: Event.ID) -> Bool { membership[id]?.value == true }
@@ -223,6 +232,7 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
         tracking.merge(other.tracking) { $0.merging($1) }
         favorites.merge(other.favorites) { $0.newer($1) }
         Self.merge(&follows, other.follows) { $0.newer($1) }
+        Self.merge(&stars, other.stars) { $0.newer($1) }
         Self.merge(&followingReads, other.followingReads) { $0.newer($1) }
         // Both sides read the same public page, so either is true; this device's
         // copy is kept so the merge stays stable.
@@ -230,6 +240,7 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
         recentSearches = recentSearches.newer(other.recentSearches)
         if let theirs = other.saleRounds { saleRounds = saleRounds?.newer(theirs) ?? theirs }
         if let theirs = other.performerGroups { performerGroups = performerGroups?.newer(theirs) ?? theirs }
+        if let theirs = other.followOrder { followOrder = followOrder?.newer(theirs) ?? theirs }
         eventernoteAccount = account
         eventernoteProfile = profile
         lastRefreshed = [lastRefreshed, other.lastRefreshed].compactMap { $0 }.max()
@@ -277,6 +288,11 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             follows[key] = Stamped(true, at: now)
         }
         if !follows.isEmpty { raised.follows = follows }
+        var stars = raised.stars ?? [:]
+        for (key, record) in backup.stars ?? [:] where record.value && self.stars?[key]?.value != true {
+            stars[key] = Stamped(true, at: now)
+        }
+        if !stars.isEmpty { raised.stars = stars }
         var reads = raised.followingReads ?? [:]
         for (id, record) in backup.followingReads ?? [:]
         where record.value.fingerprint != nil && followingReads?[id]?.value.fingerprint == nil {

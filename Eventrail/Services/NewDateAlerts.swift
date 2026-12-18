@@ -175,8 +175,9 @@ final class NewDateAlerts {
                 && !store.isInLibrary(event) && store.unread(event) == .new
         }
         let groups = store.performerGroups
+        let order = store.followOrder
         guard let alert = NewDateAlert(dates: dates, names: { event in
-            followed.credited(on: event, among: performers, groups: groups).map(\.name)
+            followed.credited(on: event, among: performers, groups: groups, order: order).map(\.name)
         }, clock: TimeDisplay.stored) else { return }
         do {
             try await center.add(alert.request)

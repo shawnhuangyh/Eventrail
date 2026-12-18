@@ -123,7 +123,12 @@ nonisolated struct LibraryBackup: Sendable {
     /// 20: the library carries who is in each of the reader's performer
     /// groups (``PerformerGroup``). A build that has never heard of them
     /// would drop them, and count every group and its members apart again.
-    static let currentFormat: UInt8 = 20
+    ///
+    /// 21: the library carries which followed performers are starred
+    /// (``LibraryArchive/stars``), and the order the reader arranged them in
+    /// (``LibraryArchive/followOrder``). A build that has never heard of them
+    /// would drop them.
+    static let currentFormat: UInt8 = 21
 
     var app: String
     var created: Date

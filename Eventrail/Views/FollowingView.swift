@@ -24,6 +24,8 @@ struct FollowingView: View {
     @State private var filter = FollowingFilter()
     /// Whether the filter sheet is open — see ``FilterSheet``.
     @State private var isFiltering = false
+    /// The performers' order, open over the list (``ArrangePerformersView``).
+    @State private var arranging: ArrangingPerformers?
     /// By month, or by performer — see ``FollowingOrder``.
     @State private var order = FollowingOrder.date
     /// What the search field holds — see ``LibrarySearch``. Not remembered,
@@ -52,7 +54,7 @@ struct FollowingView: View {
     @State private var isSelecting = false
     @State private var selection: Set<Event.ID> = []
 
-    /// Everyone followed, by name.
+    /// Everyone followed, in the order ``EventStore/followedProfiles`` gives.
     private var performers: [PerformerProfile] { store.followedProfiles }
 
     /// The performers `people` picks out of `performers`, or all of them
@@ -141,12 +143,13 @@ struct FollowingView: View {
         let published = searched(shown == performers ? everyone : followed.events(for: shown))
         let events = narrowed(published)
         let performerGroups = store.performerGroups
+        let followOrder = store.followOrder
         let groups = switch order {
         case .date: EventGroup.byMonth(events)
         // Among those on screen: a date shared with someone the filter leaves
         // out goes under the one picked, or the group they are billed beside.
-        case .performer: EventGroup.byPerformer(events) {
-            followed.credited(on: $0, among: shown, groups: performerGroups).first
+        case .performer: EventGroup.byPerformer(events, order: followOrder) {
+            followed.credited(on: $0, among: shown, groups: performerGroups, order: followOrder).first
         }
         }
         return Listing(performers: performers, shown: shown, everyone: everyone, published: published,
@@ -225,8 +228,9 @@ struct FollowingView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             // Down the trailing edge while the dates stand under their
-            // performers.
-            .listSectionIndexVisibility(order == .performer ? .visible : .hidden)
+            // performers, filed by name rather than as the reader arranged
+            // them.
+            .listSectionIndexVisibility(listing.groups.first?.indexLabel != nil ? .visible : .hidden)
             // On the list itself, inside the destinations and the sheet below.
             // A `.refreshable` is carried down the environment into whatever is
             // pushed or presented from beneath it, and a performer's page or an
@@ -254,6 +258,7 @@ struct FollowingView: View {
             .navigationDestination(for: FollowingPage.self) { _ in FollowedPerformersView() }
             .eventPane($openEvent)
             .sheet(isPresented: $isFiltering) { filterSheet(listing).macSheetSize(.form) }
+            .sheet(item: $arranging) { _ in ArrangePerformersView().macSheetSize(.form) }
             .placingHalls(while: filter.area.isNarrowing || isFiltering) { published }
             // Nobody picked who is no longer followed.
             .onChange(of: performers.map(\.id)) { _, ids in
@@ -371,23 +376,25 @@ struct FollowingView: View {
 
     /// Whose dates the list is held to, at its head — see ``PerformerRail``.
     ///
-    /// In the order of each performer's next date whatever the search and the
-    /// filter leave, so no pill moves as either does; what a pill says is of
-    /// what they leave, as every count in the filter sheet is.
+    /// As the reader arranged them, or else whoever is starred first (Shawn),
+    /// then in the order of each performer's next date
+    /// (``FollowedDates/pillOrder(of:starred:ahead:)``) — whatever the search
+    /// and the filter leave, so no pill moves as either does; what a pill says is of what they leave, as every count in
+    /// the filter sheet is.
     private func rail(_ listing: Listing) -> PerformerRail {
         let whole = followed.ahead(in: listing.everyone, isUnread: store.isUnread)
         let isHeld = filter.date.isNarrowing || filter.area.isNarrowing || !search.isEmpty
         let left = isHeld ? filtered(searched(listing.everyone)) : listing.everyone
         return PerformerRail(
             people: $filter.people,
-            performers: listing.performers.sortedIndirectly {
-                (whole[$0.id]?.next?.sortDate ?? .distantFuture) < (whole[$1.id]?.next?.sortDate ?? .distantFuture)
-            },
+            performers: store.isFollowedArranged
+                ? listing.performers
+                : followed.pillOrder(of: listing.performers, starred: store.starredPerformers, ahead: whole),
             everyone: left.count,
-            ahead: isHeld ? followed.ahead(in: left, isUnread: store.isUnread) : whole
-        ) {
-            path.append(FollowingPage.performers)
-        }
+            ahead: isHeld ? followed.ahead(in: left, isUnread: store.isUnread) : whole,
+            showPerformers: { path.append(FollowingPage.performers) },
+            arrange: { arranging = ArrangingPerformers() }
+        )
     }
 
     /// The days, the location and the performers, each counted over what
@@ -579,6 +586,7 @@ struct FollowingView: View {
     /// month or the name being read stays on screen while it is being read.
     @ViewBuilder private func sections(_ groups: [EventGroup], performers: [PerformerProfile]) -> some View {
         let performerGroups = store.performerGroups
+        let followOrder = store.followOrder
         ForEach(groups) { group in
             Section {
                 ForEach(group.events) { event in
@@ -586,7 +594,7 @@ struct FollowingView: View {
                     let isUnread = unread != nil
                     FollowedDateRow(event: event,
                                     billing: followed.credited(on: event, among: performers,
-                                                               groups: performerGroups),
+                                                               groups: performerGroups, order: followOrder),
                                     unread: unread,
                                     showPerformer: { path.append($0) },
                                     open: { open(event) })
@@ -741,15 +749,19 @@ private struct PeopleFilterSection: View {
 /// trailing end, out of the scroll, and lets them all go — there rather than
 /// at the head, where its coming would move every pill from under the finger
 /// between one pick and the next.
+///
+/// A pill held down stars its performer, or opens the order they all stand in
+/// (``ArrangePerformersView``).
 private struct PerformerRail: View {
     @Binding var people: Set<PerformerProfile.ID>
-    /// Everyone followed, whoever has the next date first.
+    /// Everyone followed, in the order their pills stand.
     let performers: [PerformerProfile]
     /// How many dates everyone's leave as the rest of the filter stands.
     let everyone: Int
     /// What each performer's leave; nothing for a listing still to be read.
     let ahead: [PerformerProfile.ID: FollowedDates.Ahead]
     let showPerformers: () -> Void
+    let arrange: () -> Void
 
     /// Whether what `people` is about to hold is a pill tapped here.
     @State private var isTapped = false
@@ -845,6 +857,11 @@ private struct PerformerRail: View {
                     isOn: isOn) {
             isTapped = true
             people.toggle(performer.id)
+        }
+        .contentShape(.contextMenuPreview, .capsule)
+        .contextMenu {
+            StarButton(performer: performer)
+            Button("Arrange Performers", systemImage: "arrow.up.arrow.down", action: arrange)
         }
         // Nothing of theirs to show, as the search and the filter stand.
         .opacity((ahead?.count ?? 0) == 0 && !isOn ? 0.55 : 1)
@@ -949,7 +966,7 @@ private enum FollowingPage: Hashable {
 
 /// One published date, captioned with whichever followed performers are billed
 /// on it, a group standing for its members
-/// (``FollowedDates/credited(on:among:groups:)``). Tapping the caption opens
+/// (``FollowedDates/credited(on:among:groups:order:)``). Tapping the caption opens
 /// that performer; the circular control adds the event to the library, or takes
 /// it out again. The tag after the names says the reader has not looked at this
 /// copy of it yet — New, or Updated where the listing changed after they did,

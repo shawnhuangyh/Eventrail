@@ -112,16 +112,17 @@ struct EventGroup: Identifiable {
     ///
     /// Each date once, under `performer(event)`: the name its caption leads
     /// with, the first followed performer billed on it or the group they are
-    /// billed beside (``FollowedDates/credited(on:among:groups:)``). Listed
+    /// billed beside (``FollowedDates/credited(on:among:groups:order:)``). Listed
     /// under each, a date shared by two would be two rows to pick and two
     /// sections adding up to more than the list holds. A date nobody followed
     /// is found on (none should be) stands under its own artist rather than
     /// dropping out.
     ///
     /// Within each, the order the dates came in, soonest first; the
-    /// performers ``filedByName(_:)``, each by the reading the site prints
-    /// beside the name where there is one.
-    static func byPerformer(_ events: [Event], performer: (Event) -> PerformerLink?) -> [EventGroup] {
+    /// performers ``filedByName(_:order:)``, each by the reading the site
+    /// prints beside the name where there is one.
+    static func byPerformer(_ events: [Event], order: FollowOrder = .none,
+                            performer: (Event) -> PerformerLink?) -> [EventGroup] {
         var names: [String: (name: String, reading: String?)] = [:]
         var buckets: [String: [Event]] = [:]
         for event in events {
@@ -142,7 +143,7 @@ struct EventGroup: Identifiable {
         return filedByName(buckets.map { key, events in
             let (name, reading) = names[key] ?? ("", nil)
             return (EventGroup(id: key, label: name, events: events), reading)
-        })
+        }, order: order)
     }
 
     /// Sections named for performers, put in the order Contacts files names
@@ -152,28 +153,43 @@ struct EventGroup: Identifiable {
     /// the index down the list's edge runs as the list does, its row set on
     /// the first section filed under it (`indexLabel`). My Events' and
     /// Following's Sort By Performer alike.
-    static func filedByName(_ groups: [(group: EventGroup, reading: String?)]) -> [EventGroup] {
+    ///
+    /// The names `order` stars come before them all, in the same order among
+    /// themselves, under a row of their own (``starredRow``). Names the reader
+    /// arranged stand as they were put, with no index: its rows would run in
+    /// no order.
+    static func filedByName(_ groups: [(group: EventGroup, reading: String?)],
+                            order: FollowOrder = .none) -> [EventGroup] {
         let names = groups.map { entry in
             entry.reading.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : $0 } ?? entry.group.label
         }
         let filings = filings(of: names)
         let filed = zip(groups, names).map { entry, name in
             let filing = filings[name] ?? VenueIndex.Filing(label: VenueIndex.elsewhere, key: name)
-            return (group: entry.group, filing: filing, row: VenueIndex.position(ofRow: filing.label))
+            return (group: entry.group, filing: filing, isStarred: order.starred.contains(entry.group.label),
+                    place: order.places.map { $0[entry.group.label] ?? .max } ?? 0,
+                    row: VenueIndex.position(ofRow: filing.label))
         }
         .sorted { a, b in
+            if a.isStarred != b.isStarred { return a.isStarred }
+            if a.place != b.place { return a.place < b.place }
             if a.row != b.row { return a.row < b.row }
             // The id last, so two performers of one name keep their places.
             return VenueIndex.precedes(a.filing.key, b.filing.key)
                 ?? ((a.group.label, a.group.id) < (b.group.label, b.group.id))
         }
+        guard order.places == nil else { return filed.map(\.group) }
         var indexed: Set<String> = []
         return filed.map { entry in
             var group = entry.group
-            if indexed.insert(entry.filing.label).inserted { group.indexLabel = entry.filing.label }
+            let label = entry.isStarred ? starredRow : entry.filing.label
+            if indexed.insert(label).inserted { group.indexLabel = label }
             return group
         }
     }
+
+    /// What the index prints for the starred performers' sections.
+    static let starredRow = "★"
 
     /// How each of `names` is filed (``VenueIndex/Reader/filings(of:)``),
     /// read once for each name and kept: a name led by kanji is read by the
@@ -1273,8 +1289,10 @@ final class EventStore {
         // follows do not come back, and with them who they were.
         for row in performerRows.values {
             if row.isFollowing { row.follow = Stamped(false, at: now) }
+            if row.isStarred { row.star = Stamped(false, at: now) }
             row.profile = nil
         }
+        if let settings, !settings.followOrder.isEmpty { settings.arranged = Stamped([], at: now) }
         // And the account, so the next refresh does not import it all back.
         unlinkAccount()
         save()
@@ -2788,23 +2806,56 @@ final class EventStore {
         return performerRows[performer.id]?.isFollowing == true
     }
 
-    /// Everyone followed whom the app can name, by name. A follow with no
-    /// profile is left out rather than shown as a blank row: an id is not a
-    /// person.
+    /// Everyone followed whom the app can name: whoever is starred first
+    /// (Shawn), and in each half as the reader arranged them
+    /// (``arrangeFollowed(_:)``), or else by name — as anybody followed since
+    /// they did stands after the rest. A follow with no profile is left out
+    /// rather than shown as a blank row: an id is not a person.
     ///
     /// Kept for the ``revision`` it was made in, as ``library`` is: the root
     /// asks for it at every redraw, for the Following tab's badge.
-    var followedProfiles: [PerformerProfile] {
-        if let kept = keptFollows, kept.revision == revision { return kept.profiles }
-        let profiles = performerRows.values
-            .filter(\.isFollowing)
-            .compactMap(\.profile)
-            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        keptFollows = (revision, profiles)
-        return profiles
+    var followedProfiles: [PerformerProfile] { follows.profiles }
+
+    /// The followed performers the reader starred.
+    var starredPerformers: Set<PerformerProfile.ID> { follows.starred }
+
+    /// Whether the reader has put the followed performers in an order of
+    /// their own.
+    var isFollowedArranged: Bool { follows.isArranged }
+
+    /// The order Following names performers in.
+    var followOrder: FollowOrder { follows.order }
+
+    private struct Follows {
+        let revision: Int
+        let profiles: [PerformerProfile]
+        let starred: Set<PerformerProfile.ID>
+        let isArranged: Bool
+        let order: FollowOrder
     }
 
-    @ObservationIgnored private var keptFollows: (revision: Int, profiles: [PerformerProfile])?
+    private var follows: Follows {
+        if let kept = keptFollows, kept.revision == revision { return kept }
+        let rows = performerRows.values.filter(\.isFollowing)
+        let starred = Set(rows.filter(\.isStarred).map(\.actorID))
+        let arranged = settings?.followOrder ?? []
+        let places = Dictionary(arranged.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+        let profiles = rows.compactMap(\.profile).sorted { one, other in
+            let isFirst = starred.contains(one.id)
+            if isFirst != starred.contains(other.id) { return isFirst }
+            let place = places[one.id] ?? .max, otherPlace = places[other.id] ?? .max
+            if place != otherPlace { return place < otherPlace }
+            return one.name.localizedStandardCompare(other.name) == .orderedAscending
+        }
+        let follows = Follows(revision: revision, profiles: profiles, starred: starred,
+                              isArranged: !arranged.isEmpty,
+                              order: FollowOrder(profiles, starred: starred, isArranged: !arranged.isEmpty,
+                                                 groups: performerGroups))
+        keptFollows = follows
+        return follows
+    }
+
+    @ObservationIgnored private var keptFollows: Follows?
 
     /// Follows a performer, or stops following them.
     ///
@@ -2823,6 +2874,29 @@ final class EventStore {
         // the store from carrying people it no longer follows all the way to
         // iCloud.
         row.profile = following ? performer : nil
+        // A star is of the follow, and goes with it.
+        if !following, row.isStarred { row.star = Stamped(false) }
+        save()
+    }
+
+    func isStarred(_ performer: PerformerProfile) -> Bool { starredPerformers.contains(performer.id) }
+
+    /// Puts a followed performer first on Following, or back among the rest.
+    /// Nothing for anybody not followed, who is not there to put first.
+    func toggleStar(_ performer: PerformerProfile) {
+        guard isFollowing(performer) else { return }
+        let row = makePerformerRow(for: performer.id)
+        row.star = Stamped(!row.isStarred)
+        save()
+    }
+
+    /// Keeps the order the reader put the followed performers in, by actor id
+    /// — or gives it up, for none. One order over both halves, which a star
+    /// moves a performer between: they keep their place among whoever is in
+    /// the half they come to.
+    func arrangeFollowed(_ ids: [PerformerProfile.ID]) {
+        guard ids != settings?.followOrder ?? [] else { return }
+        makeSettingsRow().arranged = Stamped(ids)
         save()
     }
 

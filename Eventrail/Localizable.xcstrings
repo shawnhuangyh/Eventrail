@@ -3877,6 +3877,28 @@
         }
       }
     },
+    "Arrange Performers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者を並べ替え"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整艺人顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整藝人順序"
+          }
+        }
+      }
+    },
     "As the sale names it, such as FC先行 or 当日券. Is it drawn by lottery, or sold first come?" : {
       "comment" : "The message of the alert naming a ticket sale round of the reader's own; its two buttons are Lottery and First Come. FC先行 and 当日券 are examples left in Japanese.",
       "localizations" : {
@@ -14253,6 +14275,28 @@
         }
       }
     },
+    "Others" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
     "Other…" : {
       "localizations" : {
         "ja" : {
@@ -18492,6 +18536,51 @@
         }
       }
     },
+    "Star" : {
+      "comment" : "A button: puts a followed performer first on Following.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スターを付ける"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加上星號"
+          }
+        }
+      }
+    },
+    "Starred" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スター付き"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加星號"
+          }
+        }
+      }
+    },
     "Start" : {
       "localizations" : {
         "ja" : {
@@ -20562,6 +20651,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未填寫"
+          }
+        }
+      }
+    },
+    "Unstar" : {
+      "comment" : "A button: puts a starred performer back among the rest on Following.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スターを外す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除星號"
           }
         }
       }

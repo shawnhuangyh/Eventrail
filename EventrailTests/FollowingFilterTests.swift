@@ -155,6 +155,21 @@ struct FollowingFilterTests {
         #expect(groups[1].events.map(\.id) == ["2", "3"])
         #expect(groups.flatMap(\.events).count == dates.count)
         #expect(Set(groups.map(\.id)).count == groups.count)
+
+        // The starred first, in the same order, under a row of their own.
+        let everyone = [mygo, roselia, sakura, aoki, aiba]
+        let stars = FollowOrder(everyone, starred: [aoki.id, roselia.id], isArranged: false, groups: .none)
+        let starred = EventGroup.byPerformer(dates, order: stars) { billing[$0.id].map { .profile($0) } }
+        #expect(starred.map(\.label) == ["青木陽菜", "Roselia", "相羽あいな", "櫻川めぐ", "MyGO!!!!!", "Guest"])
+        #expect(starred.map(\.indexLabel) == ["★", nil, "あ", "さ", "ま", "G"])
+
+        // Arranged by hand: as arranged, the starred still first, whoever is
+        // not followed last, and no index.
+        let hand = FollowOrder([roselia, aoki, mygo, sakura, aiba], starred: [aoki.id, roselia.id],
+                               isArranged: true, groups: .none)
+        let arranged = EventGroup.byPerformer(dates, order: hand) { billing[$0.id].map { .profile($0) } }
+        #expect(arranged.map(\.label) == ["Roselia", "青木陽菜", "MyGO!!!!!", "櫻川めぐ", "相羽あいな", "Guest"])
+        #expect(arranged.allSatisfy { $0.indexLabel == nil })
     }
 
     /// My Events' Sort By Performer files the first name billed the same

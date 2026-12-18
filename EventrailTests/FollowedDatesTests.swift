@@ -244,8 +244,38 @@ extension FollowedDatesTests {
         #expect(followed.credited(on: solo, among: everyone, groups: groups) == [.profile(rana), .profile(tomori)])
         // The group not followed: named as billed, for whoever of it is.
         #expect(followed.credited(on: live, among: [rana, tomori], groups: groups) == [.billed(name: "MyGO!!!!!")])
+        // Starred, before the groups, which keep their order among themselves.
+        func order(_ profiles: [PerformerProfile], starred: Set<Int> = [], isArranged: Bool = false) -> FollowOrder {
+            FollowOrder(profiles, starred: starred, isArranged: isArranged, groups: groups)
+        }
+        #expect(followed.credited(on: shared, among: everyone, groups: groups, order: order(everyone, starred: [1]))
+            == [.profile(guest), .profile(mygo)])
+        #expect(followed.credited(on: shared, among: everyone, groups: groups, order: order(everyone, starred: [1, 4]))
+            == [.profile(mygo), .profile(guest)])
+        // Arranged by hand, as arranged: the group with the first of its own.
+        #expect(followed.credited(on: shared, among: everyone, groups: groups, order: order(everyone, isArranged: true))
+            == [.profile(guest), .profile(mygo)])
+        #expect(followed.credited(on: shared, among: everyone, groups: groups,
+                                  order: order([tomori, guest, mygo, rana], isArranged: true))
+            == [.profile(mygo), .profile(guest)])
         // Nobody said to be in a group: everyone by their own name.
         #expect(followed.credited(on: live, among: everyone, groups: .none).map(\.name)
             == ["MyGO!!!!!", "青木陽菜", "羊宮妃那"])
+    }
+
+    /// Not arranged, the pills stand starred first, then by next date, and
+    /// whoever has none last.
+    @Test func thePillsStandStarredFirstThenByNextDate() {
+        func profile(_ id: Int) -> PerformerProfile {
+            PerformerProfile(id: id, name: "\(id)", reading: nil, fanCount: nil, slug: "\(id)")
+        }
+        let soon = Fixtures.event(id: "soon", date: Date.now.addingTimeInterval(7 * 86400))
+        let late = Fixtures.event(id: "late", date: Date.now.addingTimeInterval(30 * 86400))
+        let followed = FollowedDates(dates: [1: [], 2: [late], 3: [soon], 4: [late]])
+        followed.hallZone = { _ in Event.publishedZone }
+        let performers = [1, 2, 3, 4].map(profile)
+        let ahead = followed.ahead(in: followed.events(for: performers)) { _ in false }
+        #expect(followed.pillOrder(of: performers, starred: [], ahead: ahead).map(\.id) == [3, 2, 4, 1])
+        #expect(followed.pillOrder(of: performers, starred: [1, 4], ahead: ahead).map(\.id) == [4, 1, 3, 2])
     }
 }

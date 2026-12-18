@@ -566,6 +566,18 @@ final class FollowedDates {
         return ahead
     }
 
+    /// `performers` as Following's pills stand until the reader arranges them:
+    /// whoever is starred first, then whoever has the next date. `ahead` is
+    /// what each has among everyone's dates (``ahead(in:isUnread:)``).
+    func pillOrder(of performers: [PerformerProfile], starred: Set<PerformerProfile.ID>,
+                   ahead: [PerformerProfile.ID: Ahead]) -> [PerformerProfile] {
+        performers.sortedIndirectly {
+            let isFirst = starred.contains($0.id)
+            if isFirst != starred.contains($1.id) { return isFirst }
+            return (ahead[$0.id]?.next?.sortDate ?? .distantFuture) < (ahead[$1.id]?.next?.sortDate ?? .distantFuture)
+        }
+    }
+
     /// Every date published for the given performers, soonest first and each
     /// event once however many of them share the bill.
     ///
@@ -667,8 +679,17 @@ final class FollowedDates {
     ///
     /// A group among `performers` is the one followed, and any other is
     /// opened by the name it is billed under.
-    func credited(on event: Event, among performers: [PerformerProfile],
-                  groups: PerformerGroups) -> [PerformerLink] {
+    ///
+    /// Then in `order` (``EventStore/followOrder``): the starred before the
+    /// rest, and the groups first only until the reader arranges them.
+    func credited(on event: Event, among performers: [PerformerProfile], groups: PerformerGroups,
+                  order: FollowOrder = .none) -> [PerformerLink] {
+        order.sorted(grouped(on: event, among: performers, groups: groups))
+    }
+
+    /// ``credited(on:among:groups:order:)`` before the reader's order.
+    private func grouped(on event: Event, among performers: [PerformerProfile],
+                         groups: PerformerGroups) -> [PerformerLink] {
         let billed = billed(on: event, among: performers)
         guard !groups.isEmpty else { return billed.map { .profile($0) } }
         let holders = groups.holders(on: event)

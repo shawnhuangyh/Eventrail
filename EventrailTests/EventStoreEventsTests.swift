@@ -488,6 +488,66 @@ struct EventStoreEventsTests {
         #expect(store.followedProfiles.isEmpty)
     }
 
+    /// A starred performer is listed first, and the rest by name; the star
+    /// goes with the follow, and nobody unfollowed takes one.
+    @Test func aStarredPerformerIsListedFirst() {
+        let store = store()
+        let performers = [(1, "A"), (2, "B"), (3, "C")].map {
+            PerformerProfile(id: $0.0, name: $0.1, reading: nil, fanCount: nil, slug: $0.1)
+        }
+        store.toggleStar(performers[1])
+        #expect(!store.isStarred(performers[1]))
+        for performer in performers { store.toggleFollow(performer) }
+        #expect(store.followedProfiles.map(\.id) == [1, 2, 3])
+
+        store.toggleStar(performers[2])
+        #expect(store.isStarred(performers[2]))
+        #expect(store.followedProfiles.map(\.id) == [3, 1, 2])
+        store.toggleStar(performers[1])
+        #expect(store.followedProfiles.map(\.id) == [2, 3, 1])
+        // A group stands for its members on a row, so it comes first with them.
+        store.setMembers(["B"], of: "Band")
+        #expect(store.followOrder.starred == ["B", "C", "Band"])
+
+        store.toggleStar(performers[1])
+        #expect(store.followedProfiles.map(\.id) == [3, 1, 2])
+        store.toggleFollow(performers[2])
+        store.toggleFollow(performers[2])
+        #expect(!store.isStarred(performers[2]))
+        #expect(store.followedProfiles.map(\.id) == [1, 2, 3])
+    }
+
+    /// The reader's order holds in each half, and the starred come first
+    /// whatever it says; a star moves a performer between them, and somebody
+    /// followed since stands last.
+    @Test func theFollowedStandAsArrangedBehindTheStarred() {
+        let store = store()
+        let performers = [(1, "A"), (2, "B"), (3, "C"), (4, "D"), (5, "E")].map {
+            PerformerProfile(id: $0.0, name: $0.1, reading: nil, fanCount: nil, slug: $0.1)
+        }
+        for performer in performers.dropLast() { store.toggleFollow(performer) }
+        store.toggleStar(performers[3])
+        #expect(!store.isFollowedArranged)
+        #expect(store.followOrder.places == nil)
+
+        store.arrangeFollowed([4, 3, 1, 2])
+        #expect(store.isFollowedArranged)
+        #expect(store.followedProfiles.map(\.id) == [4, 3, 1, 2])
+        store.toggleFollow(performers[4])
+        #expect(store.followedProfiles.map(\.id) == [4, 3, 1, 2, 5])
+        store.toggleStar(performers[1])
+        #expect(store.followedProfiles.map(\.id) == [4, 2, 3, 1, 5])
+        store.toggleStar(performers[3])
+        #expect(store.followedProfiles.map(\.id) == [2, 4, 3, 1, 5])
+        // A group stands with the first of its members, whichever half.
+        store.setMembers(["A", "C"], of: "Band")
+        #expect(store.followOrder.places == ["B": 0, "D": 1, "C": 2, "Band": 2, "A": 3, "E": 4])
+
+        store.arrangeFollowed([])
+        #expect(!store.isFollowedArranged)
+        #expect(store.followedProfiles.map(\.id) == [2, 1, 3, 4, 5])
+    }
+
     /// A lottery written down, lost or not, already says how the event went:
     /// only an event with nothing on its Ticket Details is offered.
     @Test func anEventWithALostLotteryDoesNotAwaitATicket() {

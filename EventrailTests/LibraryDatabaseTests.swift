@@ -67,12 +67,14 @@ struct LibraryDatabaseTests {
         archive.followingReads = ["3": Stamped(FollowingRead(fingerprint: listed.listingFingerprint, day: listed.date), at: earlier)]
         archive.follows = ["10": Stamped(true, at: earlier), "11": Stamped(false, at: later)]
         archive.followedPerformers = ["10": PerformerProfile(id: 10, name: "A", reading: "エー", fanCount: 12, slug: "a")]
+        archive.stars = ["10": Stamped(true, at: earlier), "11": Stamped(false, at: later)]
         archive.eventernoteAccount = Stamped("reader", at: earlier)
         archive.eventernoteProfile = LinkedProfile(name: "Reader", avatarURL: URL(string: "https://example.com/a.png"))
         archive.recentSearches = Stamped(["A"], at: earlier)
         archive.saleRounds = Stamped(SaleRounds.whole([SaleRound(name: "FC先行", isFirstCome: false)]), at: earlier)
         archive.performerGroups = Stamped([PerformerGroup(name: "MyGO!!!!!", members: ["羊宮妃那", "立石凛"])],
                                           at: earlier)
+        archive.followOrder = Stamped([11, 10], at: earlier)
         archive.lastImported = earlier
         archive.lastRefreshed = later
         return LibraryArchive().merging(archive)
@@ -88,11 +90,13 @@ struct LibraryDatabaseTests {
         var reads: [Event.ID: FollowingRead]
         var follows: [String: Bool]
         var performers: [String: PerformerProfile]
+        var stars: [String: Bool]
         var account: String?
         var profile: LinkedProfile?
         var searches: [String]
         var rounds: [SaleRound]?
         var groups: [PerformerGroup]?
+        var order: [Int]?
 
         init(_ archive: LibraryArchive) {
             events = archive.events
@@ -106,11 +110,13 @@ struct LibraryDatabaseTests {
             reads = (archive.followingReads ?? [:]).mapValues(\.value)
             follows = (archive.follows ?? [:]).mapValues(\.value)
             performers = archive.followedPerformers ?? [:]
+            stars = (archive.stars ?? [:]).mapValues(\.value)
             account = archive.eventernoteAccount?.value ?? nil
             profile = archive.eventernoteProfile
             searches = archive.recentSearches.value
             rounds = archive.saleRounds?.value
             groups = archive.performerGroups?.value
+            order = archive.followOrder?.value
         }
     }
 
@@ -249,6 +255,41 @@ struct LibraryDatabaseTests {
 
         try LibraryDatabase.deduplicate(in: context)
         #expect(try entries("1", in: context).map(\.uid) == [made.min { $0.uuidString < $1.uuidString }])
+        withExtendedLifetime(database) {}
+    }
+
+    /// Two devices each following a performer before hearing of the other: the
+    /// follow written last is kept, with the star given on the other.
+    @Test func twoRowsForOnePerformerKeepTheStar() throws {
+        let (database, context) = try database()
+        for (followed, starred) in [(later, nil), (earlier, earlier)] as [(Date, Date?)] {
+            let row = FollowedPerformer(actorID: 10)
+            context.insert(row)
+            row.follow = Stamped(true, at: followed)
+            row.star = starred.map { Stamped(true, at: $0) }
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        let kept = try context.fetch(FetchDescriptor<FollowedPerformer>())
+        #expect(kept.map(\.followChanged) == [later])
+        #expect(kept.map(\.star) == [Stamped(true, at: earlier)])
+        withExtendedLifetime(database) {}
+    }
+
+    /// An archive from before stars says nothing of them, and an older star
+    /// does not go over a later one.
+    @Test func anArchiveWithNoLaterStarLeavesTheStarHeld() throws {
+        let (database, context) = try database()
+        try stored(library(), in: context)
+        var again = library()
+        again.follows?["10"] = Stamped(true, at: later)
+        again.stars = nil
+        try stored(again, in: context)
+        #expect(try LibraryDatabase.archive(in: context).stars?["10"]?.value == true)
+        again.stars = ["10": Stamped(false, at: earlier.addingTimeInterval(-60))]
+        try stored(again, in: context)
+        #expect(try LibraryDatabase.archive(in: context).stars?["10"]?.value == true)
         withExtendedLifetime(database) {}
     }
 

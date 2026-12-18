@@ -6,15 +6,16 @@ import SwiftUI
 /// ``FavoriteEventsView`` gives. This is the list as a list; the Following tab
 /// is what the same people have coming.
 ///
-/// It carries the pencil the event lists do, and nothing beside it: the list is
-/// already in the one order that means anything for a settled list, so there is
-/// nothing for a sort or a filter to say.
+/// It carries the pencil the event lists do, and beside it the way to the
+/// order the list and Following stand in (``ArrangePerformersView``): whoever
+/// is starred, then by name until the reader arranges them.
 struct FollowedPerformersView: View {
     @Environment(EventStore.self) private var store
 
     @State private var isSelecting = false
     @State private var selection: Set<PerformerProfile.ID> = []
     @State private var isConfirmingUnfollow = false
+    @State private var arranging: ArrangingPerformers?
 
     private var performers: [PerformerProfile] { store.followedProfiles }
 
@@ -57,7 +58,16 @@ struct FollowedPerformersView: View {
         .navigationSubtitle(subtitle)
         .largeTitleOnMac(Text("Following Performers"), subtitle: subtitle)
         .pickingRows(isSelecting, selection: $selection)
+        .sheet(item: $arranging) { _ in ArrangePerformersView().macSheetSize(.form) }
         .toolbar {
+            if !isSelecting, performers.count > 1 {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Arrange Performers", systemImage: "arrow.up.arrow.down") {
+                        arranging = ArrangingPerformers()
+                    }
+                }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             PencilToolbar(isSelecting: $isSelecting, title: "Select Performers",
                           canSelect: !performers.isEmpty)
             if isSelecting {

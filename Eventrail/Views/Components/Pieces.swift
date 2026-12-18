@@ -595,6 +595,9 @@ struct FollowedPerformerRow: View {
                 }
                 .buttonStyle(.plain)
 
+                StarButton(performer: performer)
+                    .buttonStyle(RowStarStyle(isStarred: store.isStarred(performer)))
+
                 // Asked first, as the list's own Unfollow asks: the row goes
                 // with the follow, on every device, and a performer followed
                 // in Eventrail alone does not come back with a refresh. The
@@ -655,6 +658,40 @@ struct FollowedPerformerRow: View {
         }
         guard let reading = performer.reading else { return events }
         return Text("\(reading) · \(events)")
+    }
+}
+
+/// Puts a followed performer first on Following, or back among the rest
+/// (``EventStore/toggleStar(_:)``) — on their page, in its menu, and beside
+/// them wherever everyone followed is listed.
+struct StarButton: View {
+    @Environment(EventStore.self) private var store
+    let performer: PerformerProfile
+
+    var body: some View {
+        let isStarred = store.isStarred(performer)
+        Button {
+            withAnimation(.snappy) { store.toggleStar(performer) }
+        } label: {
+            Label(isStarred ? "Unstar" : "Star", systemImage: isStarred ? "star.fill" : "star")
+                .contentTransition(.symbolEffect(.replace))
+        }
+    }
+}
+
+/// The star beside a performer in a list: the symbol alone, and the whole
+/// square round it taking the tap.
+struct RowStarStyle: ButtonStyle {
+    let isStarred: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: 15))
+            .foregroundStyle(isStarred ? AnyShapeStyle(Color.starred) : AnyShapeStyle(.tertiary))
+            .frame(width: 38, height: 38)
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 

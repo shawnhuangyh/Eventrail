@@ -230,6 +230,20 @@ struct LibraryArchiveTests {
         #expect(restored.followedProfiles == [profile])
     }
 
+    /// A star taken off since is put back with the follow; one given since
+    /// stays.
+    @Test func aRestoreStarsAPerformerAgain() {
+        var device = LibraryArchive()
+        device.follows = ["10": Stamped(true, at: earlier), "20": Stamped(true, at: earlier)]
+        device.stars = ["10": Stamped(false, at: later), "20": Stamped(true, at: later)]
+        var backup = LibraryArchive()
+        backup.follows = device.follows
+        backup.stars = ["10": Stamped(true, at: earlier), "20": Stamped(false, at: earlier)]
+
+        #expect(device.restoring(backup).stars?.mapValues(\.value) == ["10": true, "20": true])
+        #expect(backup.merging(device).stars?.mapValues(\.value) == ["10": false, "20": true])
+    }
+
     // MARK: - What the archive holds
 
     @Test func aFreshArchiveHoldsNothing() {

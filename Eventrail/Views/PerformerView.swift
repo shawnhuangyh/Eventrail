@@ -146,9 +146,9 @@ struct PerformerView: View {
     // MARK: - Actions
 
     /// What the reader can do with the performer, in a bar along the bottom
-    /// of the page as an event's sheet has one: follow them, share the page,
-    /// and — in a ⋯ menu, as on the sheet — open it on Eventernote or read it
-    /// again. One capsule at the leading edge, with the space beside it left
+    /// of the page as an event's sheet has one: follow them, star them once
+    /// followed, share the page, and — in a ⋯ menu, as on the sheet — open it
+    /// on Eventernote or read it again. One capsule at the leading edge, with the space beside it left
     /// empty for the page to show through.
     ///
     /// Only once the page behind the name is found: a name the site files
@@ -167,6 +167,11 @@ struct PerformerView: View {
                 }
                 .tint(isFollowing ? .trackAttended : .brandTint)
 
+                if isFollowing {
+                    StarButton(performer: profile)
+                        .tint(store.isStarred(profile) ? .starred : .brandTint)
+                }
+
                 ShareLink(item: profile.pageURL)
                     .tint(.brandTint)
 
@@ -184,6 +189,8 @@ struct PerformerView: View {
                         Label(isFollowing ? "Unfollow" : "Follow",
                               systemImage: isFollowing ? "checkmark" : "plus")
                     }
+
+                    if isFollowing { StarButton(performer: profile) }
 
                     Button("Group Members", systemImage: "person.3") {
                         editingMembers = MembersOpening()

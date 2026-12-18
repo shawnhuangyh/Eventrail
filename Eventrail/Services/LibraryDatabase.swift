@@ -695,14 +695,15 @@ final class LibraryDatabase {
     /// follow written last — with the lower `uid` breaking a tie, so every
     /// device keeps the same row and none deletes the one another kept.
     ///
-    /// Two kinds are folded rather than dropped. An entry kept takes from the
+    /// Three kinds are folded rather than dropped. An entry kept takes from the
     /// others every part they gave later (``LibraryEntry/absorb(_:)``): each
     /// was written by a device that had not seen the other's, so the one
     /// written last is not the reader's word on the parts it never gave — an
     /// import that added an event before the entry holding its note had
-    /// arrived would otherwise have deleted the note on every device. And the
-    /// settings, two rows of which are ordinary, are folded field by field
-    /// (``LibrarySettings/absorb(_:)``).
+    /// arrived would otherwise have deleted the note on every device. A
+    /// performer kept takes a star given later
+    /// (``FollowedPerformer/absorb(_:)``). And the settings, two rows of which
+    /// are ordinary, are folded field by field (``LibrarySettings/absorb(_:)``).
     @discardableResult
     static func deduplicate(in context: ModelContext) throws -> Bool {
         try deduplicate(LibraryRows(in: context), in: context)
@@ -720,7 +721,8 @@ final class LibraryDatabase {
         changed = keepOne(of: rows.marks, by: \.eventID,
                           preferring: FollowingReadMark.isPreferred, in: context) || changed
         changed = keepOne(of: rows.performers, by: \.actorID,
-                          preferring: FollowedPerformer.isPreferred, in: context) || changed
+                          preferring: FollowedPerformer.isPreferred,
+                          folding: { $0.absorb($1) }, in: context) || changed
         let settings = rows.settings.sorted(by: LibrarySettings.isPreferred)
         if let kept = settings.first, settings.count > 1 {
             for extra in settings.dropFirst() {
@@ -1178,10 +1180,14 @@ final class LibraryDatabase {
         archive.followedPerformers = Dictionary(uniqueKeysWithValues: held.performers.compactMap { id, row in
             row.profile.map { (String(id), $0) }
         })
+        archive.stars = Dictionary(uniqueKeysWithValues: held.performers.compactMap { id, row in
+            row.star.map { (String(id), $0) }
+        })
         if let settings = held.settings {
             archive.recentSearches = settings.searches
             if settings.saleRoundsChanged != .distantPast { archive.saleRounds = settings.rounds }
             if settings.performerGroupsChanged != .distantPast { archive.performerGroups = settings.groups }
+            if settings.followOrderChanged != .distantPast { archive.followOrder = settings.arranged }
             archive.eventernoteAccount = settings.eventernoteAccount
             archive.eventernoteProfile = settings.eventernoteProfile
             archive.lastRefreshed = settings.lastRefreshed
@@ -1363,11 +1369,18 @@ final class LibraryDatabase {
             }
             let profile = archive.followedPerformers?[key]
             let row = performers[actorID]
-            guard row?.follow != follow || (profile != nil && row?.profile != profile) else { continue }
+            // Only a star given later: an archive from before them says
+            // nothing of one.
+            let star = archive.stars?[key].flatMap { theirs in
+                theirs.modified > (row?.starChanged ?? .distantPast) ? theirs : nil
+            }
+            guard row?.follow != follow || (profile != nil && row?.profile != profile) || star != nil
+            else { continue }
             let written = row ?? FollowedPerformer(actorID: actorID)
             if row == nil { context.insert(written) }
             written.follow = follow
             if let profile { written.profile = profile } else if !follow.value { written.profile = nil }
+            if let star { written.star = star }
             changed = true
         }
 
@@ -1386,14 +1399,19 @@ final class LibraryDatabase {
         let groups = archive.performerGroups.flatMap { theirs in
             theirs.modified > (held?.performerGroupsChanged ?? .distantPast) ? theirs : nil
         }
+        // And the order the performers are arranged in.
+        let arranged = archive.followOrder.flatMap { theirs in
+            theirs.modified > (held?.followOrderChanged ?? .distantPast) ? theirs : nil
+        }
         let saysSomething = archive.recentSearches.modified != .distantPast || archive.eventernoteAccount != nil
             || archive.lastRefreshed != nil || archive.lastImported != nil
         let writesRest = saysSomething && (holds.map({ $0 != wanted }) ?? true)
-        if writesRest || rounds != nil || groups != nil {
+        if writesRest || rounds != nil || groups != nil || arranged != nil {
             let settings = held ?? LibrarySettings()
             if held == nil { context.insert(settings) }
             if let rounds { settings.rounds = rounds }
             if let groups { settings.groups = groups }
+            if let arranged { settings.arranged = arranged }
             if writesRest {
                 settings.searches = archive.recentSearches
                 settings.eventernoteAccount = archive.eventernoteAccount
