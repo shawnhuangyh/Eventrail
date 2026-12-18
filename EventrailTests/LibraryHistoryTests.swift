@@ -157,3 +157,106 @@ struct LibraryHistoryTests {
         #expect(answer1)
     }
 }
+
+/// What is done as imports from iCloud end, in what order and how often. Told
+/// of by hand: no test syncs.
+@MainActor
+struct LibraryImportTests {
+    private let database: LibraryDatabase
+    private let mirror: ModelContext
+
+    init() throws {
+        let folder = URL.temporaryDirectory.appending(path: "import-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        database = LibraryDatabase(at: .file(folder.appending(path: "Library.store")), syncing: false)
+        mirror = ModelContext(database.container)
+        mirror.author = LibraryHistory.importAuthor
+    }
+
+    private func land(_ id: String) throws {
+        let entry = LibraryEntry(eventID: id)
+        mirror.insert(entry)
+        entry.inLibrary = true
+        entry.modified = .now
+        entry.kept = Fixtures.event(id: id)
+        try mirror.save()
+    }
+
+    /// Runs `body` with the date this device last heard from iCloud put back
+    /// afterwards, since the app keeps it.
+    private func keepingLastFetched(_ body: () async throws -> Void) async rethrows {
+        let key = "iCloudLastFetched"
+        let held = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(held, forKey: key) }
+        try await body()
+    }
+
+    private func wait(_ seconds: Double = 10, until isDone: () -> Bool) async throws {
+        let end = Date.now.addingTimeInterval(seconds)
+        while !isDone(), Date.now < end { try await Task.sleep(for: .milliseconds(20)) }
+    }
+
+    /// The app reads the linked account by itself as it hears from iCloud: told
+    /// before the rows were read, it added back what another device took out.
+    @Test func iCloudIsSaidToHaveAnsweredOnlyOnceWhatCameIsRead() async throws {
+        try await keepingLastFetched {
+            let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
+                                   pageReads: nil, readCopies: nil)
+            #expect(store.library.isEmpty)
+            try land("1")
+            let ended = Date.now
+            var heldAsItWasSaid: [Event.ID]?
+            withObservationTracking { _ = database.lastFetched } onChange: {
+                MainActor.assumeIsolated { heldAsItWasSaid = store.library.map(\.id) }
+            }
+            database.importEnded(at: ended, succeeded: true)
+            try await wait { heldAsItWasSaid != nil }
+            #expect(heldAsItWasSaid == ["1"])
+            #expect(database.lastFetched == ended)
+        }
+    }
+
+    @Test func importsOneAfterAnotherAreReadAsOne() async throws {
+        try await keepingLastFetched {
+            var reads = 0
+            database.onRemoteChanges = { reads += 1 }
+            for id in 1 ... 5 {
+                try land("\(id)")
+                database.importEnded(at: .now, succeeded: true)
+            }
+            #expect(reads == 0)
+            try await wait { reads > 0 }
+            try await Task.sleep(for: .milliseconds(500))
+            #expect(reads == 1)
+        }
+    }
+
+    /// However long they go on coming, what came is shown meanwhile.
+    @Test func importsThatDoNotStopAreReadAllTheSame() async throws {
+        try await keepingLastFetched {
+            var reads = 0
+            database.onRemoteChanges = { reads += 1 }
+            try land("1")
+            try await wait {
+                database.importEnded(at: .now, succeeded: true)
+                return reads > 0
+            }
+            #expect(reads > 0)
+        }
+    }
+
+    @Test func anImportThatBroughtNothingIsHeardOfAndReadsNothing() async throws {
+        try await keepingLastFetched {
+            var reads = 0
+            database.onRemoteChanges = { reads += 1 }
+            try land("1")
+            database.importEnded(at: .now, succeeded: true)
+            try await wait { reads > 0 }
+            let ended = Date.now
+            database.importEnded(at: ended, succeeded: true)
+            try await wait { database.lastFetched == ended }
+            #expect(database.lastFetched == ended)
+            #expect(reads == 1)
+        }
+    }
+}

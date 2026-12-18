@@ -171,8 +171,9 @@ final class LibraryDatabase {
     /// What tells an import that brought something from one that did not —
     /// see ``takeImport()``.
     @ObservationIgnored private var history = LibraryHistory()
-    /// The imports ended and not looked at yet — see ``importEnded(at:)``.
-    @ObservationIgnored private var owedImport: (since: ContinuousClock.Instant, end: Date)?
+    /// The imports ended and not looked at yet, `fetched` when the last of
+    /// them to succeed did — see ``importEnded(at:succeeded:)``.
+    @ObservationIgnored private var owedImport: (since: ContinuousClock.Instant, end: Date, fetched: Date?)?
     @ObservationIgnored private var pendingImport: Task<Void, Never>?
     /// Run when iCloud stops the library syncing — the account changed, or
     /// the reader deleted its data there — to turn the switch off, which
@@ -624,21 +625,22 @@ final class LibraryDatabase {
         })
     }
 
-    /// An import or an export has ended: how syncing stands is said at once,
-    /// and what an import brought is read a moment later.
+    /// An import or an export has ended. What an import brought is read a
+    /// moment later, and only then is it said to have come.
     private func finished(_ kind: SyncOutcomes.Kind, at date: Date, succeeded: Bool, error: (any Error)?) {
         guard isSyncing else { return }
         let failure = succeeded ? nil : Self.status(for: error)
-        if succeeded, kind == .import { lastFetched = date }
-        if failure == .cloudDataDeleted {
+        guard failure != .cloudDataDeleted else {
             // Left syncing, SwiftData would make the zone again and send the
             // whole library back into it, undoing what the reader just did.
-            stopSyncing(.cloudDataDeleted)
-        } else {
-            outcomes.record(kind, failure: failure)
-            syncStatus = outcomes.status
+            return stopSyncing(.cloudDataDeleted)
         }
-        if kind == .import { importEnded(at: date) }
+        outcomes.record(kind, failure: failure)
+        guard kind == .import else {
+            syncStatus = outcomes.status
+            return
+        }
+        importEnded(at: date, succeeded: succeeded)
     }
 
     /// Reads what an import brought once no other has ended for
@@ -646,10 +648,12 @@ final class LibraryDatabase {
     /// arriving on a new device comes in dozens. Never put off past
     /// ``importPatience``, and not at all in the background, where the app may
     /// be stopped before the pause is over.
-    private func importEnded(at date: Date) {
+    ///
+    /// Not private only for the tests, which no import reaches.
+    func importEnded(at date: Date, succeeded: Bool) {
         let now = ContinuousClock.now
         let since = owedImport?.since ?? now
-        owedImport = (since, max(owedImport?.end ?? date, date))
+        owedImport = (since, max(owedImport?.end ?? date, date), succeeded ? date : owedImport?.fetched)
         pendingImport?.cancel()
         let pause = min(Self.importPause, Self.importPatience - (now - since))
         guard pause > .zero, UIApplication.shared.applicationState != .background else { return takeImport() }
@@ -669,10 +673,22 @@ final class LibraryDatabase {
     /// told. An import that brought nothing changes neither
     /// (``LibraryHistory``); a failed one may have landed part of what it
     /// read, and is looked at like any other.
+    ///
+    /// **How it went is said last, once the rows are read**: on either word
+    /// the app reads the linked account by itself
+    /// (``EventStore/refreshAccountIfStale()``), and told before, it found no
+    /// account yet on a device set up afresh, or added back what another
+    /// device had taken out.
     private func takeImport() {
         guard let owed = owedImport else { return }
         owedImport = nil
-        guard isSyncing, history.hasNews(ofImportEndedAt: owed.end, in: context) else { return }
+        if history.hasNews(ofImportEndedAt: owed.end, in: context) { readAgain() }
+        if let fetched = owed.fetched { lastFetched = fetched }
+        // Where nothing syncs there is nothing to say: only a test gets here.
+        if isSyncing { syncStatus = outcomes.status }
+    }
+
+    private func readAgain() {
         do {
             settled = try Self.settle(in: context)
         } catch {
