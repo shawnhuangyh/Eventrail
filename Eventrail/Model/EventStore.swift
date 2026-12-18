@@ -686,6 +686,7 @@ final class EventStore {
 
     /// The row an event's facts are written to, made where there is none.
     private func makeRow(for id: Event.ID) -> LibraryEvent {
+        database.takeImport()
         if let row = rows[id] { return row }
         let row = LibraryEvent(eventID: id)
         database.context.insert(row)
@@ -714,6 +715,7 @@ final class EventStore {
     /// no list it reads holds (``LibraryDatabase/writeLotteries``).
     private func edit(_ event: Event, keepingFacts: Bool = true, clearing: Bool = false,
                       _ change: (inout LibraryEntry.Answers) -> Void) {
+        database.takeImport()
         let held = entries[event.id]
         let heldAnswers = answers(of: event.id)
         var answers = heldAnswers
@@ -789,6 +791,7 @@ final class EventStore {
     }
 
     private func makeMark(for id: Event.ID) -> FollowingReadMark {
+        database.takeImport()
         if let mark = readMarks[id] { return mark }
         let mark = FollowingReadMark(eventID: id)
         database.context.insert(mark)
@@ -797,6 +800,7 @@ final class EventStore {
     }
 
     private func makePerformerRow(for id: Int) -> FollowedPerformer {
+        database.takeImport()
         if let row = performerRows[id] { return row }
         let row = FollowedPerformer(actorID: id)
         database.context.insert(row)
@@ -805,6 +809,7 @@ final class EventStore {
     }
 
     private func makeSettingsRow() -> LibrarySettings {
+        database.takeImport()
         if let settingsRow { return settingsRow }
         let row = LibrarySettings()
         database.context.insert(row)
@@ -1098,7 +1103,12 @@ final class EventStore {
 
     // MARK: - Writing
 
+    // **Whatever writes a row takes in what iCloud has landed first**
+    // (``LibraryDatabase/takeImport()``): where rows are made or edited, and
+    // ahead of that where a write first looks at what is held.
+
     func setTracking(_ tracking: Tracking, for event: Event) {
+        database.takeImport()
         let before = self.tracking(for: event)
         edit(event) { $0.tracking = tracking }
         keepShows(newlyIn: tracking, since: before, on: event)
@@ -1198,6 +1208,7 @@ final class EventStore {
     /// went to the lot, from My Events or from ``TicketReviewView``. One save
     /// for all of them.
     func recordTickets(for events: some Sequence<Event>) {
+        database.takeImport()
         for event in events {
             var record = tracking(for: event)
             guard !record.hasTicket else { continue }
@@ -1208,7 +1219,9 @@ final class EventStore {
     }
 
     func toggleFavorite(_ event: Event) {
-        edit(event) { $0.isFavorite.toggle() }
+        // As the heart tapped showed it, whatever lands meanwhile.
+        let isFavorite = !isFavorite(event)
+        edit(event) { $0.isFavorite = isFavorite }
         save()
     }
 
@@ -1265,6 +1278,7 @@ final class EventStore {
     /// Each record is emptied rather than dropped, for the same reason a removal
     /// is: a dropped record would let the other device's copy come straight back.
     func removeAllEvents() {
+        database.takeImport()
         let now = Date.now
         // Read before the entries are emptied: a list an entry still keeps
         // from before rows is moved across as it is taken out. A round this
@@ -1411,6 +1425,7 @@ final class EventStore {
     /// own row, so opening an event on a device that has not yet heard it was
     /// removed does not send it back into the library.
     func markRead(_ events: some Sequence<Event>, read: Bool) {
+        database.takeImport()
         let now = Date.now
         var changed = false
         for event in events where isUnread(event) == read {
@@ -1544,6 +1559,7 @@ final class EventStore {
     /// Entries keep the round and the rule they were written with
     /// (``LotteryEntry/firstCome``): a round taken out here stays on them.
     func setSaleRounds(_ rounds: [SaleRound]) {
+        database.takeImport()
         let rounds = SaleRounds.whole(rounds)
         guard rounds != saleRounds else { return }
         makeSettingsRow().rounds = Stamped(rounds)
@@ -1581,6 +1597,7 @@ final class EventStore {
     /// Keeps `members` as who is in `group` — and `group` as no group at all
     /// where nobody is, not suggested again (``PerformerGroups/dismissed``).
     func setMembers(_ members: [String], of group: String) {
+        database.takeImport()
         let kept = performerGroups.kept
         let groups = PerformerGroups.setting(members, of: group, in: kept)
         guard groups != kept else { return }
@@ -1643,6 +1660,7 @@ final class EventStore {
     /// Refresh's pass over every page — so a kept event found moved is said
     /// (``onMoved``). Not from its own sheet, which is showing it.
     func apply(_ imported: Event, asked: Date, announcing: Bool = false) {
+        database.takeImport()
         pageReads?.record(imported.id, asked: asked)
         if let row = rows[imported.id], let held = row.facts {
             let read = held.merging(imported)
@@ -1999,6 +2017,7 @@ final class EventStore {
         _ performers: [PerformerProfile], restoring: Bool
     ) -> (added: Int, changed: Bool) {
         guard !performers.isEmpty else { return (0, false) }
+        database.takeImport()
         let now = Date.now
         var added = 0
         var changed = false
@@ -2149,6 +2168,7 @@ final class EventStore {
     /// the library now, and unlinking is about where the app looks next, not
     /// about undoing what the reader has collected.
     func unlinkAccount() {
+        database.takeImport()
         guard eventernoteHandle != nil, let settings = settingsRow else { return }
         // A nil inside the stamp rather than a dropped record, so the unlink
         // reaches the other device instead of being merged away.
@@ -2285,6 +2305,7 @@ final class EventStore {
     /// every device — the reader not having asked for anything.
     @discardableResult
     func adopt(_ imported: [Event], restoring: Bool) -> [Event] {
+        database.takeImport()
         let departed = restoring ? [] : departedEvents
         var added: [Event] = []
 
@@ -2591,6 +2612,7 @@ final class EventStore {
     @discardableResult
     private func retimeEvents() -> Bool {
         guard let venues else { return false }
+        database.takeImport()
         var moved = false
         let held = rows.keys.compactMap(facts(ofRow:))
         let zones = venues.timeZones(for: held + Array(seen.values))
@@ -2914,6 +2936,14 @@ final class EventStore {
         save()
     }
 
+    /// Follows whoever `row` is, with no star left from a follow before: two
+    /// rows folded into one can leave one on a performer unfollowed since
+    /// (``FollowedPerformer/absorb(_:)``).
+    private func beginFollow(_ row: FollowedPerformer, at now: Date = .now) {
+        row.follow = Stamped(true, at: now)
+        if row.isStarred { row.star = Stamped(false, at: now) }
+    }
+
     func isStarred(_ performer: PerformerProfile) -> Bool { starredPerformers.contains(performer.id) }
 
     /// Puts a followed performer first on Following, or back among the rest.
@@ -2937,14 +2967,6 @@ final class EventStore {
     }
 
     /// Stops following someone from a list that shows them, where the profile
-    /// Follows whoever `row` is, with no star left from a follow before: two
-    /// rows folded into one can leave one on a performer unfollowed since
-    /// (``FollowedPerformer/absorb(_:)``).
-    private func beginFollow(_ row: FollowedPerformer, at now: Date = .now) {
-        row.follow = Stamped(true, at: now)
-        if row.isStarred { row.star = Stamped(false, at: now) }
-    }
-
     /// is the only handle on who they are.
     func unfollow(_ performer: PerformerProfile) {
         guard isFollowing(performer) else { return }

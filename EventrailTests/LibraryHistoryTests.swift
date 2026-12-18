@@ -259,4 +259,28 @@ struct LibraryImportTests {
             #expect(reads == 1)
         }
     }
+
+    /// Another device folded two entries for one event and kept the other: an
+    /// edit made before that is read went to the entry already gone.
+    @Test func anEditMadeBeforeAnImportIsReadIsKept() async throws {
+        try await keepingLastFetched {
+            let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
+                                   pageReads: nil, readCopies: nil)
+            let event = Fixtures.event(id: "1")
+            store.toggleLibraryMembership(event)
+            store.saveNow()
+            let held = try #require(try mirror.fetch(FetchDescriptor<LibraryEntry>()).first)
+            mirror.delete(held)
+            try land("1")
+            database.importEnded(at: .now, succeeded: true)
+
+            store.setTracking(Tracking(seat: "A1"), for: event)
+            store.saveNow()
+            #expect(store.tracking(for: event).seat == "A1")
+            // As the next reading finds it.
+            database.onRemoteChanges?()
+            #expect(store.tracking(for: event).seat == "A1")
+            #expect(try mirror.fetch(FetchDescriptor<LibraryEntry>()).count == 1)
+        }
+    }
 }

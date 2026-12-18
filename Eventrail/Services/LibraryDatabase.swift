@@ -679,9 +679,14 @@ final class LibraryDatabase {
     /// (``EventStore/refreshAccountIfStale()``), and told before, it found no
     /// account yet on a device set up afresh, or added back what another
     /// device had taken out.
-    private func takeImport() {
+    ///
+    /// Asked for too before anything is written (``EventStore``): what landed
+    /// may have put another row in the place of one the store still holds, and
+    /// what is written to that one goes nowhere.
+    func takeImport() {
         guard let owed = owedImport else { return }
         owedImport = nil
+        pendingImport?.cancel()
         if history.hasNews(ofImportEndedAt: owed.end, in: context) { readAgain() }
         if let fetched = owed.fetched { lastFetched = fetched }
         // Where nothing syncs there is nothing to say: only a test gets here.
@@ -693,6 +698,8 @@ final class LibraryDatabase {
             settled = try Self.settle(in: context)
         } catch {
             Self.log.error("Library could not be folded after an import: \(error.localizedDescription, privacy: .public)")
+            // Read again after the next, whatever that one brings.
+            history = LibraryHistory()
         }
         onRemoteChanges?()
         settled = nil
@@ -740,7 +747,12 @@ final class LibraryDatabase {
     /// them once, not once to settle and again to index.
     func takeRows() throws -> LibraryRows {
         defer { settled = nil }
-        return try settled ?? LibraryRows(in: context)
+        do {
+            return try settled ?? LibraryRows(in: context)
+        } catch {
+            history = LibraryHistory()
+            throw error
+        }
     }
 
     /// Lets go of the rows the store was settled with, where something may
