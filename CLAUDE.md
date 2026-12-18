@@ -83,7 +83,8 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 
 ## Performance
 
-- No `@Query`, and no view reads a row: use `EventStore`'s lists. A cache read from a view must also read its counter (`revision`, `marksRevision`, `landings`).
+- No `@Query`, and no view reads a row: use `EventStore`'s lists. A cache read from a view must also read its counter (`revision`, `marksRevision`, `clocksRevision`, `landings`).
+- Following asks its rows their clocks again only as a `clocksRevision` moves (`EventStore`, `VenueRegions`, `VenuePlaces`): whatever moves what `hallZone` answers counts it on, and an event's row is written through `EventStore.write(_:into:)`.
 - Modifiers on a `List` row resolve to one view type: no `if`. Keep scroll-driven state out of a screen's `@State`.
 - Cards on a page are flat panels (`panel`, `capsulePanel`): no glass, material or shadow.
 - Cards on the event sheet, Me, the Passport and a round's page go in `Apart`, or a device's stack overflows. The Simulator never shows it.

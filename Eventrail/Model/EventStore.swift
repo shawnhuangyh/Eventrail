@@ -426,7 +426,9 @@ final class EventStore {
 
     /// Events met in search but never added. Transient: they are not the
     /// reader's, so they are neither saved nor synced until one is kept.
-    private var seen: [Event.ID: Event] = [:]
+    private var seen: [Event.ID: Event] = [:] {
+        didSet { clocksRevision += 1 }
+    }
 
     /// The JSON library older builds kept, moved into ``database`` — see
     /// ``LibraryDatabase/moveIn(from:)``.
@@ -585,6 +587,7 @@ final class EventStore {
         revision += 1
         factsRevision += 1
         marksRevision += 1
+        clocksRevision += 1
         readAhead()
     }
 
@@ -668,12 +671,17 @@ final class EventStore {
     /// Only a row's own: where it holds none, the copy kept for its event is
     /// the entry's (``LibraryEntry/kept``), which is not the row's to write.
     private func facts(ofRow id: Event.ID) -> Event? {
-        guard let row = rows[id], row.hasFacts || !row.title.isEmpty else { return nil }
+        guard let row = rows[id], holdsFacts(inRow: id) else { return nil }
         forgetStaleCopies()
         if let kept = converted[id], let kept { return kept }
         let facts = row.facts
         converted[id] = .some(facts)
         return facts
+    }
+
+    /// Whether an event has a row with anything in it — see ``facts(ofRow:)``.
+    private func holdsFacts(inRow id: Event.ID) -> Bool {
+        rows[id].map { $0.hasFacts || !$0.title.isEmpty } ?? false
     }
 
     /// The row an event's facts are written to, made where there is none.
@@ -1070,9 +1078,23 @@ final class EventStore {
     /// copies kept for its row (``facts(ofRow:)``) rather than built from its
     /// columns — what ``FollowedDates/hallZone`` asks of every Following date
     /// on every redraw.
+    ///
+    /// **Whatever moves an answer here moves ``clocksRevision``**, which is
+    /// all a list of Following dates already merged asks.
     func keptTimeZone(of id: Event.ID) -> TimeZone? {
         (facts(ofRow: id) ?? factsOutsideRow(id))?.timeZone
     }
+
+    /// Counts the changes that may move what ``keptTimeZone(of:)`` answers for
+    /// any event: a row's first facts or its clock written, an entry that
+    /// stands in for a row with none, what Search or an event's page brought,
+    /// and whatever lands from elsewhere. Not a note, a ticket or a read.
+    private(set) var clocksRevision = 0
+    /// Whether a write since the last ``save()`` moved what ``clocksRevision``
+    /// counts. Said where a row is written, not only found as it is saved: a
+    /// refresh writes page after page before it saves, and a note typed
+    /// meanwhile has the store saved with some of them already in it.
+    @ObservationIgnored private var owesClocksRevision = false
 
     // MARK: - Writing
 
@@ -1444,7 +1466,7 @@ final class EventStore {
     /// Counts the writes to the read marks — here, through ``save()``, and
     /// from elsewhere, through ``reindex()`` — which ``read(of:)`` is kept
     /// for. Reading it is what draws a screen again when a date is read.
-    private var marksRevision = 0
+    private(set) var marksRevision = 0
 
     /// Hands ``onMoved`` an event the reader keeps, still to come, that a
     /// read has put on another day, at another start or in another hall than
@@ -1582,12 +1604,22 @@ final class EventStore {
     /// read went back into the row with every heart or ticket saved from it.
     private func keep(_ event: Event, in row: LibraryEvent) {
         let known = row.facts
-        row.write(known.map { known in
+        write(known.map { known in
             if event.isDetailed, let held = known.readAt, (event.readAt ?? .distantPast) < held {
                 return event.merging(known)
             }
             return known.isDetailed ? known.merging(event) : event.merging(known)
-        } ?? event)
+        } ?? event, into: row)
+    }
+
+    /// The one way an event's facts are put into its row.
+    private func write(_ facts: Event, into row: LibraryEvent) {
+        // Every note writes its event's facts again, and most leave the clock
+        // as it was.
+        if !holdsFacts(inRow: row.eventID) || row.timeZoneID != facts.timeZone.identifier {
+            owesClocksRevision = true
+        }
+        row.write(facts)
         // Before the save that would say so: an import reads the library
         // back (``needsReading``) between taking the events in and saving.
         converted[row.eventID] = nil
@@ -1615,8 +1647,7 @@ final class EventStore {
         if let row = rows[imported.id], let held = row.facts {
             let read = held.merging(imported)
             guard !read.isSameRead(as: held) else { return }
-            row.write(read)
-            converted[imported.id] = nil
+            write(read, into: row)
             if announcing { noticeMove(from: held, to: read) }
         } else if let entry = entries[imported.id], entry.inLibrary || entry.isFavorite {
             // Kept, its facts not here yet (``LibraryEntry/kept``): they are
@@ -1626,8 +1657,7 @@ final class EventStore {
             // second about one event, folded as any two are.
             let held = entry.kept
             let read = held?.merging(imported) ?? imported
-            makeRow(for: imported.id).write(read)
-            converted[imported.id] = nil
+            write(read, into: makeRow(for: imported.id))
             if announcing, let held { noticeMove(from: held, to: read) }
         } else {
             seen[imported.id] = seen[imported.id]?.merging(imported) ?? imported
@@ -2566,8 +2596,7 @@ final class EventStore {
         let zones = venues.timeZones(for: held + Array(seen.values))
         for (id, zone) in zones {
             if let row = rows[id], let event = facts(ofRow: id), event.timeZone != zone {
-                row.write(event.published(in: zone))
-                converted[id] = nil
+                write(event.published(in: zone), into: row)
                 moved = true
             }
             // An event met in Search and not kept is held here and nowhere
@@ -2644,6 +2673,8 @@ final class EventStore {
             if let entry = model as? LibraryEntry {
                 stale?.insert(entry.eventID)
                 records[entry.eventID] = nil
+                // Its own copy of the event is read where the row has none.
+                if !holdsFacts(inRow: entry.eventID) { owesClocksRevision = true }
             }
             if model is FollowedPerformer { owesFactsRevision = true }
             if model is FollowingReadMark { marksMoved = true }
@@ -2651,6 +2682,10 @@ final class EventStore {
         // A mark pruned is a mark moved too.
         if marksMoved || context.deletedModelsArray.contains(where: { $0 is FollowingReadMark }) {
             marksRevision += 1
+        }
+        if owesClocksRevision {
+            owesClocksRevision = false
+            clocksRevision += 1
         }
         let written = stale ?? []
         revision += 1

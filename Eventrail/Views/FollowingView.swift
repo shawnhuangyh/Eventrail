@@ -88,10 +88,10 @@ struct FollowingView: View {
     /// Holds a list to the chosen window and areas, then to the unread ones if
     /// that is asked for. An untouched filter narrows nothing, so this is the
     /// identity until the reader asks for something.
-    private func narrowed(_ events: [Event]) -> [Event] {
+    private func narrowed(_ events: [Event], unread: Set<Event.ID>) -> [Event] {
         let placed = filtered(events)
         guard unreadOnly else { return placed }
-        return placed.filter { store.isUnread($0) || readWhileFiltering.contains($0.id) }
+        return placed.filter { unread.contains($0.id) || readWhileFiltering.contains($0.id) }
     }
 
     /// The filter alone — what tells "nothing matches" from "nothing unread"
@@ -122,6 +122,8 @@ struct FollowingView: View {
         let shown: [PerformerProfile]
         /// Every date of everyone followed — what the subtitle counts.
         let everyone: [Event]
+        /// Which of `everyone` the reader has not read.
+        let unread: Set<Event.ID>
         /// Everything published for whoever is on screen that the search
         /// finds, before the filter — what the filter sheet counts over.
         let published: [Event]
@@ -141,7 +143,8 @@ struct FollowingView: View {
         let shown = shown(picking: filter.people, among: performers)
         let everyone = followed.events(for: performers)
         let published = searched(shown == performers ? everyone : followed.events(for: shown))
-        let events = narrowed(published)
+        let unread = followed.unread(for: performers, in: store)
+        let events = narrowed(published, unread: unread)
         let performerGroups = store.performerGroups
         let followOrder = store.followOrder
         let groups = switch order {
@@ -152,7 +155,7 @@ struct FollowingView: View {
             followed.credited(on: $0, among: shown, groups: performerGroups, order: followOrder).first
         }
         }
-        return Listing(performers: performers, shown: shown, everyone: everyone, published: published,
+        return Listing(performers: performers, shown: shown, everyone: everyone, unread: unread, published: published,
                        events: events, groups: groups, ids: Set(events.map(\.id)))
     }
 
@@ -299,13 +302,13 @@ struct FollowingView: View {
         let people = Text("^[\(performers.count) performer](inflect: true)")
         guard filter.isNarrowing || unreadOnly || !search.isEmpty else {
             let dates = Text("^[\(listing.everyone.count) event](inflect: true)")
-            let unread = listing.everyone.count(where: store.isUnread)
+            let unread = listing.unread.count
             guard unread > 0 else { return Text("\(people) · \(dates)") }
             return Text("\(people) · \(dates) · \(unread) unread")
         }
         // Out of everyone's: whose dates they are is part of the filter now.
         let shown = Text("\(listing.events.count) of \(Text("^[\(listing.everyone.count) event](inflect: true)"))")
-        let unread = listing.events.count(where: store.isUnread)
+        let unread = listing.events.count { listing.unread.contains($0.id) }
         guard unread > 0 else { return shown }
         return Text("\(shown) · \(unread) unread")
     }
@@ -382,7 +385,8 @@ struct FollowingView: View {
     /// and the filter leave, so no pill moves as either does; what a pill says is of what they leave, as every count in
     /// the filter sheet is.
     private func rail(_ listing: Listing) -> PerformerRail {
-        let whole = followed.ahead(in: listing.everyone, isUnread: store.isUnread)
+        let isUnread = { (event: Event) in listing.unread.contains(event.id) }
+        let whole = followed.ahead(in: listing.everyone, isUnread: isUnread)
         let isHeld = filter.date.isNarrowing || filter.area.isNarrowing || !search.isEmpty
         let left = isHeld ? filtered(searched(listing.everyone)) : listing.everyone
         return PerformerRail(
@@ -391,7 +395,7 @@ struct FollowingView: View {
                 ? listing.performers
                 : followed.pillOrder(of: listing.performers, starred: store.starredPerformers, ahead: whole),
             everyone: left.count,
-            ahead: isHeld ? followed.ahead(in: left, isUnread: store.isUnread) : whole,
+            ahead: isHeld ? followed.ahead(in: left, isUnread: isUnread) : whole,
             showPerformers: { path.append(FollowingPage.performers) },
             arrange: { arranging = ArrangingPerformers() }
         )

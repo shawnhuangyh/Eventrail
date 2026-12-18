@@ -734,3 +734,63 @@ struct EventStoreEventsTests {
 
     private nonisolated final class Told: @unchecked Sendable { var count = 0 }
 }
+
+extension EventStoreEventsTests {
+    /// Each thing that moves the clock ``EventStore/keptTimeZone(of:)``
+    /// answers with is counted, since Following asks again only then.
+    @Test func whatMovesAKeptClockIsCounted() throws {
+        let store = store()
+        var zone = store.keptTimeZone(of: "1")
+        var counted = store.clocksRevision
+        /// Whether the clock is `expected` now, and the move to it counted.
+        func moved(to expected: TimeZone?) -> Bool {
+            let (was, before) = (zone, counted)
+            zone = store.keptTimeZone(of: "1")
+            counted = store.clocksRevision
+            return zone == expected && was != expected && counted > before
+        }
+
+        // Met in a search.
+        store.remember([Fixtures.event(id: "1", timeZone: Fixtures.taipei)])
+        #expect(moved(to: Fixtures.taipei))
+
+        // Kept, and read from its page.
+        let abroad = Fixtures.event(id: "2", timeZone: Fixtures.taipei)
+        let before = store.clocksRevision
+        #expect(store.keptTimeZone(of: "2") == nil)
+        store.toggleLibraryMembership(abroad)
+        #expect(store.keptTimeZone(of: "2") == Fixtures.taipei)
+        #expect(store.clocksRevision > before)
+
+        // An entry landed from elsewhere, ahead of its facts.
+        let entry = LibraryEntry(eventID: "3")
+        store.database.context.insert(entry)
+        entry.inLibrary = true
+        entry.modified = .now
+        entry.kept = Fixtures.event(id: "3", timeZone: Fixtures.taipei)
+        try store.database.context.save()
+        let landing = store.clocksRevision
+        store.database.onRemoteChanges?()
+        #expect(store.keptTimeZone(of: "3") == Fixtures.taipei)
+        #expect(store.clocksRevision > landing)
+
+        // Its page read, as a refresh reads one after another: written down
+        // by an edit made meanwhile, before the refresh comes to save.
+        store.apply(Fixtures.event(id: "3", timeZone: Fixtures.taipei, isDetailed: true), asked: .now)
+        try store.database.context.save()
+        let reading = store.clocksRevision
+        store.setTracking(Tracking(seat: "A1"), for: abroad)
+        #expect(store.clocksRevision > reading)
+    }
+
+    /// A seat typed or a date read is no reason to ask every row again.
+    @Test func aNoteAndAReadMoveNoClock() {
+        let store = store()
+        let event = Fixtures.event(id: "1")
+        store.toggleLibraryMembership(event)
+        let counted = store.clocksRevision
+        store.setTracking(Tracking(seat: "A1"), for: event)
+        store.markRead([event], read: true)
+        #expect(store.clocksRevision == counted)
+    }
+}

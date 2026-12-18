@@ -79,6 +79,12 @@ final class FollowedDates {
     /// day is over everywhere (``Event/isUpcomingAnywhere``). Handed in by
     /// ``RootView``; nil until then, the safe answer.
     @ObservationIgnored var hallZone: (Event) -> TimeZone? = { _ in nil }
+    /// A number that moves whenever ``hallZone`` may answer differently for
+    /// any row, so ``events(for:)`` asks it of every row again only then —
+    /// nil where nothing counts that, and every ask goes over the rows.
+    /// Counted too often, it costs a pass over them; a change not counted
+    /// leaves a row on the clock it was last read on.
+    @ObservationIgnored var clocksRevision: () -> Int? = { nil }
     /// Previews are handed their dates, and neither read this device's cache
     /// nor write to it.
     @ObservationIgnored private let persists: Bool
@@ -582,9 +588,10 @@ final class FollowedDates {
     /// event once however many of them share the bill.
     ///
     /// Kept until ``dates`` changes, a date on it goes over, or a hall's
-    /// clock comes to be known (each row's asked again, which is cheap):
-    /// the Following tab and the Me card ask at every redraw, and merging a
-    /// thousand dates again each time was most of what a redraw cost.
+    /// clock comes to be known (``clocksRevision``): the Following tab and
+    /// the Me card ask at every redraw and the tab's badge at every write,
+    /// and merging a thousand dates again each time was most of what a
+    /// redraw cost — then asking each of them its clock was.
     ///
     /// Kept for each list of performers asked for, a few at a time: the tab's
     /// badge asks for everyone in the store's order, the tab in its query's,
@@ -592,11 +599,19 @@ final class FollowedDates {
     /// redraw merged everything two or three times over.
     func events(for performers: [PerformerProfile]) -> [Event] {
         _ = clockTick
+        // Read though what is kept needs none of it: a screen handed that is
+        // drawn again as a listing moves only for having read them.
+        _ = dates
         let now = Date.now
         let ids = performers.map(\.id)
-        if let kept = merged[ids], now < kept.until, holdsClocks(kept.zones, of: ids) {
-            tick(at: kept.until, now: now)
-            return kept.events
+        let clocks = clocksRevision()
+        if let kept = merged[ids], now < kept.until {
+            let isCurrent = clocks != nil && kept.clocks == clocks
+            if isCurrent || holdsClocks(kept.zones, of: ids) {
+                if !isCurrent { merged[ids]?.clocks = clocks }
+                tick(at: kept.until, now: now)
+                return kept.events
+            }
         }
         var rows: [OnClock] = []
         var zones: [TimeZone?] = []
@@ -619,8 +634,24 @@ final class FollowedDates {
         tick(at: until, now: now)
         let events = rows.map(\.event).sortedIndirectly { $0.sortDate < $1.sortDate }
         if merged[ids] == nil, merged.count >= Self.mergesKept { merged.removeAll(keepingCapacity: true) }
-        merged[ids] = Merged(zones: zones, until: until ?? .distantFuture, events: events)
+        merged[ids] = Merged(zones: zones, clocks: clocks, until: until ?? .distantFuture, events: events)
         return events
+    }
+
+    /// Which of ``events(for:)`` the reader has not read, by id — what the
+    /// tab's badge and its subtitle count.
+    ///
+    /// Kept with the dates until a mark moves (``EventStore/marksRevision``):
+    /// a date is weighed against its mark by its every field, and the badge
+    /// asks for all of them at every write to the library.
+    func unread(for performers: [PerformerProfile], in store: EventStore) -> Set<Event.ID> {
+        let events = events(for: performers)
+        let ids = performers.map(\.id)
+        let marks = store.marksRevision
+        if let kept = merged[ids]?.unread, kept.marks == marks { return kept.ids }
+        let unread = Set(events.lazy.filter(store.isUnread).map(\.id))
+        merged[ids]?.unread = (marks, unread)
+        return unread
     }
 
     /// What ``events(for:)`` last merged for each list of performers, by
@@ -630,8 +661,13 @@ final class FollowedDates {
 
     private struct Merged {
         let zones: [TimeZone?]
+        /// ``clocksRevision`` as `zones` were last found to hold.
+        var clocks: Int?
         let until: Date
         let events: [Event]
+        /// Which of `events` are unread, and the marks that says so by — see
+        /// ``unread(for:in:)``.
+        var unread: (marks: Int, ids: Set<Event.ID>)?
     }
 
     /// How many lists ``merged`` holds before it starts again — more than

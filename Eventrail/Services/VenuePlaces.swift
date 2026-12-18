@@ -667,6 +667,11 @@ final class VenuePlaces {
     /// draws, and the cache behind it is decoded afresh on every read.
     private var zonesByName: [String: TimeZone]?
 
+    /// Counts the answers written, any of which may move what
+    /// ``timeZone(ofHallNamed:)`` says — what ``FollowedDates/clocksRevision``
+    /// goes by.
+    private(set) var clocksRevision = 0
+
     /// How many of the halls behind `events` each answer placed, for the
     /// screen that explains the three of them.
     ///
@@ -1277,6 +1282,7 @@ final class VenuePlaces {
         cache[key] = answer
         file.write(&cache)
         zonesByName = nil
+        clocksRevision += 1
     }
 
     /// Notes that the answers under `keys` were wanted just now, so ``keep``

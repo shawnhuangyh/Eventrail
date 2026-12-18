@@ -34,7 +34,14 @@ final class VenueRegions {
     /// listing row printed. A nil region is an answer too: the site files no
     /// hall under that name, the hall's page published no address, or the
     /// address is abroad.
-    private var answers: [String: Answer] = [:]
+    private var answers: [String: Answer] = [:] {
+        didSet { clocksRevision += 1 }
+    }
+
+    /// Counts the changes to ``answers``, any of which may move what
+    /// ``region(of:)`` and ``timeZone(of:)`` say of a hall — what
+    /// ``FollowedDates/clocksRevision`` goes by.
+    private(set) var clocksRevision = 0
 
     /// Whether the clocks of halls abroad are being settled at this moment.
     private var isSettlingClocks = false

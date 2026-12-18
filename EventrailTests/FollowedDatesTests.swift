@@ -279,3 +279,58 @@ extension FollowedDatesTests {
         #expect(followed.pillOrder(of: performers, starred: [1, 4], ahead: ahead).map(\.id) == [4, 1, 3, 2])
     }
 }
+
+extension FollowedDatesTests {
+    /// Where something counts what moves a clock, the rows are asked theirs
+    /// again only as it counts on.
+    @Test func noRowIsAskedItsClockAgainUntilOneMayHaveMoved() throws {
+        let losAngeles = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let ahead = Date.now.addingTimeInterval(7 * 86400)
+        let listed = Fixtures.event(id: "la", date: ahead, startsAt: ahead.addingTimeInterval(3600))
+        var zone: TimeZone? = Event.publishedZone
+        var revision = 0
+        var asked = 0
+        let followed = FollowedDates(dates: [performer.id: [listed]])
+        followed.hallZone = { _ in asked += 1; return zone }
+        followed.clocksRevision = { revision }
+        #expect(followed.events(for: [performer]).first?.timeZone == Event.publishedZone)
+        let once = asked
+        _ = followed.events(for: [performer])
+        _ = followed.events(for: [performer])
+        #expect(asked == once)
+
+        // Counted on for a hall elsewhere: asked again, once.
+        revision += 1
+        _ = followed.events(for: [performer])
+        #expect(asked > once)
+        let again = asked
+        _ = followed.events(for: [performer])
+        #expect(asked == again)
+
+        zone = losAngeles
+        revision += 1
+        #expect(followed.events(for: [performer]).first?.timeZone == losAngeles)
+    }
+
+    /// The unread are kept with the dates, until a mark or a listing moves.
+    @Test func theUnreadFollowTheMarksAndTheListings() {
+        let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+        let ahead = Date.now.addingTimeInterval(7 * 86400)
+        let one = Fixtures.event(id: "one", date: ahead)
+        let two = Fixtures.event(id: "two", date: ahead)
+        let followed = dates([one, two])
+        func unread() -> Set<Event.ID> { followed.unread(for: [performer], in: store) }
+        #expect(unread() == ["one", "two"])
+        store.markRead([one], read: true)
+        #expect(unread() == ["two"])
+        // A write that is not a mark's leaves them as they are.
+        store.setTracking(Tracking(seat: "A1"), for: two)
+        #expect(unread() == ["two"])
+        store.markRead([one], read: false)
+        #expect(unread() == ["one", "two"])
+        for event in followed.events(for: [performer]) {
+            #expect(unread().contains(event.id) == store.isUnread(event))
+        }
+    }
+}

@@ -360,7 +360,7 @@ struct RootView: View {
     /// tab's own subtitle gives, carried on its item in the tab bar too, so
     /// it is seen from every tab. None leaves the item without a badge.
     private var unreadFollowing: Int {
-        followed.events(for: store.followedProfiles).count(where: store.isUnread)
+        followed.unread(for: store.followedProfiles, in: store).count
     }
 
     /// How many payments for tickets won are close (``TicketTodo/isUrgent(at:)``):
@@ -576,6 +576,10 @@ final class Launch {
             }
             if let zone = venues.timeZone(of: event) { return zone }
             return VenuePlaces.shared.timeZone(ofHallNamed: event.venue)
+        }
+        // Each of the three only ever counts up, so their sum moves with any.
+        followed.clocksRevision = {
+            store.clocksRevision + venues.clocksRevision + VenuePlaces.shared.clocksRevision
         }
         // A kept event a read found moved is said — see ``ChangeAlerts``.
         store.onMoved = { [weak store] move in
