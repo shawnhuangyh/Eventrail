@@ -293,7 +293,7 @@ final class EventStore {
         return settingsRow
     }
 
-    /// The searches, and when the account was last read.
+    /// The searches, and what the last read of the account said.
     private var recents: Recents {
         _ = landings
         return Recents(recentsRow, settings: settingsRow)
@@ -962,10 +962,7 @@ final class EventStore {
     var eventernoteHandle: String? { settings?.account }
 
     /// How the linked account presents itself, as of the last page read from it.
-    var eventernoteProfile: LinkedProfile? {
-        // Guarded on the handle: an unlink leaves nothing to caption.
-        isLinked ? settings?.eventernoteProfile : nil
-    }
+    var eventernoteProfile: LinkedProfile? { recents.profile }
 
     /// Whether an account has been named. ``refresh()`` needs one — it is the
     /// list being refreshed from.
@@ -1851,7 +1848,7 @@ final class EventStore {
         // A read the app started by itself is let finish first, so an account
         // linked while it ran is read whole after it rather than not at all.
         await accountRead?.value
-        guard !isRefreshing, eventernoteHandle != nil else { return false }
+        guard !isRefreshing, let handle = eventernoteHandle else { return false }
         isRefreshing = true
         refreshFailure = nil
         importSummary = nil
@@ -1887,7 +1884,7 @@ final class EventStore {
         // The timestamp moves only when something actually arrived, so a run
         // that reached nothing cannot pass itself off as a successful refresh.
         // Saved either way, for the history's own stamp.
-        if landed { makeRecentsRow().lastRefreshed = .now }
+        if landed, let row = recentsRow(of: handle) { row.lastRefreshed = .now }
         save()
         guard landed else { return true }
         placeArrivedVenues()
@@ -2025,12 +2022,12 @@ final class EventStore {
               let read = try? await client.profile(forUser: handle),
               // Let go of, or another linked, while the page was on its way —
               // see ``importHistory(restoring:)``.
-              eventernoteHandle == handle
+              let row = recentsRow(of: handle)
         else { return 0 }
 
         let profile = LinkedProfile(name: read.name, avatarURL: read.avatarURL)
-        let changedProfile = profile != settingsRow?.eventernoteProfile
-        if changedProfile { makeSettingsRow().eventernoteProfile = profile }
+        let changedProfile = profile != recents.profile
+        if changedProfile { row.profile = profile }
 
         let follows = adoptFollows(read.favoritePerformers, restoring: restoring)
         if changedProfile || follows.changed { save() }
@@ -2199,18 +2196,22 @@ final class EventStore {
     }
 
     func link(_ profile: EventernoteProfile) {
+        database.takeImport()
+        let shown = LinkedProfile(name: profile.name, avatarURL: profile.avatarURL)
+        if profile.handle != eventernoteHandle {
+            let settings = makeSettingsRow()
+            settings.eventernoteAccount = Stamped<String?>(profile.handle)
+            settings.eventernoteProfile = shown
+            forgetLastRead(on: settings)
+            importSummary = nil
+            refreshFailure = nil
+        }
         // Re-linking the same account is not a reason to import it again, but the
         // reader has just looked at a fresh copy of their page — it is the newest
         // the app will have until the next refresh, so it is kept either way.
-        let isSameAccount = profile.handle == eventernoteHandle
-        let settings = makeSettingsRow()
-        settings.eventernoteProfile = LinkedProfile(name: profile.name, avatarURL: profile.avatarURL)
-        guard !isSameAccount else { return save() }
-
-        settings.eventernoteAccount = Stamped<String?>(profile.handle)
-        forgetLastImport()
-        importSummary = nil
-        refreshFailure = nil
+        let row = makeRecentsRow()
+        row.turn(to: profile.handle)
+        row.profile = shown
         save()
     }
 
@@ -2224,17 +2225,30 @@ final class EventStore {
         // reaches the other device instead of being merged away.
         settings.eventernoteAccount = Stamped<String?>(nil)
         settings.eventernoteProfile = nil
-        forgetLastImport()
+        forgetLastRead(on: settings)
+        recentsRow?.turn(to: "")
         importSummary = nil
         refreshFailure = nil
         accountEvents?.clear()
         save()
     }
 
-    /// The last read was of the account let go of.
-    private func forgetLastImport() {
-        if settingsRow?.lastImported != nil { settingsRow?.lastImported = nil }
-        if let recentsRow, recentsRow.lastImported != .distantPast { recentsRow.lastImported = .distantPast }
+    /// What an older build dated here was of the account let go of.
+    private func forgetLastRead(on settings: LibrarySettings) {
+        if settings.lastRefreshed != nil { settings.lastRefreshed = nil }
+        if settings.lastImported != nil { settings.lastImported = nil }
+    }
+
+    /// The row a read of `handle` is written down on — or nil where that
+    /// account was let go of, or another linked, while the read was on its
+    /// way: here, or on another device whose word iCloud has landed and
+    /// nothing has read yet.
+    private func recentsRow(of handle: String) -> LibraryRecents? {
+        database.takeImport()
+        guard eventernoteHandle == handle else { return nil }
+        let row = makeRecentsRow()
+        row.turn(to: handle)
+        return row
     }
 
     /// The events among `library` that the linked account did not list when
@@ -2326,8 +2340,8 @@ final class EventStore {
         // comes straight back, and a read already under way — the app's own,
         // every few hours — would have put the account's events back after
         // it, a Refresh every one of them.
-        guard reached, eventernoteHandle == handle else { return nil }
-        makeRecentsRow().lastImported = .now
+        guard reached, let row = recentsRow(of: handle) else { return nil }
+        row.lastImported = .now
         // The site lists the odd event twice, on two adjacent rows of the same
         // page. Adopting it twice is harmless, but counting it twice would
         // overstate what arrived.

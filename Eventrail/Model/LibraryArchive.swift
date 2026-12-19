@@ -241,10 +241,12 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
         if let theirs = other.saleRounds { saleRounds = saleRounds?.newer(theirs) ?? theirs }
         if let theirs = other.performerGroups { performerGroups = performerGroups?.newer(theirs) ?? theirs }
         if let theirs = other.followOrder { followOrder = followOrder?.newer(theirs) ?? theirs }
+        // Only a read of the account that won: one of the other is no read of it.
+        let read = [self, other].filter { $0.eventernoteAccount?.value == account?.value }
+        lastRefreshed = read.compactMap(\.lastRefreshed).max()
+        lastImported = read.compactMap(\.lastImported).max()
         eventernoteAccount = account
         eventernoteProfile = profile
-        lastRefreshed = [lastRefreshed, other.lastRefreshed].compactMap { $0 }.max()
-        lastImported = [lastImported, other.lastImported].compactMap { $0 }.max()
     }
 
     /// Merges into an optional dictionary without copying it: taken out of

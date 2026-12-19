@@ -1266,7 +1266,7 @@ final class LibraryDatabase {
             if settings.saleRoundsChanged != .distantPast { archive.saleRounds = settings.rounds }
             if settings.performerGroupsChanged != .distantPast { archive.performerGroups = settings.groups }
             archive.eventernoteAccount = settings.eventernoteAccount
-            archive.eventernoteProfile = settings.eventernoteProfile
+            archive.eventernoteProfile = recents.profile
         }
         return archive.pruned()
     }
@@ -1469,20 +1469,6 @@ final class LibraryDatabase {
         }
 
         let held = index.settings
-        // Only what the archive has later, each by itself.
-        let recents = Recents(index.recents, settings: held)
-        let searches = archive.recentSearches.modified > recents.searches.modified ? archive.recentSearches : nil
-        let refreshed = archive.lastRefreshed.flatMap { $0 > (recents.lastRefreshed ?? .distantPast) ? $0 : nil }
-        let imported = archive.lastImported.flatMap { $0 > (recents.lastImported ?? .distantPast) ? $0 : nil }
-        if searches != nil || refreshed != nil || imported != nil {
-            let row = index.recents ?? LibraryRecents()
-            if index.recents == nil { context.insert(row) }
-            if let searches { row.searches = searches }
-            if let refreshed { row.lastRefreshed = refreshed }
-            if let imported { row.lastImported = imported }
-            changed = true
-        }
-
         // The rounds only where the archive's are newer: an archive from
         // before them says nothing of them, and goes over a list it never
         // knew of only by being written later.
@@ -1494,16 +1480,43 @@ final class LibraryDatabase {
             theirs.modified > (held?.performerGroupsChanged ?? .distantPast) ? theirs : nil
         }
         let linksAccount = archive.eventernoteAccount != nil
-            && (held?.eventernoteAccount != archive.eventernoteAccount
-                || held?.eventernoteProfile != archive.eventernoteProfile)
+            && held?.eventernoteAccount != archive.eventernoteAccount
+        var settings = held
         if linksAccount || rounds != nil || groups != nil {
-            let settings = held ?? LibrarySettings()
-            if held == nil { context.insert(settings) }
-            if let rounds { settings.rounds = rounds }
-            if let groups { settings.groups = groups }
+            let written = held ?? LibrarySettings()
+            if held == nil { context.insert(written) }
+            if let rounds { written.rounds = rounds }
+            if let groups { written.groups = groups }
             if linksAccount {
-                settings.eventernoteAccount = archive.eventernoteAccount
-                settings.eventernoteProfile = archive.eventernoteProfile
+                if written.account != archive.eventernoteAccount?.value {
+                    written.lastRefreshed = nil
+                    written.lastImported = nil
+                }
+                written.eventernoteAccount = archive.eventernoteAccount
+                written.eventernoteProfile = archive.eventernoteProfile
+            }
+            settings = written
+            changed = true
+        }
+
+        // Only what the archive has later, each by itself — and of the
+        // account, once the one the archive links is linked.
+        let recents = Recents(index.recents, settings: settings)
+        let searches = archive.recentSearches.modified > recents.searches.modified ? archive.recentSearches : nil
+        let handle = settings?.account
+        let isRead = handle != nil && handle == archive.eventernoteAccount?.value
+        let profile = isRead && recents.profile != archive.eventernoteProfile ? archive.eventernoteProfile : nil
+        let refreshed = isRead ? archive.lastRefreshed.flatMap { $0 > (recents.lastRefreshed ?? .distantPast) ? $0 : nil } : nil
+        let imported = isRead ? archive.lastImported.flatMap { $0 > (recents.lastImported ?? .distantPast) ? $0 : nil } : nil
+        if searches != nil || profile != nil || refreshed != nil || imported != nil {
+            let row = index.recents ?? LibraryRecents()
+            if index.recents == nil { context.insert(row) }
+            if let searches { row.searches = searches }
+            if let handle, profile != nil || refreshed != nil || imported != nil {
+                row.turn(to: handle)
+                if let profile { row.profile = profile }
+                if let refreshed { row.lastRefreshed = refreshed }
+                if let imported { row.lastImported = imported }
             }
             changed = true
         }

@@ -604,17 +604,38 @@ struct EventStoreEventsTests {
                                           avatarURL: nil))
         }
         link("one")
+        store.saveNow()
         let context = store.database.context
-        try #require(try context.fetch(FetchDescriptor<LibrarySettings>()).first).lastImported = .now
-        let recents = LibraryRecents()
-        recents.lastImported = .now
-        context.insert(recents)
-        try context.save()
-        store.database.onRemoteChanges?()
+        let settings = try #require(try context.fetch(FetchDescriptor<LibrarySettings>()).first)
+        let recents = try #require(try context.fetch(FetchDescriptor<LibraryRecents>()).first)
+        func read(_ handle: String) {
+            recents.account = handle
+            recents.profile = LinkedProfile(name: "\(handle), renamed")
+            recents.lastImported = .now
+            recents.lastRefreshed = .now
+            store.saveNow()
+            store.database.onRemoteChanges?()
+        }
+        settings.lastImported = .now
+        settings.lastRefreshed = .now
+        read("one")
         #expect(store.accountLastRead != nil)
+        #expect(store.eventernoteProfile?.name == "one, renamed")
 
         link("two")
         #expect(store.accountLastRead == nil)
+        #expect(store.eventernoteProfile?.name == "two")
+
+        // Another device, yet to hear of it, reads the one before.
+        read("one")
+        #expect(store.accountLastRead == nil)
+        #expect(store.eventernoteProfile?.name == "two")
+
+        read("two")
+        #expect(store.accountLastRead != nil)
+        store.unlinkAccount()
+        #expect(store.accountLastRead == nil)
+        #expect(store.eventernoteProfile == nil)
     }
 
     /// A lottery written down, lost or not, already says how the event went:

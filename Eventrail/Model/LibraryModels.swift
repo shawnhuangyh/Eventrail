@@ -355,6 +355,8 @@ nonisolated final class LibrarySettings {
     /// The linked Eventernote handle; nil with a date is an unlink.
     var account: String?
     var accountChanged: Date?
+    /// As the account's page read when it was linked: what it has said since
+    /// is ``LibraryRecents``'.
     var profileName: String?
     var profileAvatarURL: URL?
     /// The rounds a sale runs through as the reader keeps them, their own
@@ -379,8 +381,8 @@ nonisolated final class LibrarySettings {
     init() {}
 }
 
-/// What is written as the app goes along: the recent searches, and when the
-/// linked account was last read — every few hours, by the app itself
+/// What is written as the app goes along: the recent searches, and the last
+/// read of the linked account — made every few hours, by the app itself
 /// (``EventStore/refreshAccountIfStale()``). One row, read through
 /// ``Recents``.
 ///
@@ -391,6 +393,12 @@ nonisolated final class LibraryRecents {
     var uid: UUID = UUID()
     var recentSearches: [String] = []
     var recentSearchesChanged: Date = Date.distantPast
+    /// The handle the rest is of, empty for none: a device yet to hear that
+    /// another account was linked goes on reading the one before.
+    var account: String = ""
+    /// The name and picture on the account's page, empty for none.
+    var profileName: String = ""
+    var profileAvatar: String = ""
     /// When the reader last refreshed, and when the account's history was
     /// last read; the distant past for never.
     var lastRefreshed: Date = Date.distantPast
@@ -995,6 +1003,24 @@ nonisolated extension LibraryRecents {
         }
     }
 
+    var profile: LinkedProfile? {
+        get { profileName.isEmpty ? nil : LinkedProfile(name: profileName, avatarURL: URL(string: profileAvatar)) }
+        set {
+            update(\.profileName, to: newValue?.name ?? "")
+            update(\.profileAvatar, to: newValue?.avatarURL?.absoluteString ?? "")
+        }
+    }
+
+    /// Makes this the row of a read of `handle`, letting go of what it says
+    /// of another account.
+    func turn(to handle: String) {
+        guard account != handle else { return }
+        account = handle
+        profile = nil
+        update(\.lastRefreshed, to: .distantPast)
+        update(\.lastImported, to: .distantPast)
+    }
+
     /// The row the other rows are folded into: the lowest `uid`, on every
     /// device.
     static func isPreferred(_ row: LibraryRecents, over other: LibraryRecents) -> Bool {
@@ -1002,18 +1028,28 @@ nonisolated extension LibraryRecents {
     }
 
     /// Takes from another row whatever it wrote later: two are expected, as
-    /// of the settings (``LibrarySettings/absorb(_:)``).
+    /// of the settings (``LibrarySettings/absorb(_:)``). Of two accounts, the
+    /// one read last.
     func absorb(_ other: LibraryRecents) {
         if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
+        let read = max(lastRefreshed, lastImported), otherRead = max(other.lastRefreshed, other.lastImported)
+        if other.account != account {
+            guard !other.account.isEmpty, account.isEmpty || otherRead > read else { return }
+            turn(to: other.account)
+        }
+        if let theirs = other.profile, profile == nil || otherRead > read { profile = theirs }
         update(\.lastRefreshed, to: max(lastRefreshed, other.lastRefreshed))
         update(\.lastImported, to: max(lastImported, other.lastImported))
     }
 }
 
-/// What ``LibraryRecents`` says, or what a build before it left on the
-/// settings where that is later.
+/// What ``LibraryRecents`` says — of the account, only where it is of the one
+/// linked — or what a build before it left on the settings where that is
+/// later.
 nonisolated struct Recents {
     let searches: Stamped<[String]>
+    /// How the linked account presents itself, nil where none is linked.
+    let profile: LinkedProfile?
     /// Nil for never, as each is.
     let lastRefreshed: Date?
     let lastImported: Date?
@@ -1024,8 +1060,11 @@ nonisolated struct Recents {
         func later(_ date: Date?, _ other: Date?) -> Date? {
             [date, other].compactMap { $0 }.filter { $0 > .distantPast }.max()
         }
-        lastRefreshed = later(row?.lastRefreshed, settings?.lastRefreshed)
-        lastImported = later(row?.lastImported, settings?.lastImported)
+        let handle = settings?.account
+        let read = row.flatMap { handle != nil && $0.account == handle ? $0 : nil }
+        profile = handle == nil ? nil : read?.profile ?? settings?.eventernoteProfile
+        lastRefreshed = later(read?.lastRefreshed, settings?.lastRefreshed)
+        lastImported = later(read?.lastImported, settings?.lastImported)
     }
 }
 

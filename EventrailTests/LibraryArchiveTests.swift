@@ -122,10 +122,13 @@ struct LibraryArchiveTests {
         var iPad = LibraryArchive()
         iPad.eventernoteAccount = Stamped("new", at: later)
         iPad.eventernoteProfile = LinkedProfile(name: "New", avatarURL: nil)
+        // Read of the account let go of, which is no read of the new one.
+        phone.lastImported = later
 
         let merged = phone.merging(iPad)
         #expect(merged.eventernoteAccount?.value == "new")
         #expect(merged.eventernoteProfile?.name == "New")
+        #expect(merged.lastImported == nil)
     }
 
     // MARK: - Pruning

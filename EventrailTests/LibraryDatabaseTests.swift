@@ -880,6 +880,28 @@ struct LibraryDatabaseTests {
         withExtendedLifetime(database) {}
     }
 
+    /// Of two accounts the one read last, with nothing of the other.
+    @Test func twoRowsOfRecentsKeepOneAccount() throws {
+        let (database, context) = try database()
+        for (account, read) in [("one", earlier), ("two", later)] {
+            let row = LibraryRecents()
+            context.insert(row)
+            row.account = account
+            row.profile = LinkedProfile(name: account, avatarURL: URL(string: "https://example.com/\(account).png"))
+            row.lastImported = read
+            if account == "one" { row.lastRefreshed = read }
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        let rows = try context.fetch(FetchDescriptor<LibraryRecents>())
+        #expect(rows.map(\.account) == ["two"])
+        #expect(rows.first?.profile == LinkedProfile(name: "two", avatarURL: URL(string: "https://example.com/two.png")))
+        #expect(rows.map(\.lastImported) == [later])
+        #expect(rows.map(\.lastRefreshed) == [.distantPast])
+        withExtendedLifetime(database) {}
+    }
+
     /// What a build before ``LibraryRecents`` kept on the settings is read
     /// until something later is written, and goes into a backup.
     @Test func whatAnOlderBuildKeptOnTheSettingsIsRead() throws {
