@@ -291,6 +291,12 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
         }
         if !follows.isEmpty { raised.follows = follows }
         var stars = raised.stars ?? [:]
+        // A follow begun again begins with no star but the backup's: folding
+        // two rows can leave one on a performer unfollowed since.
+        for (key, record) in backup.follows ?? [:]
+        where record.value && self.follows?[key]?.value != true && self.stars?[key]?.value == true {
+            stars[key] = Stamped(backup.stars?[key]?.value == true, at: now)
+        }
         for (key, record) in backup.stars ?? [:] where record.value && self.stars?[key]?.value != true {
             stars[key] = Stamped(true, at: now)
         }

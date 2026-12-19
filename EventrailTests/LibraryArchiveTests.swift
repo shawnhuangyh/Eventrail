@@ -247,6 +247,18 @@ struct LibraryArchiveTests {
         #expect(backup.merging(device).stars?.mapValues(\.value) == ["10": false, "20": true])
     }
 
+    /// A star left on a performer unfollowed since, as folding two rows can
+    /// leave one, does not come back with the follow unless the backup has it.
+    @Test func aRestoredFollowHasOnlyTheBackupsStar() {
+        var device = LibraryArchive()
+        device.follows = ["10": Stamped(false, at: later), "20": Stamped(false, at: later)]
+        device.stars = ["10": Stamped(true, at: later), "20": Stamped(true, at: later)]
+        var backup = LibraryArchive()
+        backup.follows = ["10": Stamped(true, at: earlier), "20": Stamped(true, at: earlier)]
+        backup.stars = ["20": Stamped(true, at: earlier)]
+        #expect(device.restoring(backup).stars?.mapValues(\.value) == ["10": false, "20": true])
+    }
+
     /// The order given up since is put back; one made since stays.
     @Test func aRestorePutsThePerformersBackInOrder() {
         var backup = LibraryArchive()
