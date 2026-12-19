@@ -327,8 +327,12 @@ struct RootView: View {
     /// What coming back to the app catches up on.
     private func catchUp() {
         Self.caughtUp = .now
-        Task { await store.syncNow() }
-        Task { await readAccountIfStale() }
+        // In this order: the account waits on iCloud from when the app came
+        // back, which the first says.
+        Task {
+            await store.syncNow()
+            await readAccountIfStale()
+        }
         Task { await EventActivities.shared.refresh(from: store) }
         // A Won or Lost tapped on the Lotteries widget while away.
         WidgetLink.shared.takeAnswers(into: store)

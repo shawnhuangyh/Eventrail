@@ -482,6 +482,10 @@ final class EventStore {
     /// When this launch last read the account's lists by itself, and the read
     /// while it runs — see ``refreshAccountIfStale()`` and ``readAccountNow()``.
     private var accountReadTried: Date?
+    /// When the app was opened, or last came back (``syncNow()``): what
+    /// another device wrote before then is still on its way until an import
+    /// has ended since — see ``importWait(syncing:fetched:status:opened:at:)``.
+    @ObservationIgnored private var opened = Date.now
     private var accountRead: Task<Void, Never>?
 
     /// Told of each event the reader keeps, still to come, that a read found
@@ -2388,17 +2392,37 @@ final class EventStore {
     /// ``accountRetryPatience`` on, so a phone offline is not told so on every
     /// return to the app.
     ///
+    /// Each time the app opens, it gives iCloud a moment first
+    /// (``importWait(syncing:fetched:status:opened:at:)``): an event the
+    /// account lists and this device only has hearted is written as added, and
+    /// CloudKit keeps whichever whole entry arrives last, so one written
+    /// before this device had heard of the seat typed on another put the
+    /// entry back without it.
+    ///
     /// Answers whether it ran.
     @discardableResult
     func refreshAccountIfStale() async -> Bool {
-        guard !isRefreshing, eventernoteHandle != nil,
-              Self.owesAccountRead(lastImported: recents.lastImported, lastTried: accountReadTried,
-                                   waitsOnCloud: Self.awaitsFirstFetch(syncing: iCloudSyncEnabled,
-                                                                       fetched: lastFetched,
-                                                                       status: syncStatus))
-        else { return false }
+        guard owesAccountRead else { return false }
+        while let wait = Self.importWait(syncing: iCloudSyncEnabled, fetched: lastFetched, status: syncStatus,
+                                         opened: opened) {
+            // An import meanwhile has ``RootView`` ask again, and that ask
+            // finds nothing to wait for; this one then finds nothing owed.
+            // Left for the background, coming back asks again too.
+            guard (try? await Task.sleep(for: .seconds(wait))) != nil,
+                  UIApplication.shared.applicationState != .background
+            else { return false }
+        }
+        guard owesAccountRead else { return false }
         await readAccount()
         return true
+    }
+
+    private var owesAccountRead: Bool {
+        !isRefreshing && eventernoteHandle != nil
+            && Self.owesAccountRead(lastImported: recents.lastImported, lastTried: accountReadTried,
+                                    waitsOnCloud: Self.awaitsFirstFetch(syncing: iCloudSyncEnabled,
+                                                                        fetched: lastFetched,
+                                                                        status: syncStatus))
     }
 
     /// The same read, asked for by the reader — Not on Your Account's
@@ -2457,6 +2481,24 @@ final class EventStore {
         return status?.mayStillImport ?? true
     }
 
+    /// How much longer a read of the account the app makes by itself is put
+    /// off for what iCloud may be about to bring — nil once an import has
+    /// ended since the app was `opened`, where none will, and after
+    /// ``importPatience``: offline, or with iCloud slow, the account is read
+    /// all the same.
+    static func importWait(syncing: Bool, fetched: Date?, status: LibraryDatabase.SyncStatus?,
+                           opened: Date, at now: Date = .now) -> TimeInterval? {
+        guard syncing, status?.mayStillImport ?? true, (fetched ?? .distantPast) < opened else { return nil }
+        let waited = now.timeIntervalSince(opened)
+        // Before it only where the clock was set back.
+        guard waited >= 0, waited < importPatience else { return nil }
+        return importPatience - waited
+    }
+
+    /// The longest iCloud is waited on. An import usually ends within a few
+    /// seconds of the app opening.
+    nonisolated static let importPatience: TimeInterval = 20
+
     /// How long after a read of the account the app made by itself it tries
     /// again — after one that did not get through, since one that did is not
     /// owed another for ``Freshness/window``.
@@ -2499,6 +2541,7 @@ final class EventStore {
     /// another device wrote and sends what this one has, by itself, and
     /// ``remoteChangesArrived()`` picks up what lands.
     func syncNow() async {
+        opened = .now
         // A ticket bought on the other device is a calendar entry owed on this
         // one, so the mirror runs whether or not iCloud is in the picture.
         defer { Task { await mirrorCalendar() } }
