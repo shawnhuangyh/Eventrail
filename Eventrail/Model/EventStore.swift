@@ -536,7 +536,7 @@ final class EventStore {
         seed(library: library, tracking: tracking, follows: follows)
         self.database.onRemoteChanges = { [weak self] in self?.remoteChangesArrived() }
         self.database.onSyncStopped = { [weak self] in self?.iCloudSyncEnabled = false }
-        self.database.onReopened = { [weak self] in self?.reindex() }
+        self.database.onReopened = { [weak self] in self?.reindex(afresh: true) }
 
         // A hall being placed is owed a mirror whether or not this device syncs.
         observeVenuePlacings()
@@ -588,8 +588,18 @@ final class EventStore {
 
     /// Reads every row into the index, after anything that may have changed
     /// them underneath.
-    private func reindex() {
-        let index = (try? database.takeRows()).map(LibraryIndex.init) ?? LibraryIndex()
+    ///
+    /// Where they cannot be read, the ones held stand until they can be: an
+    /// empty index would show a library with nothing in it, and take every
+    /// reminder and widget with it. They are read again after the next import
+    /// and as the app comes back (``syncNow()``). Not `afresh`, where the
+    /// store was opened on another container and the rows held are the old
+    /// one's.
+    private func reindex(afresh: Bool = false) {
+        let read = try? database.takeRows()
+        owesReading = read == nil
+        guard afresh || read != nil else { return }
+        let index = read.map(LibraryIndex.init) ?? LibraryIndex()
         rows = index.rows
         entries = index.entries
         lotteryRows = index.lotteries
@@ -611,6 +621,9 @@ final class EventStore {
         clocksRevision += 1
         readAhead()
     }
+
+    /// Whether the rows could not be read the last time they were to be.
+    @ObservationIgnored private var owesReading = false
 
     /// Makes the lists every screen asks for, here rather than as the first of
     /// them is drawn. **A row read while a view is drawn is a row that view is
@@ -2586,6 +2599,7 @@ final class EventStore {
         defer { Task { await mirrorCalendar() } }
         if libraryFileIsBlocked { moveInLibraryFile() }
         if saveFailure != nil { commit() }
+        if owesReading { remoteChangesArrived() }
         database.resumeSyncing()
     }
 
