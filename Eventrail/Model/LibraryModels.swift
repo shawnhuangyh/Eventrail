@@ -19,6 +19,9 @@ import SwiftData
 //   most an older copy of a public page, which the next read mends.
 // - ``FollowingReadMark`` is a Following date's read, written as the reader
 //   opens a row — often, and on whichever device is in their hand.
+// - ``FollowArrangement`` is the order the reader put the performers they
+//   follow in, apart from ``LibrarySettings``: every search and every read of
+//   the account writes that one, and would send an older order along.
 // - ``LibraryLottery`` is one lottery round the reader entered for an event,
 //   so two devices each adding a round while apart both keep theirs — or for
 //   several events, a pass, one row that each of them reads.
@@ -337,8 +340,8 @@ nonisolated final class FollowedPerformer {
 
 /// What belongs to the whole library rather than to one event: the linked
 /// account, recent searches, when the account was last read, the reader's
-/// ticket rounds, who is in each of their performer groups and the order
-/// Following puts performers in. One row, however many devices wrote one.
+/// ticket rounds and who is in each of their performer groups. One row,
+/// however many devices wrote one.
 @Model
 nonisolated final class LibrarySettings {
     var uid: UUID = UUID()
@@ -360,11 +363,20 @@ nonisolated final class LibrarySettings {
     /// JSON, empty for none. One answer, dated as a whole as the rounds are.
     var performerGroups: String = ""
     var performerGroupsChanged: Date = Date.distantPast
-    /// The followed performers' actor ids in the order the reader arranged
-    /// them (``EventStore/arrangeFollowed(_:)``), empty for no order of
-    /// theirs. One answer, dated as a whole as the rounds are.
-    var followOrder: [Int] = []
-    var followOrderChanged: Date = Date.distantPast
+
+    init() {}
+}
+
+/// The order the reader put the performers they follow in
+/// (``EventStore/arrangeFollowed(_:)``). One row, written by nothing else.
+@Model
+nonisolated final class FollowArrangement {
+    /// Which of two rows is kept, where they tie.
+    var uid: UUID = UUID()
+    /// Eventernote's actor ids, first to last; empty for no order of theirs.
+    var actorIDs: [Int] = []
+    /// When it was last given; nil where it never was.
+    var changed: Date?
 
     init() {}
 }
@@ -897,14 +909,6 @@ nonisolated extension LibrarySettings {
         }
     }
 
-    var arranged: Stamped<[Int]> {
-        get { Stamped(followOrder, at: followOrderChanged) }
-        set {
-            update(\.followOrder, to: newValue.value)
-            update(\.followOrderChanged, to: newValue.modified)
-        }
-    }
-
     var eventernoteAccount: Stamped<String?>? {
         get { accountChanged.map { Stamped(account, at: $0) } }
         set {
@@ -939,7 +943,6 @@ nonisolated extension LibrarySettings {
         if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
         if other.saleRoundsChanged > saleRoundsChanged { rounds = other.rounds }
         if other.performerGroupsChanged > performerGroupsChanged { groups = other.groups }
-        if other.followOrderChanged > followOrderChanged { arranged = other.arranged }
         if (other.accountChanged ?? .distantPast) > (accountChanged ?? .distantPast) {
             eventernoteAccount = other.eventernoteAccount
             eventernoteProfile = other.eventernoteProfile
@@ -948,6 +951,24 @@ nonisolated extension LibrarySettings {
         }
         update(\.lastRefreshed, to: [lastRefreshed, other.lastRefreshed].compactMap { $0 }.max())
         update(\.lastImported, to: [lastImported, other.lastImported].compactMap { $0 }.max())
+    }
+}
+
+nonisolated extension FollowArrangement {
+    var order: Stamped<[Int]>? {
+        get { changed.map { Stamped(actorIDs, at: $0) } }
+        set {
+            update(\.actorIDs, to: newValue?.value ?? [])
+            update(\.changed, to: newValue?.modified)
+        }
+    }
+
+    /// The order given last, and the lower `uid` on a tie.
+    static func isPreferred(_ row: FollowArrangement, over other: FollowArrangement) -> Bool {
+        let written = (row.changed ?? .distantPast).toTheMillisecond
+        let otherWritten = (other.changed ?? .distantPast).toTheMillisecond
+        if written != otherWritten { return written > otherWritten }
+        return row.uid.uuidString < other.uid.uuidString
     }
 }
 
@@ -982,6 +1003,7 @@ nonisolated extension LibraryEvent: ChangeAvoidingModel {}
 nonisolated extension LibraryEntry: ChangeAvoidingModel {}
 nonisolated extension FollowedPerformer: ChangeAvoidingModel {}
 nonisolated extension LibrarySettings: ChangeAvoidingModel {}
+nonisolated extension FollowArrangement: ChangeAvoidingModel {}
 nonisolated extension FollowingReadMark: ChangeAvoidingModel {}
 nonisolated extension LibraryLottery: ChangeAvoidingModel {}
 nonisolated extension LibraryPlanItem: ChangeAvoidingModel {}

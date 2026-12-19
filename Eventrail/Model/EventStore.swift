@@ -277,6 +277,7 @@ final class EventStore {
     /// what: a sheet is drawn again every second on the event's day.
     @ObservationIgnored private var summaryAnswers: [Event.ID: (was: String, now: String, edits: SummaryEdits?)] = [:]
     private var performerRows: [Int: FollowedPerformer] = [:]
+    private var arrangementRow: FollowArrangement?
     private var settingsRow: LibrarySettings?
     /// Moved by ``reindex()`` alone. **Whatever answers a screen straight from
     /// a row reads it** (``settings``, ``isInLibrary(_:)``): a row another
@@ -289,6 +290,13 @@ final class EventStore {
     private var settings: LibrarySettings? {
         _ = landings
         return settingsRow
+    }
+
+    /// The followed performers' actor ids as the reader arranged them, empty
+    /// for no order of theirs.
+    private var arranged: [PerformerProfile.ID] {
+        _ = landings
+        return arrangementRow?.actorIDs ?? []
     }
 
     private(set) var isRefreshing = false
@@ -578,6 +586,7 @@ final class EventStore {
         planRows = index.plans
         readMarks = index.marks
         performerRows = index.performers
+        arrangementRow = index.arrangement
         settingsRow = index.settings
         SaleRounds.inForce = saleRounds.map(\.name)
         // Anything may have changed underneath, so no kept copy is trusted.
@@ -805,6 +814,15 @@ final class EventStore {
         let row = FollowedPerformer(actorID: id)
         database.context.insert(row)
         performerRows[id] = row
+        return row
+    }
+
+    private func makeArrangementRow() -> FollowArrangement {
+        database.takeImport()
+        if let arrangementRow { return arrangementRow }
+        let row = FollowArrangement()
+        database.context.insert(row)
+        arrangementRow = row
         return row
     }
 
@@ -1328,7 +1346,7 @@ final class EventStore {
             if row.isStarred { row.star = Stamped(false, at: now) }
             row.profile = nil
         }
-        if let settings, !settings.followOrder.isEmpty { settings.arranged = Stamped([], at: now) }
+        if !arranged.isEmpty { arrangementRow?.order = Stamped([], at: now) }
         // And the account, so the next refresh does not import it all back.
         unlinkAccount()
         save()
@@ -2895,7 +2913,7 @@ final class EventStore {
         if let kept = keptFollows, kept.revision == revision { return kept }
         let rows = performerRows.values.filter(\.isFollowing)
         let starred = Set(rows.filter(\.isStarred).map(\.actorID))
-        let arranged = settings?.followOrder ?? []
+        let arranged = arranged
         let places = Dictionary(arranged.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
         let profiles = rows.compactMap(\.profile).sorted { one, other in
             let isFirst = starred.contains(one.id)
@@ -2961,8 +2979,8 @@ final class EventStore {
     /// moves a performer between: they keep their place among whoever is in
     /// the half they come to.
     func arrangeFollowed(_ ids: [PerformerProfile.ID]) {
-        guard ids != settings?.followOrder ?? [] else { return }
-        makeSettingsRow().arranged = Stamped(ids)
+        guard ids != arranged else { return }
+        makeArrangementRow().order = Stamped(ids)
         save()
     }
 

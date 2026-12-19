@@ -548,6 +548,34 @@ struct EventStoreEventsTests {
         #expect(store.followedProfiles.map(\.id) == [2, 1, 3, 4, 5])
     }
 
+    /// The order is a record apart from the settings, which a search writes
+    /// whole: neither sends the other along. Delete All gives it up.
+    @Test func arrangingThePerformersWritesOnlyTheOrder() throws {
+        let store = store()
+        for (id, name) in [(1, "A"), (2, "B")] {
+            store.toggleFollow(PerformerProfile(id: id, name: name, reading: nil, fanCount: nil, slug: name))
+        }
+        store.remember(search: "MyGO")
+        store.saveNow()
+        let context = store.database.context
+        let settings = try #require(try context.fetch(FetchDescriptor<LibrarySettings>()).first)
+
+        store.arrangeFollowed([2, 1])
+        #expect(!settings.hasChanges)
+        store.saveNow()
+        let order = try #require(try context.fetch(FetchDescriptor<FollowArrangement>()).first)
+        #expect(order.actorIDs == [2, 1])
+
+        store.remember(search: "Roselia")
+        #expect(settings.hasChanges)
+        #expect(!order.hasChanges)
+
+        store.removeAllEvents()
+        store.saveNow()
+        #expect(!store.isFollowedArranged)
+        #expect(try context.fetch(FetchDescriptor<FollowArrangement>()).map(\.order?.value) == [[]])
+    }
+
     /// A lottery written down, lost or not, already says how the event went:
     /// only an event with nothing on its Ticket Details is offered.
     @Test func anEventWithALostLotteryDoesNotAwaitATicket() {
@@ -697,8 +725,8 @@ struct EventStoreEventsTests {
     }
 
     /// What another device changes on a row this one already holds — the
-    /// searches, a heart, a follow — is said to whatever reads it: the row is
-    /// the same object, and no screen queries it any more.
+    /// searches, a heart, a follow, the order — is said to whatever reads it:
+    /// the row is the same object, and no screen queries it any more.
     @Test func aRowChangedElsewhereIsSaidToWhateverReadsIt() throws {
         let store = store()
         let event = Fixtures.event(id: "1")
@@ -706,6 +734,7 @@ struct EventStoreEventsTests {
         store.toggleLibraryMembership(event)
         store.toggleFollow(performer)
         store.remember(search: "先に")
+        store.arrangeFollowed([1])
         store.saveNow()
 
         let told = Told()
@@ -713,12 +742,14 @@ struct EventStoreEventsTests {
         withObservationTracking { _ = store.isFavorite(event) } onChange: { told.count += 1 }
         withObservationTracking { _ = store.isInLibrary(event) } onChange: { told.count += 1 }
         withObservationTracking { _ = store.isFollowing(performer) } onChange: { told.count += 1 }
+        withObservationTracking { _ = store.isFollowedArranged } onChange: { told.count += 1 }
 
         let elsewhere = ModelContext(store.database.container)
         try #require(try elsewhere.fetch(FetchDescriptor<LibrarySettings>()).first).searches = Stamped(["後で"], at: .now)
         try #require(try elsewhere.fetch(FetchDescriptor<LibraryEntry>()).first)
             .give(LibraryEntry.Answers(inLibrary: false, isFavorite: true), dated: [.inLibrary: .now, .favorite: .now])
         try #require(try elsewhere.fetch(FetchDescriptor<FollowedPerformer>()).first).follow = Stamped(false)
+        try #require(try elsewhere.fetch(FetchDescriptor<FollowArrangement>()).first).order = Stamped([])
         try elsewhere.save()
         store.database.onRemoteChanges?()
 
@@ -729,7 +760,8 @@ struct EventStoreEventsTests {
         #expect(store.library.isEmpty)
         #expect(store.favorites.map(\.id) == ["1"])
         #expect(store.followedProfiles.isEmpty)
-        #expect(told.count == 4)
+        #expect(!store.isFollowedArranged)
+        #expect(told.count == 5)
     }
 
     private nonisolated final class Told: @unchecked Sendable { var count = 0 }

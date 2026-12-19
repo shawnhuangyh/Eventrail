@@ -153,6 +153,7 @@ struct LibraryDatabaseTests {
         #expect(try context.fetchCount(FetchDescriptor<LibraryEvent>()) == 3)
         #expect(try context.fetchCount(FetchDescriptor<FollowingReadMark>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<FollowedPerformer>()) == 2)
+        #expect(try context.fetchCount(FetchDescriptor<FollowArrangement>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<LibrarySettings>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<LibraryMembership>()) == 0)
         withExtendedLifetime(database) {}
@@ -274,6 +275,26 @@ struct LibraryDatabaseTests {
         let kept = try context.fetch(FetchDescriptor<FollowedPerformer>())
         #expect(kept.map(\.followChanged) == [later])
         #expect(kept.map(\.star) == [Stamped(true, at: earlier)])
+        withExtendedLifetime(database) {}
+    }
+
+    /// Two devices each arranging the performers before hearing of the other:
+    /// the order given last is kept, and an archive's older one leaves it.
+    @Test func theOrderGivenLastIsKept() throws {
+        let (database, context) = try database()
+        for (ids, given) in [([1, 2, 3], earlier), ([3, 1, 2], later)] {
+            let row = FollowArrangement()
+            context.insert(row)
+            row.order = Stamped(ids, at: given)
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        #expect(try context.fetch(FetchDescriptor<FollowArrangement>()).map(\.actorIDs) == [[3, 1, 2]])
+        var archive = LibraryArchive()
+        archive.followOrder = Stamped([1, 2, 3], at: earlier)
+        #expect(try LibraryDatabase.apply(archive, to: context) == false)
+        #expect(try LibraryDatabase.archive(in: context).followOrder == Stamped([3, 1, 2], at: later))
         withExtendedLifetime(database) {}
     }
 

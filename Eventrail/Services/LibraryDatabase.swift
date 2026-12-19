@@ -9,14 +9,15 @@ import UIKit
 ///
 /// A SwiftData store in Application Support, holding one row per record —
 /// ``LibraryEntry``, ``LibraryEvent``, ``LibraryLottery``,
-/// ``FollowingReadMark``, ``FollowedPerformer`` and ``LibrarySettings``. With iCloud Sync on,
-/// SwiftData mirrors it into the reader's private CloudKit database by itself,
-/// and nothing here second-guesses what it does: a record another device
-/// wrote lands as CloudKit settled it. The rows are cut so that is always the
-/// right answer — see ``LibraryEntry``. Off, the same store is opened with no
-/// CloudKit at all. The switch is per device, so turning it opens the store
-/// again the other way (``setSyncing(_:)``), and ``EventStore`` reads every
-/// row again off the new container (``onReopened``).
+/// ``FollowingReadMark``, ``FollowedPerformer``, ``FollowArrangement`` and
+/// ``LibrarySettings``. With iCloud Sync on, SwiftData mirrors it into the
+/// reader's private CloudKit database by itself, and nothing here
+/// second-guesses what it does: a record another device wrote lands as
+/// CloudKit settled it. The rows are cut so that is always the right answer —
+/// see ``LibraryEntry``. Off, the same store is opened with no CloudKit at
+/// all. The switch is per device, so turning it opens the store again the
+/// other way (``setSyncing(_:)``), and ``EventStore`` reads every row again
+/// off the new container (``onReopened``).
 ///
 /// **Two devices can write two rows for one thing**, and nothing can stop
 /// them: CloudKit has no unique constraint to refuse the second. So after
@@ -39,8 +40,8 @@ final class LibraryDatabase {
     /// ``LibraryMembership`` is in it only so what the builds before
     /// ``LibraryEntry`` wrote can be read once and taken in.
     static let schema = Schema([LibraryEntry.self, LibraryEvent.self, LibraryLottery.self, LibraryPlanItem.self,
-                                FollowingReadMark.self, FollowedPerformer.self, LibrarySettings.self,
-                                LibraryMembership.self])
+                                FollowingReadMark.self, FollowedPerformer.self, FollowArrangement.self,
+                                LibrarySettings.self, LibraryMembership.self])
 
     /// How syncing stands, in terms the Settings row can state plainly.
     enum SyncStatus: Equatable, Sendable {
@@ -762,9 +763,9 @@ final class LibraryDatabase {
     /// Keeps one row of every set about one thing, and deletes the rest.
     ///
     /// Which one is kept is up to each model's `isPreferred` — the entry the
-    /// reader wrote last, the fullest copy of an event's page, the mark or
-    /// follow written last — with the lower `uid` breaking a tie, so every
-    /// device keeps the same row and none deletes the one another kept.
+    /// reader wrote last, the fullest copy of an event's page, the mark,
+    /// follow or order written last — with the lower `uid` breaking a tie, so
+    /// every device keeps the same row and none deletes the one another kept.
     ///
     /// Three kinds are folded rather than dropped. An entry kept takes from the
     /// others every part they gave later (``LibraryEntry/absorb(_:)``): each
@@ -794,6 +795,9 @@ final class LibraryDatabase {
         changed = keepOne(of: rows.performers, by: \.actorID,
                           preferring: FollowedPerformer.isPreferred,
                           folding: { $0.absorb($1) }, in: context) || changed
+        // One thing between them all: the order.
+        changed = keepOne(of: rows.arrangements, by: { _ in true },
+                          preferring: FollowArrangement.isPreferred, in: context) || changed
         let settings = rows.settings.sorted(by: LibrarySettings.isPreferred)
         if let kept = settings.first, settings.count > 1 {
             for extra in settings.dropFirst() {
@@ -1254,11 +1258,11 @@ final class LibraryDatabase {
         archive.stars = Dictionary(uniqueKeysWithValues: held.performers.compactMap { id, row in
             row.star.map { (String(id), $0) }
         })
+        archive.followOrder = held.arrangement?.order
         if let settings = held.settings {
             archive.recentSearches = settings.searches
             if settings.saleRoundsChanged != .distantPast { archive.saleRounds = settings.rounds }
             if settings.performerGroupsChanged != .distantPast { archive.performerGroups = settings.groups }
-            if settings.followOrderChanged != .distantPast { archive.followOrder = settings.arranged }
             archive.eventernoteAccount = settings.eventernoteAccount
             archive.eventernoteProfile = settings.eventernoteProfile
             archive.lastRefreshed = settings.lastRefreshed
@@ -1455,6 +1459,15 @@ final class LibraryDatabase {
             changed = true
         }
 
+        // Only an order given later, as a star is.
+        if let order = archive.followOrder,
+           order.modified > (index.arrangement?.changed ?? .distantPast) {
+            let arrangement = index.arrangement ?? FollowArrangement()
+            if index.arrangement == nil { context.insert(arrangement) }
+            arrangement.order = order
+            changed = true
+        }
+
         let held = index.settings
         let wanted = (archive.recentSearches, archive.eventernoteAccount, archive.eventernoteProfile,
                       archive.lastRefreshed, archive.lastImported)
@@ -1470,19 +1483,14 @@ final class LibraryDatabase {
         let groups = archive.performerGroups.flatMap { theirs in
             theirs.modified > (held?.performerGroupsChanged ?? .distantPast) ? theirs : nil
         }
-        // And the order the performers are arranged in.
-        let arranged = archive.followOrder.flatMap { theirs in
-            theirs.modified > (held?.followOrderChanged ?? .distantPast) ? theirs : nil
-        }
         let saysSomething = archive.recentSearches.modified != .distantPast || archive.eventernoteAccount != nil
             || archive.lastRefreshed != nil || archive.lastImported != nil
         let writesRest = saysSomething && (holds.map({ $0 != wanted }) ?? true)
-        if writesRest || rounds != nil || groups != nil || arranged != nil {
+        if writesRest || rounds != nil || groups != nil {
             let settings = held ?? LibrarySettings()
             if held == nil { context.insert(settings) }
             if let rounds { settings.rounds = rounds }
             if let groups { settings.groups = groups }
-            if let arranged { settings.arranged = arranged }
             if writesRest {
                 settings.searches = archive.recentSearches
                 settings.eventernoteAccount = archive.eventernoteAccount
@@ -1546,6 +1554,7 @@ nonisolated struct LibraryRows {
     let plan: [LibraryPlanItem]
     var marks: [FollowingReadMark]
     let performers: [FollowedPerformer]
+    let arrangements: [FollowArrangement]
     let settings: [LibrarySettings]
 
     init(in context: ModelContext) throws {
@@ -1555,6 +1564,7 @@ nonisolated struct LibraryRows {
         plan = try context.fetch(FetchDescriptor())
         marks = try context.fetch(FetchDescriptor())
         performers = try context.fetch(FetchDescriptor())
+        arrangements = try context.fetch(FetchDescriptor())
         settings = try context.fetch(FetchDescriptor())
     }
 }
@@ -1572,6 +1582,7 @@ nonisolated struct LibraryIndex {
     var plans: [Event.ID: [String: LibraryPlanItem]] = [:]
     var marks: [Event.ID: FollowingReadMark] = [:]
     var performers: [Int: FollowedPerformer] = [:]
+    var arrangement: FollowArrangement?
     var settings: LibrarySettings?
 
     init() {}
@@ -1584,6 +1595,7 @@ nonisolated struct LibraryIndex {
         plans = LibraryDatabase.planIndex(held.plan)
         marks = LibraryDatabase.index(held.marks, by: \.eventID, preferring: FollowingReadMark.isPreferred)
         performers = LibraryDatabase.index(held.performers, by: \.actorID, preferring: FollowedPerformer.isPreferred)
+        arrangement = held.arrangements.sorted(by: FollowArrangement.isPreferred).first
         settings = held.settings.sorted(by: LibrarySettings.isPreferred).first
     }
 }
