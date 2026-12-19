@@ -1582,11 +1582,11 @@ final class EventStore {
     func remember(search term: String) {
         let term = term.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return }
-        let row = makeRecentsRow()
+        database.takeImport()
         var searches = recentSearches
         searches.removeAll { $0.caseInsensitiveCompare(term) == .orderedSame }
         searches.insert(term, at: 0)
-        row.searches = Stamped(Array(searches.prefix(8)))
+        keepSearches(Array(searches.prefix(8)))
         save()
     }
 
@@ -1654,8 +1654,16 @@ final class EventStore {
     }
 
     func clearRecentSearches() {
-        makeRecentsRow().searches = Stamped([])
+        keepSearches([])
         save()
+    }
+
+    /// Dated no earlier than what is listed, which an older build may have
+    /// left on the settings by a clock that ran ahead: the list there would
+    /// go on answering over this one.
+    private func keepSearches(_ searches: [String]) {
+        let row = makeRecentsRow()
+        row.searches = Stamped(searches, at: max(.now, recents.searches.modified))
     }
 
     /// Writes an event's facts into its row, which is what makes them worth

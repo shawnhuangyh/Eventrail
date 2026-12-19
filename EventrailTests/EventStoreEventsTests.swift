@@ -593,6 +593,15 @@ struct EventStoreEventsTests {
         store.clearRecentSearches()
         #expect(store.recentSearches.isEmpty)
         #expect(!settings.hasChanges)
+
+        // Remembered by a clock that ran ahead.
+        settings.searches = Stamped(["古い"], at: Date.now.addingTimeInterval(3600))
+        store.saveNow()
+        #expect(store.recentSearches == ["古い"])
+        store.remember(search: "MyGO")
+        #expect(store.recentSearches == ["MyGO", "古い"])
+        store.clearRecentSearches()
+        #expect(store.recentSearches.isEmpty)
     }
 
     /// Another account linked is owed a read, whenever the last one was read —
