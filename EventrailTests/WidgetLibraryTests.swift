@@ -111,6 +111,23 @@ struct WidgetLibraryTests {
         #expect(library.memories[0].note == "Arena seats!")
     }
 
+    /// The widget says a show is under way exactly when the event's sheet
+    /// does, whatever day the reader's calendar is on.
+    @Test func aShowHasBegunOnTheWidgetAsOnTheSheet() {
+        let day = Fixtures.date(2026, 11, 14)
+        let starts = Fixtures.date(2026, 11, 14, 10)
+        for event in [Fixtures.event(date: day, startsAt: starts),
+                      Fixtures.event(date: day, doorsOpen: Fixtures.date(2026, 11, 14, 9), startsAt: starts)] {
+            let drawn = WidgetEvent(event, tracking: Tracking(), display: .venue)
+            for minute in stride(from: 8 * 60, to: 13 * 60, by: 15) {
+                let now = day.addingTimeInterval(Double(minute) * 60)
+                #expect(drawn.hasBegun(at: now) == EventProgress(event: event, at: now).isUnderway, "\(now)")
+            }
+        }
+        let untimed = WidgetEvent(Fixtures.event(date: day), tracking: Tracking(), display: .venue)
+        #expect(!untimed.hasBegun(at: starts))
+    }
+
     /// A results time written beside the day goes with the round, and the
     /// widget turns it out at that moment rather than at the day's start;
     /// a copy an older build wrote, with none, reads by the day alone.

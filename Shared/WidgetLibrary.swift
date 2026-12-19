@@ -86,6 +86,16 @@ nonisolated struct WidgetEvent: Codable, Hashable, Identifiable, Sendable {
     let seat: String
 }
 
+nonisolated extension WidgetEvent {
+    /// Whether the doors have opened by `now`, or the show has started where
+    /// no doors time comes before it. What the event's own times say, whatever
+    /// day the reader's calendar is on.
+    func hasBegun(at now: Date) -> Bool {
+        guard let starts else { return false }
+        return now >= min(doors ?? starts, starts)
+    }
+}
+
 /// One lottery round waiting on its result, as the Lotteries widget draws it.
 nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
     let eventID: String
