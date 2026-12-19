@@ -1147,9 +1147,15 @@ final class EventStore {
     // (``LibraryDatabase/takeImport()``): where rows are made or edited, and
     // ahead of that where a write first looks at what is held.
 
+    /// Keeps `tracking`, which the caller made from ``tracking(for:)`` just
+    /// now — so from before what iCloud has landed since is taken in. Only
+    /// what it changed is laid over that: kept whole, a round another device
+    /// had just sent would be one taken out here, and go from every device.
     func setTracking(_ tracking: Tracking, for event: Event) {
+        let drawn = self.tracking(for: event)
         database.takeImport()
         let before = self.tracking(for: event)
+        let tracking = before == drawn ? tracking : before.applying(changesFrom: drawn, to: tracking)
         edit(event) { $0.tracking = tracking }
         keepShows(newlyIn: tracking, since: before, on: event)
         save()
@@ -1598,9 +1604,14 @@ final class EventStore {
     /// order every list of rounds reads from now on (``SaleRounds/inForce``).
     /// Entries keep the round and the rule they were written with
     /// (``LotteryEntry/firstCome``): a round taken out here stays on them.
+    ///
+    /// As ``setTracking(_:for:)`` does, only what `rounds` changed in the list
+    /// it was made from is laid over one iCloud has just landed.
     func setSaleRounds(_ rounds: [SaleRound]) {
+        let drawn = saleRounds
         database.takeImport()
-        let rounds = SaleRounds.whole(rounds)
+        let held = saleRounds
+        let rounds = SaleRounds.whole(held == drawn ? rounds : Tracking.list(held, changedFrom: drawn, to: rounds))
         guard rounds != saleRounds else { return }
         makeSettingsRow().rounds = Stamped(rounds)
         SaleRounds.inForce = rounds.map(\.name)

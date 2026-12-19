@@ -283,4 +283,56 @@ struct LibraryImportTests {
             #expect(try mirror.fetch(FetchDescriptor<LibraryEntry>()).count == 1)
         }
     }
+
+    /// A screen makes its edit from the record it drew: what another device
+    /// wrote on the event since, not read yet, is no part of the edit.
+    @Test func anEditTakesOutNothingThatLandedMeanwhile() async throws {
+        try await keepingLastFetched {
+            let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
+                                   pageReads: nil, readCopies: nil)
+            let event = Fixtures.event(id: "1")
+            let first = LotteryEntry(round: "最速先行抽選", applications: 1)
+            store.toggleLibraryMembership(event)
+            store.setTracking(Tracking(seat: "A1", lotteries: [first]), for: event)
+            store.saveNow()
+
+            let second = LotteryEntry(round: "プレイガイド先行", applications: 2)
+            let entry = try #require(try mirror.fetch(FetchDescriptor<LibraryEntry>()).first)
+            var answers = entry.answers
+            answers.tracking.seat = "B2"
+            entry.give(answers, dated: [.tracking: .now])
+            var rows: [String: [String: LibraryLottery]] = [:]
+            LibraryDatabase.writeLotteries([second], for: "1", rows: &rows, entry: nil, dated: .now, in: mirror)
+            try mirror.save()
+            database.importEnded(at: .now, succeeded: true)
+
+            var record = store.tracking(for: event)
+            #expect(record.lotteries.map(\.id) == [first.id])
+            record.note = "Bring the light"
+            store.setTracking(record, for: event)
+            store.saveNow()
+            database.onRemoteChanges?()
+            let kept = store.tracking(for: event)
+            #expect(kept.note == "Bring the light")
+            #expect(kept.seat == "B2")
+            #expect(Set(kept.lotteries.map(\.id)) == [first.id, second.id])
+        }
+    }
+
+    /// The same of the list of rounds, which is one answer.
+    @Test func aRoundAddedKeepsTheOneThatLandedMeanwhile() async throws {
+        try await keepingLastFetched {
+            let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
+                                   pageReads: nil, readCopies: nil)
+            store.addSaleRound(named: "FC先行", isFirstCome: false)
+            store.saveNow()
+            let settings = try #require(try mirror.fetch(FetchDescriptor<LibrarySettings>()).first)
+            settings.rounds = Stamped(settings.rounds.value + [SaleRound(name: "当日券", isFirstCome: true)])
+            try mirror.save()
+            database.importEnded(at: .now, succeeded: true)
+
+            store.addSaleRound(named: "オフィシャル先行", isFirstCome: false)
+            #expect(Set(store.saleRounds.filter { !$0.isBuiltIn }.map(\.name)) == ["FC先行", "当日券", "オフィシャル先行"])
+        }
+    }
 }

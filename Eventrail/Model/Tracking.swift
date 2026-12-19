@@ -377,7 +377,8 @@ nonisolated extension Tracking {
         list(current, changedFrom: original, to: edited)
     }
 
-    private static func list<Item: Identifiable & Equatable>(
+    /// The same for any list whose items are told apart by their ids.
+    static func list<Item: Identifiable & Equatable>(
         _ current: [Item], changedFrom original: [Item], to edited: [Item]
     ) -> [Item] {
         let before = Dictionary(original.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
