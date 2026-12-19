@@ -71,7 +71,8 @@ xcodebuild test -scheme Eventrail -destination 'platform=iOS Simulator,name=iPho
 
 SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit settles a record whole, by arrival, so rows are cut by who writes them.
 
-- `LibraryEntry` is what the reader owns, `LibraryEvent` the site's facts (never emptied or deleted), `LibraryLottery` a round, `LibraryPlanItem` a plan item, `FollowingReadMark` a date read, `FollowArrangement` the followed performers' order.
+- `LibraryEntry` is what the reader owns, `LibraryEvent` the site's facts (never emptied or deleted), `LibraryLottery` a round, `LibraryPlanItem` a plan item, `FollowingReadMark` a date read, `FollowArrangement` the followed performers' order, `LibrarySettings` the account, rounds and groups.
+- What is written often, or by the app itself, goes in `LibraryRecents`, never on `LibrarySettings`: a device that is behind would send its older groups along.
 - **The schema only grows**: defaults on every column, nothing `.unique`, removed or renamed, no `.allowsCloudEncryption`.
 - A removal is a flag, never a deleted row. Write only what moved. Reading a page never writes the reader's entry.
 - What this build can't read is never overwritten or taken for a removal.

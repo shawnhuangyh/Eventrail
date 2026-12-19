@@ -155,6 +155,7 @@ struct LibraryDatabaseTests {
         #expect(try context.fetchCount(FetchDescriptor<FollowedPerformer>()) == 2)
         #expect(try context.fetchCount(FetchDescriptor<FollowArrangement>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<LibrarySettings>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<LibraryRecents>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<LibraryMembership>()) == 0)
         withExtendedLifetime(database) {}
     }
@@ -834,9 +835,9 @@ struct LibraryDatabaseTests {
         withExtendedLifetime(database) {}
     }
 
-    /// A device writes its settings row the first time the reader searches,
-    /// whether or not the other device's has reached it: neither the link nor
-    /// the searches may be lost to the fold.
+    /// A device writes its settings row the first time the reader links an
+    /// account or names a group, whether or not the other device's has reached
+    /// it: neither may be lost to the fold, nor what an older build kept there.
     @Test func twoSettingsRowsKeepWhatEachWroteLast() throws {
         let (database, context) = try database()
         let linked = LibrarySettings()
@@ -845,6 +846,7 @@ struct LibraryDatabaseTests {
         linked.eventernoteProfile = LinkedProfile(name: "Reader")
         let searched = LibrarySettings()
         context.insert(searched)
+        searched.groups = Stamped([PerformerGroup(name: "MyGO!!!!!", members: ["羊宮妃那"])], at: later)
         searched.searches = Stamped(["MyGO"], at: later)
         try context.save()
 
@@ -853,7 +855,55 @@ struct LibraryDatabaseTests {
         #expect(rows.count == 1)
         #expect(rows.first?.account == "reader")
         #expect(rows.first?.eventernoteProfile?.name == "Reader")
+        #expect(rows.first?.groups.value.map(\.name) == ["MyGO!!!!!"])
         #expect(rows.first?.recentSearches == ["MyGO"])
+        withExtendedLifetime(database) {}
+    }
+
+    /// One device searching and another reading the account, before either has
+    /// heard of the other.
+    @Test func twoRowsOfRecentsKeepWhatEachWroteLast() throws {
+        let (database, context) = try database()
+        for (searches, searched, read) in [(["MyGO"], later, earlier), (["Roselia"], earlier, later)] {
+            let row = LibraryRecents()
+            context.insert(row)
+            row.searches = Stamped(searches, at: searched)
+            row.lastImported = read
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        let rows = try context.fetch(FetchDescriptor<LibraryRecents>())
+        #expect(rows.map(\.recentSearches) == [["MyGO"]])
+        #expect(rows.map(\.lastImported) == [later])
+        #expect(rows.map(\.lastRefreshed) == [.distantPast])
+        withExtendedLifetime(database) {}
+    }
+
+    /// What a build before ``LibraryRecents`` kept on the settings is read
+    /// until something later is written, and goes into a backup.
+    @Test func whatAnOlderBuildKeptOnTheSettingsIsRead() throws {
+        let (database, context) = try database()
+        let settings = LibrarySettings()
+        context.insert(settings)
+        settings.searches = Stamped(["MyGO"], at: earlier)
+        settings.lastRefreshed = earlier
+        settings.lastImported = later
+        try context.save()
+
+        let held = try LibraryDatabase.archive(in: context)
+        #expect(held.recentSearches == Stamped(["MyGO"], at: earlier))
+        #expect(held.lastRefreshed == earlier)
+        #expect(held.lastImported == later)
+        // Nothing later in it, so nothing to write.
+        #expect(try LibraryDatabase.apply(held, to: context) == false)
+
+        let row = LibraryRecents()
+        row.searches = Stamped(["Roselia"], at: later)
+        let recents = Recents(row, settings: settings)
+        #expect(recents.searches.value == ["Roselia"])
+        #expect(recents.lastRefreshed == earlier)
+        #expect(Recents(nil, settings: nil).lastImported == nil)
         withExtendedLifetime(database) {}
     }
 

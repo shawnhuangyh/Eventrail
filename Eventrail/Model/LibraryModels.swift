@@ -19,9 +19,13 @@ import SwiftData
 //   most an older copy of a public page, which the next read mends.
 // - ``FollowingReadMark`` is a Following date's read, written as the reader
 //   opens a row — often, and on whichever device is in their hand.
+// - ``LibrarySettings`` is what the reader decided once for the whole library,
+//   and ``LibraryRecents`` what is written as the app goes along: the
+//   searches, and the reads of the account it makes by itself. In one row, a
+//   device that had not heard of a new group put the old ones back by reading
+//   the account.
 // - ``FollowArrangement`` is the order the reader put the performers they
-//   follow in, apart from ``LibrarySettings``: every search and every read of
-//   the account writes that one, and would send an older order along.
+//   follow in.
 // - ``LibraryLottery`` is one lottery round the reader entered for an event,
 //   so two devices each adding a round while apart both keep theirs — or for
 //   several events, a pass, one row that each of them reads.
@@ -339,21 +343,20 @@ nonisolated final class FollowedPerformer {
 }
 
 /// What belongs to the whole library rather than to one event: the linked
-/// account, recent searches, when the account was last read, the reader's
-/// ticket rounds and who is in each of their performer groups. One row,
-/// however many devices wrote one.
+/// account, the reader's ticket rounds and who is in each of their performer
+/// groups. One row, however many devices wrote one.
+///
+/// Written only as one of those changes. What is written oftener, or by the
+/// app itself, goes in ``LibraryRecents``: CloudKit settles a record whole, so
+/// a write from a device that is behind sends its older groups along.
 @Model
 nonisolated final class LibrarySettings {
     var uid: UUID = UUID()
-    var recentSearches: [String] = []
-    var recentSearchesChanged: Date = Date.distantPast
     /// The linked Eventernote handle; nil with a date is an unlink.
     var account: String?
     var accountChanged: Date?
     var profileName: String?
     var profileAvatarURL: URL?
-    var lastRefreshed: Date?
-    var lastImported: Date?
     /// The rounds a sale runs through as the reader keeps them, their own
     /// among the five (``SaleRounds``): JSON, empty for the five alone. One
     /// answer, dated as a whole as the searches are.
@@ -363,6 +366,35 @@ nonisolated final class LibrarySettings {
     /// JSON, empty for none. One answer, dated as a whole as the rounds are.
     var performerGroups: String = ""
     var performerGroupsChanged: Date = Date.distantPast
+
+    // MARK: What builds before ``LibraryRecents`` kept here
+
+    // Read where it is later than what is there (``Recents``), and written
+    // only to forget it.
+    var recentSearches: [String] = []
+    var recentSearchesChanged: Date = Date.distantPast
+    var lastRefreshed: Date?
+    var lastImported: Date?
+
+    init() {}
+}
+
+/// What is written as the app goes along: the recent searches, and when the
+/// linked account was last read — every few hours, by the app itself
+/// (``EventStore/refreshAccountIfStale()``). One row, read through
+/// ``Recents``.
+///
+/// No column is optional, so the first record written carries every one:
+/// CloudKit's Development schema has only the fields some record has held.
+@Model
+nonisolated final class LibraryRecents {
+    var uid: UUID = UUID()
+    var recentSearches: [String] = []
+    var recentSearchesChanged: Date = Date.distantPast
+    /// When the reader last refreshed, and when the account's history was
+    /// last read; the distant past for never.
+    var lastRefreshed: Date = Date.distantPast
+    var lastImported: Date = Date.distantPast
 
     init() {}
 }
@@ -934,11 +966,11 @@ nonisolated extension LibrarySettings {
     /// Takes from another row whatever it wrote later.
     ///
     /// Unlike the other rows, two of these are expected rather than rare: a
-    /// device writes one the first time the reader searches or links an
-    /// account, whether or not the other device's has reached it yet. Keeping
-    /// either whole would drop what only the other held — the linked account
-    /// on one, the searches on the other — so the two are folded field by
-    /// field.
+    /// device writes one the first time the reader links an account or says
+    /// who is in a group, whether or not the other device's has reached it
+    /// yet. Keeping either whole would drop what only the other held — the
+    /// linked account on one, the groups on the other — so the two are folded
+    /// field by field.
     func absorb(_ other: LibrarySettings) {
         if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
         if other.saleRoundsChanged > saleRoundsChanged { rounds = other.rounds }
@@ -951,6 +983,49 @@ nonisolated extension LibrarySettings {
         }
         update(\.lastRefreshed, to: [lastRefreshed, other.lastRefreshed].compactMap { $0 }.max())
         update(\.lastImported, to: [lastImported, other.lastImported].compactMap { $0 }.max())
+    }
+}
+
+nonisolated extension LibraryRecents {
+    var searches: Stamped<[String]> {
+        get { Stamped(recentSearches, at: recentSearchesChanged) }
+        set {
+            update(\.recentSearches, to: newValue.value)
+            update(\.recentSearchesChanged, to: newValue.modified)
+        }
+    }
+
+    /// The row the other rows are folded into: the lowest `uid`, on every
+    /// device.
+    static func isPreferred(_ row: LibraryRecents, over other: LibraryRecents) -> Bool {
+        row.uid.uuidString < other.uid.uuidString
+    }
+
+    /// Takes from another row whatever it wrote later: two are expected, as
+    /// of the settings (``LibrarySettings/absorb(_:)``).
+    func absorb(_ other: LibraryRecents) {
+        if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
+        update(\.lastRefreshed, to: max(lastRefreshed, other.lastRefreshed))
+        update(\.lastImported, to: max(lastImported, other.lastImported))
+    }
+}
+
+/// What ``LibraryRecents`` says, or what a build before it left on the
+/// settings where that is later.
+nonisolated struct Recents {
+    let searches: Stamped<[String]>
+    /// Nil for never, as each is.
+    let lastRefreshed: Date?
+    let lastImported: Date?
+
+    init(_ row: LibraryRecents?, settings: LibrarySettings?) {
+        let before = settings?.searches ?? Stamped([], at: .distantPast)
+        searches = row?.searches.newer(before) ?? before
+        func later(_ date: Date?, _ other: Date?) -> Date? {
+            [date, other].compactMap { $0 }.filter { $0 > .distantPast }.max()
+        }
+        lastRefreshed = later(row?.lastRefreshed, settings?.lastRefreshed)
+        lastImported = later(row?.lastImported, settings?.lastImported)
     }
 }
 
@@ -1003,6 +1078,7 @@ nonisolated extension LibraryEvent: ChangeAvoidingModel {}
 nonisolated extension LibraryEntry: ChangeAvoidingModel {}
 nonisolated extension FollowedPerformer: ChangeAvoidingModel {}
 nonisolated extension LibrarySettings: ChangeAvoidingModel {}
+nonisolated extension LibraryRecents: ChangeAvoidingModel {}
 nonisolated extension FollowArrangement: ChangeAvoidingModel {}
 nonisolated extension FollowingReadMark: ChangeAvoidingModel {}
 nonisolated extension LibraryLottery: ChangeAvoidingModel {}

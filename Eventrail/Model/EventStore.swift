@@ -279,6 +279,7 @@ final class EventStore {
     private var performerRows: [Int: FollowedPerformer] = [:]
     private var arrangementRow: FollowArrangement?
     private var settingsRow: LibrarySettings?
+    private var recentsRow: LibraryRecents?
     /// Moved by ``reindex()`` alone. **Whatever answers a screen straight from
     /// a row reads it** (``settings``, ``isInLibrary(_:)``): a row another
     /// device changed is the same object with other columns, so neither it nor
@@ -290,6 +291,12 @@ final class EventStore {
     private var settings: LibrarySettings? {
         _ = landings
         return settingsRow
+    }
+
+    /// The searches, and when the account was last read.
+    private var recents: Recents {
+        _ = landings
+        return Recents(recentsRow, settings: settingsRow)
     }
 
     /// The followed performers' actor ids as the reader arranged them, empty
@@ -588,6 +595,7 @@ final class EventStore {
         performerRows = index.performers
         arrangementRow = index.arrangement
         settingsRow = index.settings
+        recentsRow = index.recents
         SaleRounds.inForce = saleRounds.map(\.name)
         // Anything may have changed underneath, so no kept copy is trusted.
         stale = nil
@@ -835,6 +843,15 @@ final class EventStore {
         return row
     }
 
+    private func makeRecentsRow() -> LibraryRecents {
+        database.takeImport()
+        if let recentsRow { return recentsRow }
+        let row = LibraryRecents()
+        database.context.insert(row)
+        recentsRow = row
+        return row
+    }
+
     // MARK: - Reading
 
     // Two kinds of answer: the whole library as a list, which any write draws
@@ -930,11 +947,12 @@ final class EventStore {
     /// app's own read (``refreshAccountIfStale()``), which moves only the
     /// second.
     var accountLastRead: Date? {
-        [settings?.lastRefreshed, settings?.lastImported].compactMap { $0 }.max()
+        let recents = recents
+        return [recents.lastRefreshed, recents.lastImported].compactMap { $0 }.max()
     }
 
     /// What was last searched for, the latest first.
-    var recentSearches: [String] { settings?.recentSearches ?? [] }
+    var recentSearches: [String] { recents.searches.value }
 
     /// The Eventernote account the reader imports from, if they have named one.
     var eventernoteHandle: String? { settings?.account }
@@ -1557,11 +1575,11 @@ final class EventStore {
     func remember(search term: String) {
         let term = term.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !term.isEmpty else { return }
-        let settings = makeSettingsRow()
-        var recents = settings.recentSearches
-        recents.removeAll { $0.caseInsensitiveCompare(term) == .orderedSame }
-        recents.insert(term, at: 0)
-        settings.searches = Stamped(Array(recents.prefix(8)))
+        let row = makeRecentsRow()
+        var searches = recentSearches
+        searches.removeAll { $0.caseInsensitiveCompare(term) == .orderedSame }
+        searches.insert(term, at: 0)
+        row.searches = Stamped(Array(searches.prefix(8)))
         save()
     }
 
@@ -1624,8 +1642,7 @@ final class EventStore {
     }
 
     func clearRecentSearches() {
-        let settings = makeSettingsRow()
-        settings.searches = Stamped([])
+        makeRecentsRow().searches = Stamped([])
         save()
     }
 
@@ -1855,7 +1872,7 @@ final class EventStore {
         // The timestamp moves only when something actually arrived, so a run
         // that reached nothing cannot pass itself off as a successful refresh.
         // Saved either way, for the history's own stamp.
-        if landed { makeSettingsRow().lastRefreshed = .now }
+        if landed { makeRecentsRow().lastRefreshed = .now }
         save()
         guard landed else { return true }
         placeArrivedVenues()
@@ -2176,7 +2193,7 @@ final class EventStore {
         guard !isSameAccount else { return save() }
 
         settings.eventernoteAccount = Stamped<String?>(profile.handle)
-        settings.lastImported = nil
+        forgetLastImport()
         importSummary = nil
         refreshFailure = nil
         save()
@@ -2192,11 +2209,17 @@ final class EventStore {
         // reaches the other device instead of being merged away.
         settings.eventernoteAccount = Stamped<String?>(nil)
         settings.eventernoteProfile = nil
-        settings.lastImported = nil
+        forgetLastImport()
         importSummary = nil
         refreshFailure = nil
         accountEvents?.clear()
         save()
+    }
+
+    /// The last read was of the account let go of.
+    private func forgetLastImport() {
+        if settingsRow?.lastImported != nil { settingsRow?.lastImported = nil }
+        if let recentsRow, recentsRow.lastImported != .distantPast { recentsRow.lastImported = .distantPast }
     }
 
     /// The events among `library` that the linked account did not list when
@@ -2289,7 +2312,7 @@ final class EventStore {
         // every few hours — would have put the account's events back after
         // it, a Refresh every one of them.
         guard reached, eventernoteHandle == handle else { return nil }
-        makeSettingsRow().lastImported = .now
+        makeRecentsRow().lastImported = .now
         // The site lists the odd event twice, on two adjacent rows of the same
         // page. Adopting it twice is harmless, but counting it twice would
         // overstate what arrived.
@@ -2369,7 +2392,7 @@ final class EventStore {
     @discardableResult
     func refreshAccountIfStale() async -> Bool {
         guard !isRefreshing, eventernoteHandle != nil,
-              Self.owesAccountRead(lastImported: settingsRow?.lastImported, lastTried: accountReadTried,
+              Self.owesAccountRead(lastImported: recents.lastImported, lastTried: accountReadTried,
                                    waitsOnCloud: Self.awaitsFirstFetch(syncing: iCloudSyncEnabled,
                                                                        fetched: lastFetched,
                                                                        status: syncStatus))

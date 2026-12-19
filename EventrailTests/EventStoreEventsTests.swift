@@ -548,8 +548,8 @@ struct EventStoreEventsTests {
         #expect(store.followedProfiles.map(\.id) == [2, 1, 3, 4, 5])
     }
 
-    /// The order is a record apart from the settings, which a search writes
-    /// whole: neither sends the other along. Delete All gives it up.
+    /// The order is a record of its own: a search sends none of it along.
+    /// Delete All gives it up.
     @Test func arrangingThePerformersWritesOnlyTheOrder() throws {
         let store = store()
         for (id, name) in [(1, "A"), (2, "B")] {
@@ -558,22 +558,63 @@ struct EventStoreEventsTests {
         store.remember(search: "MyGO")
         store.saveNow()
         let context = store.database.context
-        let settings = try #require(try context.fetch(FetchDescriptor<LibrarySettings>()).first)
+        let recents = try #require(try context.fetch(FetchDescriptor<LibraryRecents>()).first)
 
         store.arrangeFollowed([2, 1])
-        #expect(!settings.hasChanges)
+        #expect(!recents.hasChanges)
         store.saveNow()
         let order = try #require(try context.fetch(FetchDescriptor<FollowArrangement>()).first)
         #expect(order.actorIDs == [2, 1])
 
         store.remember(search: "Roselia")
-        #expect(settings.hasChanges)
+        #expect(recents.hasChanges)
         #expect(!order.hasChanges)
 
         store.removeAllEvents()
         store.saveNow()
         #expect(!store.isFollowedArranged)
         #expect(try context.fetch(FetchDescriptor<FollowArrangement>()).map(\.order?.value) == [[]])
+    }
+
+    /// A search writes none of the settings, which hold the groups another
+    /// device may have just changed; what an older build remembered there is
+    /// still listed, until it is cleared.
+    @Test func aSearchWritesNoSettings() throws {
+        let store = store()
+        store.setMembers(["A"], of: "Band")
+        store.saveNow()
+        let context = store.database.context
+        let settings = try #require(try context.fetch(FetchDescriptor<LibrarySettings>()).first)
+        settings.searches = Stamped(["古い", "MyGO"], at: Date.now.addingTimeInterval(-60))
+        store.saveNow()
+
+        store.remember(search: "mygo")
+        #expect(store.recentSearches == ["mygo", "古い"])
+        store.clearRecentSearches()
+        #expect(store.recentSearches.isEmpty)
+        #expect(!settings.hasChanges)
+    }
+
+    /// Another account linked is owed a read, whenever the last one was read —
+    /// an older build's date for it included.
+    @Test func linkingAnotherAccountForgetsTheLastRead() throws {
+        let store = store()
+        func link(_ handle: String) {
+            store.link(EventernoteProfile(handle: handle, name: handle, bio: nil, eventCount: nil, favoritePerformers: [],
+                                          avatarURL: nil))
+        }
+        link("one")
+        let context = store.database.context
+        try #require(try context.fetch(FetchDescriptor<LibrarySettings>()).first).lastImported = .now
+        let recents = LibraryRecents()
+        recents.lastImported = .now
+        context.insert(recents)
+        try context.save()
+        store.database.onRemoteChanges?()
+        #expect(store.accountLastRead != nil)
+
+        link("two")
+        #expect(store.accountLastRead == nil)
     }
 
     /// A lottery written down, lost or not, already says how the event went:
@@ -745,7 +786,7 @@ struct EventStoreEventsTests {
         withObservationTracking { _ = store.isFollowedArranged } onChange: { told.count += 1 }
 
         let elsewhere = ModelContext(store.database.container)
-        try #require(try elsewhere.fetch(FetchDescriptor<LibrarySettings>()).first).searches = Stamped(["後で"], at: .now)
+        try #require(try elsewhere.fetch(FetchDescriptor<LibraryRecents>()).first).searches = Stamped(["後で"], at: .now)
         try #require(try elsewhere.fetch(FetchDescriptor<LibraryEntry>()).first)
             .give(LibraryEntry.Answers(inLibrary: false, isFavorite: true), dated: [.inLibrary: .now, .favorite: .now])
         try #require(try elsewhere.fetch(FetchDescriptor<FollowedPerformer>()).first).follow = Stamped(false)

@@ -9,15 +9,15 @@ import UIKit
 ///
 /// A SwiftData store in Application Support, holding one row per record —
 /// ``LibraryEntry``, ``LibraryEvent``, ``LibraryLottery``,
-/// ``FollowingReadMark``, ``FollowedPerformer``, ``FollowArrangement`` and
-/// ``LibrarySettings``. With iCloud Sync on, SwiftData mirrors it into the
-/// reader's private CloudKit database by itself, and nothing here
-/// second-guesses what it does: a record another device wrote lands as
-/// CloudKit settled it. The rows are cut so that is always the right answer —
-/// see ``LibraryEntry``. Off, the same store is opened with no CloudKit at
-/// all. The switch is per device, so turning it opens the store again the
-/// other way (``setSyncing(_:)``), and ``EventStore`` reads every row again
-/// off the new container (``onReopened``).
+/// ``FollowingReadMark``, ``FollowedPerformer``, ``FollowArrangement``,
+/// ``LibrarySettings`` and ``LibraryRecents``. With iCloud Sync on, SwiftData
+/// mirrors it into the reader's private CloudKit database by itself, and
+/// nothing here second-guesses what it does: a record another device wrote
+/// lands as CloudKit settled it. The rows are cut so that is always the right
+/// answer — see ``LibraryEntry``. Off, the same store is opened with no
+/// CloudKit at all. The switch is per device, so turning it opens the store
+/// again the other way (``setSyncing(_:)``), and ``EventStore`` reads every
+/// row again off the new container (``onReopened``).
 ///
 /// **Two devices can write two rows for one thing**, and nothing can stop
 /// them: CloudKit has no unique constraint to refuse the second. So after
@@ -41,7 +41,7 @@ final class LibraryDatabase {
     /// ``LibraryEntry`` wrote can be read once and taken in.
     static let schema = Schema([LibraryEntry.self, LibraryEvent.self, LibraryLottery.self, LibraryPlanItem.self,
                                 FollowingReadMark.self, FollowedPerformer.self, FollowArrangement.self,
-                                LibrarySettings.self, LibraryMembership.self])
+                                LibrarySettings.self, LibraryRecents.self, LibraryMembership.self])
 
     /// How syncing stands, in terms the Settings row can state plainly.
     enum SyncStatus: Equatable, Sendable {
@@ -767,15 +767,16 @@ final class LibraryDatabase {
     /// follow or order written last — with the lower `uid` breaking a tie, so
     /// every device keeps the same row and none deletes the one another kept.
     ///
-    /// Three kinds are folded rather than dropped. An entry kept takes from the
+    /// Four kinds are folded rather than dropped. An entry kept takes from the
     /// others every part they gave later (``LibraryEntry/absorb(_:)``): each
     /// was written by a device that had not seen the other's, so the one
     /// written last is not the reader's word on the parts it never gave — an
     /// import that added an event before the entry holding its note had
     /// arrived would otherwise have deleted the note on every device. A
     /// performer kept takes a star given later
-    /// (``FollowedPerformer/absorb(_:)``). And the settings, two rows of which
-    /// are ordinary, are folded field by field (``LibrarySettings/absorb(_:)``).
+    /// (``FollowedPerformer/absorb(_:)``). And the settings and the recents, two
+    /// rows of which are ordinary, are folded field by field
+    /// (``LibrarySettings/absorb(_:)``, ``LibraryRecents/absorb(_:)``).
     @discardableResult
     static func deduplicate(in context: ModelContext) throws -> Bool {
         try deduplicate(LibraryRows(in: context), in: context)
@@ -795,17 +796,15 @@ final class LibraryDatabase {
         changed = keepOne(of: rows.performers, by: \.actorID,
                           preferring: FollowedPerformer.isPreferred,
                           folding: { $0.absorb($1) }, in: context) || changed
-        // One thing between them all: the order.
+        // Of these there is one row for the whole library.
         changed = keepOne(of: rows.arrangements, by: { _ in true },
                           preferring: FollowArrangement.isPreferred, in: context) || changed
-        let settings = rows.settings.sorted(by: LibrarySettings.isPreferred)
-        if let kept = settings.first, settings.count > 1 {
-            for extra in settings.dropFirst() {
-                kept.absorb(extra)
-                context.delete(extra)
-            }
-            changed = true
-        }
+        changed = keepOne(of: rows.settings, by: { _ in true },
+                          preferring: LibrarySettings.isPreferred,
+                          folding: { $0.absorb($1) }, in: context) || changed
+        changed = keepOne(of: rows.recents, by: { _ in true },
+                          preferring: LibraryRecents.isPreferred,
+                          folding: { $0.absorb($1) }, in: context) || changed
         if changed { try context.save() }
         return changed
     }
@@ -1259,14 +1258,15 @@ final class LibraryDatabase {
             row.star.map { (String(id), $0) }
         })
         archive.followOrder = held.arrangement?.order
+        let recents = Recents(held.recents, settings: held.settings)
+        archive.recentSearches = recents.searches
+        archive.lastRefreshed = recents.lastRefreshed
+        archive.lastImported = recents.lastImported
         if let settings = held.settings {
-            archive.recentSearches = settings.searches
             if settings.saleRoundsChanged != .distantPast { archive.saleRounds = settings.rounds }
             if settings.performerGroupsChanged != .distantPast { archive.performerGroups = settings.groups }
             archive.eventernoteAccount = settings.eventernoteAccount
             archive.eventernoteProfile = settings.eventernoteProfile
-            archive.lastRefreshed = settings.lastRefreshed
-            archive.lastImported = settings.lastImported
         }
         return archive.pruned()
     }
@@ -1469,10 +1469,20 @@ final class LibraryDatabase {
         }
 
         let held = index.settings
-        let wanted = (archive.recentSearches, archive.eventernoteAccount, archive.eventernoteProfile,
-                      archive.lastRefreshed, archive.lastImported)
-        let holds = held.map { ($0.searches, $0.eventernoteAccount, $0.eventernoteProfile,
-                                $0.lastRefreshed, $0.lastImported) }
+        // Only what the archive has later, each by itself.
+        let recents = Recents(index.recents, settings: held)
+        let searches = archive.recentSearches.modified > recents.searches.modified ? archive.recentSearches : nil
+        let refreshed = archive.lastRefreshed.flatMap { $0 > (recents.lastRefreshed ?? .distantPast) ? $0 : nil }
+        let imported = archive.lastImported.flatMap { $0 > (recents.lastImported ?? .distantPast) ? $0 : nil }
+        if searches != nil || refreshed != nil || imported != nil {
+            let row = index.recents ?? LibraryRecents()
+            if index.recents == nil { context.insert(row) }
+            if let searches { row.searches = searches }
+            if let refreshed { row.lastRefreshed = refreshed }
+            if let imported { row.lastImported = imported }
+            changed = true
+        }
+
         // The rounds only where the archive's are newer: an archive from
         // before them says nothing of them, and goes over a list it never
         // knew of only by being written later.
@@ -1483,20 +1493,17 @@ final class LibraryDatabase {
         let groups = archive.performerGroups.flatMap { theirs in
             theirs.modified > (held?.performerGroupsChanged ?? .distantPast) ? theirs : nil
         }
-        let saysSomething = archive.recentSearches.modified != .distantPast || archive.eventernoteAccount != nil
-            || archive.lastRefreshed != nil || archive.lastImported != nil
-        let writesRest = saysSomething && (holds.map({ $0 != wanted }) ?? true)
-        if writesRest || rounds != nil || groups != nil {
+        let linksAccount = archive.eventernoteAccount != nil
+            && (held?.eventernoteAccount != archive.eventernoteAccount
+                || held?.eventernoteProfile != archive.eventernoteProfile)
+        if linksAccount || rounds != nil || groups != nil {
             let settings = held ?? LibrarySettings()
             if held == nil { context.insert(settings) }
             if let rounds { settings.rounds = rounds }
             if let groups { settings.groups = groups }
-            if writesRest {
-                settings.searches = archive.recentSearches
+            if linksAccount {
                 settings.eventernoteAccount = archive.eventernoteAccount
                 settings.eventernoteProfile = archive.eventernoteProfile
-                settings.lastRefreshed = archive.lastRefreshed
-                settings.lastImported = archive.lastImported
             }
             changed = true
         }
@@ -1556,6 +1563,7 @@ nonisolated struct LibraryRows {
     let performers: [FollowedPerformer]
     let arrangements: [FollowArrangement]
     let settings: [LibrarySettings]
+    let recents: [LibraryRecents]
 
     init(in context: ModelContext) throws {
         events = try context.fetch(FetchDescriptor())
@@ -1566,6 +1574,7 @@ nonisolated struct LibraryRows {
         performers = try context.fetch(FetchDescriptor())
         arrangements = try context.fetch(FetchDescriptor())
         settings = try context.fetch(FetchDescriptor())
+        recents = try context.fetch(FetchDescriptor())
     }
 }
 
@@ -1584,6 +1593,7 @@ nonisolated struct LibraryIndex {
     var performers: [Int: FollowedPerformer] = [:]
     var arrangement: FollowArrangement?
     var settings: LibrarySettings?
+    var recents: LibraryRecents?
 
     init() {}
 
@@ -1597,5 +1607,6 @@ nonisolated struct LibraryIndex {
         performers = LibraryDatabase.index(held.performers, by: \.actorID, preferring: FollowedPerformer.isPreferred)
         arrangement = held.arrangements.sorted(by: FollowArrangement.isPreferred).first
         settings = held.settings.sorted(by: LibrarySettings.isPreferred).first
+        recents = held.recents.sorted(by: LibraryRecents.isPreferred).first
     }
 }
