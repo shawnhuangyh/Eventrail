@@ -482,7 +482,7 @@ final class EventStore {
     /// When this launch last read the account's lists by itself, and the read
     /// while it runs — see ``refreshAccountIfStale()`` and ``readAccountNow()``.
     private var accountReadTried: Date?
-    /// When the app was opened, or last came back (``syncNow()``): what
+    /// When the app was opened, or last came back (``comesForward()``): what
     /// another device wrote before then is still on its way until an import
     /// has ended since — see ``importWait(syncing:fetched:status:opened:at:)``.
     @ObservationIgnored private var opened = Date.now
@@ -2566,6 +2566,12 @@ final class EventStore {
 
     // MARK: - Syncing
 
+    /// The app is on its way back from the background. Said before anything
+    /// held up there goes on (``RootView``): a read of the account waiting on
+    /// iCloud as the app was left wakes before the scene is active, and by
+    /// the old date would find its wait long over.
+    func comesForward() { opened = .now }
+
     /// Catches up on coming back to the app: tries the store again if it
     /// would not open, starts syncing if the account could not be checked
     /// before, and brings the calendar into line.
@@ -2574,7 +2580,7 @@ final class EventStore {
     /// another device wrote and sends what this one has, by itself, and
     /// ``remoteChangesArrived()`` picks up what lands.
     func syncNow() async {
-        opened = .now
+        comesForward()
         // A ticket bought on the other device is a calendar entry owed on this
         // one, so the mirror runs whether or not iCloud is in the picture.
         defer { Task { await mirrorCalendar() } }

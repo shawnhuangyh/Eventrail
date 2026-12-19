@@ -146,6 +146,9 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             today = EnvironmentValues.startOfToday
         }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            store.comesForward()
+        }
         .environment(\.today, today)
         // A round turning between midnights — its results out at the time
         // written, or a payment coming under 72 hours — which the Me tab's
