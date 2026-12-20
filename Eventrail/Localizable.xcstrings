@@ -4753,6 +4753,52 @@
         }
       }
     },
+    "Check back in ^[%lld day](inflect: true) (%@)." : {
+      "comment" : "Under No Forecast Yet. The number is how many days until the event can be forecast, and %@ the day that is, such as Dec 15.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld日後（%2$@）からご覧いただけます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 天后（%2$@）再来看看。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 天後（%2$@）再回來看看。"
+          }
+        }
+      }
+    },
+    "Check back later." : {
+      "comment" : "Under Weather Not Available.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとでもう一度ご確認ください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请稍后再来看看。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請稍後再回來看看。"
+          }
+        }
+      }
+    },
     "Choices" : {
       "localizations" : {
         "ja" : {
@@ -11809,6 +11855,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有參加過的活動。"
+          }
+        }
+      }
+    },
+    "No Forecast Yet" : {
+      "comment" : "On an event's weather card, while the event is too far off to be forecast.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天気予報はまだありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无天气预报"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫無天氣預報"
           }
         }
       }
@@ -21275,6 +21344,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原為：%@"
+          }
+        }
+      }
+    },
+    "Weather Not Available" : {
+      "comment" : "On an event's weather card, where the forecast could not be had.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天気を表示できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法显示天气"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法顯示天氣"
           }
         }
       }

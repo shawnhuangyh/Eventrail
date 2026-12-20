@@ -227,15 +227,29 @@ struct EventDetailView: View {
         if venueKey == asked { venueAttempts += 1 }
     }
 
-    /// What Apple Weather is asked about this event: nothing unless the reader
-    /// keeps it, it is a few days off at most, and its hall is placed and the
-    /// hall's clock known — on a clock only assumed, the hours would be
-    /// another time's.
+    /// The event on its hall's clock, where its weather is or will be something
+    /// to show: the reader keeps it, it is not over, and its hall is placed
+    /// and the hall's clock known — on a clock only assumed, the hours would
+    /// be another time's.
+    private var forecastEvent: Event? {
+        guard store.isInLibrary(event), event.isUpcoming, place != nil, let venueZone else { return nil }
+        return event.published(in: venueZone)
+    }
+
+    /// What Apple Weather is asked about this event. Nil until it is near
+    /// enough to be forecast.
     private var weatherQuestion: EventWeather.Question? {
         // Another day nearer at midnight, on a page left open.
         _ = today
-        guard store.isInLibrary(event), let place, let venueZone else { return nil }
-        return EventWeather.Question(event.published(in: venueZone), at: place.item.location.coordinate)
+        guard let forecastEvent, let place else { return nil }
+        return EventWeather.Question(forecastEvent, at: place.item.location.coordinate)
+    }
+
+    /// What the weather card says. Nil while the first answer is on its way.
+    private var weatherOutlook: EventWeatherCard.Outlook? {
+        guard let weatherQuestion else { return .notYet }
+        if let forecast = EventWeather.shared.forecast(for: weatherQuestion) { return .forecast(forecast) }
+        return EventWeather.shared.hasFailed(weatherQuestion) ? .unavailable : nil
     }
 
     /// What has the weather asked about again.
@@ -485,9 +499,8 @@ struct EventDetailView: View {
             ListingChangesCard(changes: changes, summary: summaryEdits, clock: clock)
         }
         Apart { timelineCard }
-        if let forecast = weatherQuestion.flatMap(EventWeather.shared.forecast(for:)), let venueZone,
-           let card = EventWeatherCard(forecast, for: event.published(in: venueZone)) {
-            Apart { card }
+        if let forecastEvent, let outlook = weatherOutlook {
+            Apart { EventWeatherCard(event: forecastEvent, outlook: outlook) }
         }
         // Beside the hours, since that is what it is about. Only
         // where the reader keeps another event that day.

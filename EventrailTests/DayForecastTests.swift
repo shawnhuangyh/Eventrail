@@ -101,6 +101,19 @@ struct DayForecastTests {
         #expect(!DayForecast.reaches(event, at: Fixtures.date(2027, 5, 10, 0, 0)))
     }
 
+    @Test func theForecastOpensOnTheHallsOwnMidnight() {
+        #expect(DayForecast.opens(for: Fixtures.event()) == Fixtures.date(2027, 4, 30))
+        #expect(DayForecast.opens(for: Fixtures.event().published(in: Self.newYork))
+                == Fixtures.date(2027, 4, 30, in: Self.newYork))
+    }
+
+    @Test func theDaysUntilItOpensRunOutAsItDoes() {
+        let event = Fixtures.event()
+        #expect(DayForecast.daysUntilOpen(for: event, at: Fixtures.date(2027, 4, 20, 12, 0)) == 10)
+        #expect(DayForecast.daysUntilOpen(for: event, at: Fixtures.date(2027, 4, 29, 23, 59)) == 1)
+        #expect(DayForecast.daysUntilOpen(for: event, at: Fixtures.date(2027, 4, 30, 0, 0)) == 0)
+    }
+
     @Test func aHallPlacedMoreFinelyIsNotAskedAboutAgain() {
         let now = Fixtures.date(2027, 5, 8)
         let block = EventWeather.Question(Fixtures.event(), at: .init(latitude: 35.6931, longitude: 139.7498), now: now)

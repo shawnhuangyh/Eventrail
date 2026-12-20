@@ -3,23 +3,78 @@ import SwiftUI
 /// The weather forecast for the event's day at its hall, under its hours on
 /// its sheet: the day as a whole, then the doors, the start and the end.
 ///
-/// Drawn only once there is a forecast to draw. ``EventWeather`` does the
-/// asking, from the sheet.
+/// An event still too far off to be forecast keeps the card, which says from
+/// when to look; so does one whose forecast could not be had. ``EventWeather``
+/// does the asking, from the sheet.
 struct EventWeatherCard: View {
-    let forecast: DayForecast
-    let stops: [DayForecast.Stop]
-
-    /// Nil where the forecast has nothing to say of the day or of its hours.
-    init?(_ forecast: DayForecast, for event: Event) {
-        let stops = forecast.stops(of: event)
-        guard forecast.day != nil || !stops.isEmpty else { return nil }
-        self.forecast = forecast
-        self.stops = stops
+    enum Outlook {
+        case forecast(DayForecast)
+        /// Too far off — see ``DayForecast/opens(for:)``.
+        case notYet
+        case unavailable
     }
 
+    /// On its hall's clock (``Event/published(in:)``).
+    let event: Event
+    let outlook: Outlook
+
     var body: some View {
+        Group {
+            switch outlook {
+            case .forecast(let forecast):
+                let stops = forecast.stops(of: event)
+                if forecast.day != nil || !stops.isEmpty {
+                    details(of: forecast, stops: stops)
+                } else {
+                    // Days that are not the hall's, and no times published.
+                    unavailable
+                }
+            case .notYet:
+                let days = DayForecast.daysUntilOpen(for: event)
+                let opens = monthAndDay(DayForecast.opens(for: event))
+                notice("No Forecast Yet", Text("Check back in ^[\(days) day](inflect: true) (\(opens))."))
+            case .unavailable:
+                unavailable
+            }
+        }
+        .padding(18)
+        .panel(cornerRadius: 28)
+        .padding(.horizontal, 18)
+    }
+
+    private var unavailable: some View {
+        notice("Weather Not Available", Text("Check back later."))
+    }
+
+    private func notice(_ title: LocalizedStringKey, _ detail: Text) -> some View {
+        HStack(spacing: 13) {
+            symbol("cloud.sun", size: 24, tint: .secondary)
+                .frame(width: 38)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .scalingFont(size: 15, weight: .bold)
+                detail
+                    .scalingFont(size: 13, weight: .medium)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Dec 24", on the hall's clock.
+    private func monthAndDay(_ date: Date) -> String {
+        date.formatted(.gregorian(in: event.timeZone).month(.abbreviated).day())
+    }
+
+    private func details(of forecast: DayForecast, stops: [DayForecast.Stop]) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            if let day = forecast.day { summary(of: day) }
+            if let day = forecast.day {
+                summary(of: day)
+            } else {
+                Text(verbatim: monthAndDay(event.date))
+                    .scalingFont(size: 17, weight: .bold)
+            }
             if !stops.isEmpty {
                 HStack(alignment: .top, spacing: 10) {
                     ForEach(stops) { stop in
@@ -29,9 +84,6 @@ struct EventWeatherCard: View {
             }
             credit
         }
-        .padding(18)
-        .panel(cornerRadius: 28)
-        .padding(.horizontal, 18)
     }
 
     private func summary(of day: DayForecast.Day) -> some View {
@@ -39,8 +91,9 @@ struct EventWeatherCard: View {
             symbol(day.symbol, size: 26)
                 .frame(width: 38)
             VStack(alignment: .leading, spacing: 3) {
-                // Worded by WeatherKit, in the app's language.
-                Text(verbatim: day.condition)
+                // The day it is for, so it is not taken for today's. The rest
+                // worded by WeatherKit, in the app's language.
+                Text(verbatim: "\(monthAndDay(event.date)) · \(day.condition)")
                     .scalingFont(size: 17, weight: .bold)
                 Text("High \(DayForecast.degrees(day.high)) · Low \(DayForecast.degrees(day.low))")
                     .scalingFont(size: 13, weight: .medium)
@@ -86,12 +139,12 @@ struct EventWeatherCard: View {
         }
     }
 
-    private func symbol(_ name: String, size: CGFloat) -> some View {
+    private func symbol(_ name: String, size: CGFloat, tint: Color = .brandTint) -> some View {
         Image(systemName: name)
             .symbolVariant(.fill)
             .symbolRenderingMode(.hierarchical)
             .font(.system(size: size, weight: .medium))
-            .foregroundStyle(Color.brandTint)
+            .foregroundStyle(tint)
     }
 
     /// An umbrella rather than a drop, since it may be snow.

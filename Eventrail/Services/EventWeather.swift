@@ -44,12 +44,20 @@ final class EventWeather {
     private static let log = Logger(subsystem: "moe.shawn.Eventrail", category: "weather")
 
     private var known: [Question: DayForecast] = [:]
+    /// What Apple Weather could not be asked, the last time it was.
+    private var unanswered: Set<Question> = []
 
     private init() {}
 
     /// What has been forecast already. Asks nothing.
     func forecast(for question: Question) -> DayForecast? {
         known[question]
+    }
+
+    /// Whether the last asking came to nothing, and nothing is held from
+    /// before it.
+    func hasFailed(_ question: Question) -> Bool {
+        unanswered.contains(question)
     }
 
     /// Asks Apple Weather, unless what it last said still stands. An answer
@@ -68,6 +76,7 @@ final class EventWeather {
                 for: hall, including: .daily,
                 .hourly(startDate: question.dayStarts, endDate: question.dayStarts.addingTimeInterval(36 * 60 * 60)))
             known = known.filter { $0.value.expires > .now }
+            unanswered.remove(question)
             known[question] = DayForecast(
                 days: days.map(DayForecast.Day.init), hours: hours.map(DayForecast.Hour.init),
                 dayStarts: question.dayStarts,
@@ -76,7 +85,8 @@ final class EventWeather {
             // A sheet closed while it was asking says nothing about the answer.
             guard !Task.isCancelled else { return }
             Self.log.error("weather → \(error, privacy: .public)")
-            if let held = known[question], held.expires <= .now { known[question] = nil }
+            known[question] = nil
+            unanswered.insert(question)
         }
     }
 }

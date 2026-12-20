@@ -83,12 +83,23 @@ nonisolated struct DayForecast: Equatable, Sendable {
     /// How many days Apple Weather forecasts, today among them.
     static let reach = 10
 
-    /// Whether an event is near enough to be forecast, and not over. Counted
-    /// on the hall's clock, which the event has to be on.
-    static func reaches(_ event: Event, at now: Date = .now) -> Bool {
-        guard event.isUpcoming(at: now) else { return false }
+    /// When an event comes near enough to be forecast: the midnight, at its
+    /// hall, that starts the first day whose forecast reaches it. The event
+    /// has to be on its hall's clock.
+    static func opens(for event: Event) -> Date {
+        Calendar.gregorian(in: event.timeZone).date(byAdding: .day, value: 1 - reach, to: event.date) ?? event.date
+    }
+
+    /// How many days until then, counted on the hall's clock: 1 the day before,
+    /// and 0 or less once it has come.
+    static func daysUntilOpen(for event: Event, at now: Date = .now) -> Int {
         let calendar = Calendar.gregorian(in: event.timeZone)
-        return CalendarDay(event.date, in: calendar).daysAway(from: now, in: calendar) < reach
+        return CalendarDay(opens(for: event), in: calendar).daysAway(from: now, in: calendar)
+    }
+
+    /// Whether an event is near enough to be forecast, and not over.
+    static func reaches(_ event: Event, at now: Date = .now) -> Bool {
+        event.isUpcoming(at: now) && opens(for: event) <= now
     }
 
     /// A temperature as a weather forecast prints one, "12°", in the degrees
