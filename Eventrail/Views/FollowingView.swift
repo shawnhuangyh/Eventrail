@@ -394,6 +394,7 @@ struct FollowingView: View {
             performers: store.isFollowedArranged
                 ? listing.performers
                 : followed.pillOrder(of: listing.performers, starred: store.starredPerformers, ahead: whole),
+            starred: store.starredPerformers,
             everyone: left.count,
             ahead: isHeld ? followed.ahead(in: left, isUnread: isUnread) : whole,
             showPerformers: { path.append(FollowingPage.performers) },
@@ -739,8 +740,9 @@ private struct PeopleFilterSection: View {
 
 /// Whose dates Following is held to, at the head of its list: All (Shawn: not Everyone), then a
 /// pill for each followed performer — a dot while any of their dates is unread,
-/// the name and how many they have, and nothing more (Shawn) — and everyone
-/// followed, in full, at the end (``FollowedPerformersView``).
+/// a star where the reader starred them, the name and how many they have, and
+/// nothing more (Shawn) — and everyone followed, in full, at the end
+/// (``FollowedPerformersView``).
 ///
 /// What else holds the list back stands under them as ``FilterTokens``, smaller
 /// and only washed with the tint, each with its symbol and ✕, where a pill here
@@ -760,6 +762,8 @@ private struct PerformerRail: View {
     @Binding var people: Set<PerformerProfile.ID>
     /// Everyone followed, in the order their pills stand.
     let performers: [PerformerProfile]
+    /// Whoever of them is starred.
+    let starred: Set<PerformerProfile.ID>
     /// How many dates everyone's leave as the rest of the filter stands.
     let everyone: Int
     /// What each performer's leave; nothing for a listing still to be read.
@@ -858,7 +862,7 @@ private struct PerformerRail: View {
         let isOn = people.contains(performer.id)
         let ahead = ahead[performer.id]
         return pill(Text(verbatim: performer.name), count: ahead?.count, hasUnread: ahead?.hasUnread == true,
-                    isOn: isOn) {
+                    isStarred: starred.contains(performer.id), isOn: isOn) {
             isTapped = true
             people.toggle(performer.id)
         }
@@ -891,9 +895,10 @@ private struct PerformerRail: View {
     /// The unread dot leads, as in Mail: between the name and the count it read
     /// as a separator. `count` is nil while their listing is still to be read:
     /// none of them, and not asked yet, are different things to say.
-    private func pill(_ name: Text, count: Int?, hasUnread: Bool = false, isOn: Bool,
+    private func pill(_ name: Text, count: Int?, hasUnread: Bool = false, isStarred: Bool = false, isOn: Bool,
                       choose: @escaping () -> Void) -> some View {
-        Button {
+        let states = [isStarred ? Text("Starred") : nil, hasUnread ? Text("Unread") : nil].compactMap(\.self)
+        return Button {
             withAnimation(.snappy) { choose() }
         } label: {
             HStack(spacing: 6) {
@@ -901,6 +906,11 @@ private struct PerformerRail: View {
                     Circle()
                         .fill(isOn ? Self.inkOnTint : Color.brandTint)
                         .frame(width: 6, height: 6)
+                }
+                if isStarred {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(isOn ? Self.inkOnTint : Color.starred)
                 }
                 // The count on the name's baseline, as a count beside a name
                 // is everywhere else.
@@ -935,7 +945,7 @@ private struct PerformerRail: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(count.map { Text("\(name), ^[\($0) event](inflect: true)") } ?? name)
-        .accessibilityValue(hasUnread ? Text("Unread") : Text(verbatim: ""))
+        .accessibilityValue(states.dropFirst().reduce(states.first ?? Text(verbatim: "")) { Text("\($0), \($1)") })
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
