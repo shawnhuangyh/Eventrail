@@ -31,8 +31,7 @@ struct SameDayCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            CardHeader(title: "Same Day", count: pairs.count,
-                       caption: Text("From one show's end to the next one's start"))
+            CardHeader(title: "Same Day", count: pairs.count)
 
             VStack(spacing: 3) {
                 ForEach(pairs, id: \.self) { pair in
@@ -69,11 +68,8 @@ struct SameDayCard: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
 
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+                RowChevron()
             }
-            .padding(.horizontal, 6)
             .padding(.vertical, 10)
             .contentShape(.rect)
         }
@@ -88,7 +84,7 @@ struct SameDayCard: View {
         let hours: Text = switch (shown.timeLine, shown.endsLine) {
         case let (starts?, ends?): Text(verbatim: "\(starts)–\(ends)")
         case let (starts?, nil): Text("From \(starts)")
-        default: Text("Time to be announced")
+        default: Text("TBA")
         }
         guard !other.venue.isEmpty else { return hours }
         return Text("\(hours) · \(other.venue)")
@@ -194,6 +190,9 @@ struct SameDayCard: View {
             guard let here = lookup.placing,
                   let there = await VenuePlaces.shared.lookUp(other).placing
             else {
+                // Not from a run the next has taken over: written after its
+                // reset, it said "couldn't work out" while that run still was.
+                guard !Task.isCancelled else { return }
                 unanswered.insert(key)
                 continue
             }

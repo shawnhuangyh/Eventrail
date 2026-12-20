@@ -111,6 +111,43 @@ struct WidgetLibraryTests {
         #expect(library.memories[0].note == "Arena seats!")
     }
 
+    /// The widget says a show is under way exactly when the event's sheet
+    /// does, whatever day the reader's calendar is on.
+    @Test func aShowHasBegunOnTheWidgetAsOnTheSheet() {
+        let day = Fixtures.date(2026, 11, 14)
+        let starts = Fixtures.date(2026, 11, 14, 10)
+        for event in [Fixtures.event(date: day, startsAt: starts),
+                      Fixtures.event(date: day, doorsOpen: Fixtures.date(2026, 11, 14, 9), startsAt: starts)] {
+            let drawn = WidgetEvent(event, tracking: Tracking(), display: .venue)
+            for minute in stride(from: 8 * 60, to: 13 * 60, by: 15) {
+                let now = day.addingTimeInterval(Double(minute) * 60)
+                #expect(drawn.hasBegun(at: now) == EventProgress(event: event, at: now).isUnderway, "\(now)")
+            }
+        }
+        let untimed = WidgetEvent(Fixtures.event(date: day), tracking: Tracking(), display: .venue)
+        #expect(!untimed.hasBegun(at: starts))
+    }
+
+    /// A results time written beside the day goes with the round, and the
+    /// widget turns it out at that moment rather than at the day's start;
+    /// a copy an older build wrote, with none, reads by the day alone.
+    @Test func aRoundTurnsOutAtItsResultsTime() throws {
+        let store = store()
+        let entry = LotteryEntry(round: "最速先行抽選", day: Self.day(2), minute: 18 * 60, choices: [Self.choice])
+        let event = keep(entry, in: store)
+        let round = try #require(WidgetLibrary(store, display: .venue).rounds.first)
+        let announced = try #require(entry.resultsDate(in: event.timeZone))
+        #expect(round.announced == announced)
+        #expect(!round.isOut(asOf: announced.addingTimeInterval(-60)))
+        #expect(round.isOut(asOf: announced))
+
+        var copy = try JSONSerialization.jsonObject(with: JSONEncoder().encode(round)) as! [String: Any]
+        copy["announced"] = nil
+        let older = try JSONDecoder().decode(WidgetRound.self, from: JSONSerialization.data(withJSONObject: copy))
+        #expect(older.announced == nil)
+        #expect(older.isOut(asOf: Calendar.current.date(byAdding: .day, value: 2, to: .now)!))
+    }
+
     /// An element this build cannot read leaves out that one, not the rest:
     /// the copy outlives the build that wrote it until the app next runs.
     @Test func anElementThatCannotBeReadIsLeftOut() throws {
@@ -128,6 +165,46 @@ struct WidgetLibraryTests {
         #expect(read.upcoming.isEmpty)
         #expect(read.rounds == library.rounds)
         #expect(read.memories.isEmpty)
+    }
+
+    /// A won round's payment still to make goes with its deadline and what
+    /// is owed; one marked paid, or with no deadline written, doesn't. A copy
+    /// an older build wrote, with none, reads as none.
+    @Test func aPaymentDueGoesWithItsDeadline() throws {
+        let store = store()
+        let tokyo = Calendar.gregorian(in: Fixtures.tokyo)
+        let due = CalendarDay(Calendar.gregorian().date(byAdding: .day, value: 2, to: .now)!, in: tokyo)
+        var owing = LotteryEntry(round: "最速先行抽選", day: Self.day(-3), choices: [Self.choice],
+                                 result: .won(Self.choice.id))
+        owing.payment = TicketMoment(day: due, minute: 21 * 60)
+        owing.payment?.amount = "17600"
+        owing.payment?.currency = "JPY"
+        var paid = LotteryEntry(round: "プレイガイド先行", day: Self.day(-3), choices: [Self.choice],
+                                result: .won(Self.choice.id))
+        paid.payment = TicketMoment(day: due)
+        paid.payment?.done = .now
+        let unwritten = LotteryEntry(round: "一般発売", choices: [Self.choice])
+        let event = Fixtures.event(id: "ahead", date: Fixtures.day(fromToday: 21), isDetailed: true)
+        store.toggleLibraryMembership(event)
+        store.setTracking(Tracking(lotteries: [owing, paid, unwritten]), for: event)
+
+        let library = WidgetLibrary(store, display: .venue)
+        let payment = try #require(library.payments.first)
+        #expect(library.payments.count == 1)
+        #expect(payment.entryID == owing.id)
+        #expect(payment.due == due.date(at: 21 * 60, in: event.timeZone))
+        #expect(payment.timeZone == event.timeZone)
+        #expect(payment.amount == Money(amount: 17600, currency: "JPY").formatted)
+        #expect(payment.isUrgent(asOf: .now))
+        #expect(!payment.isUrgent(asOf: payment.due.addingTimeInterval(-TicketTodo.urgency - 60)))
+        #expect(WidgetPayment.urgency == TicketTodo.urgency)
+        #expect(payment.roundLink == RoundLink.url(event: event.sourceURL, entry: owing.id))
+
+        var copy = try JSONSerialization.jsonObject(with: JSONEncoder().encode(library)) as! [String: Any]
+        copy["payments"] = nil
+        let older = try JSONDecoder().decode(WidgetLibrary.self, from: JSONSerialization.data(withJSONObject: copy))
+        #expect(older.payments.isEmpty)
+        #expect(older.rounds == library.rounds)
     }
 
     /// A widget's link to a round is still the event's page, so a Live

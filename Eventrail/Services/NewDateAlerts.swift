@@ -84,7 +84,7 @@ final class NewDateAlerts {
     var opened: [Event.ID]?
 
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
-    @ObservationIgnored private var pendingTidy: Task<Void, Never>?
+    @ObservationIgnored private let tidying = AfterBurst()
 
     private init() {
         isEnabled = UserDefaults.standard.bool(forKey: Self.storageKey)
@@ -101,21 +101,9 @@ final class NewDateAlerts {
     /// Asks the system for the right to notify, where nobody has answered yet
     /// — the switch thrown on is the reader asking.
     private func askIfNeeded() async {
-        guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
-        do {
-            _ = try await center.requestAuthorization(options: [.alert, .sound])
-        } catch {
-            Self.log.error("Notifications could not be asked for: \(error.localizedDescription, privacy: .public)")
-        }
+        guard await center.askIfUnanswered() else { return }
         // Settings reads every switch's refusal off the results-day reminders'.
         await LotteryReminders.shared.refreshAuthorization()
-    }
-
-    private func canNotify() async -> Bool {
-        switch await center.notificationSettings().authorizationStatus {
-        case .authorized, .provisional, .ephemeral: true
-        default: false
-        }
     }
 
     // MARK: - Reading in the background
@@ -145,7 +133,7 @@ final class NewDateAlerts {
     /// said. Asks for the next one either way.
     func refreshInBackground() async {
         defer { scheduleRefresh() }
-        guard Self.isOffered, isEnabled, await canNotify() else { return }
+        guard Self.isOffered, isEnabled, await center.canNotify() else { return }
         let launch = Launch.shared
         let store = launch.store
         let followed = launch.followed
@@ -186,8 +174,10 @@ final class NewDateAlerts {
             arrived.contains(event.id) && !told.contains(event.id)
                 && !store.isInLibrary(event) && store.unread(event) == .new
         }
+        let groups = store.performerGroups
+        let order = store.followOrder
         guard let alert = NewDateAlert(dates: dates, names: { event in
-            followed.billed(on: event, among: performers).map(\.name)
+            followed.credited(on: event, among: performers, groups: groups, order: order).map(\.name)
         }, clock: TimeDisplay.stored) else { return }
         do {
             try await center.add(alert.request)
@@ -202,10 +192,8 @@ final class NewDateAlerts {
     /// since been read, or has gone — a second after the library last
     /// changed, as the reminders are scheduled.
     func tidy(from store: EventStore, followed: FollowedDates) {
-        pendingTidy?.cancel()
-        pendingTidy = Task { [weak self, weak store, weak followed] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self, let store, let followed else { return }
+        tidying.run { [weak self, weak store, weak followed] in
+            guard let self, let store, let followed else { return }
             let delivered = await center.deliveredNotifications()
                 .filter { $0.request.identifier.hasPrefix(NewDateAlert.prefix) }
             guard !delivered.isEmpty else { return }

@@ -53,6 +53,79 @@ struct EventTests {
         #expect(merged.detailFormat == 1)
     }
 
+    /// The account's list says only that the event is on another day: until
+    /// its page is read again, its clocks are that day's, not the old one's.
+    @Test func aListRowOnAnotherDayTakesTheClocksWithIt() {
+        let detailed = Fixtures.event(
+            date: Fixtures.date(2099, 5, 9), doorsOpen: Fixtures.date(2099, 5, 9, 22, 0),
+            startsAt: Fixtures.date(2099, 5, 9, 23, 0), endsAt: Fixtures.date(2099, 5, 10, 5, 0),
+            isDetailed: true, detailFormat: Event.currentDetailFormat)
+
+        let merged = detailed.merging(Fixtures.event(date: Fixtures.date(2099, 6, 1)))
+        #expect(merged.date == Fixtures.date(2099, 6, 1))
+        #expect(merged.doorsOpen == Fixtures.date(2099, 6, 1, 22, 0))
+        #expect(merged.startsAt == Fixtures.date(2099, 6, 1, 23, 0))
+        #expect(merged.endsAt == Fixtures.date(2099, 6, 2, 5, 0))
+        #expect(merged.isOwedRead && !merged.isFullyDetailed)
+
+        // Another row saying the same leaves it owed; its page settles it.
+        let again = merged.merging(Fixtures.event(date: Fixtures.date(2099, 6, 1)))
+        #expect(again == merged)
+        let read = again.merging(Fixtures.event(
+            date: Fixtures.date(2099, 6, 1), startsAt: Fixtures.date(2099, 6, 1, 18, 0),
+            isDetailed: true, detailFormat: Event.currentDetailFormat))
+        #expect(read.startsAt == Fixtures.date(2099, 6, 1, 18, 0))
+        #expect(read.endsAt == nil)
+        #expect(!read.isOwedRead && read.isFullyDetailed)
+    }
+
+    /// The hall's own clock is what moves, wherever the hall is.
+    @Test func aListRowOnAnotherDayKeepsAHallAbroadOnItsClock() {
+        let placed = Fixtures.event(date: Fixtures.date(2099, 5, 9), startsAt: Fixtures.date(2099, 5, 9, 18, 0),
+                                    isDetailed: true, detailFormat: 1).published(in: Fixtures.taipei)
+        let merged = placed.merging(Fixtures.event(date: Fixtures.date(2099, 5, 10)))
+        #expect(merged.timeZone == Fixtures.taipei)
+        #expect(merged.startsAt == Fixtures.date(2099, 5, 10, 18, 0, in: Fixtures.taipei))
+        // And a row on the same day moves nothing.
+        let same = placed.merging(Fixtures.event(date: Fixtures.date(2099, 5, 9)))
+        #expect(same.startsAt == placed.startsAt && !same.isOwedRead)
+    }
+
+    /// Moved to another hall, an event keeps nothing of the old one's: its
+    /// address placed the new hall on the map, and its id opened the old
+    /// hall's page.
+    @Test func aListRowInAnotherHallDropsTheOldHallsAddress() throws {
+        let page = EventernotePagesTests.eventPage.replacing("2027-05-09", with: "2099-05-09")
+        let read = try #require(EventernotePages.event(in: page, id: "1"))
+        #expect(read.placeID == 1234)
+        #expect(read.merging(Fixtures.event(venue: "日本武道館", date: Fixtures.date(2099, 5, 9))).placeID == nil)
+
+        let detailed = Fixtures.event(venue: "日本武道館", venueDetail: "東京都千代田区 · 14,471人",
+                                      venueAddress: "東京都千代田区", date: Fixtures.date(2099, 5, 9),
+                                      isDetailed: true, detailFormat: Event.currentDetailFormat)
+
+        let moved = detailed.merging(Fixtures.event(venue: "Kアリーナ横浜", date: Fixtures.date(2099, 5, 9)))
+        #expect(moved.venue == "Kアリーナ横浜")
+        #expect(moved.venueAddress == nil && moved.venueDetail == nil)
+        #expect(moved.isOwedRead)
+
+        // The same hall spaced another way is the same hall.
+        let respaced = detailed.merging(Fixtures.event(venue: "日本 武道館", date: Fixtures.date(2099, 5, 9)))
+        #expect(respaced.venueAddress == "東京都千代田区")
+        #expect(!respaced.isOwedRead)
+    }
+
+    /// A hall renamed since is printed on every event it ever held, and no
+    /// refresh reads a past event's page again for its address.
+    @Test func aPastEventsHallUnderAnotherNameKeepsItsAddress() {
+        let detailed = Fixtures.event(venue: "渋谷公会堂", venueAddress: "東京都渋谷区",
+                                      date: Fixtures.date(2016, 5, 9), isDetailed: true, detailFormat: 1)
+        let merged = detailed.merging(Fixtures.event(venue: "LINE CUBE SHIBUYA", date: Fixtures.date(2016, 5, 9)))
+        #expect(merged.venue == "LINE CUBE SHIBUYA")
+        #expect(merged.venueAddress == "東京都渋谷区")
+        #expect(!merged.isOwedRead)
+    }
+
     /// A list row bills names alone and shows a list's flyer: over a copy
     /// read from the page, which links each name to its performer, the page's
     /// stand — or every refresh wrote the row twice, and an event past its

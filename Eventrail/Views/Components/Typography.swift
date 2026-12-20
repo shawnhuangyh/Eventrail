@@ -63,10 +63,20 @@ private struct ScalingFont: ViewModifier {
 /// what lines the word up with the text inside the card beneath it, and that
 /// relationship is the same wherever the label is used.
 struct SectionLabel: View {
-    let label: LocalizedStringKey
+    let text: Text
+
+    init(label: LocalizedStringKey) {
+        text = Text(label)
+    }
+
+    /// A label worked out rather than written — a place, named as
+    /// ``PlaceNames`` names it.
+    init(text: Text) {
+        self.text = text
+    }
 
     var body: some View {
-        Text(label)
+        text
             .kerning(0.35)
             .scalingFont(size: 11.5, weight: .semibold)
             .textCase(.uppercase)
@@ -174,11 +184,18 @@ struct SeeAllLabel: View {
                 .centredOnLine(of: Self.font)
         }
         .foregroundStyle(Color.brandTint)
-        .contentShape(.rect)
+        .widerTapArea()
     }
 }
 
 extension View {
+    /// The area round a line of small words that takes a tap for them: the
+    /// words alone are about fifteen points tall, a third of what a finger
+    /// needs. Takes no room in the layout.
+    func widerTapArea() -> some View {
+        contentShape(.interaction, Rectangle().inset(by: -14))
+    }
+
     /// Beside words set in `font`, in a row lined up by their baseline: an
     /// icon, a spinner or a badge, centred on the words' line as it would be
     /// if the two were centred on each other.
@@ -195,29 +212,31 @@ extension View {
     }
 }
 
-/// The small print at the bottom of a screen: where the facts came from, and
-/// what the app does and does not do with them.
-///
-/// Five screens carry one. The padding stays with each of them — a footnote
-/// under a run of cards is inset to the cards, one under a full-width list to
-/// the text — but nothing else about it should differ, and this is what stops
-/// it.
-///
-/// It takes a `Text` rather than a key because one of them says two different
-/// things depending on whether an import is still running.
+/// The small print at the bottom of a screen.
 ///
 /// Under a page read from Eventernote — an event's sheet, a performer's page,
-/// a hall's — it opens with when that page was read: "Updated 2 hours ago."
-/// Here rather than under Refresh in the page's menu, where it could be read
-/// only by opening the menu; first, so it is read as the age of the copy on
-/// screen rather than of anything the sentences after it name.
+/// a hall's, the site's directories — it says when that page was read:
+/// "Updated 2 hours ago." Here rather than under Refresh in the page's menu,
+/// where it could be read only by opening the menu. Where the page is
+/// Eventernote's, that is all it says: that the facts are read from its
+/// public pages and never written back is About's to say, once, rather than
+/// every page's.
+///
+/// A sentence after it only where the screen has something of its own to
+/// add — who last edited an event's page, the credits About owes. It takes a
+/// `Text` rather than a key because an event's says two different things
+/// depending on whether an import is still running.
+///
+/// The padding stays with each screen — a footnote under a run of cards is
+/// inset to the cards, one under a full-width list to the text — but nothing
+/// else about it should differ, and this is what stops it.
 struct Footnote: View {
-    let text: Text
+    let text: Text?
     /// When the page under this was read from Eventernote; nil where it is
     /// not such a page, or has not been read yet.
     let updated: Date?
 
-    init(_ text: Text, updated: Date? = nil) {
+    init(_ text: Text? = nil, updated: Date? = nil) {
         self.text = text
         self.updated = updated
     }
@@ -227,9 +246,13 @@ struct Footnote: View {
             // Redrawn by the minute, so a page left open does not go on
             // saying "just now".
             TimelineView(.everyMinute) { _ in
-                styled(Text("\(Self.updated(updated)) \(text)"))
+                if let text {
+                    styled(Text("\(Self.updated(updated)) \(text)"))
+                } else {
+                    styled(Self.updated(updated))
+                }
             }
-        } else {
+        } else if let text {
             styled(text)
         }
     }
@@ -251,7 +274,23 @@ struct Footnote: View {
     }
 }
 
+/// `text` with the web addresses written in it made tappable
+/// (``Swift/String/linkingURLs``).
+///
+/// A view of its own so a long 概要 is read once: worked out in the sheet's
+/// body, it was read again each time anything else on the sheet moved.
+struct LinkedText: View {
+    private let text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View { Text(text.linkingURLs) }
+}
+
 nonisolated extension String {
+    private static let linkDetector = try? NSDataDetector(
+        types: NSTextCheckingResult.CheckingType.link.rawValue)
+
     /// This text with the web addresses written in it made tappable.
     ///
     /// Eventernote's members write an event's 概要 as plain text, and a ticket
@@ -264,8 +303,7 @@ nonisolated extension String {
     /// place: the two index spaces are not the same, and this one cannot put a
     /// link on the wrong words.
     var linkingURLs: AttributedString {
-        guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
-        else { return AttributedString(self) }
+        guard let detector = Self.linkDetector else { return AttributedString(self) }
 
         var attributed = AttributedString()
         var plain = startIndex

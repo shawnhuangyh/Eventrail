@@ -51,6 +51,23 @@ nonisolated enum WidgetSamples {
         ]
     }
 
+    /// One payment due tomorrow night, one in ten days.
+    static func payments(now: Date = .now) -> [WidgetPayment] {
+        let calendar = Calendar.gregorian()
+        func night(_ offset: Int) -> Date {
+            let day = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)) ?? now
+            return day.addingTimeInterval((23 * 60 + 59) * 60)
+        }
+        let ends = now.addingTimeInterval(60 * 24 * 60 * 60)
+        return [
+            WidgetPayment(eventID: "sample-4", entryID: UUID(), title: "MyGO!!!!! 9th LIVE 兵庫公演 Day1", link: link,
+                          round: "Playguide Presale", amount: "¥17,600", due: night(1), timeZone: .current,
+                          eventEnds: ends),
+            WidgetPayment(eventID: "sample-5", entryID: UUID(), title: "Liella! 6th LoveLive! Tour 東京公演", link: link,
+                          round: "General Sale", amount: nil, due: night(10), timeZone: .current, eventEnds: ends),
+        ]
+    }
+
     /// Two years ago today at ベルーナドーム, with a note.
     static func memories(now: Date = .now) -> [WidgetMemory] {
         let today = CalendarDay(now)

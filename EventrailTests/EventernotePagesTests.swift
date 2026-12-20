@@ -475,6 +475,37 @@ struct EventernotePagesTests {
         #expect(page.items.map(\.id) == [5185, 12452])
     }
 
+    /// One row the reader cannot make out costs itself, not the rows after it.
+    @Test func aRowThatCannotBeReadIsPassedOver() throws {
+        let performers = try EventernotePages.performers(in: """
+            <p>3件見つかりました。</p>
+            <div class="gb_listview"><ul>
+            <li><a href="/actors/a/1">山田<span>3</span></a></li>
+            <li><a href="/actors/b/">無名<span>1</span></a></li>
+            <li><a href="/actors/c/3">佐藤<span>12</span></a></li>
+            </ul></div>
+            """, page: 1, pageSize: 20)
+        #expect(performers.items.map(\.id) == [1, 3])
+
+        let places = EventernotePages.places(in: """
+            <div class="gb_listview"><ul>
+            <li><a href="/places/1234">Kアリーナ横浜</a></li>
+            <li><a href="/places/new">会場を登録</a></li>
+            <li><a href="/places/5678">日本武道館</a></li>
+            </ul></div>
+            """)
+        #expect(places.map(\.id) == [1234, 5678])
+    }
+
+    @Test func aLinkToNowhereDoesNotEndTheRelatedLinks() throws {
+        let page = Self.eventPage.replacing(
+            #"<a href="javascript:void(0)">nothing</a>"#,
+            with: #"<a href="">nothing</a> <a href="https://example.com/goods">goods</a>"#)
+        let event = try #require(EventernotePages.event(in: page, id: "300001"))
+        #expect(event.relatedLinks?.map(\.absoluteString)
+            == ["https://example.com/news?a=1&b=2", "https://example.com/goods"])
+    }
+
     @Test func readsWhoAPerformersPageIsAbout() throws {
         let html = """
             <div class="mod_actors_detail">

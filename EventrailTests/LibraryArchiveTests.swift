@@ -122,10 +122,13 @@ struct LibraryArchiveTests {
         var iPad = LibraryArchive()
         iPad.eventernoteAccount = Stamped("new", at: later)
         iPad.eventernoteProfile = LinkedProfile(name: "New", avatarURL: nil)
+        // Read of the account let go of, which is no read of the new one.
+        phone.lastImported = later
 
         let merged = phone.merging(iPad)
         #expect(merged.eventernoteAccount?.value == "new")
         #expect(merged.eventernoteProfile?.name == "New")
+        #expect(merged.lastImported == nil)
     }
 
     // MARK: - Pruning
@@ -228,6 +231,43 @@ struct LibraryArchiveTests {
         let restored = device.restoring(backup)
         #expect(restored.isFollowing(10))
         #expect(restored.followedProfiles == [profile])
+    }
+
+    /// A star taken off since is put back with the follow; one given since
+    /// stays.
+    @Test func aRestoreStarsAPerformerAgain() {
+        var device = LibraryArchive()
+        device.follows = ["10": Stamped(true, at: earlier), "20": Stamped(true, at: earlier)]
+        device.stars = ["10": Stamped(false, at: later), "20": Stamped(true, at: later)]
+        var backup = LibraryArchive()
+        backup.follows = device.follows
+        backup.stars = ["10": Stamped(true, at: earlier), "20": Stamped(false, at: earlier)]
+
+        #expect(device.restoring(backup).stars?.mapValues(\.value) == ["10": true, "20": true])
+        #expect(backup.merging(device).stars?.mapValues(\.value) == ["10": false, "20": true])
+    }
+
+    /// A star left on a performer unfollowed since, as folding two rows can
+    /// leave one, does not come back with the follow unless the backup has it.
+    @Test func aRestoredFollowHasOnlyTheBackupsStar() {
+        var device = LibraryArchive()
+        device.follows = ["10": Stamped(false, at: later), "20": Stamped(false, at: later)]
+        device.stars = ["10": Stamped(true, at: later), "20": Stamped(true, at: later)]
+        var backup = LibraryArchive()
+        backup.follows = ["10": Stamped(true, at: earlier), "20": Stamped(true, at: earlier)]
+        backup.stars = ["20": Stamped(true, at: earlier)]
+        #expect(device.restoring(backup).stars?.mapValues(\.value) == ["10": false, "20": true])
+    }
+
+    /// The order given up since is put back; one made since stays.
+    @Test func aRestorePutsThePerformersBackInOrder() {
+        var backup = LibraryArchive()
+        backup.followOrder = Stamped([20, 10], at: earlier)
+        var device = LibraryArchive()
+        device.followOrder = Stamped([], at: later)
+        #expect(device.restoring(backup).followOrder?.value == [20, 10])
+        device.followOrder = Stamped([10, 20], at: later)
+        #expect(device.restoring(backup).followOrder?.value == [10, 20])
     }
 
     // MARK: - What the archive holds

@@ -96,7 +96,10 @@ struct NextMoment {
     /// day, and below once a show that runs past midnight is still on.
     var days: Int { event.day.daysAway(from: now) }
 
-    var isToday: Bool { days <= 0 }
+    /// Its day, or a show already under way: a Tokyo matinée is on while the
+    /// day before is still on a reader's clock in New York, and the app's own
+    /// sheet says so (`EventProgress`).
+    var isToday: Bool { days <= 0 || event.hasBegun(at: now) }
 
     /// Where the show stands, on its day and where it published a start.
     var stage: EventActivityStage? {
@@ -154,7 +157,7 @@ struct NextMoment {
     }
 
     /// "In 4 days", "Tomorrow", "Today".
-    var relativeDay: String { WidgetText.relative(days: max(days, 0)) }
+    var relativeDay: String { WidgetText.relative(days: isToday ? 0 : days) }
 
     var dayLine: String { WidgetText.day(event.shownDay, in: event.timeZone) }
 }
@@ -382,9 +385,9 @@ struct NextEventFace: View {
                     } else if let stage = moment.stage {
                         switch stage {
                         case .beforeDoors:
-                            Text(verbatim: WidgetText.clock(moment.event.doors ?? moment.event.starts!, in: moment.event.timeZone))
+                            Text(verbatim: (moment.event.doors ?? moment.event.starts!).shortClock(in: moment.event.timeZone))
                         case .beforeShow, .doorsOpen, .startingSoon:
-                            Text(verbatim: WidgetText.clock(moment.event.starts!, in: moment.event.timeZone))
+                            Text(verbatim: moment.event.starts!.shortClock(in: moment.event.timeZone))
                         case .onNow, .wrapped:
                             Text("LIVE")
                         }

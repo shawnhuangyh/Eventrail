@@ -28,7 +28,7 @@ nonisolated enum TestNotification {
 }
 
 /// A bench for the app's notifications, in debug builds only, opened from the
-/// event sheet's menu as ``LiveActivityTestView`` is: sends one of the seven
+/// event sheet's menu as ``LiveActivityTestView`` is: sends one of the eight
 /// about the event in front of it within seconds, so the banner, the Lock
 /// Screen, a Focus and a tap can be looked at without waiting for somebody's
 /// goods sale. Beside that, what the app has scheduled and what the system
@@ -127,7 +127,7 @@ struct NotificationTestView: View {
             Button(action: send) {
                 Text(verbatim: "Send Test Notification")
             }
-            .disabled(real == nil || !permission.canNotify)
+            .disabled(real == nil || !permission.status.canNotify)
         } footer: {
             Text(verbatim: "Lock the phone before it comes to see it on the Lock Screen. A tap goes where the real one goes: a Live Activity one also starts the event's real activity, where it can.")
         }
@@ -144,7 +144,8 @@ struct NotificationTestView: View {
         } header: {
             Text(verbatim: "It Will Say")
         } footer: {
-            if kind == .resultsDay || kind == .lotteryDeadline || kind == .ticketStep, tracking.lotteries.isEmpty {
+            if kind == .resultsDay || kind == .saleOpening || kind == .lotteryDeadline || kind == .ticketStep,
+               tracking.lotteries.isEmpty {
                 Text(verbatim: "This event has no rounds, so a tap opens its sheet rather than Ticket Details on a round.")
             }
         }
@@ -164,6 +165,18 @@ struct NotificationTestView: View {
         case .resultsDay:
             let entry = tracking.lotteries.first(where: \.isPending) ?? tracking.lotteries.first
             return LotteryReminder(testing: event, entry: entry).request
+        case .saleOpening:
+            // The round's own opening where one is written, with its page —
+            // else a sample on sale at ten tomorrow with a page to open, ahead
+            // by what Settings says, or half an hour where it says none.
+            var entry = tracking.lotteries.first { $0.opens != nil }
+                ?? LotteryEntry(round: LotteryRound.generalSale.rawValue, applications: 0)
+            let tomorrow = CalendarDay(.now, in: .gregorian(in: event.timeZone)).adding(days: 1)
+            let opens = entry.opens ?? SaleOpening(day: tomorrow, minute: SaleOpening.dayAloneMinute)
+            if entry.opens == nil { entry.link = URL(string: "https://eplus.jp/") }
+            let lead = LotteryReminders.shared.openingLead ?? LotteryReminders.defaultOpeningLead
+            return LotteryOpeningAlert(event: event, entry: entry, opening: opens, lead: lead, comingAt: .now,
+                                       clock: .stored).request
         case .lotteryDeadline:
             // The round's own deadline where one is written, else tonight's
             // 23:59, ahead by what Settings says — a day where it says none,
@@ -260,7 +273,7 @@ struct NotificationTestView: View {
             } else {
                 ForEach(forEvent, content: row)
             }
-            line("Lotteries", "\(count(LotteryReminder.prefix) + count(LotteryDeadlineAlert.prefix) + count(TicketStageAlert.prefix)) of \(LotteryReminder.limit)")
+            line("Lotteries", "\(count(LotteryReminder.prefix) + count(LotteryDeadlineAlert.prefix) + count(TicketStageAlert.prefix) + count(LotteryOpeningAlert.prefix)) of \(LotteryReminder.limit)")
             line("Goods Sale", "\(count(ReminderAlert.prefix)) of \(ReminderAlert.limit)")
             line("Live Activity", "\(count(ActivityReminder.prefix)) of \(ActivityReminder.limit)")
             line("All Pending", "\(scheduled.count) of 64")
@@ -353,6 +366,7 @@ private extension NotificationTestView {
     enum Kind: String, CaseIterable, Identifiable {
         case eventReminder = "Event Reminder"
         case resultsDay = "Results Day"
+        case saleOpening = "Sale Opening"
         case lotteryDeadline = "Lottery Deadline"
         case ticketStep = "Payment Deadline"
         case liveActivity = "Live Activity"
@@ -372,8 +386,6 @@ private extension NotificationTestView {
         var status = UNAuthorizationStatus.notDetermined
         var alerts = UNNotificationSetting.notSupported
         var timeSensitive = UNNotificationSetting.notSupported
-
-        var canNotify: Bool { status == .authorized || status == .provisional || status == .ephemeral }
 
         var statusName: String {
             switch status {
@@ -404,7 +416,10 @@ private extension NotificationTestView {
             // Every one of the three names its event under this key.
             eventID = request.content.userInfo[ReminderAlert.eventKey] as? String
             fires = switch request.trigger {
-            case let trigger as UNTimeIntervalNotificationTrigger: trigger.nextTriggerDate()
+            // An interval counts from now whenever it is asked.
+            case let trigger as UNTimeIntervalNotificationTrigger:
+                (request.content.userInfo[momentKey] as? String).flatMap(TimeInterval.init)
+                    .map(Date.init(timeIntervalSince1970:)) ?? trigger.nextTriggerDate()
             case let trigger as UNCalendarNotificationTrigger: trigger.nextTriggerDate()
             default: nil
             }

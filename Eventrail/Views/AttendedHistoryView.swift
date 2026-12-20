@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// The way onto the reader's own history with a performer or a hall — from
@@ -12,6 +11,19 @@ nonisolated struct AttendedLink: Hashable {
     /// Whether the page offers the performer's or the hall's own page — not
     /// where it was opened from that page, which is underneath it already.
     var offersPage = true
+    /// How a group and its members are counted, where the Passport's ranking
+    /// counted them so: the history is the events the row counted. Nil from
+    /// the performer's own page, which counts every event they were at
+    /// (``PerformerGroups/isBilled(_:on:)``).
+    var counting: PerformerCounting?
+
+    init(subject: ListingSubject, scope: PassportScope = .allTime, offersPage: Bool = true,
+         counting: PerformerCounting? = nil) {
+        self.subject = subject
+        self.scope = scope
+        self.offersPage = offersPage
+        self.counting = counting
+    }
 }
 
 /// What the reader went to with a performer or at a hall: how many, the first
@@ -19,8 +31,9 @@ nonisolated struct AttendedLink: Hashable {
 ///
 /// Read off the library alone, as the Passport is — attended is a ticket held
 /// once the day is over (``EventStore/hasAttended(_:)``), and a performer or
-/// a hall is matched by the name printed on the event
-/// (``ListingSubject/includes(_:)``), the names the Passport ranks by — so
+/// a hall is matched by the name printed on the event, a performer through
+/// the reader's groups (``ListingSubject/counts(_:groups:counting:)``), the
+/// names the Passport ranks by — so
 /// nothing here asks Eventernote anything. The page Eventernote keeps for
 /// them is a row away.
 struct AttendedHistoryView: View {
@@ -29,16 +42,35 @@ struct AttendedHistoryView: View {
     @Environment(\.today) private var today
     /// Which clock the days are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     let link: AttendedLink
 
     @State private var openEvent: Event?
 
     private var events: [Event] {
-        store.events(of: kept, where: \.inLibrary).past
-            .filter { link.scope.contains($0) && link.subject.includes($0) && store.hasAttended($0) }
-            .sorted { $0.sortDate > $1.sortDate }
+        let groups = store.performerGroups
+        return store.library.past
+            .filter {
+                link.scope.contains($0) && link.subject.counts($0, groups: groups, counting: link.counting)
+                    && store.hasAttended($0)
+            }
+            .sortedIndirectly { $0.sortDate > $1.sortDate }
+    }
+
+    /// What the count leaves out or takes in for someone in a group, said
+    /// under the tiles — so a member's three by group is not read as all
+    /// the times the reader saw them.
+    private var groupNote: Text? {
+        guard case .performer(let name) = link.subject else { return nil }
+        let groups = store.performerGroups.groups(of: name)
+        guard !groups.isEmpty else { return nil }
+        let list = groups.formatted(.list(type: .and))
+        switch link.counting {
+        case .groups:
+            return Text("Events billed with \(list) are counted under the group.")
+        case .members, nil:
+            return Text("Events billed as \(list) without naming who came count for every member.")
+        }
     }
 
     var body: some View {
@@ -48,6 +80,14 @@ struct AttendedHistoryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 tiles(events)
+                if let groupNote {
+                    groupNote
+                        .scalingFont(size: 12)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 6)
+                }
                 if link.offersPage { pageLink }
                 if events.isEmpty {
                     // Reachable by taking the ticket off the last of them, or
@@ -132,9 +172,7 @@ struct AttendedHistoryView: View {
             label
                 .scalingFont(size: 14, weight: .medium)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .scalingFont(size: 11, weight: .semibold)
-                .foregroundStyle(.tertiary)
+            RowChevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)

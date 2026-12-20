@@ -162,6 +162,20 @@ nonisolated enum ReminderLead {
     /// In minutes, as a reminder keeps it.
     static let choices = [0, 15, 30, 60, 120, 180, 24 * 60]
 
+    /// How "none" is written down, apart from nothing written yet, which is
+    /// the default.
+    private static let none = -1
+
+    /// A lead kept on this device: nil where the reader chose none.
+    static func stored(forKey key: String, default lead: Int) -> Int? {
+        let stored = UserDefaults.standard.object(forKey: key) as? Int ?? lead
+        return stored < 0 ? nil : stored
+    }
+
+    static func store(_ lead: Int?, forKey key: String) {
+        UserDefaults.standard.set(lead ?? none, forKey: key)
+    }
+
     static func label(of lead: Int) -> String {
         switch lead {
         case 0: String(localized: "At the Time", comment: "When a reminder's notification comes: at the time written down.")
@@ -293,18 +307,49 @@ nonisolated enum QRCodeLink {
 
     /// The web page a link typed or pasted points at: as a code's, or with
     /// `https://` put before it where it was left off (`x.com/…`). Nil where
-    /// it is not a web page — anything with a space in it, another scheme
-    /// (`mailto:`), or a host with no dot.
+    /// it is not a web page — words with no address written out in them,
+    /// another scheme (`mailto:`), or a host with no dot.
+    ///
+    /// Pasted with words around it — a post's title and then its link, as
+    /// many apps share one, or a play guide's mail — it is the one address
+    /// written out in full among them (``link(amongWords:)``).
     static func link(typed text: String) -> URL? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        while let last = trimmed.last, closingPunctuation.contains(last) { trimmed.removeLast() }
+        guard !trimmed.contains(where: \.isWhitespace) else { return link(amongWords: trimmed) }
         if let link = link(inCode: trimmed) { return link }
         let head = trimmed.prefix { $0 != "/" }
-        guard !trimmed.contains(where: \.isWhitespace), !head.contains(":"), !head.contains("@"),
+        guard !head.contains(":"), !head.contains("@"),
               let link = link(inCode: "https://" + trimmed),
               let host = link.host(), host.contains("."), !host.hasPrefix("."), !host.hasSuffix(".")
-        else { return nil }
+        else { return link(amongWords: trimmed) }
         return link
     }
+
+    /// The one web page written out with its scheme in `text`, wherever in
+    /// its word it starts — Japanese runs on into a link without a space
+    /// (物販情報→https://…). Nil where there is none, and where there are
+    /// several: which was meant can't be told, and the reader is asked again.
+    /// One with its scheme left off among words is not looked for: "see
+    /// x.com" is a sentence. Japanese punctuation closing the sentence on it
+    /// (…/status/1」。) is no part of it.
+    private static func link(amongWords text: String) -> URL? {
+        var found: [URL] = []
+        for word in text.split(whereSeparator: \.isWhitespace) {
+            guard let start = (word.range(of: "https://", options: .caseInsensitive)
+                                ?? word.range(of: "http://", options: .caseInsensitive))?.lowerBound
+            else { continue }
+            var address = word[start...]
+            while let last = address.last, closingPunctuation.contains(last) { address = address.dropLast() }
+            guard let link = link(inCode: String(address)), !found.contains(link) else { continue }
+            found.append(link)
+        }
+        return found.count == 1 ? found[0] : nil
+    }
+
+    /// What closes a Japanese or Chinese sentence or bracket, which a link
+    /// written out in one runs into with no space.
+    private static let closingPunctuation: Set<Character> = ["」", "』", "）", "】", "〕", "〉", "》", "。", "、", "，", "！", "？", "．"]
 
     /// Every web page `codes` point at, once each, as they were found.
     static func links(inCodes codes: [String]) -> [URL] {

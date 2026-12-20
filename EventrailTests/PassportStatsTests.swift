@@ -73,6 +73,15 @@ struct PassportStatsTests {
         #expect(stats.prefectures == 2)
     }
 
+    /// A postal code left at the head of an address is read past, as the Area
+    /// filter reads it: the hall stands in Japan, not abroad.
+    @Test func readsAPrefecturePastAPostalCode() {
+        let event = Fixtures.event(venue: "日本武道館", venueAddress: "〒102-8321 " + Self.budokan)
+        #expect(PassportStats.prefecture(of: event) == "東京都")
+        #expect(PassportStats.prefecture(of: Fixtures.event(venueAddress: "1600 Main St")) == nil)
+        #expect(PassportStats.prefecture(of: Fixtures.event()) == nil)
+    }
+
     /// A stream, an undisclosed room and a row with no venue are events the
     /// reader went to, but none of them is a hall.
     @Test func leavesPlaceholderVenuesOutOfTheHalls() {
@@ -90,6 +99,7 @@ struct PassportStatsTests {
 
     @Test func countsLotteriesOverTheEventsTheyWereWrittenOn() {
         #expect(stats.lotteryEvents == 2)
+        #expect(stats.drawnLotteryEvents == 0)
         #expect(stats.lotteryEntries == 7)
         #expect(stats.topLotteries.map(\.event.id) == ["a", "b"])
         // Nothing was drawn, so there is no rate — rather than a 0%.
@@ -146,6 +156,8 @@ struct PassportStatsTests {
         #expect(stats.lotteryTally == PassportStats.LotteryTally(won: 2, lost: 2, unknown: 1))
         #expect(stats.lotteryTally.winRate == 0.5)
         #expect(stats.lotteryEvents == 3)
+        // "d" has only a round with no result: the rate is not out of it.
+        #expect(stats.drawnLotteryEvents == 2)
         #expect(stats.lotteryEntries == 7)
         // Ties on applications go to the newer event.
         #expect(stats.topLotteries.map(\.event.id) == ["d", "a", "b"])
@@ -447,6 +459,22 @@ struct PassportStatsTests {
         #expect(PassportStats.years(of: Self.events) == [2025, 2023])
         #expect(PassportStats.events(Self.events, in: .year(2025)).map(\.id) == ["b", "c", "d"])
         #expect(PassportStats.events(Self.events, in: .allTime).count == 4)
+    }
+
+    /// All Time is a year's only where the library has no other, and then no
+    /// chip offers the year.
+    @Test func offersAReviewOfOneYearAlone() {
+        #expect(PassportStats.reviewYear(in: .year(2025), of: [2025, 2023]) == 2025)
+        #expect(PassportStats.reviewYear(in: .allTime, of: [2025, 2023]) == nil)
+        #expect(PassportStats.reviewYear(in: .allTime, of: [2025]) == 2025)
+        #expect(PassportStats.reviewYear(in: .allTime, of: []) == nil)
+    }
+
+    /// A year ends as Japan's does, whatever clock the reader is on.
+    @Test func aYearIsOverOnceJapanIsInTheNext() {
+        #expect(!PassportStats.isOver(2026, at: Fixtures.date(2026, 12, 31, 23, 59)))
+        #expect(PassportStats.isOver(2026, at: Fixtures.date(2027, 1, 1)))
+        #expect(PassportStats.isOver(2025, at: Fixtures.date(2026, 12, 16)))
     }
 
     /// A zone as far east as the calendar goes, so its New Year's midnight is

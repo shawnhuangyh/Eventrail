@@ -56,3 +56,15 @@ struct SeatClassTests {
         #expect(store.typedSeatClasses() == ["SS席", "VIP", "立見"])
     }
 }
+
+/// Rounds and seat classes as the ticket prints them, where the reader reads
+/// them so (``TicketNames``): every language but English, and English with
+/// Japanese Ticket Names on.
+struct TicketNamesTests {
+    @Test func printedNamesAreTheTicketsOwn() {
+        #expect(LotteryRound.allCases.allSatisfy { $0.label(japanese: true) == $0.rawValue })
+        #expect(SeatClass.allCases.allSatisfy { $0.name(japanese: true) == $0.rawValue })
+        #expect(LotteryRound.first.label(japanese: false) == String(localized: "First Lottery"))
+        #expect(SeatClass.general.name(japanese: false) == String(localized: "General Seat"))
+    }
+}

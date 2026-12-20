@@ -40,16 +40,6 @@ extension SiteListing {
             return Text("The latest \(EventernoteClient.newestCount) on Eventernote")
         }
     }
-
-    /// What the small print says the list is, after when it was read.
-    var footnote: Text {
-        switch self {
-        case .today:
-            Text("Everything Eventernote lists for this date in Japan, earliest start first, from its public pages — nothing is written back.")
-        case .justAdded:
-            Text("The events most recently added to Eventernote, newest first, from its public pages — some already past, added late. Nothing is written back.")
-        }
-    }
 }
 
 /// One of the site's own lists in full, opened from the Search tab before
@@ -68,6 +58,10 @@ extension SiteListing {
 /// area and has a past in it.
 struct SiteListingView: View {
     @Environment(EventStore.self) private var store
+    /// Where each row's hall stands, for an area held here — see
+    /// ``SearchFilter/holdsArea``.
+    @Environment(VenueRegions.self) private var regions
+    @PlaceNaming private var places
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.scenePhase) private var scenePhase
 
@@ -105,6 +99,12 @@ struct SiteListingView: View {
     /// about again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
     @State private var imagesCheckedSince: Date?
     @State private var openEvent: Event?
+    /// Whether the filter sheet is open — see ``FilterSheet``.
+    @State private var isFiltering = false
+    /// How many of the day's pages are read through by themselves while an
+    /// area is held here — see ``isReadingThrough`` — moved on a run at a
+    /// time by Keep Looking.
+    @State private var readThrough = ListingCache.pageLimit
 
     /// Which list is on screen: changing any of it shows another.
     private struct Shown: Hashable {
@@ -118,7 +118,7 @@ struct SiteListingView: View {
     /// day does not push today's out.
     private var cacheKey: String {
         switch listing {
-        case .today: "site/\(isPickedDay ? "day" : "today")/\(filter.area?.areaID ?? 0)"
+        case .today: "site/\(isPickedDay ? "day" : "today")/\(filter.siteAreaID ?? 0)"
         case .justAdded: "site/new"
         }
     }
@@ -128,7 +128,7 @@ struct SiteListingView: View {
         switch listing {
         case .today:
             let day = day
-            let areaID = filter.area?.areaID
+            let areaID = filter.siteAreaID
             return { page in try await EventernoteClient.shared.events(on: day, areaID: areaID, page: page) }
         case .justAdded:
             // One page, and nothing behind it: never asked for a second.
@@ -138,15 +138,32 @@ struct SiteListingView: View {
 
     private var pageURL: URL? {
         switch listing {
-        case .today: EventernoteClient.pageURL(forEventsOn: day, areaID: filter.area?.areaID)
+        case .today: EventernoteClient.pageURL(forEventsOn: day, areaID: filter.siteAreaID)
         case .justAdded: EventernoteClient.newestEventsURL
         }
     }
 
-    /// The rows the filter leaves, in the site's order. An area was already
-    /// applied by the site.
+    /// The rows the filter leaves, in the site's order. Only what is held here
+    /// is applied: what the site was asked it already applied.
     private var shownEvents: [Event] {
-        filter.holdsRows ? feed.items.filter(filter.matches) : feed.items
+        guard filter.holdsRows else { return feed.items }
+        return feed.items.filter { filter.matches($0, in: regions.prefecture(of: $0)) }
+    }
+
+    /// Whether nothing is on screen only because the halls of what has been
+    /// read are still being placed, or the day's pages still read through —
+    /// not yet a list with nothing in the area.
+    private var isPlacingFirstHalls: Bool {
+        filter.holdsArea && shownEvents.isEmpty && (regions.isPlacing || isReadingThrough || feed.isLoadingMore)
+    }
+
+    /// Whether the day's pages are still being read through by themselves,
+    /// for an area held here: rows held back may never reach the foot that
+    /// reads the next page. A run at a time, as a listing is read
+    /// (``ListingCache/pageLimit``) — a day in one area is a few pages, the
+    /// whole country's many more — then Keep Looking.
+    private var isReadingThrough: Bool {
+        filter.holdsArea && hasRead && feed.hasMore && feed.page < readThrough && feed.moreFailure == nil
     }
 
     var body: some View {
@@ -157,17 +174,28 @@ struct SiteListingView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
         }
-        // Inside the room the capsule leaves, so a notice stands above the
-        // capsule rather than over it — see ``refreshNotices(aboveBar:showing:)``.
+        // So a notice stands above the tab bar — see
+        // ``refreshNotices(aboveBar:showing:)``.
         .refreshNotices(aboveBar: true)
-        // Over the tab bar, in the middle, as Following's stands.
-        .safeAreaInset(edge: .bottom) { controls }
         .washBackground()
         .navigationTitle(title)
         .navigationSubtitle(subtitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { menu }
         .eventPane($openEvent)
+        .sheet(isPresented: $isFiltering) { filterSheet.macSheetSize(.form) }
+        // A row is shown only once its hall is placed, while the area is held
+        // here, so the halls on the list go on being placed — and the day's
+        // pages are read through (``isReadingThrough``), paced as a listing's
+        // pages are.
+        .placingHalls(while: filter.holdsArea) { feed.items }
+        .task(id: filter.holdsArea ? [feed.page, readThrough] : []) {
+            guard isReadingThrough, !feed.isLoadingMore else { return }
+            try? await Task.sleep(for: ListingCache.pace)
+            guard !Task.isCancelled, isReadingThrough, !feed.isLoadingMore else { return }
+            await feed.loadMore()
+            store.remember(feed.items)
+        }
         .task(id: Shown(key: cacheKey, day: day)) { await open() }
         // A list left open while the reader was away is owed the check it
         // made as it opened — and today's is owed the day it now is.
@@ -212,6 +240,8 @@ struct SiteListingView: View {
     /// when that is stale, of another day, or not there at all.
     private func open() async {
         refreshFailure = nil
+        // Another day or area is read through from its own first run.
+        readThrough = ListingCache.pageLimit
         if let cached = ListingCache.shared.entry(for: cacheKey, as: Date.self),
            listing != .today || cached.subject == day {
             show(cached)
@@ -311,8 +341,12 @@ struct SiteListingView: View {
             } else {
                 SearchProgress()
             }
+        } else if isPlacingFirstHalls {
+            SearchProgress()
         } else if shownEvents.isEmpty, filter.isNarrowing {
+            tokenRow
             nothingMatches
+            keepLooking
         } else if feed.items.isEmpty {
             ContentUnavailableView {
                 Label("No Events", systemImage: listing.symbol)
@@ -322,6 +356,7 @@ struct SiteListingView: View {
             .padding(.top, 48)
             failureNote
         } else {
+            tokenRow
             SectionLabel(label: countLabel)
 
             ForEach(shownEvents) { event in
@@ -330,8 +365,9 @@ struct SiteListingView: View {
             }
 
             FeedFooter(feed: feed) { store.remember(feed.items) }
+            keepLooking
             failureNote
-            Footnote(listing.footnote, updated: readAt)
+            Footnote(updated: readAt)
                 .padding(.horizontal, 10)
                 .padding(.top, 6)
         }
@@ -351,45 +387,72 @@ struct SiteListingView: View {
         }
     }
 
+    /// Where reading the day through stopped of itself short of its end, and
+    /// the way on: another run of pages.
+    @ViewBuilder
+    private var keepLooking: some View {
+        if filter.holdsArea, hasRead, feed.hasMore, feed.page >= readThrough, feed.moreFailure == nil,
+           !feed.isLoadingMore {
+            HStack(spacing: 10) {
+                Text("^[\(feed.items.count) result](inflect: true) read so far. The rest may hold more.")
+                    .scalingFont(size: 12.5, weight: .semibold)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Keep Looking") {
+                    readThrough = feed.page + ListingCache.pageLimit
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 11)
+            .panel()
+        }
+    }
+
+    /// What the list is held to, at its head, while it is held to anything.
+    @ViewBuilder
+    private var tokenRow: some View {
+        if filter.isNarrowing {
+            FilterTokens(tokens: filter.tokens(in: places, editing: $filter), open: { isFiltering = true }) {
+                filter = SearchFilter()
+            }
+            .padding(.horizontal, -16)
+            .padding(.bottom, 4)
+        }
+    }
+
     /// Nothing on the list falls within the filter.
     private var nothingMatches: some View {
-        ContentUnavailableView {
-            Label("No Matching Events", systemImage: "line.3.horizontal.decrease.circle")
-        } description: {
-            Text("Nothing on this list falls within the filter. Widen it to see the rest.")
-        } actions: {
-            Button("Clear Filter") {
-                withAnimation(.snappy) { filter = SearchFilter() }
-            }
-            .buttonStyle(.bordered)
-        }
-        .padding(.top, 48)
+        FilterNoMatches(active: filter.tokens(in: places, editing: $filter).count,
+                        ways: filter.loosenings(in: places, editing: $filter))
     }
 
     // MARK: - Controls
 
-    /// The capsule over the tab bar — see ``ListMenu`` — holding the one half
-    /// of the filter this list can be narrowed by, and no order: today's runs
-    /// by the start, and the newest by when each was added.
-    private var controls: some View {
-        ListMenu(describes: "Filter", value: filter.summary) {
-            Section("Filter") {
-                switch listing {
-                case .today: SearchAreaMenu(area: $filter.area)
-                case .justAdded: SearchDateMenu(when: $filter.when)
-                }
+    /// The one half of the filter this list can be narrowed by: today's the
+    /// area, which the site's search answers; the newest whether a date is
+    /// still ahead, held here over its hundred rows.
+    private var filterSheet: some View {
+        FilterSheet(scope: title, isPristine: !filter.isNarrowing,
+                    reset: { filter = SearchFilter() }) {
+            switch listing {
+            case .today: AreaFilterSection(filter: $filter.area, events: nil, overseas: .askedOfSite)
+            case .justAdded: UpcomingPastSection(when: $filter.when)
             }
-        } face: {
-            FilterMenuFace(summary: filter.summary, isNarrowing: filter.isNarrowing)
         }
     }
 
-    /// The page this list was read from, and reading it again — the group a
-    /// performer's or a hall's ⋯ menu ends on. In the navigation bar, since
-    /// the foot of the screen is the capsule's and the tab bar's. Before it,
-    /// on the dated list, the calendar that picks its day.
+    /// The filter, then — on the dated list — the calendar that picks its
+    /// day, then the page this list was read from and reading it again, the
+    /// group a performer's or a hall's ⋯ menu ends on.
     @ToolbarContentBuilder
     private var menu: some ToolbarContent {
+        // No order: today's runs by the start, and the newest by when each
+        // was added.
+        ToolbarItem(placement: .primaryAction) {
+            FilterButton(active: filter.tokens(in: places, editing: $filter).count) { isFiltering = true }
+        }
         if listing == .today {
             ToolbarItem(placement: .primaryAction) {
                 Button("Choose Date", systemImage: "calendar") {
@@ -400,15 +463,10 @@ struct SiteListingView: View {
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Menu {
-                EventernotePageItems(page: pageURL, isRefreshing: running != nil) {
-                    imagesCheckedSince = .now
-                    Task { await refresh(byHand: true) }
-                }
-            } label: {
-                Label("More", systemImage: "ellipsis")
+            EventernotePageMenu(page: pageURL, isRefreshing: running != nil) {
+                imagesCheckedSince = .now
+                Task { await refresh(byHand: true) }
             }
-            .menuOrder(.fixed)
         }
     }
 }
@@ -418,7 +476,9 @@ extension SiteListingView {
     /// wherever the reader is — and Today to go back. A day tapped is taken
     /// at once, as the results day's calendar takes one.
     private var dayPicker: some View {
-        VStack(spacing: 0) {
+        DayPickerPopover {
+            isPickingDay = false
+        } calendar: {
             DatePicker("Date", selection: Binding(
                 get: { shownInPicker },
                 set: { picked in
@@ -426,28 +486,14 @@ extension SiteListingView {
                     choose(picked)
                 }
             ), displayedComponents: .date)
-            .datePickerStyle(.graphical)
-            .labelsHidden()
-            .tint(.brandTint)
             .environment(\.timeZone, Event.publishedZone)
-
-            HStack {
-                Button("Today") {
-                    choose(.now)
-                    isPickingDay = false
-                }
-                .disabled(!isPickedDay)
-                Spacer()
-                Button("Done", systemImage: "checkmark") { isPickingDay = false }
-                    .labelStyle(.iconOnly)
-                    .fontWeight(.semibold)
+        } leading: {
+            Button("Today") {
+                choose(.now)
+                isPickingDay = false
             }
-            .padding(.horizontal, 8)
-            .padding(.bottom, 4)
+            .disabled(!isPickedDay)
         }
-        .padding(12)
-        .frame(width: 340)
-        .presentationCompactAdaptation(.popover)
     }
 
     /// The list moved to the site's day `date` falls on — today's own slot

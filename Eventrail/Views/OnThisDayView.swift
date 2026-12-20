@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Every event the reader went to on today's date in an earlier year
@@ -16,14 +15,13 @@ struct OnThisDayView: View {
     @Environment(\.today) private var today
     /// Which clock the days and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     @State private var openEvent: Event?
     /// The event whose ticket stub is being made.
     @State private var stubEvent: Event?
 
     private var onThisDay: OnThisDay {
-        OnThisDay(events: store.events(of: kept, where: \.inLibrary)) { store.tracking(for: $0) }
+        OnThisDay(events: store.library) { store.tracking(for: $0) }
     }
 
     var body: some View {
@@ -51,9 +49,6 @@ struct OnThisDayView: View {
                         }
                     }
                 }
-
-                Footnote(Text("Events you went to on \(today.dayText) in earlier years, from your own library. Nothing here is read from Eventernote."))
-                    .padding(.horizontal, 6)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
@@ -201,7 +196,7 @@ struct OnThisDayView: View {
     /// applied for — whatever of it was written down.
     private func ticketDetail(_ tracking: Tracking) -> Text {
         var parts: [Text] = []
-        if let price = tracking.price { parts.append(Text(verbatim: price.formatted)) }
+        if let price = tracking.ticketPrice { parts.append(Text(verbatim: price.formatted)) }
         if let won = tracking.wonLottery {
             if !won.round.isEmpty { parts.append(LotteryText.round(of: won)) }
             if won.isLottery, won.applications > 0 {
@@ -316,9 +311,7 @@ struct OnThisDayCard: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .scalingFont(size: 11, weight: .semibold)
-                .foregroundStyle(.tertiary)
+            RowChevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -339,24 +332,11 @@ private struct OnThisDayNote: View {
     let note: String
 
     var body: some View {
-        HStack(alignment: .top, spacing: 9) {
-            Image(systemName: "text.alignleft")
-                .scalingFont(size: 12, weight: .semibold)
-                .foregroundStyle(.tertiary)
-                .padding(.top, 2)
-            Text(note)
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .lineSpacing(2)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(Self.fill, in: .rect(cornerRadius: 18, style: .continuous))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Notes"))
-        .accessibilityValue(Text(note))
+        NoteLabel(note: note)
+            .background(Self.fill, in: .rect(cornerRadius: 18, style: .continuous))
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text("Notes"))
+            .accessibilityValue(Text(note))
     }
 }
 

@@ -7,6 +7,9 @@ import SwiftUI
 /// Read-only, and fed by the phone: the library comes over as a
 /// ``WatchLibrary`` the iPhone app sends (`WatchLink`), so the watch keeps no
 /// store, signs into nothing and asks Eventernote for nothing but flyers.
+///
+/// A copy the phone sends while the app is not up wakes it in the background,
+/// for as long as it takes to keep it and have the complications draw it.
 @main struct EventrailWatchApp: App {
     @State private var library = WatchLibraryStore()
 
@@ -15,5 +18,6 @@ import SwiftUI
             MyEventsView()
                 .environment(library)
         }
+        .backgroundTask(.watchConnectivity) { [library] in await library.receive() }
     }
 }

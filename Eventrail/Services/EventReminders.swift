@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import OSLog
 import UserNotifications
 
 /// A notification ahead of a time of the goods sale the reader wrote down for
@@ -27,8 +26,6 @@ final class EventReminders {
     /// reminders' is.
     static let storageKey = "eventRemindersEnabled"
 
-    private static let log = Logger(subsystem: "moe.shawn.Eventrail", category: "reminders")
-
     /// Whether this device reminds the reader. On until they turn it off: a
     /// time saved with an alert is the reader asking to hear about it.
     var isEnabled: Bool {
@@ -36,11 +33,8 @@ final class EventReminders {
             guard isEnabled != oldValue else { return }
             UserDefaults.standard.set(isEnabled, forKey: Self.storageKey)
             Task {
-                if isEnabled, await center.notificationSettings().authorizationStatus == .notDetermined {
-                    await requestAuthorization()
-                } else {
-                    rescheduleSoon()
-                }
+                if isEnabled { await center.askIfUnanswered() }
+                rescheduleSoon()
             }
         }
     }
@@ -52,7 +46,7 @@ final class EventReminders {
     var goodsLead: Int? {
         didSet {
             guard goodsLead != oldValue else { return }
-            UserDefaults.standard.set(goodsLead ?? Self.noLead, forKey: Self.goodsLeadKey)
+            ReminderLead.store(goodsLead, forKey: Self.goodsLeadKey)
             rescheduleSoon()
         }
     }
@@ -63,9 +57,6 @@ final class EventReminders {
     /// What Settings offers: an event reminder's leads, At the Time
     /// included, since the sale opening is worth hearing about as it opens.
     static let goodsLeads = ReminderLead.choices
-    /// How "none" is written down, apart from nothing written yet, which is
-    /// the default.
-    private static let noLead = -1
 
     /// The event a tapped reminder named, until ``RootView`` opens it. Handed
     /// over by ``LotteryReminders``, the app's one notification delegate.
@@ -73,27 +64,19 @@ final class EventReminders {
 
     @ObservationIgnored private let center = UNUserNotificationCenter.current()
     @ObservationIgnored private weak var store: EventStore?
-    @ObservationIgnored private var pending: Task<Void, Never>?
+    @ObservationIgnored private let scheduling = AfterBurst()
 
     private init() {
         isEnabled = UserDefaults.standard.object(forKey: Self.storageKey) as? Bool ?? true
-        let lead = UserDefaults.standard.object(forKey: Self.goodsLeadKey) as? Int ?? Self.defaultGoodsLead
-        goodsLead = lead < 0 ? nil : lead
+        goodsLead = ReminderLead.stored(forKey: Self.goodsLeadKey, default: Self.defaultGoodsLead)
     }
 
     /// Brings what is scheduled into line with `store` a second from now —
-    /// once after a burst of edits rather than once for each — each run
-    /// waiting for the one before it.
+    /// once after a burst of edits rather than once for each
+    /// (``AfterBurst``).
     func schedule(from store: EventStore) {
         self.store = store
-        let previous = pending
-        previous?.cancel()
-        pending = Task { [weak self] in
-            await previous?.value
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self else { return }
-            await reconcile()
-        }
+        scheduling.run { [weak self] in await self?.reconcile() }
     }
 
     private func rescheduleSoon() {
@@ -106,19 +89,7 @@ final class EventReminders {
         guard isEnabled, let goodsLead,
               ReminderAlert(reminder: reminder, event: event, lead: goodsLead) != nil
         else { return }
-        Task {
-            guard await center.notificationSettings().authorizationStatus == .notDetermined else { return }
-            await requestAuthorization()
-        }
-    }
-
-    private func requestAuthorization() async {
-        do {
-            _ = try await center.requestAuthorization(options: [.alert, .sound])
-        } catch {
-            Self.log.error("Notifications could not be asked for: \(error.localizedDescription, privacy: .public)")
-        }
-        rescheduleSoon()
+        Task { if await center.askIfUnanswered() { rescheduleSoon() } }
     }
 
     /// What is pending made to match the library, and a reminder already
@@ -126,30 +97,13 @@ final class EventReminders {
     /// out or its event has gone.
     private func reconcile() async {
         guard let store else { return }
-        let status = await center.notificationSettings().authorizationStatus
-        let canNotify = status == .authorized || status == .provisional || status == .ephemeral
+        let canNotify = await center.canNotify()
         let events = store.upcoming
-        let clock = TimeDisplay.stored
-
         let due = isEnabled && canNotify
-            ? goodsLead.map { ReminderAlert.due(in: events, tracking: store.tracking(for:), lead: $0, clock: clock) } ?? []
+            ? goodsLead.map {
+                ReminderAlert.due(in: events, tracking: store.tracking(for:), lead: $0, clock: TimeDisplay.stored)
+            } ?? []
             : []
-        let wanted = Dictionary(due.map { ($0.identifier, $0) }) { first, _ in first }
-        let scheduled = await center.pendingNotificationRequests()
-            .filter { $0.identifier.hasPrefix(ReminderAlert.prefix) }
-
-        let gone = scheduled.map(\.identifier).filter { wanted[$0] == nil }
-        if !gone.isEmpty { center.removePendingNotificationRequests(withIdentifiers: gone) }
-
-        let held = Dictionary(scheduled.map { ($0.identifier, $0) }) { first, _ in first }
-        for alert in due where !alert.isScheduled(as: held[alert.identifier]) {
-            do {
-                try await center.add(alert.request)
-            } catch {
-                Self.log.error("A reminder could not be scheduled: \(error.localizedDescription, privacy: .public)")
-            }
-        }
-
         // One whose time has been taken off, or folded into another, has
         // nothing left to say.
         let standing = Set(events.flatMap { event in
@@ -157,16 +111,13 @@ final class EventReminders {
             return ReminderKind.goods.compactMap(record.goodsReminder)
                 .map { ReminderAlert.identifier(of: $0.id, at: event.id) }
         })
-        let spent = await center.deliveredNotifications()
-            .map(\.request.identifier)
-            .filter { $0.hasPrefix(ReminderAlert.prefix) && !standing.contains($0) }
-        if !spent.isEmpty { center.removeDeliveredNotifications(withIdentifiers: spent) }
+        await center.reconcile(due, standing: standing) { $0.hasPrefix(ReminderAlert.prefix) }
     }
 }
 
 /// One notification for one time of the goods sale: what it is about, and
 /// when it comes.
-struct ReminderAlert: Hashable {
+nonisolated struct ReminderAlert: MomentAlert, Hashable {
     let eventID: Event.ID
     let reminderID: EventReminder.ID
     let eventTitle: String
@@ -186,11 +137,11 @@ struct ReminderAlert: Hashable {
     /// and the app next opens.
     static let limit = 20
     /// From how many minutes ahead a notification is no longer urgent.
-    nonisolated static let calmLead = 24 * 60
+    static let calmLead = 24 * 60
 
-    nonisolated static let prefix = "eventReminder."
-    nonisolated static let eventKey = "event"
-    nonisolated static let reminderKey = "reminder"
+    static let prefix = "eventReminder."
+    static let eventKey = "event"
+    static let reminderKey = "reminder"
 
     /// The notification owed for `reminder` on `event` at `now`, `lead`
     /// minutes ahead and printed on `clock`: nil where it is no time of the
@@ -229,49 +180,18 @@ struct ReminderAlert: Hashable {
         return Array(owed.prefix(limit))
     }
 
-    nonisolated static func identifier(of reminder: EventReminder.ID, at event: Event.ID) -> String {
+    static func identifier(of reminder: EventReminder.ID, at event: Event.ID) -> String {
         "\(prefix)\(event).\(reminder.uuidString)"
     }
 
     var identifier: String { Self.identifier(of: reminderID, at: eventID) }
 
-    private var interruptionLevel: UNNotificationInterruptionLevel {
-        isTimeSensitive ? .timeSensitive : .active
-    }
-
-    /// A trigger by interval, since the moment is an instant at the hall
-    /// rather than an hour on whatever clock the phone keeps by then.
-    var request: UNNotificationRequest {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.subtitle = eventTitle
-        content.body = body
-        content.sound = .default
-        content.interruptionLevel = interruptionLevel
-        // One event's stack together, however many times its day has.
-        content.threadIdentifier = "event-reminders-\(eventID)"
-        content.userInfo = [Self.eventKey: eventID, Self.reminderKey: reminderID.uuidString]
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow),
-                                                        repeats: false)
-        return UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
-    }
-
-    /// Whether `request` is this notification as it would be scheduled now —
-    /// within a minute of the same moment, the same words and just as urgent.
-    func isScheduled(as request: UNNotificationRequest?) -> Bool {
-        guard let request,
-              let next = (request.trigger as? UNTimeIntervalNotificationTrigger)?.nextTriggerDate()
-        else { return false }
-        return abs(next.timeIntervalSince(date)) < 60
-            && request.content.title == title
-            && request.content.subtitle == eventTitle
-            && request.content.body == body
-            && request.content.interruptionLevel == interruptionLevel
-            && request.content.categoryIdentifier.isEmpty
-    }
+    /// One event's stack together, however many times its day has.
+    var thread: String { "event-reminders-\(eventID)" }
+    var userInfo: [String: String] { [Self.eventKey: eventID, Self.reminderKey: reminderID.uuidString] }
 }
 
-extension Event {
+nonisolated extension Event {
     /// Whether `reminder` falls by the end of this event's day: as late as one
     /// can be written (``EventReminderView``). An event moved to an earlier day
     /// leaves its reminders where they were written, and they stay to be read.

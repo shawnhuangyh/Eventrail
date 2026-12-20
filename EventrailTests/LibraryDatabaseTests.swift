@@ -47,6 +47,8 @@ struct LibraryDatabaseTests {
                                                                   choices: [won, LotteryChoice(id: id(5))],
                                                                   result: .won(won.id)),
                                                      LotteryEntry(id: id(6)),
+                                                     LotteryEntry(id: id(12), round: "当日券", firstCome: true,
+                                                                  applications: 0, choices: [LotteryChoice(id: id(13))]),
                                                  ],
                                                  note: "front row"), at: earlier)
         archive.favorites["2"] = Stamped(true, at: earlier)
@@ -65,9 +67,14 @@ struct LibraryDatabaseTests {
         archive.followingReads = ["3": Stamped(FollowingRead(fingerprint: listed.listingFingerprint, day: listed.date), at: earlier)]
         archive.follows = ["10": Stamped(true, at: earlier), "11": Stamped(false, at: later)]
         archive.followedPerformers = ["10": PerformerProfile(id: 10, name: "A", reading: "エー", fanCount: 12, slug: "a")]
+        archive.stars = ["10": Stamped(true, at: earlier), "11": Stamped(false, at: later)]
         archive.eventernoteAccount = Stamped("reader", at: earlier)
         archive.eventernoteProfile = LinkedProfile(name: "Reader", avatarURL: URL(string: "https://example.com/a.png"))
         archive.recentSearches = Stamped(["A"], at: earlier)
+        archive.saleRounds = Stamped(SaleRounds.whole([SaleRound(name: "FC先行", isFirstCome: false)]), at: earlier)
+        archive.performerGroups = Stamped([PerformerGroup(name: "MyGO!!!!!", members: ["羊宮妃那", "立石凛"])],
+                                          at: earlier)
+        archive.followOrder = Stamped([11, 10], at: earlier)
         archive.lastImported = earlier
         archive.lastRefreshed = later
         return LibraryArchive().merging(archive)
@@ -83,9 +90,13 @@ struct LibraryDatabaseTests {
         var reads: [Event.ID: FollowingRead]
         var follows: [String: Bool]
         var performers: [String: PerformerProfile]
+        var stars: [String: Bool]
         var account: String?
         var profile: LinkedProfile?
         var searches: [String]
+        var rounds: [SaleRound]?
+        var groups: [PerformerGroup]?
+        var order: [Int]?
 
         init(_ archive: LibraryArchive) {
             events = archive.events
@@ -99,9 +110,13 @@ struct LibraryDatabaseTests {
             reads = (archive.followingReads ?? [:]).mapValues(\.value)
             follows = (archive.follows ?? [:]).mapValues(\.value)
             performers = archive.followedPerformers ?? [:]
+            stars = (archive.stars ?? [:]).mapValues(\.value)
             account = archive.eventernoteAccount?.value ?? nil
             profile = archive.eventernoteProfile
             searches = archive.recentSearches.value
+            rounds = archive.saleRounds?.value
+            groups = archive.performerGroups?.value
+            order = archive.followOrder?.value
         }
     }
 
@@ -138,7 +153,9 @@ struct LibraryDatabaseTests {
         #expect(try context.fetchCount(FetchDescriptor<LibraryEvent>()) == 3)
         #expect(try context.fetchCount(FetchDescriptor<FollowingReadMark>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<FollowedPerformer>()) == 2)
+        #expect(try context.fetchCount(FetchDescriptor<FollowArrangement>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<LibrarySettings>()) == 1)
+        #expect(try context.fetchCount(FetchDescriptor<LibraryRecents>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<LibraryMembership>()) == 0)
         withExtendedLifetime(database) {}
     }
@@ -240,6 +257,61 @@ struct LibraryDatabaseTests {
 
         try LibraryDatabase.deduplicate(in: context)
         #expect(try entries("1", in: context).map(\.uid) == [made.min { $0.uuidString < $1.uuidString }])
+        withExtendedLifetime(database) {}
+    }
+
+    /// Two devices each following a performer before hearing of the other: the
+    /// follow written last is kept, with the star given on the other.
+    @Test func twoRowsForOnePerformerKeepTheStar() throws {
+        let (database, context) = try database()
+        for (followed, starred) in [(later, nil), (earlier, earlier)] as [(Date, Date?)] {
+            let row = FollowedPerformer(actorID: 10)
+            context.insert(row)
+            row.follow = Stamped(true, at: followed)
+            row.star = starred.map { Stamped(true, at: $0) }
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        let kept = try context.fetch(FetchDescriptor<FollowedPerformer>())
+        #expect(kept.map(\.followChanged) == [later])
+        #expect(kept.map(\.star) == [Stamped(true, at: earlier)])
+        withExtendedLifetime(database) {}
+    }
+
+    /// Two devices each arranging the performers before hearing of the other:
+    /// the order given last is kept, and an archive's older one leaves it.
+    @Test func theOrderGivenLastIsKept() throws {
+        let (database, context) = try database()
+        for (ids, given) in [([1, 2, 3], earlier), ([3, 1, 2], later)] {
+            let row = FollowArrangement()
+            context.insert(row)
+            row.order = Stamped(ids, at: given)
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        #expect(try context.fetch(FetchDescriptor<FollowArrangement>()).map(\.actorIDs) == [[3, 1, 2]])
+        var archive = LibraryArchive()
+        archive.followOrder = Stamped([1, 2, 3], at: earlier)
+        #expect(try LibraryDatabase.apply(archive, to: context) == false)
+        #expect(try LibraryDatabase.archive(in: context).followOrder == Stamped([3, 1, 2], at: later))
+        withExtendedLifetime(database) {}
+    }
+
+    /// An archive from before stars says nothing of them, and an older star
+    /// does not go over a later one.
+    @Test func anArchiveWithNoLaterStarLeavesTheStarHeld() throws {
+        let (database, context) = try database()
+        try stored(library(), in: context)
+        var again = library()
+        again.follows?["10"] = Stamped(true, at: later)
+        again.stars = nil
+        try stored(again, in: context)
+        #expect(try LibraryDatabase.archive(in: context).stars?["10"]?.value == true)
+        again.stars = ["10": Stamped(false, at: earlier.addingTimeInterval(-60))]
+        try stored(again, in: context)
+        #expect(try LibraryDatabase.archive(in: context).stars?["10"]?.value == true)
         withExtendedLifetime(database) {}
     }
 
@@ -763,9 +835,9 @@ struct LibraryDatabaseTests {
         withExtendedLifetime(database) {}
     }
 
-    /// A device writes its settings row the first time the reader searches,
-    /// whether or not the other device's has reached it: neither the link nor
-    /// the searches may be lost to the fold.
+    /// A device writes its settings row the first time the reader links an
+    /// account or names a group, whether or not the other device's has reached
+    /// it: neither may be lost to the fold, nor what an older build kept there.
     @Test func twoSettingsRowsKeepWhatEachWroteLast() throws {
         let (database, context) = try database()
         let linked = LibrarySettings()
@@ -774,6 +846,7 @@ struct LibraryDatabaseTests {
         linked.eventernoteProfile = LinkedProfile(name: "Reader")
         let searched = LibrarySettings()
         context.insert(searched)
+        searched.groups = Stamped([PerformerGroup(name: "MyGO!!!!!", members: ["羊宮妃那"])], at: later)
         searched.searches = Stamped(["MyGO"], at: later)
         try context.save()
 
@@ -782,7 +855,77 @@ struct LibraryDatabaseTests {
         #expect(rows.count == 1)
         #expect(rows.first?.account == "reader")
         #expect(rows.first?.eventernoteProfile?.name == "Reader")
+        #expect(rows.first?.groups.value.map(\.name) == ["MyGO!!!!!"])
         #expect(rows.first?.recentSearches == ["MyGO"])
+        withExtendedLifetime(database) {}
+    }
+
+    /// One device searching and another reading the account, before either has
+    /// heard of the other.
+    @Test func twoRowsOfRecentsKeepWhatEachWroteLast() throws {
+        let (database, context) = try database()
+        for (searches, searched, read) in [(["MyGO"], later, earlier), (["Roselia"], earlier, later)] {
+            let row = LibraryRecents()
+            context.insert(row)
+            row.searches = Stamped(searches, at: searched)
+            row.lastImported = read
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        let rows = try context.fetch(FetchDescriptor<LibraryRecents>())
+        #expect(rows.map(\.recentSearches) == [["MyGO"]])
+        #expect(rows.map(\.lastImported) == [later])
+        #expect(rows.map(\.lastRefreshed) == [.distantPast])
+        withExtendedLifetime(database) {}
+    }
+
+    /// Of two accounts the one read last, with nothing of the other.
+    @Test func twoRowsOfRecentsKeepOneAccount() throws {
+        let (database, context) = try database()
+        for (account, read) in [("one", earlier), ("two", later)] {
+            let row = LibraryRecents()
+            context.insert(row)
+            row.account = account
+            row.profile = LinkedProfile(name: account, avatarURL: URL(string: "https://example.com/\(account).png"))
+            row.lastImported = read
+            if account == "one" { row.lastRefreshed = read }
+        }
+        try context.save()
+
+        #expect(try LibraryDatabase.deduplicate(in: context))
+        let rows = try context.fetch(FetchDescriptor<LibraryRecents>())
+        #expect(rows.map(\.account) == ["two"])
+        #expect(rows.first?.profile == LinkedProfile(name: "two", avatarURL: URL(string: "https://example.com/two.png")))
+        #expect(rows.map(\.lastImported) == [later])
+        #expect(rows.map(\.lastRefreshed) == [.distantPast])
+        withExtendedLifetime(database) {}
+    }
+
+    /// What a build before ``LibraryRecents`` kept on the settings is read
+    /// until something later is written, and goes into a backup.
+    @Test func whatAnOlderBuildKeptOnTheSettingsIsRead() throws {
+        let (database, context) = try database()
+        let settings = LibrarySettings()
+        context.insert(settings)
+        settings.searches = Stamped(["MyGO"], at: earlier)
+        settings.lastRefreshed = earlier
+        settings.lastImported = later
+        try context.save()
+
+        let held = try LibraryDatabase.archive(in: context)
+        #expect(held.recentSearches == Stamped(["MyGO"], at: earlier))
+        #expect(held.lastRefreshed == earlier)
+        #expect(held.lastImported == later)
+        // Nothing later in it, so nothing to write.
+        #expect(try LibraryDatabase.apply(held, to: context) == false)
+
+        let row = LibraryRecents()
+        row.searches = Stamped(["Roselia"], at: later)
+        let recents = Recents(row, settings: settings)
+        #expect(recents.searches.value == ["Roselia"])
+        #expect(recents.lastRefreshed == earlier)
+        #expect(Recents(nil, settings: nil).lastImported == nil)
         withExtendedLifetime(database) {}
     }
 

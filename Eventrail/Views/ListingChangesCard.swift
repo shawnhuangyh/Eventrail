@@ -5,8 +5,14 @@ import SwiftUI
 /// The row it was read from printed only what is new, in
 /// ``Color/changedListing``; this says what it replaced, and who left. See
 /// ``EventStore/changesRead(in:)``.
+///
+/// Last, where the 概要 was rewritten since the sheet last showed it, a row
+/// saying how much, which opens the rewrite line by line
+/// (``SummaryEditsView``) — a 概要 runs to forty lines, too long to print
+/// twice here. See ``EventStore/summaryEdits(in:)``.
 struct ListingChangesCard: View {
-    let changes: ListingChanges
+    let changes: ListingChanges?
+    var summary: SummaryEdits?
     /// The clock the sheet prints its times on.
     let clock: TimeDisplay
 
@@ -15,9 +21,12 @@ struct ListingChangesCard: View {
             CardHeader(title: "What Changed", caption: Text("Since you last looked"))
 
             VStack(alignment: .leading, spacing: 12) {
-                ForEach(changes.changes, id: \.self) { change in
-                    row(change)
+                if let changes {
+                    ForEach(changes.changes, id: \.self) { change in
+                        row(change, of: changes)
+                    }
                 }
+                if let summary { summaryRow(summary) }
             }
             .padding(.horizontal, 6)
         }
@@ -28,7 +37,7 @@ struct ListingChangesCard: View {
     }
 
     @ViewBuilder
-    private func row(_ change: ListingChanges.Change) -> some View {
+    private func row(_ change: ListingChanges.Change, of changes: ListingChanges) -> some View {
         let (was, now) = changes.shown(on: clock)
         switch change {
         case .day:
@@ -65,6 +74,31 @@ struct ListingChangesCard: View {
         case let .title(old, new):
             pair("Title", was: old, now: new)
         }
+    }
+
+    /// The 概要 rewritten: how many lines went in and came out, as a diff
+    /// counts them, opening the diff itself.
+    private func summaryRow(_ summary: SummaryEdits) -> some View {
+        NavigationLink(value: summary) {
+            HStack(alignment: .center, spacing: 8) {
+                labelled("Overview") {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("Edited")
+                            .scalingFont(size: 14, weight: .semibold)
+                            .foregroundStyle(Color.changedListing)
+                        SummaryEditCounts(summary: summary)
+                            .scalingFont(size: 12.5, weight: .semibold)
+                    }
+                }
+                Image(systemName: "chevron.right")
+                    .scalingFont(size: 12, weight: .semibold)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Shows what was rewritten")
     }
 
     /// What it was, struck through, and what it is now: on one line where

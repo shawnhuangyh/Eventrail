@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Searches publicly accessible Eventernote pages — its events, its
@@ -6,12 +5,15 @@ import SwiftUI
 /// and the page a link pasted into the field points at. Nothing tagged here is
 /// written back to Eventernote.
 ///
-/// Event results can be narrowed — ahead or past, an area — and run either way
-/// round by date, from the menu in the capsule over the search field; see
+/// Event results can be narrowed — ahead or past, the days, an area — and run
+/// either way round by date, from the filter sheet the bar's filter opens; see
 /// ``SearchFilter`` for which of that the site answers and which is held here.
 struct SearchView: View {
     @Environment(EventStore.self) private var store
-    @Query private var settingsRows: [LibrarySettings]
+    /// Where each row's hall stands, for an area held here — see
+    /// ``SearchFilter/holdsArea``.
+    @Environment(VenueRegions.self) private var regions
+    @PlaceNaming private var places
 
     /// A term handed in from outside the app — Spotlight's Search in App, or
     /// Siri — typed into the field and searched for as if submitted, then let
@@ -31,12 +33,22 @@ struct SearchView: View {
     /// What event results are narrowed to. Kept across searches, as a search
     /// form keeps its fields, until the reader clears it.
     @State private var filter = SearchFilter()
+    /// Whether the filter sheet is open — see ``FilterSheet``.
+    @State private var isFiltering = false
     /// Which way round the event results run. Kept across searches with the
     /// filter.
     @State private var order = SearchOrder.newestFirst
     /// Pages read in a row without one more row surviving the filter — see
     /// ``readOn()``.
     @State private var fruitlessPages = 0
+    /// The reading on going now — see ``readOn()``. A task of its own rather
+    /// than the asking row's: while an area is held here it waits on the
+    /// halls of what it read, and the row that asked can be redrawn, or give
+    /// way to a spinner, meanwhile.
+    @State private var readingOn: Task<Void, Never>?
+    /// Counts each reading on, finished or let go, so the rows at the foot
+    /// ask again for the next.
+    @State private var readOnTurn = 0
     /// Whether the search is still finding the first page worth reading — see
     /// ``firstPage(of:pages:reading:filter:)``.
     @State private var isSkipping = false
@@ -68,13 +80,29 @@ struct SearchView: View {
     }
 
     /// Everything a search is made of: any of it changing starts a new one.
-    /// The filter as a whole, not only what the site is asked: what is held
-    /// here decides which page the reading starts on.
+    /// Not only what the site is asked: what is held here by date decides
+    /// which page the reading starts on. Prefectures held here are not in it
+    /// — they narrow what has been read without reading it again.
     private struct Request: Hashable {
         let term: String
         let scope: SearchScope
-        let filter: SearchFilter
+        let reading: SearchFilter.Reading
         let order: SearchOrder
+    }
+
+    private var asked: Request {
+        Request(term: term, scope: scope, reading: filter.reading, order: order)
+    }
+
+    /// The search the results on screen answer, and when they came: a page
+    /// popped back off them, or the tab come back to, starts the task again,
+    /// and asked again it put the spinner back over everything read and the
+    /// place scrolled to. Nil once another is asked, or where it failed.
+    @State private var answered: (request: Request, at: Date)?
+
+    private var isAnswered: Bool {
+        guard let answered, answered.request == asked else { return false }
+        return answered.at.timeIntervalSinceNow > -Freshness.window
     }
 
     /// How many pages are read for a filter that turns up nothing new in them
@@ -100,12 +128,12 @@ struct SearchView: View {
                     results
                 }
             }
-            // Over the search field, in the middle: the tab's own content
-            // stops short of the field, so the capsule rests just above it,
-            // and the rows scroll clear of it rather than under it.
-            .safeAreaInset(edge: .bottom) {
+            // Event results are narrowed and ordered from the bar.
+            .toolbar {
                 if scope == .events, !term.isEmpty, link == nil {
-                    controls
+                    ToolbarItem(placement: .primaryAction) {
+                        FilterButton(title: "Filter & Sort", active: tokens.count) { isFiltering = true }
+                    }
                 }
             }
             // Beside an open iPhone Duo's fold, events, performers or venues
@@ -135,13 +163,21 @@ struct SearchView: View {
             .navigationDestination(for: VenueDirectory.self) { directory in
                 switch directory {
                 case .browse: VenueDirectoryView()
-                case .prefecture(let prefecture): VenuePrefectureView(prefecture: prefecture)
+                case .prefecture(let prefecture):
+                    VenuePrefectureView(prefecture: prefecture) { path.append(VenueLink.place($0)) }
                 }
             }
             .venueDestination()
             // Beside the results on an open iPhone Duo.
             .eventPane($openEvent)
-            .task(id: Request(term: term, scope: scope, filter: filter, order: order)) { await search() }
+            .task(id: asked) { if !isAnswered { await search() } }
+            .sheet(isPresented: $isFiltering) { filterSheet.macSheetSize(.form) }
+            // A row is shown only once its hall is placed, while the area is
+            // held here, so the halls of what has been read go on being placed.
+            .placingHalls(while: scope == .events && filter.holdsArea) { events.items }
+            // Prefectures changed here read nothing again, so the count of
+            // fruitless pages starts over for what they now leave.
+            .onChange(of: filter.area) { fruitlessPages = 0 }
             .task(id: link) { await readLink(link) }
             .onChange(of: request.wrappedValue, initial: true) { takeRequest() }
         }
@@ -160,24 +196,30 @@ struct SearchView: View {
         if link == nil { store.remember(search: term) }
     }
 
-    /// The bar keeps its title while a search is up on an iPad. Left to hide
-    /// it there, the bar took the large title's leading margin away and left
-    /// the title standing — on the edge of the screen, half off it, whether
-    /// or not the screen was parted beside the results (iPadOS 27.1).
-    private var searchToolbarBehavior: SearchPresentationToolbarBehavior {
-        UIDevice.current.userInterfaceIdiom == .pad ? .avoidHidingContent : .automatic
-    }
+    /// The bar keeps its title, and its filter, while a search is up. Left to
+    /// hide it, an iPhone took the filter away for as long as the results
+    /// were on screen — the bar is the only way to it but the tokens — and
+    /// an iPad took the large title's leading margin away and left the title
+    /// standing on the edge of the screen, half off it, whether or not the
+    /// screen was parted beside the results (iPadOS 27.1).
+    private var searchToolbarBehavior: SearchPresentationToolbarBehavior { .avoidHidingContent }
 
     /// Runs the search the field currently describes.
     ///
     /// `task(id:)` cancels this when the reader types again, so the pause at the
     /// top is what keeps a request from going out per keystroke.
     private func search() async {
+        let asked = asked
         let term = term
         let filter = filter
         let order = order
+        answered = nil
         fruitlessPages = 0
         isSkipping = false
+        // A reading on of the last search's results has nothing to say here.
+        readingOn?.cancel()
+        readingOn = nil
+        readOnTurn += 1
         // A link is opened rather than searched for — see ``readLink(_:)``.
         guard !term.isEmpty, EventernoteLink(in: term) == nil else {
             events.clear()
@@ -188,9 +230,10 @@ struct SearchView: View {
         try? await Task.sleep(for: .milliseconds(350))
         guard !Task.isCancelled else { return }
 
-        switch scope {
+        let failure: String?
+        switch asked.scope {
         case .events:
-            let areaID = filter.area?.areaID
+            let areaID = filter.siteAreaID
             let source: Feed<Event>.Source = { page in
                 try await EventernoteClient.shared.searchEvents(keyword: term, areaID: areaID,
                                                                 order: order, page: page)
@@ -211,15 +254,20 @@ struct SearchView: View {
                 }
             }
             store.remember(events.items)
+            failure = events.failure
         case .performers:
             await performers.load { page in
                 try await EventernoteClient.shared.searchPerformers(keyword: term, page: page)
             }
+            failure = performers.failure
         case .venues:
             await venues.load { page in
                 try await EventernoteClient.shared.searchVenues(keyword: term, page: page)
             }
+            failure = venues.failure
         }
+        guard !Task.isCancelled, failure == nil else { return }
+        answered = (asked, .now)
     }
 
     // MARK: - A link
@@ -230,6 +278,8 @@ struct SearchView: View {
     /// search takes, since `task(id:)` cancels this as the field changes.
     private func readLink(_ link: EventernoteLink?) async {
         guard let link else { return }
+        // Found already, and only come back to.
+        if let linkRead, linkRead.link == link, case .found = linkRead.outcome { return }
         try? await Task.sleep(for: .milliseconds(350))
         guard !Task.isCancelled else { return }
         do {
@@ -295,7 +345,7 @@ struct SearchView: View {
 
     @ViewBuilder
     private var eventResults: some View {
-        if events.isLoading || isSkipping {
+        if events.isLoading || isSkipping || isPlacingFirstHalls {
             SearchProgress()
         } else if let failure = events.failure {
             SearchFailure(message: failure) { await search() }
@@ -303,25 +353,32 @@ struct SearchView: View {
             ContentUnavailableView.search(text: term)
                 .padding(.top, 48)
         } else if events.page > 0, shownEvents.isEmpty, hasEveryMatch {
-            nothingMatches
+            VStack(spacing: 14) {
+                tokenRow
+                nothingMatches
+            }
+            .padding(.vertical, 8)
         } else if shownEvents.isEmpty, !isWaitingOnReader, events.moreFailure == nil {
             // Reading on towards the first row the filter wants. With nothing
             // on screen there is no row to read on from, so it is done here.
             SearchProgress()
-                .task(id: events.items.count) { await readOn() }
+                .task(id: [events.items.count, readOnTurn]) { readOn() }
         } else {
             LazyVStack(alignment: .leading, spacing: 9) {
+                tokenRow
+                    .padding(.horizontal, -16)
+                    .padding(.bottom, 4)
                 SectionLabel(label: resultsLabel)
 
                 ForEach(shownEvents) { event in
                     SearchResultRow(event: event) { openEvent = event }
                         // Held back here, the rows on screen are not the rows
                         // read, so the last few of them read on — and again
-                        // with each page, for as long as they are in view and
-                        // a page adds nothing to them.
-                        .task(id: events.items.count) {
+                        // with each reading on, for as long as they are in
+                        // view and a page adds nothing to them.
+                        .task(id: [events.items.count, readOnTurn]) {
                             if filter.holdsRows {
-                                if shownEvents.suffix(4).contains(where: { $0.id == event.id }) { await readOn() }
+                                if shownEvents.suffix(4).contains(where: { $0.id == event.id }) { readOn() }
                             } else {
                                 await store.pageOn(events, after: event)
                             }
@@ -329,6 +386,11 @@ struct SearchView: View {
                 }
 
                 FeedFooter(feed: events) { store.remember(events.items) }
+                // Waiting on the halls of the page just read, which are
+                // placed before it is judged.
+                if readingOn != nil, !events.isLoadingMore, events.moreFailure == nil {
+                    SearchProgress(compact: true)
+                }
                 if isWaitingOnReader { keepLooking }
             }
             .padding(.horizontal, 16)
@@ -339,9 +401,16 @@ struct SearchView: View {
     // MARK: - Narrowing
 
     /// The rows the filter leaves, in the site's order. Only what is held here
-    /// is applied: an area was already applied by the site.
+    /// is applied: what the site was asked it already applied.
     private var shownEvents: [Event] {
-        filter.holdsRows ? events.items.filter(filter.matches) : events.items
+        guard filter.holdsRows else { return events.items }
+        return events.items.filter { filter.matches($0, in: regions.prefecture(of: $0)) }
+    }
+
+    /// Whether nothing is on screen only because the halls of what has been
+    /// read are still being placed — not yet a search that found nothing.
+    private var isPlacingFirstHalls: Bool {
+        filter.holdsArea && regions.isPlacing && shownEvents.isEmpty
     }
 
     /// Whether every row that could survive the filter has been read: the site
@@ -356,7 +425,7 @@ struct SearchView: View {
     /// reader to say whether to go on.
     private var isWaitingOnReader: Bool {
         filter.holdsRows && !hasEveryMatch && fruitlessPages >= Self.fruitlessLimit
-            && events.moreFailure == nil && !events.isLoadingMore
+            && events.moreFailure == nil && !events.isLoadingMore && readingOn == nil
     }
 
     /// The site's count, or — while rows are held back here — how many of them
@@ -380,14 +449,49 @@ struct SearchView: View {
     /// pages not, the reading stops after ``fruitlessLimit`` of them and waits
     /// on Keep Looking: a site asked too fast stops answering the app
     /// altogether.
-    private func readOn() async {
-        guard filter.holdsRows, !isSkipping, !hasEveryMatch, fruitlessPages < Self.fruitlessLimit,
+    ///
+    /// While the area is held here a page is judged only once the halls on it
+    /// are placed (``placedHalls()``), since a row is shown only once its hall
+    /// is: judged as it landed, every page looked fruitless, and the reading
+    /// raced five pages ahead of the placing and stopped on Keep Looking.
+    ///
+    /// One at a time, in a task of its own (``readingOn``); a reading on
+    /// finished moves ``readOnTurn`` on, and the rows at the foot ask again.
+    private func readOn() {
+        guard readingOn == nil, filter.holdsRows, !isSkipping, !hasEveryMatch,
+              fruitlessPages < Self.fruitlessLimit,
               events.moreFailure == nil, !events.isLoading, !events.isLoadingMore
         else { return }
-        let shown = shownEvents.count
-        await events.loadMore()
-        store.remember(events.items)
-        fruitlessPages = shownEvents.count > shown ? 0 : fruitlessPages + 1
+        let turn = readOnTurn
+        readingOn = Task {
+            let shown = shownEvents.count
+            await events.loadMore()
+            store.remember(events.items)
+            await placedHalls()
+            // A new search has taken over, and owns what is said of it.
+            guard turn == readOnTurn else { return }
+            fruitlessPages = shownEvents.count > shown ? 0 : fruitlessPages + 1
+            readingOn = nil
+            readOnTurn += 1
+        }
+    }
+
+    /// While the area is held here, waits for the halls of the rows read to
+    /// be placed (``SwiftUI/View/placingHalls(while:of:)``) — for as long as
+    /// the placing gets somewhere. A second with none placed and nothing
+    /// placing means it has stopped: the site has stopped answering, or the
+    /// rest can't be placed.
+    private func placedHalls() async {
+        guard filter.holdsArea else { return }
+        var pending = regions.pendingCount(events.items)
+        var stillFor = 0
+        while pending > 0, stillFor < 2 {
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            let now = regions.pendingCount(events.items)
+            stillFor = now < pending || regions.isPlacing ? 0 : stillFor + 1
+            pending = now
+        }
     }
 
     /// The first page of a listing in date order that can hold a row the
@@ -399,6 +503,12 @@ struct SearchView: View {
     /// front of them, since the listing is in order; the first page whose last
     /// row is not is where they begin. Page 1 has already been read and is in
     /// front, or this would not be asked.
+    ///
+    /// Paced as every other read of several pages is (``ListingCache/pace``):
+    /// a dozen pages asked back to back, the first of them straight after
+    /// page 1, is the shape of traffic the site stops answering. The pause
+    /// also ends the search as soon as the field moves on, before the next
+    /// page is asked.
     nonisolated private static func firstPage(
         of source: Feed<Event>.Source, pages: Int, reading order: SearchOrder, filter: SearchFilter
     ) async throws -> Int {
@@ -406,6 +516,7 @@ struct SearchView: View {
         var high = max(pages, 2)
         while low < high {
             let middle = (low + high) / 2
+            try await Task.sleep(for: ListingCache.pace)
             let page = try await source(middle)
             guard let last = page.items.last else {
                 // Past the end the site actually holds: look nearer.
@@ -421,44 +532,39 @@ struct SearchView: View {
         return low
     }
 
-    /// The capsule over the search field — see ``ListMenu`` — holding the filter
-    /// and the order. Its face says what the results are held to while they are
-    /// held to anything, so a short list is never a mystery.
-    private var controls: some View {
-        ListMenu(describes: "Filter and Sort", value: Text("\(filter.summary), \(Text(order.label))")) {
-            // Both halves of the filter a level down, each a row with its
-            // icon and what it is set to, beside the order's own rows. In
-            // each, the choice that holds nothing back stands above a divider
-            // and the ones that do below it.
-            Section("Filter") {
-                SearchDateMenu(when: $filter.when)
-                SearchAreaMenu(area: $filter.area)
-            }
-            Section("Sort") {
-                ForEach(SearchOrder.allCases, id: \.self) { choice in
-                    Toggle(isOn: menuChoice($order, choice)) {
-                        Label(choice.label, systemImage: choice.systemImage)
-                    }
-                }
-            }
-        } face: {
-            FilterMenuFace(summary: filter.summary, isNarrowing: filter.isNarrowing, sorts: true)
+    /// Ahead or past, the days, the location, and the order — no counts, since only
+    /// the pages read are known here.
+    private var filterSheet: some View {
+        FilterSheet(scope: Text("\(Text("Search")) · \(Text(verbatim: term))"),
+                    isPristine: !filter.isNarrowing, reset: { filter = SearchFilter() }) {
+            UpcomingPastSection(when: $filter.when)
+            // The site's listing reaches back, so the days do too.
+            DateFilterSection(filter: $filter.date, events: nil)
+            AreaFilterSection(filter: $filter.area, events: nil, overseas: .askedOfSite)
+            SortSection(selection: $order, options: SearchOrder.allCases, label: \.label)
         }
     }
 
-    /// Nothing the site sent survives the filter.
-    private var nothingMatches: some View {
-        ContentUnavailableView {
-            Label("No Matching Events", systemImage: "line.3.horizontal.decrease.circle")
-        } description: {
-            Text("Nothing Eventernote found for this search falls within the filter. Widen it to see the rest.")
-        } actions: {
-            Button("Clear Filter") {
-                withAnimation(.snappy) { filter = SearchFilter() }
+    /// What the results are held to, under the field's scopes, while they are
+    /// held to anything.
+    @ViewBuilder
+    private var tokenRow: some View {
+        if filter.isNarrowing {
+            FilterTokens(tokens: tokens,
+                         note: order == .newestFirst ? nil : Text(order.label),
+                         open: { isFiltering = true }) {
+                filter = SearchFilter()
             }
-            .buttonStyle(.bordered)
         }
-        .padding(.top, 48)
+    }
+
+    private var tokens: [FilterToken] { filter.tokens(in: places, editing: $filter) }
+
+    /// Nothing the site sent survives the filter: a way back for each part of
+    /// it, then all of it.
+    private var nothingMatches: some View {
+        FilterNoMatches(active: tokens.count, ways: filter.loosenings(in: places, editing: $filter))
+            .padding(.horizontal, 16)
     }
 
     /// Where the reading stopped short of the end, and the way on.
@@ -470,7 +576,7 @@ struct SearchView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Keep Looking") {
                 fruitlessPages = 0
-                Task { await readOn() }
+                readOn()
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
@@ -541,7 +647,7 @@ struct SearchView: View {
 
     // MARK: - Before a search
 
-    private var recentSearches: [String] { settingsRows.first?.recentSearches ?? [] }
+    private var recentSearches: [String] { store.recentSearches }
 
     private var startingPoints: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -557,37 +663,32 @@ struct SearchView: View {
                         .textCase(.uppercase)
                         .foregroundStyle(.tertiary)
                     Spacer()
-                    Button("Clear") { store.clearRecentSearches() }
-                        .scalingFont(size: 12, weight: .medium)
-                        .buttonStyle(.plain)
-                        .foregroundStyle(Color.brandTint)
+                    Button { store.clearRecentSearches() } label: {
+                        Text("Clear")
+                            .scalingFont(size: 12, weight: .medium)
+                            .foregroundStyle(Color.brandTint)
+                            .widerTapArea()
+                    }
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal, 4)
 
                 FlowLayout(spacing: 8) {
                     ForEach(recentSearches, id: \.self) { recent in
-                        Button(recent) { query = recent }
-                            .font(.system(size: 13, weight: .medium))
-                            .buttonStyle(.plain)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 9)
-                            .capsulePanel()
+                        // Padded inside the button: outside it, only the
+                        // word took a tap, and the pill round it none.
+                        Button { query = recent } label: {
+                            Text(verbatim: recent)
+                                .font(.system(size: 13, weight: .medium))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 9)
+                                .contentShape(.capsule)
+                        }
+                        .buttonStyle(.plain)
+                        .capsulePanel()
                     }
                 }
             }
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Searching public Eventernote pages")
-                    .scalingFont(size: 13.5, weight: .semibold)
-                Text("Results come from publicly accessible event pages. Nothing you tag here is written back to Eventernote.")
-                    .scalingFont(size: 12)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .panel()
-            .padding(.top, 6)
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 10)
@@ -646,9 +747,7 @@ private struct StartingPointRow: View {
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            Image(systemName: "chevron.right")
-                .scalingFont(size: 11, weight: .semibold)
-                .foregroundStyle(.tertiary)
+            RowChevron()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
@@ -680,53 +779,6 @@ struct SearchResultRow: View {
         .onTapGesture(perform: open)
         .marksEventBeside(event.id)
         .panel()
-    }
-}
-
-/// The Date submenu of the capsule over a list of the site's events — whether
-/// an event is still ahead, held here over the rows read. The choice that
-/// holds nothing back stands above a divider, and the ones that do below it.
-///
-/// Shared by the search results and the newest events behind the Search tab,
-/// so the two cannot drift apart.
-struct SearchDateMenu: View {
-    @Binding var when: SearchFilter.When
-
-    var body: some View {
-        Menu {
-            Toggle(isOn: menuChoice($when, .any)) { Text(SearchFilter.When.any.label) }
-            Section {
-                ForEach(SearchFilter.When.allCases.filter { $0 != .any }, id: \.self) { option in
-                    Toggle(isOn: menuChoice($when, option)) { Text(option.label) }
-                }
-            }
-        } label: {
-            Label("Date", systemImage: "calendar")
-            Text(when.label)
-        }
-    }
-}
-
-/// The Area submenu of the capsule over a list of the site's events — one of
-/// its areas, asked of the site as its `area_id`. Laid out as
-/// ``SearchDateMenu`` is.
-///
-/// Shared by the search results and today's events behind the Search tab.
-struct SearchAreaMenu: View {
-    @Binding var area: SearchFilter.Area?
-
-    var body: some View {
-        Menu {
-            Toggle(isOn: menuChoice($area, nil)) { Text("Anywhere") }
-            Section {
-                ForEach(SearchFilter.Area.all, id: \.self) { option in
-                    Toggle(isOn: menuChoice($area, option)) { Text(option.label) }
-                }
-            }
-        } label: {
-            Label("Area", systemImage: "map")
-            Text(area?.label ?? "Anywhere")
-        }
     }
 }
 

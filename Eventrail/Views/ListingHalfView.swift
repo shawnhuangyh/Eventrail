@@ -27,6 +27,17 @@ nonisolated enum ListingSubject: Hashable {
         case .venue(let name): event.venue == name
         }
     }
+
+    /// Whether one of the reader's events counts for this subject: a hall as
+    /// ``includes(_:)`` has it, a performer through the reader's `groups` —
+    /// read as `counting` says, or with none as their own page reads it, every
+    /// event they were at (``PerformerGroups/counts(_:on:counting:)``).
+    func counts(_ event: Event, groups: PerformerGroups, counting: PerformerCounting?) -> Bool {
+        switch self {
+        case .performer(let name): groups.counts(name, on: event, counting: counting)
+        case .venue: includes(event)
+        }
+    }
 }
 
 /// One half of a listing in full — every upcoming date, or everything already
@@ -102,7 +113,10 @@ struct ListingHalfView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 10) {
-                VStack(spacing: 0) {
+                // Lazy, since it is a row coming on screen that reads the next
+                // page: built all at once, every row asked at once, and See
+                // All read the listing to its end in one burst.
+                LazyVStack(spacing: 0) {
                     ForEach(Array(events.enumerated()), id: \.element.id) { index, event in
                         if index > 0 { Divider().opacity(0.45).padding(.leading, 17) }
                         AppearanceRow(event: event, subject: subject) { openEvent = event }

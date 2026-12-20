@@ -1,3 +1,4 @@
+import CryptoKit
 import SwiftUI
 import WidgetKit
 
@@ -189,6 +190,43 @@ struct LotteryTile: View {
     }
 }
 
+/// A payment's deadline as a calendar tile, as a round's results day is drawn:
+/// filled red once it is under 72 hours away, the app's blue before — on the
+/// clock the deadline is printed on.
+struct PaymentTile: View {
+    let payment: WidgetPayment
+    let now: Date
+
+    var body: some View {
+        let urgent = payment.isUrgent(asOf: now)
+        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+        VStack(spacing: 1) {
+            Text(verbatim: payment.due.formatted(.gregorian(in: payment.timeZone).month(.abbreviated)))
+                .font(.system(size: 8.5, weight: .bold))
+                .kerning(0.5)
+                .textCase(.uppercase)
+                .opacity(0.85)
+            // The figure alone, as a round's: formatted as a date it is 21日
+            // in Japanese and Chinese.
+            Text(verbatim: Calendar.gregorian(in: payment.timeZone).component(.day, from: payment.due).formatted())
+                .font(.system(size: 15, weight: .bold))
+                .monospacedDigit()
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .frame(width: 36, height: 40)
+        .foregroundStyle(urgent ? AnyShapeStyle(.white) : AnyShapeStyle(Color.brandTint))
+        .background {
+            if urgent {
+                shape.fill(Color.red)
+            } else {
+                shape.fill(Color.trackInterest.opacity(0.14))
+            }
+        }
+        .widgetAccentable()
+    }
+}
+
 extension Color {
     /// The design's orange and green at full strength in either appearance,
     /// for what is filled behind white type — the out tile, the Won button.
@@ -248,12 +286,17 @@ enum WidgetText {
         return date.formatted(style)
     }
 
-    /// "17:00", "5:00" — the AM or PM left off, as the compact island leaves
-    /// it, for the round accessory, which has room for five characters.
-    static func clock(_ date: Date, in zone: TimeZone) -> String {
-        var style = Date.FormatStyle().hour(.defaultDigits(amPM: .omitted)).minute()
+    /// When a payment must be made by: "Today 23:59", "Tomorrow 23:59", else
+    /// "Nov 25 23:59" — on `zone`'s clock.
+    static func deadline(_ date: Date, in zone: TimeZone, asOf now: Date) -> String {
+        let calendar = Calendar.gregorian(in: zone)
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                           to: calendar.startOfDay(for: date)).day ?? 0
+        let clock = time(date, in: zone)
+        guard !(0...1).contains(days) else { return "\(relative(days: days)) \(clock)" }
+        var style = Date.FormatStyle.dateTime.month(.abbreviated).day()
         style.timeZone = zone
-        return date.formatted(style)
+        return "\(date.formatted(style)) \(clock)"
     }
 
     /// "Oct 20", with the year only where it is not this one.
@@ -287,8 +330,13 @@ nonisolated enum WidgetFlyers {
         URL.cachesDirectory.appending(path: "Flyers", directoryHint: .isDirectory)
     }
 
-    private static func file(for id: String) -> URL {
-        folder.appending(path: "\(id).jpg", directoryHint: .notDirectory)
+    /// Named by the address as well as the event: given another, an event has
+    /// another flyer, and the one kept under the old one was drawn for the
+    /// rest of its week. That one goes as ``prune()`` finds it.
+    private static func file(for id: String, at url: URL) -> URL {
+        let digest = SHA256.hash(data: Data(url.absoluteString.utf8))
+            .prefix(6).map { String(format: "%02x", $0) }.joined()
+        return folder.appending(path: "\(id)-\(digest).jpg", directoryHint: .notDirectory)
     }
 
     /// The kept copy of each flyer named, by event — fetched where none is
@@ -299,7 +347,7 @@ nonisolated enum WidgetFlyers {
         prune()
         return await withTaskGroup(of: (String, URL?).self) { group in
             for (id, url) in wanted {
-                group.addTask { (id, await file(for: id, at: url)) }
+                group.addTask { (id, await fetched(for: id, at: url)) }
             }
             var files: [String: URL] = [:]
             for await (id, file) in group {
@@ -309,8 +357,8 @@ nonisolated enum WidgetFlyers {
         }
     }
 
-    private static func file(for id: String, at url: URL) async -> URL? {
-        let file = file(for: id)
+    private static func fetched(for id: String, at url: URL) async -> URL? {
+        let file = file(for: id, at: url)
         let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if let modified, -modified.timeIntervalSinceNow < window { return file }
         let request = URLRequest(url: url, timeoutInterval: 10)
@@ -334,21 +382,6 @@ nonisolated enum WidgetFlyers {
             if let modified, -modified.timeIntervalSinceNow > 4 * window {
                 try? FileManager.default.removeItem(at: file)
             }
-        }
-    }
-}
-
-// MARK: - Midnights
-
-nonisolated extension Calendar {
-    /// The next `count` midnights after `now` on this calendar's clock — when
-    /// a widget's day count moves on.
-    func midnights(after now: Date, count: Int) -> [Date] {
-        var midnight = startOfDay(for: now)
-        return (0 ..< count).compactMap { _ in
-            guard let next = date(byAdding: .day, value: 1, to: midnight) else { return nil }
-            midnight = next
-            return next
         }
     }
 }

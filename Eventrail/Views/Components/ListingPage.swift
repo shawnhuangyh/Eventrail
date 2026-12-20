@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// What a performer's or a hall's page reads from Eventernote: who or what it
@@ -262,17 +261,24 @@ struct ListingPageHeader<Subtitle: View>: View {
 /// upcoming date sits at the front of it. That is what lets the page split
 /// the listing in two and still count the upcoming half honestly while the
 /// past half is still paging in.
-struct ListingSections<Subject: Codable & Sendable>: View {
+struct ListingSections<Subject: Codable & Sendable, Cards: View>: View {
     @Environment(EventStore.self) private var store
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
-    /// The library, which "You attended" is counted over rather than over the
-    /// listing read so far, so the number is the whole of it however little
-    /// of the listing has been paged in.
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     let subject: ListingSubject
     let listing: ListingRead<Subject>
     @Binding var openEvent: Event?
+    /// What the page adds of its own over who is billed there most — a
+    /// performer's group, or the groups they are in.
+    @ViewBuilder let cards: Cards
+
+    init(subject: ListingSubject, listing: ListingRead<Subject>, openEvent: Binding<Event?>,
+         @ViewBuilder cards: () -> Cards) {
+        self.subject = subject
+        self.listing = listing
+        _openEvent = openEvent
+        self.cards = cards()
+    }
 
     /// How much of each half a section shows before sending the rest to a
     /// screen of its own. Enough to say what is coming and what has just
@@ -329,13 +335,14 @@ struct ListingSections<Subject: Codable & Sendable>: View {
         } else {
             statistics
             section(half: .upcoming, count: hasEveryUpcoming ? upcoming.count : nil,
-                    events: upcoming, hasMore: hasMoreUpcoming)
+                    events: upcoming, hasMore: hasMoreUpcoming, isWhole: hasEveryUpcoming)
             // The count is left off while pages are still coming: a heading
             // that said "12" beside a listing the reader can keep scrolling
             // would be counting the reading, not the performer or the hall.
             section(half: .past, count: feed.hasMore ? nil : past.count,
-                    events: past, hasMore: hasMorePast)
+                    events: past, hasMore: hasMorePast, isWhole: !feed.hasMore)
             FeedFooter(feed: feed) { store.remember(feed.items) }
+            cards
             if !billedMost.isEmpty { billedMostCard }
             if let refreshFailure = listing.refreshFailure {
                 RefreshFailureNote(message: refreshFailure)
@@ -359,14 +366,18 @@ struct ListingSections<Subject: Codable & Sendable>: View {
         .padding(.horizontal, 18)
     }
 
-    /// How many of the library's events the reader went to here — see
-    /// ``ListingSubject/includes(_:)`` — opening what they were
+    /// How many of the library's events the reader went to here — over the
+    /// library rather than the listing read so far, so the number is the whole
+    /// of it however little of the listing has been paged in — a member's
+    /// counting the events their group was billed for alone, see
+    /// ``ListingSubject/counts(_:groups:counting:)`` — opening what they were
     /// (``AttendedHistoryView``) where there are any. Not offering this page
     /// again from there, since it is the page underneath.
     @ViewBuilder
     private var attendedTile: some View {
-        let count = store.events(of: kept, where: \.inLibrary).count {
-            store.hasAttended($0) && subject.includes($0)
+        let groups = store.performerGroups
+        let count = store.library.count {
+            store.hasAttended($0) && subject.counts($0, groups: groups, counting: nil)
         }
         let tile = StatTile(tint: .trackAttended, value: count.formatted(), label: "You attended")
         if count > 0 {
@@ -388,7 +399,7 @@ struct ListingSections<Subject: Codable & Sendable>: View {
     // MARK: - The halves
 
     private func section(
-        half: ListingHalfView.Half, count: Int?, events: [Event], hasMore: Bool
+        half: ListingHalfView.Half, count: Int?, events: [Event], hasMore: Bool, isWhole: Bool
     ) -> some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             CardHeader(title: half.title(of: subject), count: count) {
@@ -396,9 +407,19 @@ struct ListingSections<Subject: Codable & Sendable>: View {
             }
             .padding(.horizontal, 17)
             .padding(.top, 16)
-            .padding(.bottom, events.isEmpty ? 0 : 5)
+            .padding(.bottom, !events.isEmpty ? 5 : isWhole ? 0 : 16)
 
-            if events.isEmpty {
+            if !events.isEmpty {
+                ForEach(
+                    Array(events.prefix(Self.sectionLimit).enumerated()), id: \.element.id
+                ) { index, event in
+                    if index > 0 { Divider().opacity(0.45).padding(.leading, 12) }
+                    AppearanceRow(event: event, subject: subject) { openEvent = event }
+                        .task { await store.pageOn(feed, after: event) }
+                }
+            } else if isWhole {
+                // Not said of a past still behind pages nobody has read, all
+                // of those read being dates ahead: See All goes on to it.
                 Text(half.emptyNote)
                     .scalingFont(size: 12)
                     .foregroundStyle(.secondary)
@@ -407,14 +428,6 @@ struct ListingSections<Subject: Codable & Sendable>: View {
                     .padding(.horizontal, 17)
                     .padding(.top, 8)
                     .padding(.bottom, 17)
-            } else {
-                ForEach(
-                    Array(events.prefix(Self.sectionLimit).enumerated()), id: \.element.id
-                ) { index, event in
-                    if index > 0 { Divider().opacity(0.45).padding(.leading, 12) }
-                    AppearanceRow(event: event, subject: subject) { openEvent = event }
-                        .task { await store.pageOn(feed, after: event) }
-                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -490,9 +503,7 @@ struct ListingSections<Subject: Codable & Sendable>: View {
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                            Image(systemName: "chevron.right")
-                                .scalingFont(size: 11, weight: .semibold)
-                                .foregroundStyle(.tertiary)
+                            RowChevron()
                         }
                         .padding(.horizontal, 4)
                         .padding(.vertical, 8)
@@ -507,21 +518,18 @@ struct ListingSections<Subject: Codable & Sendable>: View {
         .padding(.horizontal, 18)
     }
 
-    // MARK: - Provenance
+    // MARK: - When it was read
 
     private var footnote: some View {
-        Group {
-            switch subject {
-            case .performer:
-                Footnote(Text("Appearances come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back."),
-                         updated: listing.readAt)
-            case .venue:
-                Footnote(Text("Venue details and events come from publicly accessible Eventernote pages. The map is drawn from the published address — nothing is written back."),
-                         updated: listing.readAt)
-            }
-        }
-        .padding(.horizontal, 26)
-        .padding(.top, 2)
+        Footnote(updated: listing.readAt)
+            .padding(.horizontal, 26)
+            .padding(.top, 2)
+    }
+}
+
+extension ListingSections where Cards == EmptyView {
+    init(subject: ListingSubject, listing: ListingRead<Subject>, openEvent: Binding<Event?>) {
+        self.init(subject: subject, listing: listing, openEvent: openEvent) { EmptyView() }
     }
 }
 

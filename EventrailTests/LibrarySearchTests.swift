@@ -36,6 +36,18 @@ struct LibrarySearchTests {
         #expect(!LibrarySearch("daylight").matches(event, note: ""))
     }
 
+    /// A word is found as whole characters: not inside an emoji sequence,
+    /// nor a letter under a mark it takes, as a search by character would
+    /// not find it either — and found again past a place where it was not.
+    @Test func aWordIsFoundAsWholeCharacters() {
+        #expect(!LibrarySearch("👨").matches(folded: LibrarySearch.folded("a👨‍👩‍👧b")))
+        #expect(LibrarySearch("👨‍👩‍👧").matches(folded: LibrarySearch.folded("a👨‍👩‍👧b")))
+        #expect(LibrarySearch("👨").matches(folded: LibrarySearch.folded("👨‍👩‍👧 and 👨")))
+        #expect(!LibrarySearch("e").matches(folded: "cafe\u{301}"))
+        #expect(LibrarySearch("バ").matches(folded: LibrarySearch.folded("ハルとバル")))
+        #expect(!LibrarySearch("ハ").matches(folded: LibrarySearch.folded("バル")))
+    }
+
     @Test func nothingTypedIsEverything() {
         #expect(LibrarySearch("   ").isEmpty)
         #expect(LibrarySearch("").matches(show, note: ""))

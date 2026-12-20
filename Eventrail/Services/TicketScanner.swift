@@ -113,6 +113,7 @@ nonisolated extension TicketScan {
         // The column the price heads the foot of: the class, then the seat.
         if let priceLine, seat == nil || seatClass == nil {
             let block = Self.column(above: priceLine, in: lines).map { Self.row(from: $0, in: lines) }
+                .filter { !Self.isLabel($0) }
             if let index = block.firstIndex(where: Self.namesClass) {
                 var printed = block[index]
                 var rest = block[(index + 1)...]
@@ -265,8 +266,14 @@ nonisolated extension TicketScan {
     /// or number — A席（特製グッズ付き）, 一般指定席, 全席指定.
     private static func namesClass(_ text: String) -> Bool {
         let name = withoutBrackets(withoutPrice(text))
-        return name.contains("席") && name.count <= 16 && !isFinePrint(text)
+        return name.contains("席") && name.count <= 16 && !isFinePrint(text) && !isLabel(text)
             && !name.contains(/[0-9]+\s*(?:列|番)/)
+    }
+
+    /// Whether a line is a label with nothing after it, its answer printed
+    /// under it: 座席 and 席種 have 席 in them too, and were read as the class.
+    private static func isLabel(_ text: String) -> Bool {
+        text.wholeMatch(of: /(?:お?座席(?:番号)?|席番|席種(?:名)?|券種)\s*:?/) != nil
     }
 
     /// Whether a line names a part of the hall or a place in it.

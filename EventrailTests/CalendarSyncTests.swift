@@ -38,6 +38,39 @@ struct CalendarSyncTests {
         #expect(!CalendarSync.isDate(day.addingTimeInterval(24 * 60 * 60), inSameDayAs: day, in: shanghai))
     }
 
+    // MARK: - How long an entry runs
+
+    @Test func anEntryRunsFromTheStartToTheEnd() {
+        let starts = Fixtures.date(2027, 5, 9, 18, 0), ends = Fixtures.date(2027, 5, 9, 21, 0)
+        let span = CalendarSync.span(of: Fixtures.event(startsAt: starts, endsAt: ends))
+        #expect(span.start == starts && span.end == ends)
+
+        let open = CalendarSync.span(of: Fixtures.event(startsAt: starts))
+        #expect(open.start == starts && open.end == starts.addingTimeInterval(Event.assumedLength))
+    }
+
+    /// EventKit refuses an entry that ends before it starts, and the refusal
+    /// ended the whole mirror.
+    @Test func anEntryNeverEndsBeforeItStarts() {
+        let starts = Fixtures.date(2027, 5, 9, 23, 0)
+        // Past midnight, kept on the evening's own day by an older build.
+        let late = CalendarSync.span(of: Fixtures.event(startsAt: starts, endsAt: Fixtures.date(2027, 5, 9, 5, 0)))
+        #expect(late.start == starts && late.end == Fixtures.date(2027, 5, 10, 5, 0))
+        // Left behind on the day the event moved from.
+        let left = CalendarSync.span(of: Fixtures.event(startsAt: starts, endsAt: Fixtures.date(2027, 5, 2, 5, 0)))
+        #expect(left.start == starts && left.end == starts.addingTimeInterval(Event.assumedLength))
+    }
+
+    /// An end printed without a start can fall on the day before, on the
+    /// reader's clock.
+    @Test func anEndWithoutAStartIsStillTheDayAlone() {
+        let angeles = calendar("America/Los_Angeles")
+        let event = Fixtures.event(date: Fixtures.date(2027, 5, 9), endsAt: Fixtures.date(2027, 5, 9, 12, 0))
+        let span = CalendarSync.span(of: event, in: angeles)
+        #expect(span.start == CalendarSync.floatingDay(of: event, in: angeles))
+        #expect(span.end == span.start)
+    }
+
     // MARK: - Which entries go
 
     private func page(_ id: String) -> URL {

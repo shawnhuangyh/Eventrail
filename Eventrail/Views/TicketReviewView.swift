@@ -14,18 +14,28 @@ import SwiftUI
 ///
 /// Nothing starts picked: a pick is the reader saying they were there, and a
 /// list found already ticked is not that. Select All is one tap.
+///
+/// A past event whose win was never marked paid (``Tracking/winAwaitsPayment``)
+/// is offered too, tagged Not Paid: no ticket, so not attended, and nothing
+/// else asks. Picked, its win is marked paid and issued
+/// (``Tracking/recordTicket(at:)``); left, it stays as it is.
 struct TicketReviewView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     @AppStorage(TicketReviewView.reviewedKey) private var reviewed: Double = 0
+    @AppStorage(TicketReviewView.unpaidReviewedKey) private var unpaidReviewed: Double = 0
 
     /// When the reader last went through the events awaiting a ticket, in
     /// seconds since the reference date, so My Events offers only what has
     /// come since (``EventStore/awaitingTickets(_:since:)``). Per device, like
     /// the switches: a second device asks once for itself.
     static let reviewedKey = "ticketsReviewed"
+    /// When the reader last went through the past events whose win was never
+    /// marked paid, apart from ``reviewedKey``: nothing before this build
+    /// offered them, so every one already over is asked about once.
+    static let unpaidReviewedKey = "unpaidWinsReviewed"
 
     /// What is offered, read once as the sheet opens: the list does not
     /// shrink under the reader's thumb as the picks are written.
@@ -38,15 +48,16 @@ struct TicketReviewView: View {
 
     private var allIDs: Set<Event.ID> { Set(events.map(\.id)) }
 
+    /// The events offered for a win never marked paid, read once as the sheet
+    /// opens, as ``events`` is.
+    @State private var unpaid: Set<Event.ID> = []
+
     var body: some View {
         NavigationStack {
             List(selection: $selection.listSelection()) {
                 Section {
                     heading
-                        .listRowInsets(EdgeInsets(top: 4, leading: 20, bottom: 16, trailing: 20))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                        .selectionDisabled()
+                        .headRow(EdgeInsets(top: 4, leading: 20, bottom: 16, trailing: 20))
                 }
                 .listSectionSpacing(0)
 
@@ -54,7 +65,7 @@ struct TicketReviewView: View {
                     Section {
                         ForEach(group.events) { event in
                             EventRowContent(event: event, detail: event.shown(on: timeDisplay).timeDetail) {
-                                EmptyView()
+                                if unpaid.contains(event.id) { NotPaidTag() }
                             }
                             .panel()
                             .pickedByClickOnMac(true, isPicked: selection.contains(event.id)) {
@@ -105,16 +116,21 @@ struct TicketReviewView: View {
         }
         .interactiveDismissDisabled(!selection.isEmpty)
         .opensFromOutside()
+        .onAppear {
+            unpaid = Set(events.filter { store.tracking(for: $0).winAwaitsPayment }.map(\.id))
+        }
     }
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Which of these did you go to?")
                 .scalingFont(size: 20, weight: .bold)
-            Text("Each one picked counts as attended. Its round can be filled in later from the event's Ticket Details.")
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            if !unpaid.isEmpty {
+                Text("A win tagged Not Paid was never marked paid. Picked, it is marked paid.")
+                    .scalingFont(size: 13)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -131,7 +147,22 @@ struct TicketReviewView: View {
     private func save() {
         store.recordTickets(for: events.filter { selection.contains($0.id) })
         reviewed = Date.now.timeIntervalSinceReferenceDate
+        unpaidReviewed = reviewed
         dismiss()
+    }
+}
+
+/// Not Paid, beside a past event whose win was never marked paid — as the
+/// event sheet's ticket tile says it once the event is over.
+private struct NotPaidTag: View {
+    var body: some View {
+        Text("Not Paid")
+            .font(.system(size: 10.5, weight: .semibold))
+            .foregroundStyle(Color.trackInterest)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 4)
+            .background(Color.trackInterest.opacity(0.12), in: .capsule)
+            .fixedSize()
     }
 }
 

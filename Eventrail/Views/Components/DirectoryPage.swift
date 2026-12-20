@@ -27,7 +27,11 @@ final class DirectoryPage {
     /// stale — the app's own doing, so the notice it answers is said only
     /// where it failed.
     func open() async -> RefreshNotice? {
-        if content == nil { content = ListingCache.shared.directory(for: key) }
+        if content == nil {
+            let kept = await ListingCache.shared.directory(for: key)
+            // A read asked for meanwhile may have landed first.
+            if content == nil { content = kept }
+        }
         if content?.isFresh == true { return nil }
         return await refresh()
     }
@@ -55,10 +59,10 @@ final class DirectoryPage {
         do {
             var page = try await read()
             page.readAt = started
-            ListingCache.shared.store(page, for: key)
             content = page
             failure = nil
             refreshFailure = nil
+            await ListingCache.shared.store(page, for: key)
             return .updated
         } catch {
             let reason = error.localizedDescription
@@ -86,5 +90,36 @@ struct DirectoryContent<Rows: View>: View {
         } else {
             SearchProgress()
         }
+    }
+}
+
+extension View {
+    /// What every screen of a ``DirectoryPage`` does with it: opened as the
+    /// screen comes up — and again as `opening` changes, where one screen
+    /// holds two — and read again from the ⋯ menu, beside `site`, the page it
+    /// was read from.
+    func directoryScreen(_ page: DirectoryPage, at site: URL?, opening id: some Hashable = 0) -> some View {
+        modifier(DirectoryScreen(page: page, site: site, id: id))
+    }
+}
+
+private struct DirectoryScreen<ID: Hashable>: ViewModifier {
+    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
+    let page: DirectoryPage
+    let site: URL?
+    let id: ID
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    EventernotePageMenu(page: site, isRefreshing: page.isReading) {
+                        Task { notices?.report(await page.refresh(), byHand: true) }
+                    }
+                }
+            }
+            .task(id: id) {
+                if let notice = await page.open() { notices?.report(notice, byHand: false) }
+            }
     }
 }

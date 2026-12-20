@@ -153,14 +153,33 @@ nonisolated struct Event: Identifiable, Hashable, Codable, Sendable {
         isDetailed && (detailFormat ?? 0) >= Event.currentDetailFormat
     }
 
+    /// What ``detailFormat`` is on a copy read from the page that a listing
+    /// row has since moved. Below every format an import reads.
+    private static let movedDetailFormat = 0
+
+    /// Whether the page behind this copy is owed another read whenever the
+    /// event falls: a listing row moved it to another day or hall
+    /// (``merging(_:)``), and only its page says the rest. Its sheet reads
+    /// the page as it opens, however lately this device last did.
+    var isOwedRead: Bool { isDetailed && detailFormat == Event.movedDetailFormat }
+
     /// Orders the library. A day with no published start time sorts to its
     /// own morning rather than to whatever the reader's zone calls midnight.
     var sortDate: Date { startsAt ?? date }
 
     /// Upcoming until its day is over: an event announced without a start time
     /// should not drop into Past at the stroke of midnight.
-    var isUpcoming: Bool {
-        dayEnds > .now
+    var isUpcoming: Bool { isUpcoming(at: .now) }
+
+    /// Whether ``dayEnds`` is still to come at `now`. Its calendar is asked
+    /// only about a day that may be ending: every list in the app asks this of
+    /// the whole library, several times a drawing, and nine hundred days'
+    /// ends are half a millisecond each time. No day is two days long.
+    func isUpcoming(at now: Date) -> Bool {
+        let age = now.timeIntervalSince(date)
+        if age < 0 { return true }
+        if age >= 48 * 60 * 60 { return false }
+        return dayEnds > now
     }
 
     /// Upcoming until its day is over everywhere on Earth — the last hour
@@ -346,13 +365,17 @@ nonisolated extension Event {
     }
 
     /// "OCTOBER 2026" for the group header.
+    ///
+    /// A month and a year printed alone, so on the Gregorian calendar the
+    /// events are grouped by, in the reader's language: on the reader's own
+    /// calendar a phone set to the Japanese one headed October with the year
+    /// 8, a Buddhist one with 2569, and a Chinese one with a lunar month —
+    /// while Tickets' Done, headed by when a round finished, said 2026.
     var monthGroupLabel: String {
-        formatted(.dateTime.month(.wide).year()).localizedUppercase
+        formatted(Self.monthGroupStyle).localizedUppercase
     }
 
-    var monthGroupKey: DateComponents {
-        calendar.dateComponents([.year, .month], from: date)
-    }
+    fileprivate static let monthGroupStyle = Date.FormatStyle.gregorian().month(.wide).year()
 
     /// The written date this is published on, as an instant the reader's own
     /// calendar puts on that day.
@@ -427,6 +450,14 @@ nonisolated extension Event {
     /// gone from it, and keeping the old one would show it forever. The
     /// hall's address and capacity are the exception either way, since they
     /// come from a second page whose failure the import shrugs off.
+    ///
+    /// A gap is filled only from what is still true of the copy printing it.
+    /// A row that has moved the event keeps the clocks on its new day — the
+    /// old day's start was what My Events, the calendar entry and every
+    /// countdown went by until the page was next read — and one in another
+    /// hall keeps nothing of the old hall's: its address placed the new hall
+    /// on the map, and its id opened the old one's page. Either way the page
+    /// is owed a read (``isOwedRead``).
     func merging(_ imported: Event) -> Event {
         // Which zone the clock on the page is read in is this device's answer
         // rather than the site's — every import reads ``publishedZone`` and
@@ -439,6 +470,10 @@ nonisolated extension Event {
         func page<Value>(_ new: Value?, _ old: Value?) -> Value? {
             isWholePage ? new : new ?? old
         }
+        let staysPut = isInTheHall(of: imported)
+        let days = isWholePage ? 0 : daysMoved(to: imported)
+        let held = moved(byDays: days)
+        let hasMoved = isDetailed && !isWholePage && (!staysPut || days != 0)
 
         return Event(
             id: id,
@@ -447,13 +482,13 @@ nonisolated extension Event {
             venue: imported.venue,
             // A list row has no venue detail; a re-import of one must not blank
             // out what the venue's page already supplied.
-            venueDetail: imported.venueDetail ?? venueDetail,
-            venueAddress: imported.venueAddress ?? venueAddress,
-            placeID: page(imported.placeID, placeID),
+            venueDetail: imported.venueDetail ?? (staysPut ? venueDetail : nil),
+            venueAddress: imported.venueAddress ?? (staysPut ? venueAddress : nil),
+            placeID: page(imported.placeID, staysPut ? placeID : nil),
             date: imported.date,
-            doorsOpen: page(imported.doorsOpen, doorsOpen),
-            startsAt: page(imported.startsAt, startsAt),
-            endsAt: page(imported.endsAt, endsAt),
+            doorsOpen: page(imported.doorsOpen, held.doorsOpen),
+            startsAt: page(imported.startsAt, held.startsAt),
+            endsAt: page(imported.endsAt, held.endsAt),
             timeZone: imported.timeZone,
             listedAttendees: page(imported.listedAttendees, listedAttendees),
             // A list row bills its names alone, where the page links each to
@@ -471,9 +506,45 @@ nonisolated extension Event {
             imageURL: isWholePage || !isDetailed ? page(imported.imageURL, imageURL) : imageURL ?? imported.imageURL,
             sourceURL: imported.sourceURL,
             isDetailed: imported.isDetailed || isDetailed,
-            detailFormat: imported.detailFormat ?? detailFormat,
+            detailFormat: hasMoved ? Event.movedDetailFormat : imported.detailFormat ?? detailFormat,
             readAt: imported.readAt ?? readAt
         )
+    }
+
+    /// Whether `other` is held in the hall this copy is: by the site's own id
+    /// for it where both carry one, else by the name, however it is spaced.
+    ///
+    /// An event that is over has moved nowhere: another name for its hall is
+    /// the hall renamed, which the site prints on every event it ever held.
+    /// Taken for a move, a history of them lost its halls' addresses, and no
+    /// refresh reads a past event's page again.
+    private func isInTheHall(of other: Event) -> Bool {
+        if let placeID, let there = other.placeID { return placeID == there }
+        return EventMove.sameHall(venue, other.venue) || !other.isUpcoming
+    }
+
+    /// How many days after this copy's `other` puts the event, as each hall's
+    /// clock names the day — counted on one calendar, so a zone between the
+    /// two moves nothing by itself.
+    private func daysMoved(to other: Event) -> Int {
+        guard date != other.date || timeZone != other.timeZone else { return 0 }
+        let calendar = calendar
+        let was = CalendarDay(date, in: calendar), now = CalendarDay(other.date, in: other.calendar)
+        return calendar.dateComponents([.day], from: was.date(in: calendar), to: now.date(in: calendar)).day ?? 0
+    }
+
+    /// This copy with its times `days` later: the same clocks at the hall, an
+    /// end past midnight still the morning after.
+    private func moved(byDays days: Int) -> Event {
+        guard days != 0 else { return self }
+        func later(_ time: Date?) -> Date? {
+            time.flatMap { calendar.date(byAdding: .day, value: days, to: $0) }
+        }
+        var event = self
+        event.doorsOpen = later(doorsOpen)
+        event.startsAt = later(startsAt)
+        event.endsAt = later(endsAt)
+        return event
     }
 
     /// Whether another read of the page found nothing this copy does not
@@ -524,5 +595,33 @@ nonisolated extension Event {
     static func namesHall(_ venue: String) -> Bool {
         let name = venue.trimmingCharacters(in: .whitespacesAndNewlines)
         return !name.isEmpty && !name.hasPrefix("!_")
+    }
+}
+
+/// Names events' months as ``Event/monthGroupLabel`` does, formatting each
+/// month once: a list grouped by month named every event's month at every
+/// redraw, and formatting a date costs several times reading its month.
+///
+/// Read on the calendar the label is formatted on, in each event's zone, so
+/// two events share a label exactly where their labels would read the same.
+nonisolated struct MonthGroupLabels {
+    private var calendar = Event.monthGroupStyle.calendar
+    private var known: [Month: String] = [:]
+
+    private struct Month: Hashable {
+        let era: Int
+        let year: Int
+        let month: Int
+    }
+
+    mutating func label(of event: Event) -> String {
+        if calendar.timeZone != event.timeZone { calendar.timeZone = event.timeZone }
+        let parts = calendar.dateComponents([.era, .year, .month], from: event.date)
+        guard let year = parts.year, let month = parts.month else { return event.monthGroupLabel }
+        let key = Month(era: parts.era ?? 0, year: year, month: month)
+        if let label = known[key] { return label }
+        let label = event.monthGroupLabel
+        known[key] = label
+        return label
     }
 }

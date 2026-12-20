@@ -300,14 +300,25 @@ nonisolated struct EventernoteClient: Sendable {
     /// them, reads each hall's page once rather than once an event: the run
     /// of requests the site stops answering. A page asked for while another
     /// read of it is on its way waits for that one.
+    ///
+    /// A read that failed is asked for once more, by the next event there: one
+    /// dropped connection otherwise cost every event at the hall its address
+    /// for the whole run. Once, so a hall whose page never loads is not asked
+    /// about for each of its events.
     actor HallPages {
         private var pages: [Int: Task<HallPage, any Error>] = [:]
+        private var retried: Set<Int> = []
 
         func page(_ id: Int, read: @escaping @Sendable () async throws -> HallPage) async throws -> HallPage {
             if let asked = pages[id] { return try await asked.value }
             let asking = Task { try await read() }
             pages[id] = asking
-            return try await asking.value
+            do {
+                return try await asking.value
+            } catch {
+                if retried.insert(id).inserted { pages[id] = nil }
+                throw error
+            }
         }
     }
 

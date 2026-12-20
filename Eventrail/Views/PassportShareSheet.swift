@@ -13,6 +13,9 @@ nonisolated enum PassportCard: Hashable, Identifiable {
     case venues
     case lotteries
     case spending
+    /// A whole year as one long picture — no card on the page, but made of
+    /// them (``PassportReviewRow``).
+    case review(Int)
 
     var id: Self { self }
 
@@ -26,7 +29,14 @@ nonisolated enum PassportCard: Hashable, Identifiable {
         case .venues: "Top Venues"
         case .lotteries: "Lottery Entries"
         case .spending: "Ticket Spending"
+        case .review: "Year in Review"
         }
+    }
+
+    /// Whether this is a year's picture: several screens long, and so scrolled
+    /// through before it is sent rather than shrunk until it fits.
+    var isReview: Bool {
+        if case .review = self { true } else { false }
     }
 }
 
@@ -99,30 +109,36 @@ struct PassportShareButton: View {
 /// a `Map` is the one thing ``PassportCardImage`` cannot draw, and comes out
 /// blank.
 struct PassportMapPicture {
-    let snapshot: MKMapSnapshotter.Snapshot
+    let image: UIImage
 
     /// What the map is of, and its proportion on the card.
     struct Request {
-        let region: MKCoordinateRegion
+        let rect: MKMapRect
         let aspect: CGFloat
     }
 
     /// The map `request` asks for, as wide as the card drawn as a picture,
     /// in `scheme` — or nil where it could not be drawn, offline say.
-    static func take(_ request: Request, scheme: ColorScheme) async -> PassportMapPicture? {
+    ///
+    /// At `displayScale`, the screen's own: Maps refuses any other, and asked
+    /// for at the picture's three, an iPad's came out with no map.
+    static func take(_ request: Request, scheme: ColorScheme,
+                     displayScale: CGFloat) async -> PassportMapPicture? {
         let width = PassportCardImage.cardWidth
         let options = MKMapSnapshotter.Options()
-        options.region = request.region
         options.size = CGSize(width: width, height: width / request.aspect)
-        let configuration = MKStandardMapConfiguration(elevationStyle: .flat)
+        // As the card works its own frame out, so the bubbles land where the
+        // country is drawn (``PassportCountryMap``).
+        options.mapRect = PassportMapFrame.fitted(request.rect, to: options.size)
+        let configuration = MKStandardMapConfiguration(elevationStyle: .flat, emphasisStyle: .muted)
         configuration.pointOfInterestFilter = .excludingAll
         options.preferredConfiguration = configuration
         options.traitCollection = UITraitCollection { traits in
             traits.userInterfaceStyle = scheme == .dark ? .dark : .light
-            traits.displayScale = PassportCardImage.scale
+            traits.displayScale = displayScale
         }
         guard let snapshot = try? await MKMapSnapshotter(options: options).start() else { return nil }
-        return PassportMapPicture(snapshot: snapshot)
+        return PassportMapPicture(image: snapshot.image)
     }
 }
 
@@ -194,6 +210,7 @@ enum PassportCardImage {
 struct PassportShareSheet<Card: View>: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.displayScale) private var displayScale
 
     let card: PassportCard
     let scope: PassportScope
@@ -201,16 +218,26 @@ struct PassportShareSheet<Card: View>: View {
     let drawing: AnyHashable
     /// The card's map, where it has one.
     let map: PassportMapPicture.Request?
-    /// The card, handed its map as a picture where it has one.
-    @ViewBuilder let content: (PassportMapPicture?) -> Card
+    /// Whether the picture leaves what the tickets cost to the reader to put
+    /// in (``includesSpending``).
+    var offersSpending = false
+    /// The card, handed its map as a picture where it has one, and whether
+    /// what the tickets cost goes in.
+    @ViewBuilder let content: (PassportMapPicture?, _ spending: Bool) -> Card
 
     @State private var drawn: Drawn?
+    /// Off each time the sheet opens: a year's picture is made to be shown to
+    /// others. Held here rather than by the Passport, which the sheet opened
+    /// on as it had been before — the switch one way and the picture the
+    /// other.
+    @State private var includesSpending = false
     /// Counted up as each save lands, for the tap and the word that say so.
     @State private var saves = 0
 
     private struct Key: Hashable {
         let drawing: AnyHashable
         let scheme: ColorScheme
+        let spending: Bool
     }
 
     private struct Drawn {
@@ -222,11 +249,21 @@ struct PassportShareSheet<Card: View>: View {
     private static var files: PictureFolder { PictureFolder(name: "Passport Cards") }
 
     var body: some View {
-        let key = Key(drawing: drawing, scheme: colorScheme)
+        let key = Key(drawing: drawing, scheme: colorScheme, spending: offersSpending && includesSpending)
         VStack(spacing: 0) {
             header
             preview
                 .savedToPhotosNote(saves: saves)
+            if offersSpending {
+                Toggle(isOn: $includesSpending) {
+                    Text("Include ticket spending")
+                        .font(.system(size: 15, weight: .medium))
+                }
+                .tint(Color.brandTint)
+                .padding(.horizontal, 24)
+                .padding(.top, 12)
+                .padding(.bottom, 4)
+            }
             PictureFileButtons(file: drawn?.key == key ? drawn?.file : nil, saves: $saves)
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
@@ -258,21 +295,22 @@ struct PassportShareSheet<Card: View>: View {
     }
 
     /// The picture as it will be saved, scaled down to fit the sheet — never
-    /// up past its own size.
+    /// up past its own size, and a long one to its width alone.
     private var preview: some View {
         GeometryReader { proxy in
             if let image = drawn?.image {
                 let room = CGSize(width: proxy.size.width - 48, height: proxy.size.height - 24)
-                let fit = max(0.1, min(1, room.width / image.size.width, room.height / image.size.height))
-                let shape = RoundedRectangle(cornerRadius: 22 * fit, style: .continuous)
-                Image(uiImage: image)
-                    .resizable()
-                    .frame(width: image.size.width * fit, height: image.size.height * fit)
-                    .clipShape(shape)
-                    .overlay { shape.strokeBorder(Color.panelRim, lineWidth: 1) }
-                    .shadow(color: .black.opacity(0.14), radius: 18, y: 10)
-                    .frame(width: proxy.size.width, height: proxy.size.height)
-                    .accessibilityLabel(Text(card.title))
+                let across = min(1, room.width / image.size.width)
+                if card.isReview {
+                    ScrollView {
+                        picture(image, fit: max(0.1, across))
+                            .padding(.vertical, 12)
+                            .frame(width: proxy.size.width)
+                    }
+                } else {
+                    picture(image, fit: max(0.1, min(across, room.height / image.size.height)))
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                }
             } else {
                 ProgressView()
                     .frame(width: proxy.size.width, height: proxy.size.height)
@@ -280,15 +318,26 @@ struct PassportShareSheet<Card: View>: View {
         }
     }
 
+    private func picture(_ image: UIImage, fit: CGFloat) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22 * fit, style: .continuous)
+        return Image(uiImage: image)
+            .resizable()
+            .frame(width: image.size.width * fit, height: image.size.height * fit)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(Color.panelRim, lineWidth: 1) }
+            .shadow(color: .black.opacity(0.14), radius: 18, y: 10)
+            .accessibilityLabel(Text(card.title))
+    }
+
     /// Draws the picture for `key` and writes it to a file, throwing away the
     /// one it replaces.
     private func draw(_ key: Key) async {
         var picture: PassportMapPicture?
         if let map {
-            picture = await PassportMapPicture.take(map, scheme: key.scheme)
+            picture = await PassportMapPicture.take(map, scheme: key.scheme, displayScale: displayScale)
             guard !Task.isCancelled else { return }
         }
-        guard let image = PassportCardImage.render(content(picture), scope: scope, scheme: key.scheme),
+        guard let image = PassportCardImage.render(content(picture, key.spending), scope: scope, scheme: key.scheme),
               let file = try? await Self.files.write(image, named: fileName)
         else { return }
         guard !Task.isCancelled else {

@@ -5,8 +5,8 @@ import SwiftUI
 /// General is what a reader sets once and lives with — the language and the
 /// currency, light or dark, the two switches that carry the library
 /// somewhere else of theirs (their other devices and their calendar), and
-/// the reminders — of a results day, and on an iPhone of a Live Activity
-/// ready to start. Backup is the copy they keep themselves. Advanced is what
+/// the notifications, every one of them on a screen of its own behind a
+/// single row. Backup is the copy they keep themselves. Advanced is what
 /// most readers never touch: how halls are placed, on a screen of its own,
 /// and the pages kept from Eventernote, which
 /// are nobody's record and so stay off the cards holding the reader's own.
@@ -27,11 +27,9 @@ struct SettingsView: View {
     @Environment(FollowedDates.self) private var followed
     @Environment(VenueRegions.self) private var venues
     @Environment(\.dismiss) private var dismiss
+    /// Asked how notifications stand, for the Notifications row — see
+    /// ``NotificationSettingsView``.
     private let reminders = LotteryReminders.shared
-    private let activityReminders = ActivityReminders.shared
-    private let eventReminders = EventReminders.shared
-    private let newDateAlerts = NewDateAlerts.shared
-    private let changeAlerts = ChangeAlerts.shared
 
     @State private var isConfirmingDeleteAll = false
     @State private var isConfirmingClearCache = false
@@ -43,6 +41,10 @@ struct SettingsView: View {
     /// from `exported` being nil, which is also the moment before a file is on
     /// disk: a failure is said and can be tried again, not left dimmed.
     @State private var exportFailure: String?
+    /// The ``EventStore/revision`` ``exported`` was archived at: coming back
+    /// from a screen pushed over this one runs ``prepareExport()`` again, and
+    /// with nothing changed the file on disk is already the library.
+    @State private var exportedRevision: Int?
     /// The last write of the backup file set going — see ``prepareExport()``.
     @State private var lastExportWrite: Task<Result<URL, any Error>, Never>?
     /// The save panel a Mac exports the backup through — see ``exportRow``.
@@ -76,7 +78,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
-                    section("General") {
+                    SettingSection("General") {
                         localeRow
                         SettingRowDivider()
                         appearanceRow
@@ -87,28 +89,13 @@ struct SettingsView: View {
                         SettingRowDivider()
                         calendarRow(store: $store)
                         SettingRowDivider()
-                        remindersRow
+                        notificationsRow
                         SettingRowDivider()
-                        deadlineAlertRow
+                        ticketRoundsRow
                         SettingRowDivider()
-                        eventRemindersRow
-                        SettingRowDivider()
-                        goodsAlertRow
-                        // An iPhone's alone: an iPad and a Mac show no Live
-                        // Activities to be reminded of.
-                        if ActivityReminders.isOffered {
-                            SettingRowDivider()
-                            activityRemindersRow
-                        }
-                        SettingRowDivider()
-                        changeAlertsRow
-                        // Not a Mac's, which runs no background refresh.
-                        if NewDateAlerts.isOffered {
-                            SettingRowDivider()
-                            newDateAlertsRow
-                        }
+                        performerGroupsRow
                     }
-                    section("Backup") {
+                    SettingSection("Backup") {
                         exportRow
                         SettingRowDivider()
                         restoreRow
@@ -120,17 +107,17 @@ struct SettingsView: View {
                     .task(id: store.revision) { await prepareExport() }
                     .choosingBackup($isChoosingBackup)
 
-                    section("Advanced") {
+                    SettingSection("Advanced") {
                         venueLocationsRow
                         SettingRowDivider()
                         cacheRow
                     }
-                    section("About") {
+                    SettingSection("About") {
                         aboutRow
                         SettingRowDivider()
                         welcomeRow
                     }
-                    section("Danger Zone") {
+                    SettingSection("Danger Zone") {
                         deleteAllButton
                     }
                 }
@@ -162,22 +149,6 @@ struct SettingsView: View {
         .standsAsSettings(covered: isReplayingWelcome)
     }
 
-    // MARK: - The shape of the screen
-
-    /// A heading and the one card under it. Rows that share a card share
-    /// a question.
-    private func section<Rows: View>(
-        _ title: LocalizedStringKey,
-        @ViewBuilder rows: () -> Rows
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(label: title)
-                .padding(.top, 14)
-            VStack(spacing: 0, content: rows)
-                .panel()
-        }
-    }
-
     // MARK: - General
 
     /// How the app looks and speaks on this device, and the two switches that
@@ -189,15 +160,19 @@ struct SettingsView: View {
     /// ``LocaleSettingsView``. Just a chevron: with three answers behind it,
     /// naming one here would say only a third.
     private var localeRow: some View {
-        NavigationLink {
-            LocaleSettingsView()
-        } label: {
-            SettingRowLabel("globe", "Locale") {
-                SettingRowChevron()
-            }
-            .settingRowPadding()
-        }
-        .buttonStyle(.plain)
+        SettingLink("globe", "Locale") { LocaleSettingsView() }
+    }
+
+    /// The rounds a sale runs through, the reader's own among the five, on a
+    /// screen of their own — see ``TicketRoundsView``.
+    private var ticketRoundsRow: some View {
+        SettingLink("ticket", "Ticket Rounds") { TicketRoundsView() }
+    }
+
+    /// Who is in each of the reader's performer groups, and how a group and
+    /// its members are counted — see ``PerformerGroupsView``.
+    private var performerGroupsRow: some View {
+        SettingLink("person.3", "Performer Groups") { PerformerGroupsView() }
     }
 
     private static let systemSettings = URL(string: UIApplication.openSettingsURLString)!
@@ -288,10 +263,7 @@ struct SettingsView: View {
             SettingRowLabel("calendar", "Calendar Sync",
                      status: calendarStatus, needsAttention: true) {
                 if calendarDenied {
-                    Link("Open Settings", destination: Self.systemSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
+                    OpenSettingsLink(destination: Self.systemSettings)
                 }
             }
         }
@@ -332,211 +304,17 @@ struct SettingsView: View {
         return true
     }
 
-    /// On until the reader turns it off — see ``LotteryReminders``. The
-    /// system's prompt comes as a results day is written down; turned back on
-    /// here with nothing asked yet, the switch asks.
-    private var remindersRow: some View {
-        @Bindable var reminders = reminders
-        return Toggle(isOn: $reminders.isEnabled) {
-            SettingRowLabel("bell", "Lottery Reminders",
-                            status: remindersStatus, needsAttention: true) {
-                if remindersStatus != nil {
-                    Link("Open Settings", destination: Self.notificationSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
+    /// Every notification the app sends, on a screen of its own — see
+    /// ``NotificationSettingsView``. Just a chevron, as Locale's: seven
+    /// answers behind it, none of them the row's to name. It speaks up only
+    /// where a switch behind it is on and the system refuses the app
+    /// notifications, so the refusal isn't hidden one screen down.
+    private var notificationsRow: some View {
+        SettingLink("app.badge", "Notifications",
+                    status: NotificationSettingsView.isRefused ? Text("Notifications are off in Settings") : nil) {
+            NotificationSettingsView()
         }
-        .settingSwitch()
-        .settingRowPadding()
         .task { await reminders.refreshAuthorization() }
-    }
-
-    private static let notificationSettings = URL(string: UIApplication.openNotificationSettingsURLString)!
-
-    /// How long before a lottery round's application deadline, or a won
-    /// round's payment deadline, its notification comes — one answer for
-    /// every round, rather than one asked on each
-    /// (``LotteryReminders/deadlineLead``). Chosen from a menu
-    /// on the value, as Translate Into is, for the same reason; dimmed while
-    /// the switch above it, which governs it, is off.
-    private var deadlineAlertRow: some View {
-        @Bindable var reminders = reminders
-        return SettingRowLabel("hourglass", "Deadline Alert") {
-            Menu {
-                Picker("Deadline Alert", selection: $reminders.deadlineLead) {
-                    Text("No Alert").tag(Int?.none)
-                    Divider()
-                    ForEach(LotteryReminders.deadlineLeads, id: \.self) { lead in
-                        Text(verbatim: ReminderLead.label(of: lead)).tag(Int?.some(lead))
-                    }
-                }
-                // The choices in the menu itself, as Translate Into's are.
-                .pickerStyle(.inline)
-            } label: {
-                SettingRowValue(deadlineLeadName, accessory: "chevron.up.chevron.down")
-                    .fixedSize()
-            }
-            .buttonStyle(.plain)
-        }
-        .settingRowPadding()
-        .disabled(!reminders.isEnabled)
-        .opacity(reminders.isEnabled ? 1 : 0.4)
-        .sensoryFeedback(.selection, trigger: reminders.deadlineLead)
-    }
-
-    private var deadlineLeadName: Text {
-        reminders.deadlineLead.map { Text(verbatim: ReminderLead.label(of: $0)) } ?? Text("No Alert")
-    }
-
-    /// On until the reader turns it off — see ``EventReminders``: the times
-    /// of the goods sale at the hall. Asks, turned back on with nothing asked
-    /// yet, as the results-day switch does.
-    private var eventRemindersRow: some View {
-        @Bindable var eventReminders = eventReminders
-        let isRefused = eventReminders.isEnabled && reminders.authorization == .denied
-        return Toggle(isOn: $eventReminders.isEnabled) {
-            SettingRowLabel("bag", "Goods Sale Reminders",
-                            status: isRefused ? Text("Notifications are off in Settings") : nil,
-                            needsAttention: true) {
-                if isRefused {
-                    Link("Open Settings", destination: Self.notificationSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// How long before a time of the goods sale its notification comes — one
-    /// answer for every time (``EventReminders/goodsLead``), as Deadline Alert
-    /// is for the rounds; dimmed while the switch above it is off.
-    private var goodsAlertRow: some View {
-        @Bindable var eventReminders = eventReminders
-        return SettingRowLabel("alarm", "Goods Sale Alert") {
-            Menu {
-                Picker("Goods Sale Alert", selection: $eventReminders.goodsLead) {
-                    Text("No Alert").tag(Int?.none)
-                    Divider()
-                    ForEach(EventReminders.goodsLeads, id: \.self) { lead in
-                        Text(verbatim: ReminderLead.label(of: lead)).tag(Int?.some(lead))
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                SettingRowValue(eventReminders.goodsLead.map { Text(verbatim: ReminderLead.label(of: $0)) }
-                                    ?? Text("No Alert"),
-                                accessory: "chevron.up.chevron.down")
-                    .fixedSize()
-            }
-            .buttonStyle(.plain)
-        }
-        .settingRowPadding()
-        .disabled(!eventReminders.isEnabled)
-        .opacity(eventReminders.isEnabled ? 1 : 0.4)
-        .sensoryFeedback(.selection, trigger: eventReminders.goodsLead)
-    }
-
-    /// On until the reader turns it off — see ``ActivityReminders``. Asks,
-    /// turned back on with nothing asked yet, as the results-day switch does.
-    private var activityRemindersRow: some View {
-        @Bindable var activityReminders = activityReminders
-        let refusal = activityRemindersRefusal
-        return Toggle(isOn: $activityReminders.isEnabled) {
-            SettingRowLabel("clock.badge", "Live Activity Reminders",
-                            status: refusal?.status, needsAttention: true) {
-                if let refusal {
-                    Link("Open Settings", destination: refusal.mend)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// Only a refusal the reader can mend, and where: notifications off, on
-    /// the app's notification page, or Live Activities off, on the app's own
-    /// page, where their switch is.
-    private var activityRemindersRefusal: (status: Text, mend: URL)? {
-        guard activityReminders.isEnabled else { return nil }
-        if reminders.authorization == .denied {
-            return (Text("Notifications are off in Settings"), Self.notificationSettings)
-        }
-        if !EventActivities.shared.isEnabled {
-            return (Text("Live Activities are off in Settings"), Self.appSettings)
-        }
-        return nil
-    }
-
-    private static let appSettings = URL(string: UIApplication.openSettingsURLString)!
-
-    /// On until the reader turns it off — see ``ChangeAlerts``. Asks, turned
-    /// back on with nothing asked yet, as the results-day switch does.
-    private var changeAlertsRow: some View {
-        @Bindable var changeAlerts = changeAlerts
-        let isRefused = changeAlerts.isEnabled && reminders.authorization == .denied
-        return Toggle(isOn: $changeAlerts.isEnabled) {
-            SettingRowLabel("calendar.badge.exclamationmark", "Change Alerts",
-                            status: isRefused ? Text("Notifications are off in Settings") : nil,
-                            needsAttention: true) {
-                if isRefused {
-                    Link("Open Settings", destination: Self.notificationSettings)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// Off until the reader turns it on — see ``NewDateAlerts``. Asks for
-    /// notifications as it is turned on, where nobody has answered yet.
-    private var newDateAlertsRow: some View {
-        @Bindable var newDateAlerts = newDateAlerts
-        let refusal = newDateAlertsRefusal
-        return Toggle(isOn: $newDateAlerts.isEnabled) {
-            SettingRowLabel("bell.badge", "New Date Alerts",
-                            status: refusal?.status, needsAttention: true) {
-                if let refusal {
-                    Link("Open Settings", destination: refusal.mend)
-                        .scalingFont(size: 12.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-        .settingSwitch()
-        .settingRowPadding()
-    }
-
-    /// Only a refusal the reader can mend, and where: notifications off, on
-    /// the app's notification page, or Background App Refresh off, on the
-    /// app's own page, where its switch is.
-    private var newDateAlertsRefusal: (status: Text, mend: URL)? {
-        guard newDateAlerts.isEnabled else { return nil }
-        if reminders.authorization == .denied {
-            return (Text("Notifications are off in Settings"), Self.notificationSettings)
-        }
-        if newDateAlerts.backgroundRefresh != .available {
-            return (Text("Background App Refresh is off in Settings"), Self.appSettings)
-        }
-        return nil
-    }
-
-    /// Only a refusal the reader can mend: the switch on and the system
-    /// saying no.
-    private var remindersStatus: Text? {
-        guard reminders.isEnabled, reminders.authorization == .denied else { return nil }
-        return Text("Notifications are off in Settings")
     }
 
     // MARK: - Backup
@@ -619,8 +397,8 @@ struct SettingsView: View {
 
     /// Writes the file the share sheet will hand over.
     ///
-    /// Off the main actor: encoding and compressing a large library is real
-    /// work, and Settings should not stutter open because of it. Run again
+    /// Off the main actor: reading, encoding and compressing a large library
+    /// is real work, and Settings should not stutter open because of it. Run again
     /// whenever the reader changes anything, so what leaves is never the
     /// library as it stood when this screen opened.
     ///
@@ -633,10 +411,23 @@ struct SettingsView: View {
     /// file, and the write the change cancelled went on regardless: landing
     /// after the newer one, it left the older library on disk and named it
     /// the one to share.
+    ///
+    /// Once a file is ready, a change waits a second for the next: a refresh
+    /// or an iCloud import landing while this screen is open moves
+    /// ``EventStore/revision`` with every save — each the whole library
+    /// again, a few times a second.
+    /// The first is written at once, so the row is ready as the screen opens.
     private func prepareExport() async {
+        if let exported, exportedRevision == store.revision,
+           FileManager.default.fileExists(atPath: exported.path) { return }
+        if exported != nil || exportFailure != nil {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+        }
+        let revision = store.revision
         let written: Result<URL, any Error>
         do {
-            let backup = try store.backup()
+            let backup = try await store.backup()
             let previous = lastExportWrite
             let write = Task.detached { () -> Result<URL, any Error> in
                 _ = await previous?.value
@@ -651,9 +442,11 @@ struct SettingsView: View {
         switch written {
         case .success(let url):
             exported = url
+            exportedRevision = revision
             exportFailure = nil
         case .failure(let error):
             exported = nil
+            exportedRevision = nil
             exportFailure = error.localizedDescription
         }
     }
@@ -664,18 +457,13 @@ struct SettingsView: View {
     /// screen of their own — see ``VenueLocationsView``. A run under way shows
     /// here too, so leaving that screen does not hide it.
     private var venueLocationsRow: some View {
-        NavigationLink {
+        SettingLink("map", "Venue Locations") {
             VenueLocationsView()
-        } label: {
-            SettingRowLabel("map", "Venue Locations") {
-                if store.isRefreshingVenues {
-                    ProgressView()
-                }
-                SettingRowChevron()
+        } trailing: {
+            if store.isRefreshingVenues {
+                ProgressView()
             }
-            .settingRowPadding()
         }
-        .buttonStyle(.plain)
     }
 
     /// Empties what this device has read from Eventernote and kept: the

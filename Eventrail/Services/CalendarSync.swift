@@ -179,6 +179,11 @@ actor CalendarSync {
             Self.log.info("mirrored \(events.count, privacy: .public) events, \(located, privacy: .public) with a place on the map")
             return .mirrored(events.count)
         } catch {
+            // What was saved before the failure is still waiting in the store
+            // and would go in with the next mirror's commit, which reads the
+            // calendar as it stands and writes the same entries again beside
+            // it.
+            store.reset()
             return .failed(error.localizedDescription)
         }
     }
@@ -419,16 +424,31 @@ actor CalendarSync {
 
     /// Everything in the app's calendar between two moments, read in chunks of
     /// ``window``.
+    ///
+    /// Each entry once: one running over the line between two chunks answers
+    /// to both, and read twice, its second copy found its event already
+    /// answered for and was taken out — the entry with it, and the reader's
+    /// own alerts on it (``mirror(_:departed:places:color:)``).
     private func entries(in calendar: EKCalendar, from start: Date, to end: Date) -> [EKEvent] {
         var start = start
         var found: [EKEvent] = []
+        var read: Set<Occurrence> = []
         while start < end {
             let chunk = min(start.addingTimeInterval(Self.window), end)
             let predicate = store.predicateForEvents(withStart: start, end: chunk, calendars: [calendar])
-            found.append(contentsOf: store.events(matching: predicate))
+            found += store.events(matching: predicate).filter {
+                read.insert(Occurrence(item: $0.calendarItemIdentifier, start: $0.startDate)).inserted
+            }
             start = chunk
         }
         return found
+    }
+
+    /// One entry as a read finds it: an entry the reader made repeat is one
+    /// item with a start for each time it comes round.
+    private struct Occurrence: Hashable {
+        let item: String
+        let start: Date?
     }
 
     // MARK: - One entry
@@ -440,10 +460,7 @@ actor CalendarSync {
         // Eventernote announces plenty of events months before it publishes a
         // time. Those land as all-day entries rather than at an invented hour.
         let isAllDay = event.startsAt == nil
-        let start = event.startsAt ?? Self.floatingDay(of: event)
-        let end = event.endsAt
-            ?? event.startsAt?.addingTimeInterval(Event.assumedLength)
-            ?? start
+        let (start, end) = Self.span(of: event)
         // An all-day entry has no zone: Calendar draws it on its day wherever
         // the diary is read, and reads its dates back as this device's
         // midnight and last second of that day. So it is written floating and
@@ -493,6 +510,24 @@ actor CalendarSync {
             changed = true
         }
         return changed
+    }
+
+    /// When the event's entry starts and ends: ``Event/assumedLength`` after
+    /// the start where no end is published, and on its day alone where no
+    /// start is, whatever end is printed.
+    ///
+    /// Never an end before the start, which a copy stored by an older build
+    /// can hold: an end past midnight kept on the evening's own day, or one
+    /// left behind on the day the event moved from. EventKit refuses such an
+    /// entry, and one refusal ends the whole mirror: nothing in the calendar
+    /// was written again until that event left the library.
+    nonisolated static func span(of event: Event, in calendar: Calendar = .current) -> (start: Date, end: Date) {
+        guard let start = event.startsAt else {
+            let day = floatingDay(of: event, in: calendar)
+            return (day, day)
+        }
+        if let end = Event.inOrder(nil, start, event.endsAt).ends, end > start { return (start, end) }
+        return (start, start.addingTimeInterval(Event.assumedLength))
     }
 
     /// Whether an entry's date falls on `day`, on this device's clock.

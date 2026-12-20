@@ -261,6 +261,25 @@ struct EventReminderTests {
         #expect(!sooner.isScheduled(as: alert.request))
     }
 
+    /// An interval counts from whenever it is asked, so a copy scheduled a
+    /// while ago answers with a later and later date: it is known by the
+    /// moment it carries instead. One from before any was is scheduled again.
+    @Test func aCopyScheduledAWhileAgoIsStillTheSame() throws {
+        let show = event()
+        let alert = try #require(ReminderAlert(reminder: reminder(on: show), event: show, lead: 30))
+        let request = alert.request
+        let interval = try #require((request.trigger as? UNTimeIntervalNotificationTrigger)?.timeInterval)
+        let hourOld = UNNotificationRequest(
+            identifier: request.identifier, content: request.content,
+            trigger: UNTimeIntervalNotificationTrigger(timeInterval: interval + 3600, repeats: false))
+        #expect(alert.isScheduled(as: hourOld))
+
+        let unstamped = try #require(request.content.mutableCopy() as? UNMutableNotificationContent)
+        unstamped.userInfo = alert.userInfo
+        #expect(!alert.isScheduled(as: UNNotificationRequest(identifier: request.identifier, content: unstamped,
+                                                             trigger: request.trigger)))
+    }
+
     /// What is about to close comes through a Focus; what is a day off waits.
     @Test func onlyWhatCannotWaitIsTimeSensitive() throws {
         let show = event()
@@ -451,9 +470,21 @@ struct EventReminderTests {
         #expect(QRCodeLink.link(typed: " https://x.com/bang_dream_info/status/1\n") == post)
         #expect(QRCodeLink.link(typed: "x.com/bang_dream_info/status/1") == post)
         #expect(QRCodeLink.link(typed: "http://example.jp/goods")?.scheme == "http")
-        for text in ["", "物販情報", "see x.com", "localhost", "ftp://example.jp/a", "mailto:goods@example.jp", "x."] {
+        for text in ["", "物販情報", "see x.com", "localhost", "ftp://example.jp/a", "mailto:goods@example.jp", "x.",
+                     "https://example.jp/a https://example.jp/b"] {
             #expect(QRCodeLink.link(typed: text) == nil, "\(text)")
         }
+    }
+
+    /// Pasted as many apps share a post — its words, then its link — or run
+    /// on into Japanese with no space: the one address written out in full.
+    @Test func aLinkIsFoundAmongTheWordsPastedWithIt() throws {
+        let post = try #require(URL(string: "https://x.com/bang_dream_info/status/1"))
+        #expect(QRCodeLink.link(typed: "物販のお知らせ https://x.com/bang_dream_info/status/1 #バンドリ") == post)
+        #expect(QRCodeLink.link(typed: "物販情報→https://x.com/bang_dream_info/status/1」") == post)
+        #expect(QRCodeLink.link(typed: "物販情報→https://x.com/bang_dream_info/status/1") == post)
+        #expect(QRCodeLink.link(typed: "https://x.com/bang_dream_info/status/1\nhttps://x.com/bang_dream_info/status/1")
+                == post)
     }
 
     /// One to an event: written again it takes the place of the one before,

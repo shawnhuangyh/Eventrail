@@ -93,6 +93,27 @@ struct TicketScanTests {
         #expect(scan.seat == "L12扉 3階スタンド 5列 120番")
     }
 
+    /// A label printed over its answer has 席 in it too, and was read as the
+    /// class itself.
+    @Test func aLabelOverItsAnswerIsNoClass() {
+        let scan = TicketScan(reading: [
+            line("席種", x: 0.31, y: 0.594),
+            line("S席", x: 0.31, y: 0.568),
+            line("座席番号", x: 0.31, y: 0.541),
+            line("1階 5列 12番", x: 0.31, y: 0.516),
+            line("¥12,000", x: 0.31, y: 0.487),
+        ])
+        #expect(scan.seatClass == "S席")
+        #expect(scan.seat == "1階 5列 12番")
+
+        let unpriced = TicketScan(reading: [
+            line("座席", x: 0.05, y: 0.60, w: 0.1),
+            line("A席", x: 0.05, y: 0.55, w: 0.1),
+        ])
+        #expect(unpriced.seatClass == "A席")
+        #expect(TicketScan(reading: [line("お座席", x: 0.05, y: 0.60, w: 0.1)]).seatClass == nil)
+    }
+
     @Test func aLineCutInTwoAtAWideSpaceIsReadAsOne() {
         let scan = TicketScan(reading: [
             line("A席", x: 0.31, y: 0.568),

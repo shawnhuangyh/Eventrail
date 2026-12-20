@@ -12,6 +12,15 @@ import WatchConnectivity
 /// app opens and comes back, and as a watch first reaches it, and the watch
 /// shows whatever it was last handed.
 ///
+/// A context is handed over when the system finds the time, which can be
+/// hours after an event was added. So where one of the watch's complications
+/// is on the face, and what it draws has changed, the same copy also goes as
+/// a complication's user info, which the system sends at once and wakes the
+/// watch app for — some fifty times a day, so only then. Apple's engineers
+/// said in 2024 that this did not wake an app whose complications are
+/// WidgetKit's, as these are; where that still holds, nothing is lost by it,
+/// the context having gone too.
+///
 /// Nothing is ever asked of the phone from the watch. A message from the
 /// watch would wake this app in the background just to open the library, and
 /// the copy the watch already holds is the one the phone last had.
@@ -22,12 +31,12 @@ final class WatchLink: NSObject {
     private static let log = Logger(subsystem: "moe.shawn.Eventrail", category: "watch")
 
     private let session: WCSession? = WCSession.isSupported() ? .default : nil
-    /// What was last handed over, as sent — compared before sending again, so
-    /// an edit the watch never sees, such as a note, sends nothing.
-    private var sent: Data?
+    /// What was last handed over — compared before sending again, so an edit
+    /// the watch never sees, such as a note, sends nothing.
+    private var sent: WatchLibrary?
     /// What was last made to be sent, for a session that comes up after it.
     private var latest: WatchLibrary?
-    private var pending: Task<Void, Never>?
+    private let sending = AfterBurst()
 
     private override init() {
         super.init()
@@ -39,10 +48,8 @@ final class WatchLink: NSObject {
     /// edits — a note typed, a key at a time — reads the library once, after
     /// the last of them.
     func send(from store: EventStore) {
-        pending?.cancel()
-        pending = Task { [weak self, weak store] in
-            try? await Task.sleep(for: .seconds(1))
-            guard !Task.isCancelled, let self, let store else { return }
+        sending.run { [weak self, weak store] in
+            guard let self, let store else { return }
             latest = WatchLibrary(
                 events: store.onTheWatch.prefix(WatchLibrary.limit).map { event in
                     WatchEvent(event, tracking: store.tracking(for: event))
@@ -56,14 +63,31 @@ final class WatchLink: NSObject {
     private func flush() {
         guard let session, session.activationState == .activated,
               session.isPaired, session.isWatchAppInstalled,
-              let latest, let data = Self.payload(for: latest), data != sent
+              let latest, latest != sent
         else { return }
+        var stamped = latest
+        stamped.sent = .now
+        guard let data = Self.payload(for: stamped) else { return }
+        let copy = [WatchLibrary.contextKey: data]
+        let isOwedAhead = session.isComplicationEnabled
+            && session.remainingComplicationUserInfoTransfers > 0
+            && !latest.drawsComplications(as: Self.lastContext(of: session))
         do {
-            try session.updateApplicationContext([WatchLibrary.contextKey: data])
-            sent = data
+            try session.updateApplicationContext(copy)
+            sent = latest
         } catch {
             Self.log.error("The library could not be sent to the watch: \(error.localizedDescription, privacy: .public)")
+            return
         }
+        if isOwedAhead { session.transferCurrentComplicationUserInfo(copy) }
+    }
+
+    /// The copy this watch was last sent, which the session keeps from one
+    /// launch to the next — so opening the app, which sends the context again,
+    /// spends none of the day's complication transfers.
+    private static func lastContext(of session: WCSession) -> WatchLibrary? {
+        guard let data = session.applicationContext[WatchLibrary.contextKey] as? Data else { return nil }
+        return try? JSONDecoder().decode(WatchLibrary.self, from: data)
     }
 
     /// How large a copy is sent. WatchConnectivity refuses an application
@@ -138,8 +162,8 @@ nonisolated extension WatchEvent {
             hasTicket: tracking.hasTicket,
             seat: tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines),
             seatClass: tracking.ticketClass.trimmingCharacters(in: .whitespacesAndNewlines),
-            cost: tracking.price?.amount,
-            currency: tracking.price?.currency,
+            cost: tracking.ticketPrice?.amount,
+            currency: tracking.ticketPrice?.currency,
             lotteryEntries: tracking.lotteryApplications > 0 ? tracking.lotteryApplications : nil,
             lottery: tracking.lotteryStanding?.rawValue
         )

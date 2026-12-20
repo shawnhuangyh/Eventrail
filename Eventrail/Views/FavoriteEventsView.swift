@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Everything the reader has hearted, in full.
@@ -15,9 +14,10 @@ struct FavoriteEventsView: View {
     @Environment(EventStore.self) private var store
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
-    @Query(LibraryEntry.favorites) private var hearted: [LibraryEntry]
 
     @State private var filter: LibraryFilter = .upcoming
+    /// Whether the screen has chosen the half it opens on — see ``body``.
+    @State private var hasChosenHalf = false
     @State private var grouping: Grouping = .date
     @State private var openEvent: Event?
 
@@ -27,7 +27,7 @@ struct FavoriteEventsView: View {
 
     /// A favourite can be an event met in Search and never added, whose
     /// facts are kept with the heart all the same.
-    private var favorites: [Event] { store.events(of: hearted, where: \.isFavorite).upcomingFirst() }
+    private var favorites: [Event] { store.favorites.upcomingFirst() }
 
     private var chosen: [Event] {
         selection.compactMap { store.event(id: $0) }
@@ -49,14 +49,26 @@ struct FavoriteEventsView: View {
                 }
                 if favorites.isEmpty {
                     // Reachable by un-hearting the last one from this screen.
-                    note(FavoriteEventRow.emptyNote)
+                    EmptyNote(FavoriteEventRow.emptyNote).padding(16).panel()
                 } else if groups.isEmpty {
-                    note(filter == .upcoming
-                         ? "Nothing you have hearted is still to come."
-                         : "Nothing you have hearted has happened yet.")
+                    EmptyNote(filter == .upcoming
+                              ? "Nothing you have hearted is still to come."
+                              : "Nothing you have hearted has happened yet.")
+                        .padding(16)
+                        .panel()
                 } else {
                     ForEach(groups) { group in
-                        section(group)
+                        EventGroupCard(group: group) { event, showsDivider in
+                            FavoriteEventRow(event: event, showsDivider: showsDivider,
+                                             isSelecting: isSelecting,
+                                             isSelected: selection.contains(event.id)) {
+                                if isSelecting {
+                                    toggle(event)
+                                } else {
+                                    openEvent = event
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -99,40 +111,17 @@ struct FavoriteEventsView: View {
             }
         }
         .eventPane($openEvent)
-        .onChange(of: filter) { selection.removeAll() }
-    }
-
-    private func section(_ group: EventGroup) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GroupHeader(label: Text(group.label), count: group.events.count)
-                .padding(.leading, 4)
-
-            VStack(spacing: 0) {
-                ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
-                    FavoriteEventRow(event: event, showsDivider: index > 0,
-                                     isSelecting: isSelecting,
-                                     isSelected: selection.contains(event.id)) {
-                        if isSelecting {
-                            toggle(event)
-                        } else {
-                            openEvent = event
-                        }
-                    }
-                }
-            }
-            .padding(.vertical, 6)
-            .panel()
+        // Opened on the past where nothing hearted is still to come, as Not on
+        // Your Account is, rather than on an empty Upcoming behind a card that
+        // has just shown a favourite. Once, so coming back from an event
+        // leaves the half the reader chose.
+        .onAppear {
+            guard !hasChosenHalf else { return }
+            hasChosenHalf = true
+            let favorites = self.favorites
+            if !favorites.isEmpty, !favorites.contains(where: \.isUpcoming) { filter = .past }
         }
-    }
-
-    private func note(_ line: LocalizedStringKey) -> some View {
-        Text(line)
-            .scalingFont(size: 12)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .panel()
+        .onChange(of: filter) { selection.removeAll() }
     }
 
     /// The subtitle carries the count that matters at the moment: how many are

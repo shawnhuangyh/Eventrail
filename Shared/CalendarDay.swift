@@ -50,7 +50,22 @@ nonisolated struct CalendarDay: Hashable, Comparable, Sendable {
     init?(text: String) {
         let parts = text.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
-        self.init(year: Self.gregorianYear(parts[0]), month: parts[1], day: parts[2])
+        let year = Self.gregorianYear(parts[0])
+        // A day its month does not have — the 31st of February, only ever in
+        // a record damaged or written by hand, since nothing here writes one
+        // — is read as the month's last, not rolled on into the next month,
+        // where ``date(in:)`` put it days later than anything written. Held
+        // to the month rather than refused, so the record holding it reads.
+        self.init(year: year, month: parts[1], day: min(parts[2], Self.days(inMonth: parts[1], of: year)))
+    }
+
+    /// How many days `month` of `year` has.
+    private static func days(inMonth month: Int, of year: Int) -> Int {
+        switch month {
+        case 2: isLeapYear(year) ? 29 : 28
+        case 4, 6, 9, 11: 30
+        default: 31
+        }
     }
 
     /// The Gregorian year a kept year stands for. The builds before every day

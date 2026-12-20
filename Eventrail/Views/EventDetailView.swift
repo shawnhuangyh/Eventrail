@@ -1,6 +1,6 @@
+import MapKit
 import SwiftUI
 import QuickLook
-import SwiftData
 import Translation
 
 /// One event: what Eventernote publishes about it, and what the reader records
@@ -21,6 +21,9 @@ struct EventDetailView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    /// Moved on at midnight, when a page left open is to count by the second
+    /// rather than the minute — see ``timelineCard``.
+    @Environment(\.today) private var today
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     /// Where this sheet starts; ``clockChoice`` is where the reader took it.
@@ -30,10 +33,9 @@ struct EventDetailView: View {
     /// Nil follows Settings. See ``clock``.
     @State private var clockChoice: TimeDisplay?
     @Namespace private var clockSwitchSpace
+    /// How a group and its members are counted — see ``PerformerCounting``.
+    @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
     @Environment(\.colorScheme) private var colorScheme
-    /// Who the reader follows, so the Performers card can say which of the
-    /// billed names are theirs — see ``isFollowed(_:)``.
-    @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
 
     private let source: Event
     @State private var isImporting = false
@@ -225,6 +227,37 @@ struct EventDetailView: View {
         if venueKey == asked { venueAttempts += 1 }
     }
 
+    /// The event on its hall's clock, where its weather is or will be something
+    /// to show: the reader keeps it, it is not over, and its hall is placed
+    /// and the hall's clock known — on a clock only assumed, the hours would
+    /// be another time's.
+    private var forecastEvent: Event? {
+        guard store.isInLibrary(event), event.isUpcoming, place != nil, let venueZone else { return nil }
+        return event.published(in: venueZone)
+    }
+
+    /// What Apple Weather is asked about this event. Nil until it is near
+    /// enough to be forecast.
+    private var weatherQuestion: EventWeather.Question? {
+        // Another day nearer at midnight, on a page left open.
+        _ = today
+        guard let forecastEvent, let place else { return nil }
+        return EventWeather.Question(forecastEvent, at: place.item.location.coordinate)
+    }
+
+    /// What the weather card says. Nil while the first answer is on its way.
+    private var weatherOutlook: EventWeatherCard.Outlook? {
+        guard let weatherQuestion else { return .notYet }
+        if let forecast = EventWeather.shared.forecast(for: weatherQuestion) { return .forecast(forecast) }
+        return EventWeather.shared.hasFailed(weatherQuestion) ? .unavailable : nil
+    }
+
+    /// What has the weather asked about again.
+    private struct WeatherAsk: Equatable {
+        let question: EventWeather.Question?
+        let isActive: Bool
+    }
+
     /// Opens Maps on the hall this event is at — see ``VenueDirections``.
     private func openVenueInMaps(directions: Bool) {
         VenueDirections.open(event.venue, at: place, directions: directions, with: openURL)
@@ -249,7 +282,7 @@ struct EventDetailView: View {
     /// sheet up, see ``View/eventPane(_:)`` — it is handed no close button,
     /// and puts nothing in the bar.
     private var pane: some View {
-        detail
+        Apart { detail }
             .toolbar {
                 if let closeBeside {
                     ToolbarItem(placement: .primaryAction) {
@@ -273,7 +306,7 @@ struct EventDetailView: View {
         // navigation bar stays hidden at the root and comes back — with its
         // back button — on whatever is pushed onto it.
         NavigationStack(path: $path) {
-            detail
+            Apart { detail }
                 .toolbar(.hidden, for: .navigationBar)
                 .toolbar { actionBar }
                 // For the pages pushed on it, which have a bar.
@@ -297,29 +330,33 @@ struct EventDetailView: View {
         .advertisesHandoff(of: event)
     }
 
+    /// The page itself. Every card is drawn ``Apart``, and so is this from the
+    /// stack around it: worked out one inside another, the sheet took nearly
+    /// the whole of an iPhone's main thread stack, and a long 概要 ran off the
+    /// end of it. A card added here goes in one too.
     private var detail: some View {
         ZStack(alignment: .topTrailing) {
             ScrollView {
                 VStack(spacing: 14) {
-                    header
+                    Apart { header }
                     if isWide {
                         // The cards' own margins meet between the columns,
                         // twice as wide as a margin; drawn together, the gap
                         // is the one between two cards in a column.
                         HStack(alignment: .top, spacing: -22) {
-                            VStack(spacing: 14) { eventCards }
+                            VStack(spacing: 14) { Apart { eventCards } }
                             VStack(spacing: 14) {
-                                venueCard
-                                if !event.performers.isEmpty { performersCard }
-                                linksCard
+                                Apart { venueCard }
+                                if !event.performers.isEmpty { Apart { performersCard } }
+                                Apart { linksCard }
                                 provenanceLines
                             }
                         }
                     } else {
-                        eventCards
-                        if !event.performers.isEmpty { performersCard }
-                        venueCard
-                        linksCard
+                        Apart { eventCards }
+                        if !event.performers.isEmpty { Apart { performersCard } }
+                        Apart { venueCard }
+                        Apart { linksCard }
                         provenanceLines
                     }
                 }
@@ -382,6 +419,12 @@ struct EventDetailView: View {
         }
         #endif
         .task { await importPage() }
+        // The 概要 on screen taken as read once the page it came from is
+        // fresh — as the sheet opens, or as its read lands — so the next
+        // sheet can say what was rewritten since (``EventStore/sawSummary(of:)``).
+        .onChange(of: SummarySighting(event: event, isReading: isImporting), initial: true) {
+            store.sawSummary(of: event)
+        }
         // A sheet left open while the reader was away is owed the same check
         // it made as it opened: past the window, it reads its page again.
         .onChange(of: scenePhase) { _, phase in
@@ -413,7 +456,13 @@ struct EventDetailView: View {
                 flyerFile = nil
                 return
             }
-            flyerFile = await ImageCache.shared.file(for: url, named: event.title, checkedSince: imagesCheckedSince)
+            let file = await ImageCache.shared.file(for: url, named: event.title, checkedSince: imagesCheckedSince)
+            // A page read that brought another flyer asks again, and the
+            // file for the old one — its fetch going on past this task's
+            // cancelling — landing after it, was what Quick Look, Share and
+            // Save were handed under the new picture.
+            guard !Task.isCancelled else { return }
+            flyerFile = file
         }
         .sensoryFeedback(.success, trigger: flyerSaves)
         .photoSaveFailureAlert("Couldn't Save the Flyer", failure: $flyerSaveFailure)
@@ -428,6 +477,12 @@ struct EventDetailView: View {
             guard !Task.isCancelled else { return }
             venueLookup = (key, found)
         }
+        // Asked once the hall is placed, and again on coming back to a page
+        // left open, which asks nothing while the last answer stands.
+        .task(id: WeatherAsk(question: weatherQuestion, isActive: scenePhase == .active)) {
+            guard scenePhase == .active, let weatherQuestion else { return }
+            await EventWeather.shared.ask(weatherQuestion)
+        }
     }
 
     /// What the event is, and what the reader made of it: its hours, the
@@ -436,11 +491,17 @@ struct EventDetailView: View {
     @ViewBuilder
     private var eventCards: some View {
         // First, where it was opened from a row tagged Updated: what changed
-        // is why the reader is here.
-        if let changes = store.changesRead(in: event) {
-            ListingChangesCard(changes: changes, clock: clock)
+        // is why the reader is here. Or where the 概要 was rewritten since
+        // the sheet last showed it, which no row can say.
+        let changes = store.changesRead(in: event)
+        let summaryEdits = store.summaryEdits(in: event)
+        if changes != nil || summaryEdits != nil {
+            ListingChangesCard(changes: changes, summary: summaryEdits, clock: clock)
         }
-        timelineCard
+        Apart { timelineCard }
+        if let forecastEvent, let outlook = weatherOutlook {
+            Apart { EventWeatherCard(event: forecastEvent, outlook: outlook) }
+        }
         // Beside the hours, since that is what it is about. Only
         // where the reader keeps another event that day.
         let sameDay = sameDay
@@ -457,18 +518,18 @@ struct EventDetailView: View {
         // alone until it is added. A removal keeps whatever was
         // written, so re-adding brings the tiles back as they were.
         if store.isInLibrary(event) {
-            ticketTiles
+            Apart { ticketTiles }
             // What to be there for and what is in hand, and on an event gone
             // by, what is written down afterwards.
             EventPlanCard(event: event, clock: clock, editing: $editingReminder,
                           isPicking: $isPickingCode, isScanning: $isScanningCode,
                           releaseHold: releaseHold)
         }
-        summaryCard
+        Apart { summaryCard }
     }
 
-    /// Why the page could not be read, where it could not, and where its
-    /// facts came from — the foot of the page, or of its second column.
+    /// Why the page could not be read, where it could not, and when it was
+    /// read and last edited — the foot of the page, or of its second column.
     @ViewBuilder
     private var provenanceLines: some View {
         if let importFailure {
@@ -737,6 +798,9 @@ struct EventDetailView: View {
     /// An em dash stands in for a time the public page does not carry — the
     /// app never fills one in itself.
     private var timelineCard: some View {
+        // Drawn again as the day turns, or a page standing open beside the
+        // list overnight went on being redrawn by the minute all its day.
+        _ = today
         let isToday = EventProgress(event: event, at: .now).isToday
         return TimelineView(.periodic(from: .now, by: isToday ? 1 : 60)) { context in
             timelineCard(EventProgress(event: event, at: context.date), at: context.date)
@@ -1155,21 +1219,8 @@ struct EventDetailView: View {
                 Button {
                     isEditingTicket = true
                 } label: {
-                    HStack(alignment: .top, spacing: 9) {
-                        Image(systemName: "text.alignleft")
-                            .scalingFont(size: 12, weight: .semibold)
-                            .foregroundStyle(.tertiary)
-                            .padding(.top, 2)
-                        Text(tracking.note)
-                            .scalingFont(size: 13)
-                            .foregroundStyle(.secondary)
-                            .lineSpacing(2)
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .contentShape(.rect)
+                    NoteLabel(note: tracking.note)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
                 .panel(cornerRadius: 18)
@@ -1207,9 +1258,7 @@ struct EventDetailView: View {
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+                RowChevron()
             }
             .padding(.horizontal, 15)
             .padding(.vertical, 13)
@@ -1255,11 +1304,15 @@ struct EventDetailView: View {
     /// not tried for yet; and once the event is over with a ticket held,
     /// simply that the reader was there. Over without one, a lottery still
     /// waiting is one whose result was never written down, as the ticket
-    /// sheet says. A win is the ticket, so it takes the ticket's orange.
+    /// sheet says. A win that is the ticket takes the ticket's orange; one
+    /// still to be paid for, or given up, says so (``unpaidWin``).
     private var ticketValue: Text {
         if !isAhead, hasTicket { return Text("Attended") }
         switch tracking.lotteryStanding {
         case .won:
+            if let unpaid = unpaidWin {
+                return unpaid.state == .notPaid ? Text("Not Paid") : Text("Awaiting Payment")
+            }
             let won = tracking.wonLottery
             return LotteryText.result(won?.outcome ?? .won(nil), firstCome: won?.isFirstCome ?? false)
         case .pending:
@@ -1267,16 +1320,30 @@ struct EventDetailView: View {
             if let day = tracking.nextResults()?.day {
                 return Text("Results \(Text(verbatim: LotteryText.short(day)))")
             }
+            if let opens = tracking.lotteries.first(where: \.isPlannedSale)?.opens {
+                return Text("On sale \(Text(verbatim: LotteryText.short(opens.day)))")
+            }
             return Text("In the lottery")
         case .lost: return Text("Not won")
         case nil: return isAhead ? Text("No ticket yet") : Text("No Ticket")
         }
     }
 
+    /// A win that is no ticket (``LotteryEntry/holdsTicket``): its payment
+    /// not marked yet, or given up with Didn't Pay in Time — with where its
+    /// to-do stands, as the Tickets screen reads it. Nil where the ticket is
+    /// held, or no round was won with a step written.
+    private var unpaidWin: (entry: LotteryEntry, state: TicketTodo.State)? {
+        guard !hasTicket, let won = tracking.wonLottery, won.payment != nil || won.pickup != nil else { return nil }
+        return (won, TicketTodo(event: event, entry: won, cost: nil).state)
+    }
+
     private var ticketTint: Color {
         if !isAhead, hasTicket { return .trackAttended }
         switch tracking.lotteryStanding {
-        case .won: return .trackTicket
+        case .won:
+            guard let unpaid = unpaidWin else { return .trackTicket }
+            return isAhead && unpaid.state != .notPaid ? .trackInterest : .secondary
         case .pending: return isAhead ? .trackInterest : .secondary
         case .lost, nil: return .secondary
         }
@@ -1291,13 +1358,15 @@ struct EventDetailView: View {
         let applications = tracking.lotteryApplications
         let applied = Text("^[\(applications) entry](inflect: true)")
         if !isAhead {
-            if hasTicket, let price = tracking.price { parts.append(Text(verbatim: price.formatted)) }
+            if hasTicket, let price = tracking.ticketPrice { parts.append(Text(verbatim: price.formatted)) }
             if applications > 0 { parts.append(applied) }
         } else {
             switch tracking.lotteryStanding {
             case .won:
                 let entry = tracking.wonLottery
-                if let price = tracking.price {
+                if let unpaid = unpaidWin, unpaid.state == .awaitingPayment, let payment = unpaid.entry.payment {
+                    parts.append(Text("Pay by \(Text(verbatim: LotteryText.short(payment.day)))"))
+                } else if unpaidWin == nil, let price = tracking.ticketPrice {
                     parts.append(Text(verbatim: price.formatted))
                 } else if let choice = entry?.wonChoice {
                     parts.append(LotteryText.won(choice))
@@ -1594,7 +1663,7 @@ struct EventDetailView: View {
                 // addresses written into it made tappable, which is the one
                 // thing this app adds to it. A translation is linked the same
                 // way, since the addresses are carried through it untouched.
-                Text(shown.linkingURLs)
+                LinkedText(shown)
                     .scalingFont(size: 13)
                     .tint(Color.brandTint)
                     .foregroundStyle(.secondary)
@@ -1920,37 +1989,21 @@ struct EventDetailView: View {
     ///
     /// The billing carries no link to the person's own page either, so opening
     /// a row looks the name up first; ``PerformerView`` does that.
+    ///
+    /// Where the reader has said who is in a group billed here, its members
+    /// stand under it rather than beside it (``PerformerGroups/lines(of:)``).
     private var performersCard: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            CardHeader(title: "Performers", count: event.performers.count)
+        let groups = store.performerGroups
+        return VStack(alignment: .leading, spacing: 13) {
+            CardHeader(title: "Performers", count: groups.names(on: event, counting: counting).count)
 
             VStack(spacing: 3) {
-                ForEach(event.performers) { performer in
-                    NavigationLink(value: PerformerLink.billed(name: performer.name)) {
-                        HStack(spacing: 12) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(performer.name)
-                                    .scalingFont(size: 14, weight: .semibold)
-
-                                if isFollowed(performer) {
-                                    Image(systemName: "person.fill.checkmark")
-                                        .scalingFont(size: 12, weight: .semibold)
-                                        .foregroundStyle(Color.trackAttended)
-                                        .accessibilityLabel("Followed")
-                                }
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                            Image(systemName: "chevron.right")
-                                .scalingFont(size: 11, weight: .semibold)
-                                .foregroundStyle(.tertiary)
-                        }
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 10)
-                        .contentShape(.rect)
+                ForEach(groups.lines(of: event)) { line in
+                    if line.members.isEmpty {
+                        performerRow(line.performer)
+                    } else {
+                        groupRows(line)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Opens the performer")
                 }
             }
         }
@@ -1959,13 +2012,71 @@ struct EventDetailView: View {
         .padding(.horizontal, 18)
     }
 
+    /// A group with whoever of it is billed here: its own row, larger, and its
+    /// members stepped in under it along a line down from its name.
+    private func groupRows(_ line: BillLine) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            performerRow(line.performer, memberCount: line.members.count)
+
+            VStack(spacing: 0) {
+                ForEach(line.members) { performerRow($0, isMember: true) }
+            }
+            .padding(.leading, 16)
+            .overlay(alignment: .leading) {
+                Capsule()
+                    .fill(Color.brandTint.opacity(0.35))
+                    .frame(width: 2)
+                    .padding(.vertical, 4)
+            }
+            .padding(.leading, 2)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("Members"))
+        }
+        .padding(.bottom, 4)
+    }
+
+    /// One name billed, opening their page: a group's with how many of its
+    /// members stand under it, a member's a step smaller than anybody else's.
+    private func performerRow(_ performer: Performer, memberCount: Int? = nil, isMember: Bool = false) -> some View {
+        NavigationLink(value: PerformerLink.billed(name: performer.name)) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(performer.name)
+                            .scalingFont(size: memberCount != nil ? 16 : isMember ? 13.5 : 14,
+                                         weight: memberCount != nil ? .bold : isMember ? .medium : .semibold)
+
+                        if isFollowed(performer) {
+                            Image(systemName: "person.fill.checkmark")
+                                .scalingFont(size: 12, weight: .semibold)
+                                .foregroundStyle(Color.trackAttended)
+                                .accessibilityLabel("Followed")
+                        }
+                    }
+                    if let memberCount {
+                        Text("^[\(memberCount) member](inflect: true)")
+                            .scalingFont(size: 11.5)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                RowChevron()
+            }
+            .padding(.vertical, isMember ? 9 : 10)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens the performer")
+    }
+
     /// Whether a billed name is somebody the reader follows: the same actor
     /// where the page linked one, or else the same name exactly — the rule
     /// opening the row looks the name up by, so the mark is never on a row
     /// that would open somebody else.
     private func isFollowed(_ performer: Performer) -> Bool {
-        followedRows.contains { row in
-            if let actorID = performer.actorID { row.actorID == actorID } else { row.name == performer.name }
+        store.followedProfiles.contains { followee in
+            if let actorID = performer.actorID { followee.id == actorID } else { followee.name == performer.name }
         }
     }
 
@@ -2024,9 +2135,7 @@ struct EventDetailView: View {
             NavigationLink(value: event.venueLink) {
                 HStack(spacing: 7) {
                     venueLines
-                    Image(systemName: "chevron.right")
-                        .scalingFont(size: 11, weight: .semibold)
-                        .foregroundStyle(.tertiary)
+                    RowChevron()
                 }
                 .contentShape(.rect)
             }
@@ -2052,29 +2161,25 @@ struct EventDetailView: View {
     // MARK: - Provenance
 
     private var footnote: some View {
-        Footnote(isImporting
-                 ? Text("Importing this event from its public Eventernote page…")
-                 : provenance,
+        Footnote(isImporting ? Text("Importing this event from its public Eventernote page…") : edited,
                  updated: isImporting ? nil : store.lastRead(of: event))
             .padding(.horizontal, 26)
             .padding(.top, 2)
     }
 
-    /// Where the facts came from and, where the page's history says so, who
-    /// wrote them down last.
+    /// Who wrote the page down last, and when, where its history says so.
     ///
     /// Eventernote's event pages are written by its members rather than by the
     /// promoter, so how recently one was touched is part of reading it: an
     /// upcoming event last edited two years ago has doors nobody has checked
     /// since. The handle is shown as the site prints it.
-    private var provenance: Text {
-        let source = Text("Event data imported from the public Eventernote page.")
-        guard let editedAt = event.editedAt else { return source }
+    private var edited: Text? {
+        guard let editedAt = event.editedAt else { return nil }
         let when = Text(editedAt, format: .relative(presentation: .named))
         guard let handle = event.editedBy else {
-            return Text("\(source) The page was last edited \(when).")
+            return Text("The page was last edited \(when).")
         }
-        return Text("\(source) The page was last edited by \(Text(verbatim: handle)) \(when).")
+        return Text("The page was last edited by \(Text(verbatim: handle)) \(when).")
     }
 }
 
@@ -2122,4 +2227,22 @@ private extension VerticalAlignment {
     }
 
     static let timeMiddle = VerticalAlignment(TimeMiddle.self)
+}
+
+/// What decides whether the sheet's 概要 can be taken as read
+/// (``EventStore/sawSummary(of:)``): which event, the 概要 itself, whether
+/// the page is read, and whether it is being read again — whose end makes a
+/// stale copy fresh with nothing on it changed.
+private struct SummarySighting: Equatable {
+    let id: Event.ID
+    let summary: String?
+    let isDetailed: Bool
+    let isReading: Bool
+
+    init(event: Event, isReading: Bool) {
+        id = event.id
+        summary = event.summary
+        isDetailed = event.isFullyDetailed
+        self.isReading = isReading
+    }
 }

@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// The library's events the linked account did not list when last read whole
@@ -15,7 +14,6 @@ struct NotOnAccountView: View {
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     @State private var filter: LibraryFilter = .upcoming
     @State private var openEvent: Event?
@@ -23,7 +21,7 @@ struct NotOnAccountView: View {
     @State private var hasChosenHalf = false
 
     private var missing: [Event] {
-        store.notOnAccount(store.events(of: kept, where: \.inLibrary)) ?? []
+        store.notOnAccount(store.library) ?? []
     }
 
     var body: some View {
@@ -40,18 +38,33 @@ struct NotOnAccountView: View {
                 if missing.isEmpty {
                     // Reachable by a Refresh that finds the last of them on
                     // the account, or by taking it out of the library.
-                    note("Everything in your library is on your Eventernote account.")
+                    EmptyNote("Everything in your library is on your Eventernote account.").padding(16).panel()
                 } else if groups.isEmpty {
-                    note(filter == .upcoming
-                         ? "Nothing still to come is missing from Eventernote."
-                         : "Nothing in the past is missing from Eventernote.")
+                    EmptyNote(filter == .upcoming
+                              ? "Nothing still to come is missing from Eventernote."
+                              : "Nothing in the past is missing from Eventernote.")
+                        .padding(16)
+                        .panel()
                 } else {
                     ForEach(groups) { group in
-                        section(group)
+                        EventGroupCard(group: group) { event, showsDivider in
+                            CompactEventRow(event: event, showsDivider: showsDivider,
+                                            open: { openEvent = event }) {
+                                Link(destination: event.sourceURL) {
+                                    Image(systemName: "arrow.up.forward.app")
+                                        .font(.system(size: 15, weight: .medium))
+                                        .foregroundStyle(Color.brandTint)
+                                        .frame(width: 38, height: 38)
+                                }
+                                .buttonStyle(.plain)
+                                .circlePanel()
+                                .accessibilityLabel("Add on Eventernote")
+                            }
+                        }
                     }
                 }
 
-                Footnote(Text("Eventrail never writes to Eventernote. Open each event there and tap 参加する; it leaves this list the next time your account is read."),
+                Footnote(Text("Open each event on Eventernote and tap 参加する; it leaves this list the next time your account is read."),
                          updated: store.accountListingRead)
                     .padding(.horizontal, 6)
             }
@@ -75,55 +88,14 @@ struct NotOnAccountView: View {
         }
     }
 
-    private func section(_ group: EventGroup) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            GroupHeader(label: Text(group.label), count: group.events.count)
-                .padding(.leading, 4)
-
-            VStack(spacing: 0) {
-                ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
-                    CompactEventRow(event: event, showsDivider: index > 0,
-                                    open: { openEvent = event }) {
-                        Link(destination: event.sourceURL) {
-                            Image(systemName: "arrow.up.forward.app")
-                                .font(.system(size: 15, weight: .medium))
-                                .foregroundStyle(Color.brandTint)
-                                .frame(width: 38, height: 38)
-                        }
-                        .buttonStyle(.plain)
-                        .circlePanel()
-                        .accessibilityLabel("Add on Eventernote")
-                    }
-                }
-            }
-            .padding(.vertical, 6)
-            .panel()
-        }
-    }
-
-    private func note(_ line: LocalizedStringKey) -> some View {
-        Text(line)
-            .scalingFont(size: 12)
-            .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .panel()
-    }
-
     /// The account's page on the site, and reading it again — the group a
     /// site page's ⋯ menu ends on.
     @ToolbarContentBuilder
     private var menu: some ToolbarContent {
         ToolbarItem(placement: .primaryAction) {
-            Menu {
-                EventernotePageItems(page: accountPage, isRefreshing: store.isRefreshing) {
-                    Task { await refresh() }
-                }
-            } label: {
-                Label("More", systemImage: "ellipsis")
+            EventernotePageMenu(page: accountPage, isRefreshing: store.isRefreshing) {
+                Task { await refresh() }
             }
-            .menuOrder(.fixed)
         }
     }
 

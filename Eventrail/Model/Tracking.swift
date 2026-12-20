@@ -11,10 +11,11 @@ nonisolated enum TicketStatus: String, CaseIterable, Hashable, Codable {
 /// A menu rather than the whole of the answer: ``Tracking/seatClass`` is text,
 /// and these are what a Japanese promoter prints on nearly every ticket.
 ///
-/// Written down as the ticket prints it — the raw value — and shown in the
-/// reader's language, so a class chosen on a phone set to English reads back
-/// as 一般席 on an iPad set to Japanese, and one typed before the chips were
-/// translated is still recognised.
+/// Written down as the ticket prints it — the raw value — and shown so but in
+/// English with Japanese Ticket Names off (``TicketNames``), so a class
+/// chosen on a phone set to English reads back as 一般席 on an iPad set to
+/// Japanese, and one typed before the chips were translated is still
+/// recognised.
 nonisolated enum SeatClass: String, CaseIterable, Identifiable {
     case s = "S席"
     case a = "A席"
@@ -23,19 +24,16 @@ nonisolated enum SeatClass: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// What the chip and the seat tile call it.
-    var label: LocalizedStringKey {
-        switch self {
-        case .s: "S Seat"
-        case .a: "A Seat"
-        case .general: "General Seat"
-        }
-    }
+    var label: Text { Text(verbatim: name) }
 
-    /// ``label`` as a string, to tell whether it reads any differently from
-    /// the class as the ticket prints it — S Seat beside S席, and nothing
-    /// beside it in Japanese.
-    var name: String {
-        switch self {
+    /// ``label`` as a string: as the ticket prints it, or in English with
+    /// Japanese Ticket Names off (``TicketNames``), S Seat.
+    var name: String { name(japanese: TicketNames.shared.isJapanese) }
+
+    /// As the ticket prints it where `japanese`, else in the app's language.
+    func name(japanese: Bool) -> String {
+        if japanese { return rawValue }
+        return switch self {
         case .s: String(localized: "S Seat")
         case .a: String(localized: "A Seat")
         case .general: String(localized: "General Seat")
@@ -48,7 +46,9 @@ nonisolated enum SeatClass: String, CaseIterable, Identifiable {
         switch self {
         case .s: Text(verbatim: "S")
         case .a: Text(verbatim: "A")
-        case .general: Text("G", comment: "The badge on the chip for the general seat class, 一般席.")
+        case .general: TicketNames.shared.isJapanese
+            ? Text(verbatim: "一般")
+            : Text("G", comment: "The badge on the chip for the general seat class, 一般席.")
         }
     }
 
@@ -213,6 +213,14 @@ nonisolated struct Tracking: Hashable, Codable {
     /// one to an event, read through ``goodsNotice``. Kept as ``reminders``
     /// are.
     var goodsNotices: [GoodsNotice] = []
+    /// The rounds this event's sale runs, in its order, by name — where the
+    /// reader set them for it (Shawn): a sale may run no 見切れ席 or put its
+    /// シリアル先行 first. Empty for the library's own list (Settings ›
+    /// Ticket Rounds, ``SaleRounds/inForce``). What its round chips offer
+    /// (``saleRounds(from:)``) and the order its rounds are listed in
+    /// (``roundOrder``). A name the library no longer holds is left out of
+    /// the chips and kept here.
+    var saleOrder: [String] = []
 
     /// The answers a record holds, named so that a merge can take them
     /// one at a time.
@@ -231,6 +239,13 @@ nonisolated struct Tracking: Hashable, Codable {
         case ticket, seat, seatClass, cost, note
         case lotteries = "lotteryEntries"
         case reminders, queueTickets, setLists, goodsNotices
+        case saleOrder
+
+        /// What the reader plans for the event's day, each a list kept in
+        /// rows of its own (``LibraryPlanItem``).
+        static let plan: [Field] = [.reminders, .queueTickets, .setLists, .goodsNotices]
+        /// Every list kept in rows of its own rather than on the entry.
+        static let lists = [.lotteries] + plan
     }
 
     /// The date of a list a record says nothing about: written before the list
@@ -252,6 +267,7 @@ nonisolated struct Tracking: Hashable, Codable {
     /// recently that happened.
     var isEmpty: Bool {
         isTicketBlank && reminders.isEmpty && queueTickets.isEmpty && setLists.isEmpty && goodsNotices.isEmpty
+            && saleOrder.isEmpty
     }
 
     /// Whether Ticket Details holds nothing: a goods sale planned for or a set
@@ -259,6 +275,20 @@ nonisolated struct Tracking: Hashable, Codable {
     var isTicketBlank: Bool {
         ticket == .none && seat.isEmpty && seatClass.isEmpty && cost == nil
             && lotteries.isEmpty && note.isEmpty
+    }
+
+    /// The order this event's rounds are listed in: its own (``saleOrder``),
+    /// else the library's.
+    var roundOrder: [String] {
+        saleOrder.isEmpty ? SaleRounds.inForce : saleOrder
+    }
+
+    /// The rounds this event's sale runs, as its round chips offer them:
+    /// those of `catalog` — the library's list (``EventStore/saleRounds``) —
+    /// it names, in its order, or the whole of `catalog` where it names none.
+    func saleRounds(from catalog: [SaleRound]) -> [SaleRound] {
+        guard !saleOrder.isEmpty else { return catalog }
+        return saleOrder.compactMap { name in catalog.first { $0.name == name } }
     }
 
     /// What the ticket cost and what in, or nil where nothing is written.
@@ -272,7 +302,7 @@ nonisolated struct Tracking: Hashable, Codable {
 
 nonisolated extension Tracking {
     /// Whether two records give the same answer to one question.
-    fileprivate func sameAnswer(for field: Field, as other: Tracking) -> Bool {
+    func sameAnswer(for field: Field, as other: Tracking) -> Bool {
         switch field {
         case .ticket: ticket == other.ticket
         case .seat: seat == other.seat
@@ -284,11 +314,12 @@ nonisolated extension Tracking {
         case .queueTickets: Set(queueTickets) == Set(other.queueTickets)
         case .setLists: Set(setLists) == Set(other.setLists)
         case .goodsNotices: Set(goodsNotices) == Set(other.goodsNotices)
+        case .saleOrder: saleOrder == other.saleOrder
         }
     }
 
-    /// Takes one answer from another record and leaves the other five alone.
-    fileprivate mutating func take(_ field: Field, from other: Tracking) {
+    /// Takes one answer from another record and leaves the others alone.
+    mutating func take(_ field: Field, from other: Tracking) {
         switch field {
         case .ticket: ticket = other.ticket
         case .seat: seat = other.seat
@@ -302,6 +333,7 @@ nonisolated extension Tracking {
         case .queueTickets: queueTickets = other.queueTickets
         case .setLists: setLists = other.setLists
         case .goodsNotices: goodsNotices = other.goodsNotices
+        case .saleOrder: saleOrder = other.saleOrder
         }
     }
 
@@ -345,7 +377,8 @@ nonisolated extension Tracking {
         list(current, changedFrom: original, to: edited)
     }
 
-    private static func list<Item: Identifiable & Equatable>(
+    /// The same for any list whose items are told apart by their ids.
+    static func list<Item: Identifiable & Equatable>(
         _ current: [Item], changedFrom original: [Item], to edited: [Item]
     ) -> [Item] {
         let before = Dictionary(original.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -464,13 +497,15 @@ nonisolated extension Tracking {
             reminders: try record.decodeIfPresent([EventReminder].self, forKey: .reminders) ?? [],
             queueTickets: try record.decodeIfPresent([QueueTicket].self, forKey: .queueTickets) ?? [],
             setLists: try record.decodeIfPresent([SetList].self, forKey: .setLists) ?? [],
-            goodsNotices: try record.decodeIfPresent([GoodsNotice].self, forKey: .goodsNotices) ?? [])
+            goodsNotices: try record.decodeIfPresent([GoodsNotice].self, forKey: .goodsNotices) ?? [],
+            saleOrder: (try? record.decodeIfPresent([String].self, forKey: .saleOrder)) ?? [])
         foldLegacyTicket()
         // A key that isn't there is not an empty list: see ``unsaid``.
         if !record.contains(.reminders) { edits[.reminders] = Self.unsaid }
         if !record.contains(.queueTickets) { edits[.queueTickets] = Self.unsaid }
         if !record.contains(.setLists) { edits[.setLists] = Self.unsaid }
         if !record.contains(.goodsNotices) { edits[.goodsNotices] = Self.unsaid }
+        if !record.contains(.saleOrder) { edits[.saleOrder] = Self.unsaid }
     }
 
     /// Keys a record no longer writes, read so that what they held is not lost.

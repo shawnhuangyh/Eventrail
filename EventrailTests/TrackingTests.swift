@@ -16,7 +16,7 @@ struct TrackingTests {
         #expect(tracking.currency == "")
         // No dates of its own but for what it says nothing about.
         #expect(tracking.edits == [.reminders: Tracking.unsaid, .queueTickets: Tracking.unsaid, .setLists: Tracking.unsaid,
-                                   .goodsNotices: Tracking.unsaid])
+                                   .goodsNotices: Tracking.unsaid, .saleOrder: Tracking.unsaid])
     }
 
     // MARK: - A ticket marked bought before entries
@@ -246,6 +246,57 @@ struct TrackingTests {
         #expect(Tracking(lotteries: [lost, pending, won]).lotteryStanding == .won)
     }
 
+    /// A win with a payment written is the ticket only once it is paid
+    /// (Shawn): awaiting the payment, or having given it up, it is a win and
+    /// no ticket. A win with no payment written has nothing to confirm.
+    @Test func aWinIsTheTicketOnceItsPaymentIsMade() {
+        let s = LotteryChoice(seatClass: "S席")
+        let due = TicketMoment(day: CalendarDay(year: 2026, month: 11, day: 14))
+        let paidAt = Date(timeIntervalSinceReferenceDate: 800_000_000)
+
+        var won = LotteryEntry(choices: [s], result: .won(s.id))
+        #expect(Tracking(lotteries: [won]).hasTicket)
+
+        won.payment = due
+        var record = Tracking(lotteries: [won])
+        #expect(!record.hasTicket)
+        #expect(record.lotteryStanding == .won)
+        #expect(record.classOfWins == nil)
+        #expect(record.roundsWon == 0)
+
+        record.lotteries[0].payment?.done = paidAt
+        #expect(record.hasTicket)
+        #expect(record.classOfWins == "S席")
+
+        // Didn't Pay in Time: still won, no ticket.
+        record.lotteries[0].payment?.missed = true
+        #expect(!record.hasTicket)
+        #expect(record.lotteryStanding == .won)
+
+        // Issued is paid, as the to-do reads it.
+        var issued = won
+        issued.pickup = due
+        issued.pickup?.done = paidAt
+        #expect(Tracking(lotteries: [issued]).hasTicket)
+
+        // A pickup alone asks for no payment.
+        var pickUpOnly = LotteryEntry(choices: [s], result: .won(s.id))
+        pickUpOnly.pickup = due
+        #expect(Tracking(lotteries: [pickUpOnly]).hasTicket)
+
+        // A seat got first come and paid for later is held to its payment too.
+        var firstCome = LotteryEntry(round: "一般発売", choices: [s])
+        #expect(Tracking(lotteries: [firstCome]).hasTicket)
+        firstCome.payment = due
+        #expect(!Tracking(lotteries: [firstCome]).hasTicket)
+
+        // Another round's ticket stands, in its own class.
+        let a = LotteryChoice(seatClass: "A席")
+        let other = Tracking(lotteries: [won, LotteryEntry(round: "一般発売", choices: [a])])
+        #expect(other.hasTicket)
+        #expect(other.ticketClass == "A席")
+    }
+
     /// The ticket's class is read off the rounds that went well — the
     /// highest where several did — and falls back to one written by hand.
     @Test func theTicketsClassIsTheHighestWon() {
@@ -290,6 +341,36 @@ struct TrackingTests {
         #expect(byHand.seatClass == "S席")
     }
 
+    /// An earlier build settled a win's class into the column as it was won.
+    /// While that win waits on its payment, or was given up, the class is
+    /// not the ticket's — read or saved — and once it is paid it is again.
+    @Test func anUnpaidWinsClassIsNotTheTickets() {
+        let s = LotteryChoice(seatClass: "S席")
+        var won = LotteryEntry(choices: [s], result: .won(s.id))
+        won.payment = TicketMoment(day: CalendarDay(year: 2026, month: 11, day: 14))
+        let settledEarlier = Tracking(seatClass: "S席", lotteries: [won])
+        #expect(settledEarlier.ticketClass == "")
+
+        var saved = settledEarlier
+        saved.note = "x"
+        saved.settleSeatClass(since: settledEarlier)
+        #expect(saved.seatClass == "")
+
+        var paid = settledEarlier
+        paid.lotteries[0].payment?.done = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        #expect(paid.ticketClass == "S席")
+
+        // The round taken out, the class it left goes with it.
+        var removed = settledEarlier
+        removed.lotteries = []
+        removed.settleSeatClass(since: settledEarlier)
+        #expect(removed.seatClass == "")
+
+        // A class no round names stays, whatever the rounds hold.
+        let byHand = Tracking(seatClass: "A席", lotteries: [won])
+        #expect(byHand.ticketClass == "A席")
+    }
+
     /// The ticket is what the entries say: a lottery won or a first-come
     /// round got, and nothing waiting or lost.
     @Test func aTicketIsALotteryWonOrASeatGot() {
@@ -322,6 +403,49 @@ struct TrackingTests {
         #expect(lost.lotteries == [LotteryEntry.ticketHeld])
     }
 
+    /// A win waiting only on its payment being marked is the ticket the
+    /// reader is saying they had: recording one marks its steps rather than
+    /// adding a second round beside it. One given up is not taken back.
+    @Test func recordingATicketMarksAWinStillToBePaidFor() {
+        let s = LotteryChoice(seatClass: "S席")
+        let day = CalendarDay(year: 2026, month: 11, day: 14)
+        let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        var won = LotteryEntry(choices: [s], result: .won(s.id))
+        won.payment = TicketMoment(day: day)
+        won.pickup = TicketMoment(day: day)
+
+        var record = Tracking(lotteries: [LotteryEntry(result: .lost), won])
+        record.recordTicket(at: now)
+        #expect(record.hasTicket)
+        #expect(record.lotteries.count == 2)
+        #expect(record.lotteries[1].payment?.done == now)
+        #expect(record.lotteries[1].pickup?.done == now)
+        #expect(record.ticketClass == "S席")
+
+        var givenUp = won
+        givenUp.payment?.done = now
+        givenUp.payment?.missed = true
+        var missed = Tracking(lotteries: [givenUp])
+        missed.recordTicket(at: now)
+        #expect(missed.hasTicket)
+        #expect(missed.lotteries == [givenUp, LotteryEntry.ticketHeld])
+    }
+
+    /// The round the ticket came from is the one that holds it: a win given
+    /// up before a later round got the seat is not it.
+    @Test func theRoundWonIsTheOneHoldingTheTicket() {
+        let s = LotteryChoice(seatClass: "S席"), a = LotteryChoice(seatClass: "A席")
+        var givenUp = LotteryEntry(round: "最速先行抽選", choices: [s], result: .won(s.id))
+        givenUp.payment = TicketMoment(day: CalendarDay(year: 2026, month: 11, day: 14))
+        givenUp.payment?.missed = true
+        givenUp.payment?.done = Date(timeIntervalSinceReferenceDate: 800_000_000)
+        let got = LotteryEntry(round: "一般発売", choices: [a])
+
+        #expect(Tracking(lotteries: [got, givenUp]).wonLottery == got)
+        // With nothing holding it, still the first won.
+        #expect(Tracking(lotteries: [givenUp]).wonLottery == givenUp)
+    }
+
     @Test func theNextResultsAreTheSoonestStillToCome() {
         let now = Calendar.gregorian().date(from: DateComponents(year: 2026, month: 10, day: 4, hour: 12))!
         func day(_ d: Int) -> CalendarDay { CalendarDay(year: 2026, month: 10, day: d) }
@@ -337,6 +461,15 @@ struct TrackingTests {
         #expect(String(decoding: try JSONEncoder().encode(day), as: UTF8.self) == #""2026-03-07""#)
         #expect(try JSONDecoder().decode(CalendarDay.self, from: Data(#""2026-03-07""#.utf8)) == day)
         #expect(CalendarDay(text: "2026-13-01") == nil)
+    }
+
+    /// A day its month does not have — only in a record damaged or written
+    /// by hand — reads as the month's last, not as a day of the next.
+    @Test func aDayPastItsMonthReadsAsTheMonthsLast() {
+        #expect(CalendarDay(text: "2026-02-31") == CalendarDay(year: 2026, month: 2, day: 28))
+        #expect(CalendarDay(text: "2028-02-30") == CalendarDay(year: 2028, month: 2, day: 29))
+        #expect(CalendarDay(text: "2026-04-31") == CalendarDay(year: 2026, month: 4, day: 30))
+        #expect(CalendarDay(text: "2026-12-31") == CalendarDay(year: 2026, month: 12, day: 31))
     }
 
     /// A round is written as the site prints it and read in the reader's
@@ -526,5 +659,126 @@ struct TrackingTests {
         let dollars = MoneyAmount(fractionDigits: 2)
         let amount = Decimal(string: "1234.56")!
         #expect(dollars.parseStrategy.parse(dollars.format(amount)) == amount)
+    }
+}
+
+// MARK: - The reader's own rounds
+
+@MainActor
+struct SaleRoundTests {
+    private let fc = SaleRound(name: "FC先行", isFirstCome: false)
+    private let onTheDay = SaleRound(name: "当日券", isFirstCome: true)
+
+    /// A library that never changed its rounds holds none, which is the five;
+    /// a round named twice is kept once, and one of the five as it says
+    /// itself, whatever the list says of it.
+    @Test func theRoundsAreMadeWhole() {
+        #expect(SaleRounds.whole([]) == SaleRounds.builtIn)
+        let kept = [fc, SaleRound(name: "最速先行抽選", isFirstCome: true), fc, onTheDay]
+        #expect(SaleRounds.whole(kept).map(\.name)
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+        #expect(SaleRounds.whole(kept)[0].isFirstCome == false)
+        let missingTheMiddle = [SaleRound(.earliest), fc, SaleRound(.restrictedView)]
+        #expect(SaleRounds.whole(missingTheMiddle).map(\.name)
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行"])
+    }
+
+    /// The five come first in their own order, then the reader's own in the
+    /// order the list puts them (Shawn) — a list an earlier build kept, with
+    /// the reader's own among the five, too — and moving one of the reader's
+    /// own moves only them.
+    @Test func theReadersOwnComeAfterTheFive() {
+        let shuffled = [SaleRound(.restrictedView), fc, SaleRound(.earliest), SaleRound(.generalSale),
+                        onTheDay, SaleRound(.second), SaleRound(.first)]
+        #expect(SaleRounds.whole(shuffled).map(\.name)
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+
+        let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+        store.setSaleRounds([fc] + SaleRounds.builtIn + [onTheDay])
+        #expect(store.saleRounds.map(\.name)
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+        store.setSaleRounds(SaleRounds.builtIn + [onTheDay, fc])
+        #expect(store.saleRounds.suffix(2).map(\.name) == ["当日券", "FC先行"])
+        #expect(Array(store.saleRounds.prefix(5)) == SaleRounds.builtIn)
+    }
+
+    /// A round falls where the list puts it — the reader's own after the
+    /// five — and one the list doesn't hold after every one of them.
+    @Test func aRoundFallsWhereTheListPutsIt() {
+        let order = SaleRounds.whole([fc] + SaleRounds.builtIn).map(\.name)
+        #expect(SaleRounds.order(of: "最速先行抽選", in: order) == 0)
+        #expect(SaleRounds.order(of: "FC先行", in: order) == 5)
+        #expect(SaleRounds.order(of: "", in: order) == order.count)
+        #expect(SaleRounds.order(of: "リセール", in: order) == order.count)
+    }
+
+    /// The rule is written on the entry as the round is chosen, and read from
+    /// it: a first-come round of the reader's own is got by being written down
+    /// and counted in no lottery figure, whatever list it is read beside.
+    @Test func aRoundOfTheReadersOwnSellsAsItWasChosen() {
+        var entry = LotteryEntry(choices: [LotteryChoice()])
+        entry.choose(onTheDay)
+        #expect(entry.round == "当日券")
+        #expect(entry.firstCome == true)
+        #expect(entry.isFirstCome)
+        #expect(entry.isWon)
+        #expect(!entry.isLottery)
+        entry.choose(fc)
+        #expect(entry.firstCome == nil)
+        #expect(!entry.isFirstCome)
+        #expect(entry.isLottery)
+        entry.choose(SaleRound(.generalSale))
+        #expect(entry.firstCome == nil)
+        #expect(entry.isFirstCome)
+    }
+
+    /// Written only where it says something, so a round from before it is
+    /// the same text, and read back as it went in.
+    @Test func theRuleRidesInTheRoundsText() throws {
+        let plain = LotteryEntry(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, round: "FC先行")
+        #expect(!LotteryEntry.rowText(of: plain).contains("firstCome"))
+        var got = plain
+        got.choose(onTheDay)
+        let text = LotteryEntry.rowText(of: got)
+        #expect(text.contains(#""firstCome":true"#))
+        #expect(try #require(LotteryEntry.entry(inRow: text)) == got)
+    }
+
+    /// A name already there — one of the reader's, or one of the five as the
+    /// site prints it or as the reader reads it — is taken, width and case
+    /// folded.
+    @Test func aNameAlreadyThereIsTaken() {
+        let rounds = SaleRounds.whole([fc])
+        #expect(SaleRounds.isTaken("ＦＣ先行", among: rounds))
+        #expect(SaleRounds.isTaken("fc先行", among: rounds))
+        #expect(SaleRounds.isTaken("一般発売", among: rounds))
+        #expect(SaleRounds.isTaken(LotteryRound.first.label, among: rounds))
+        #expect(!SaleRounds.isTaken("当日券", among: rounds))
+        #expect(SaleRounds.round(named: "ｆｃ先行", among: rounds)?.name == "FC先行")
+        #expect(SaleRound.typedName("  当日券 ") == "当日券")
+        #expect(SaleRound.typedName("   ") == nil)
+    }
+
+    /// Kept in the library: added at the end, once, and taken out again
+    /// without touching a round already written in it.
+    @Test func theReadersRoundsAreKeptInTheLibrary() throws {
+        let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+        #expect(store.saleRounds == SaleRounds.builtIn)
+        let added = try #require(store.addSaleRound(named: " 当日券 ", isFirstCome: true))
+        #expect(added == onTheDay)
+        #expect(store.saleRounds.last == onTheDay)
+        #expect(store.addSaleRound(named: "当日券", isFirstCome: false) == nil)
+
+        let event = Fixtures.event(id: "1", date: Fixtures.date(2099, 6, 1))
+        store.toggleLibraryMembership(event)
+        var entry = LotteryEntry(choices: [LotteryChoice()])
+        entry.choose(added)
+        store.setTracking(Tracking(lotteries: [entry]), for: event)
+        store.setSaleRounds(SaleRounds.builtIn)
+        #expect(store.saleRounds == SaleRounds.builtIn)
+        #expect(store.tracking(for: event).lotteries.first?.isFirstCome == true)
+        #expect(store.tracking(for: event).hasTicket)
     }
 }

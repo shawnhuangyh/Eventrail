@@ -250,7 +250,9 @@ nonisolated struct PassportStats {
         var average: Double { Double(wins.reduce(0) { $0 + $1.entries }) / Double(max(1, count)) }
     }
 
-    /// One event the reader wrote a price on, and the class of seat it bought.
+    /// One event the reader wrote a price on, and the class of seat it bought
+    /// — or one pass (``LotteryEntry/shows``), paid for once for all its
+    /// events and counted once, on the first of them (``SharedRounds``).
     struct Ticket: Identifiable, Hashable {
         let event: Event
         /// What it cost in ``PassportStats/currency`` — exactly what was
@@ -260,8 +262,13 @@ nonisolated struct PassportStats {
         let paid: Money
         /// ``Tracking/seatClass`` as written, trimmed; empty where it was not.
         let seatClass: String
+        /// The events a pass is for, by Eventernote's ids; empty for an
+        /// event's own ticket.
+        var shows: [Event.ID] = []
+        /// The pass's round, for a pass.
+        var pass: LotteryEntry.ID?
 
-        var id: Event.ID { event.id }
+        var id: String { pass.map { "\(event.id)/\($0)" } ?? event.id }
     }
 
     /// The tickets of one class of seat, and what they cost.
@@ -387,6 +394,13 @@ nonisolated struct PassportStats {
     /// screen says so rather than letting a part-filled column read as a whole.
     var lotteryEvents: Int { topLotteries.count }
 
+    /// How many of those had a round drawn, won or lost: what the win rate is
+    /// out of, beside ``LotteryTally/drawn``. Over ``lotteryEvents``, seven
+    /// drawn rounds were said to be "across 9 events".
+    var drawnLotteryEvents: Int {
+        topLotteries.count { $0.outcomes.contains { $0 != .pending } }
+    }
+
     /// How many rounds a win took on average, over the events one was won
     /// at — see ``Lottery/roundsToWin``. Nil where none was.
     var roundsToWin: Double? {
@@ -468,10 +482,16 @@ nonisolated struct PassportStats {
     /// The lottery figures are counted over `applied` where it is given — the
     /// whole of the slice's past, every event the reader tried for whether or
     /// not they won — and over the attended events otherwise.
+    ///
+    /// The performers are counted through the reader's `groups`, read as
+    /// `counting` says (``PerformerGroups/names(on:counting:)``): a group and
+    /// the members billed beside it are one name or the members' several,
+    /// never both.
     init(events attended: [Event], lotteriesOf applied: [Event]? = nil,
          currency: String = Currencies.yen, rates: CurrencyRates? = nil,
+         groups: PerformerGroups = .none, counting: PerformerCounting = .groups,
          tracking: (Event) -> Tracking) {
-        let events = attended.sorted { $0.sortDate > $1.sortDate }
+        let events = attended.sortedIndirectly { $0.sortDate > $1.sortDate }
         self.events = events
         totalEvents = events.count
         firstEvent = events.last?.date
@@ -481,7 +501,7 @@ nonisolated struct PassportStats {
         // of this and the longest are the back.
         // Equal lengths fall back on the date and then the id, so a redraw
         // never swaps two of them.
-        spans = events.compactMap(Self.span(of:)).sorted {
+        spans = events.compactMap(Self.span(of:)).sortedIndirectly {
             if $0.duration != $1.duration { return $0.duration < $1.duration }
             if $0.event.sortDate != $1.event.sortDate { return $0.event.sortDate < $1.event.sortDate }
             return $0.event.id < $1.event.id
@@ -493,8 +513,9 @@ nonisolated struct PassportStats {
         var venuePrefectures: [String: String] = [:]
         for event in events {
             // Counted once per event however the page bills them: a performer
-            // named twice on one event is one event they were at.
-            for name in Set(event.performers.map(\.name)) {
+            // named twice on one event is one event they were at — and a
+            // group and its members once, as the reader counts them.
+            for name in groups.names(on: event, counting: counting) {
                 performerCounts[name, default: 0] += 1
             }
             // An event still counts when it was a stream or the room was never
@@ -520,14 +541,16 @@ nonisolated struct PassportStats {
         var roundEvents: [String: [LotteryEvent]] = [:]
         var seatEvents: [String: [LotteryEvent]] = [:]
         var winEvents: [String: [LotteryEvent]] = [:]
-        let tried = applied.map { $0.sorted { $0.sortDate > $1.sortDate } } ?? events
+        let tried = applied.map { $0.sortedIndirectly { $0.sortDate > $1.sortDate } } ?? events
+        // A pass is one round, counted on the first of its events here.
+        let triedOwners = SharedRounds.owners(in: tried, tracking: tracking)
         let lotteries = tried.compactMap { event -> Lottery? in
             // A lottery round written down at all is an event the reader
             // applied for, as many times as its applications say — see
             // ``Tracking/lotteryApplications``. So these are the events every
             // figure below is counted over; a first-come round alone is not
             // one of them.
-            let entries = tracking(event).lotteryRounds
+            let entries = tracking(event).counted(on: event.id, owners: triedOwners).lotteryRounds
             guard !entries.isEmpty else { return nil }
             // What this event adds to each row's list, by the round and by
             // the class: the applications and each round's outcome.
@@ -593,7 +616,7 @@ nonisolated struct PassportStats {
             return Lottery(event: event, entries: entries.reduce(0) { $0 + $1.applications },
                            outcomes: entries.map(\.outcome), choices: entries.map(Self.choiceMarks(of:)))
         }
-        topLotteries = lotteries.sorted {
+        topLotteries = lotteries.sortedIndirectly {
             $0.entries == $1.entries ? $0.event.sortDate > $1.event.sortDate : $0.entries > $1.entries
         }
         lotteryEntries = lotteries.reduce(0) { $0 + $1.entries }
@@ -622,7 +645,7 @@ nonisolated struct PassportStats {
         // swaps two.
         winTypes = winEvents
             .map { seatClass, wins in
-                WinType(seatClass: seatClass, wins: wins.sorted {
+                WinType(seatClass: seatClass, wins: wins.sortedIndirectly {
                     if $0.entries != $1.entries { return $0.entries > $1.entries }
                     if $0.event.sortDate != $1.event.sortDate { return $0.event.sortDate > $1.event.sortDate }
                     return $0.event.id < $1.event.id
@@ -640,27 +663,43 @@ nonisolated struct PassportStats {
 
         self.currency = currency
         var unconverted = 0
-        let tickets = events.compactMap { event -> Ticket? in
+        // A pass is one ticket, paid for once: counted on the first of its
+        // events here, at its whole price (Shawn) — never shared out among
+        // them as a price nobody paid.
+        let owners = SharedRounds.owners(in: events, tracking: tracking)
+        let tickets = events.flatMap { event -> [Ticket] in
             // Zero is a price — a seat won or given — and is counted; only a
             // price never written leaves the event out.
             let record = tracking(event)
-            guard let paid = record.price else { return nil }
-            guard let price = paid.converted(to: currency, at: rates) else {
-                unconverted += 1
-                return nil
+            var bought: [(paid: Money, seatClass: String, pass: LotteryEntry?)] = []
+            // The event's own cost, unless its ticket is a pass alone.
+            if let paid = record.price, record.passHeld == nil {
+                bought.append((paid, record.withoutPasses.ticketClass, nil))
             }
-            return Ticket(event: event, price: price, paid: paid,
-                          seatClass: record.ticketClass.trimmingCharacters(in: .whitespacesAndNewlines))
+            for pass in record.lotteriesInOrder
+            where pass.isPass && pass.holdsTicket && owners[pass.id] == event.id {
+                guard let paid = pass.price else { continue }
+                bought.append((paid, pass.wonChoice?.seatClass ?? "", pass))
+            }
+            return bought.compactMap { bought in
+                guard let price = bought.paid.converted(to: currency, at: rates) else {
+                    unconverted += 1
+                    return nil
+                }
+                return Ticket(event: event, price: price, paid: bought.paid,
+                              seatClass: bought.seatClass.trimmingCharacters(in: .whitespacesAndNewlines),
+                              shows: bought.pass?.shows ?? [], pass: bought.pass?.id)
+            }
         }
         unconvertedTickets = unconverted
         let paidCurrencies = Set(tickets.map(\.paid.currency))
         paidCurrency = paidCurrencies.count == 1 ? paidCurrencies.first : nil
         // Equal prices fall back on the date, newest first, and then the id,
         // so the dearest and the cheapest stay put across a redraw.
-        self.tickets = tickets.sorted {
+        self.tickets = tickets.sortedIndirectly {
             if $0.price != $1.price { return $0.price > $1.price }
             if $0.event.sortDate != $1.event.sortDate { return $0.event.sortDate > $1.event.sortDate }
-            return $0.event.id < $1.event.id
+            return $0.id < $1.id
         }
         ticketTypes = Self.types(of: tickets)
     }
@@ -725,7 +764,7 @@ nonisolated struct PassportStats {
         Dictionary(grouping: tickets, by: \.seatClass)
             .map { seatClass, tickets in
                 // Already dearest first, so its two ends are the class's.
-                let sorted = tickets.sorted { $0.price > $1.price }
+                let sorted = tickets.sortedIndirectly { $0.price > $1.price }
                 let dearest = sorted[0], cheapest = sorted[sorted.count - 1]
                 let currencies = Set(tickets.map(\.paid.currency))
                 let paidSpent = currencies.count == 1
@@ -862,24 +901,16 @@ nonisolated struct PassportStats {
 
     // MARK: - Where an event was, and when
 
-    /// Every prefecture the site spells, which is also how each one is spelled
-    /// at the head of the addresses it publishes. ``Region`` already writes the
-    /// whole list out so nobody has to fetch the page to check it; this is the
-    /// same 47 read flat.
-    private static let allPrefectures = Region.allCases.flatMap(\.prefectures)
-
     /// The prefecture a hall stands in, read off the address Eventernote
     /// published for it.
     ///
-    /// A Japanese address opens with its prefecture, so the name at the front
-    /// settles it. An address naming none — a hall abroad, or a line that
+    /// A Japanese address opens with its prefecture, past a postal code where
+    /// one is left on it (``Region/prefecture(inAddress:)``), so the name at
+    /// the front settles it. An address naming none — a hall abroad, or a line that
     /// turned out not to be an address — places the hall nowhere rather than
     /// somewhere guessed, for the reason ``Region/containing(address:)`` gives.
     static func prefecture(of event: Event) -> String? {
-        guard let address = (event.venueAddress ?? event.venueDetail)?
-            .trimmingCharacters(in: .whitespacesAndNewlines), !address.isEmpty
-        else { return nil }
-        return allPrefectures.first { address.hasPrefix($0) }
+        (event.venueAddress ?? event.venueDetail).flatMap(Region.prefecture(inAddress:))
     }
 
     /// The year an event falls in, read where it was held.
@@ -902,5 +933,21 @@ nonisolated struct PassportStats {
 
     static func events(_ events: [Event], in scope: PassportScope) -> [Event] {
         events.filter(scope.contains)
+    }
+
+    /// The year a Passport read over `scope` can be made a year in review of:
+    /// the one chosen — or the only one the library has, which All Time is
+    /// then the whole of and no chip is offered for.
+    static func reviewYear(in scope: PassportScope, of years: [Int]) -> Int? {
+        switch scope {
+        case .year(let year): year
+        case .allTime: years.count == 1 ? years.first : nil
+        }
+    }
+
+    /// Whether `year` has ended in Japan, so that its newest event is its
+    /// last.
+    static func isOver(_ year: Int, at now: Date = .now) -> Bool {
+        Calendar.gregorian(in: Event.publishedZone).component(.year, from: now) > year
     }
 }

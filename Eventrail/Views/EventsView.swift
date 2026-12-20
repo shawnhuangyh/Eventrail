@@ -1,19 +1,24 @@
-import SwiftData
 import SwiftUI
 
 /// The reader's own library: everything they have tracked, grouped and filtered.
 ///
-/// Which half of it is on screen is chosen at the head of the list, and how it
-/// is broken up in the capsule at its foot — see ``LibraryHalfPicker`` and
-/// ``EventListMenu``.
+/// Which half of it is on screen is chosen at the head of the list, and where
+/// in the country and how it is broken up in the filter sheet the bar's
+/// filter opens — see ``LibraryHalfPicker`` and ``FilterSheet``.
 struct EventsView: View {
     @Environment(EventStore.self) private var store
+    @Environment(VenueRegions.self) private var venues
+    @PlaceNaming private var places
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     @State private var filter: LibraryFilter = .upcoming
     @State private var grouping: Grouping = .date
+    /// Where in the country the list is held to — see ``AreaFilter``. Not
+    /// remembered, as Following's is not.
+    @State private var area = AreaFilter()
+    /// Whether the filter sheet is open — see ``FilterSheet``.
+    @State private var isFiltering = false
     /// What the search field holds — see ``LibrarySearch``. Not remembered.
     @State private var query = ""
     /// Whether the search field is up — by the magnifying glass in the bar,
@@ -31,6 +36,7 @@ struct EventsView: View {
     /// What ``TicketReviewView`` is going through, while it is open.
     @State private var reviewing: TicketReviewList?
     @AppStorage(TicketReviewView.reviewedKey) private var ticketsReviewed: Double = 0
+    @AppStorage(TicketReviewView.unpaidReviewedKey) private var unpaidWinsReviewed: Double = 0
 
     /// What the list shows, worked out once a drawing and handed down: the
     /// library, its half grouped, and how many there are — each a property
@@ -40,22 +46,32 @@ struct EventsView: View {
         let library: [Event]
         let groups: [EventGroup]
         let count: Int
+        /// The half on screen as the search leaves it, before the area has
+        /// its say — what the filter sheet counts out of, and the subtitle
+        /// says the count is of.
+        let half: [Event]
         /// Selecting reaches what the filter is showing and no further —
         /// "Upcoming" on screen must not quietly take the past with it.
         let ids: Set<Event.ID>
-        /// While the library is searched, how many each half finds.
+        /// While the library is searched or held to an area, how many each
+        /// half finds.
         let counts: [LibraryFilter: Int]?
 
         /// `library` is the whole of it whatever is searched for: a clash or
         /// a ticket awaited is the library's, not the search's.
         init(library: [Event], filter: LibraryFilter, grouping: Grouping,
-             search: LibrarySearch, note: (Event) -> String) {
+             search: LibrarySearch, note: (Event) -> String,
+             area: AreaFilter, prefecture: (Event) -> String?) {
             self.library = library
-            let found = search.isEmpty ? library : library.filter { search.matches($0, note: note($0)) }
+            let searched = search.isEmpty ? library : library.filter { search.matches($0, note: note($0)) }
+            half = filter.rows(of: searched)
+            let found = area.isNarrowing
+                ? searched.filter { area.matches(prefecture: prefecture($0)) }
+                : searched
             groups = EventGroup.groups(of: found, filter: filter, grouping: grouping)
-            count = filter.rows(of: found).count
+            count = area.isNarrowing ? half.count { area.matches(prefecture: prefecture($0)) } : half.count
             ids = Set(groups.flatMap { $0.events.map(\.id) })
-            if search.isEmpty {
+            if search.isEmpty, !area.isNarrowing {
                 counts = nil
             } else {
                 let upcoming = found.count(where: \.isUpcoming)
@@ -83,13 +99,15 @@ struct EventsView: View {
     /// The past events that have arrived with no ticket since the reader last
     /// went through them — what the row at the head of Past offers.
     private func awaitingTickets(in library: [Event]) -> [Event] {
-        store.awaitingTickets(library, since: Date(timeIntervalSinceReferenceDate: ticketsReviewed))
+        store.awaitingTickets(library, since: Date(timeIntervalSinceReferenceDate: ticketsReviewed),
+                              unpaidSince: Date(timeIntervalSinceReferenceDate: unpaidWinsReviewed))
     }
 
     var body: some View {
-        let shown = Shown(library: store.events(of: kept, where: \.inLibrary), filter: filter, grouping: grouping,
-                          search: search) { store.tracking(for: $0).note }
-        let subtitle = subtitle(count: shown.count)
+        let shown = Shown(library: store.library, filter: filter, grouping: grouping,
+                          search: search, note: { store.tracking(for: $0).note },
+                          area: area, prefecture: venues.prefecture(of:))
+        let subtitle = subtitle(shown)
         NavigationStack {
             list(shown)
             .washBackground()
@@ -98,7 +116,7 @@ struct EventsView: View {
             .largeTitleOnMac(Text("My Events"), subtitle: subtitle)
             // The reader's own events, read here alone: nothing goes to
             // Eventernote, which is the Search tab's. Under the title rather
-            // than at the foot, where the capsule and the tab bar are — and
+            // than at the foot, where the tab bar is — and
             // tucked away until asked for, since a field always there took
             // the large title down to the bar's (iOS 26).
             .searchable(text: $query, isPresented: $isSearching,
@@ -106,10 +124,20 @@ struct EventsView: View {
                         prompt: Text("Title, performer, venue or note"))
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar {
+                // As on Following: picking rows is a different act from
+                // finding or narrowing them, so the pencil stands apart from
+                // the search and the filter.
                 if !isSelecting {
                     ToolbarItem(placement: .primaryAction) {
+                        // Plain, as the filter is while nothing is held back:
+                        // in its group the tint says something is on.
                         Button("Search", systemImage: "magnifyingglass") { isSearching = true }
+                            .tint(nil)
                     }
+                    ToolbarItem(placement: .primaryAction) {
+                        FilterButton(title: "Filter & Sort", active: tokens.count) { isFiltering = true }
+                    }
+                    ToolbarSpacer(.fixed, placement: .primaryAction)
                 }
                 PencilToolbar(isSelecting: $isSelecting, title: "Select Events",
                               canSelect: shown.count > 0)
@@ -140,10 +168,27 @@ struct EventsView: View {
             .eventPane($openEvent)
             .venueDestination()
             .sheet(item: $reviewing) { TicketReviewView(events: $0.events).macSheetSize(.form) }
+            .sheet(isPresented: $isFiltering) {
+                FilterSheet(scope: Text("\(Text("My Events")) · \(Text(filter.label))"),
+                            counts: (shown.count, shown.half.count),
+                            isPristine: !area.isNarrowing, reset: { area = AreaFilter() }) {
+                    AreaFilterSection(filter: $area, events: shown.half)
+                    SortSection(selection: $grouping, options: Grouping.allCases, label: \.label)
+                }
+                .macSheetSize(.form)
+            }
+            // The library's halls are mostly placed by their own pages; those
+            // added from a listing row are placed by name, as Following's are.
+            .placingHalls(while: area.isNarrowing || isFiltering) {
+                filter.rows(of: store.library)
+            }
             // Nothing is left selected behind a filter or a search that no
             // longer shows it.
             .onChange(of: filter) { selection.removeAll() }
             .onChange(of: query) { selection.removeAll() }
+            // Nothing stays picked behind an area that no longer shows it, or
+            // once it has left the half by itself.
+            .onChange(of: shown.ids) { _, shown in selection.formIntersection(shown) }
             // Read again as the sheet closes, against the copy the sheet has
             // just read: the row was marked as it stood when tapped, and a
             // page that had changed since would otherwise come back Updated
@@ -162,14 +207,25 @@ struct EventsView: View {
         let clashes = clashes(in: shown.library)
         let groups = shown.groups
         return List(selection: $selection.listSelection()) {
-            // A section of its own with no gap after it, as Following's chips
+            // A section of its own with no gap after it, as Following's tokens
             // have: the gap a month opens with is for the month before it.
-            // Held still while picking, for the reason the capsule is put away.
+            // Held still while picking, for the reason the filter is put away.
             Section {
                 LibraryHalfPicker(filter: $filter, counts: shown.counts)
                     .disabled(isSelecting)
                     .padding(.horizontal, 20)
-                    .headRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
+                    .headRow(EdgeInsets(top: 8, leading: 0, bottom: area.isNarrowing ? 10 : 14, trailing: 0))
+                // What the half is held to, a tap from gone — and how it is
+                // broken up, where that is not by date.
+                if area.isNarrowing {
+                    FilterTokens(tokens: tokens,
+                                 note: grouping == .date ? nil : Text("Sorted by \(Text(grouping.label))"),
+                                 open: { isFiltering = true }) {
+                        area = AreaFilter()
+                    }
+                    .disabled(isSelecting)
+                    .headRow(EdgeInsets(top: 0, leading: 0, bottom: 14, trailing: 0))
+                }
                 // Under the picker, on Past alone and not while picking or
                 // searching: an import's history arrives with no tickets, and
                 // only a ticket says the reader went.
@@ -179,7 +235,10 @@ struct EventsView: View {
                         TicketReviewPrompt(count: awaiting.count) {
                             reviewing = TicketReviewList(events: awaiting)
                         } dismiss: {
-                            withAnimation(.snappy) { ticketsReviewed = Date.now.timeIntervalSinceReferenceDate }
+                            withAnimation(.snappy) {
+                                ticketsReviewed = Date.now.timeIntervalSinceReferenceDate
+                                unpaidWinsReviewed = ticketsReviewed
+                            }
                         }
                         .headRow(EdgeInsets(top: 0, leading: 16, bottom: 14, trailing: 16))
                     }
@@ -188,9 +247,8 @@ struct EventsView: View {
             .listSectionSpacing(0)
 
             if groups.isEmpty {
-                emptyState
+                emptyState(shown)
                     .frame(maxWidth: .infinity)
-                    .padding(.top, 40)
                     .headRow()
             }
             ForEach(groups) { group in
@@ -260,18 +318,17 @@ struct EventsView: View {
                     GroupHeader(label: Text(group.label), count: group.events.count)
                         .listRowInsets(GroupHeader.insets)
                 }
+                // By performer, the kana row or letter on the first performer
+                // filed under it, as on Following and a prefecture's venues.
+                .sectionIndexLabel(group.indexLabel)
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // Drawn here rather than by the tab, inside the room the capsule
-        // leaves, so a notice stands above the capsule rather than over it.
+        .listSectionIndexVisibility(grouping == .performer ? .visible : .hidden)
+        // Drawn here rather than by the tab, so a notice stands above the
+        // tab bar.
         .refreshNotices(aboveBar: true)
-        // Over the tab bar, in the middle, as Following's stands. Put away
-        // while picking, when the bottom of the screen is the selection's.
-        .safeAreaInset(edge: .bottom) {
-            if !isSelecting, !groups.isEmpty { EventListMenu(grouping: $grouping) }
-        }
         .monthSections()
         .pickingEditMode(isSelecting)
     }
@@ -279,13 +336,17 @@ struct EventsView: View {
     /// The subtitle carries the count that matters at the moment: how many are
     /// about to be acted on, rather than how many there are. Both halves mark
     /// as well as remove — Upcoming as read, Past as attended.
-    private func subtitle(count: Int) -> Text {
+    /// While the list is held to an area, how much of the half is on screen,
+    /// as Following says it.
+    private func subtitle(_ shown: Shown) -> Text {
         if isSelecting {
             selection.isEmpty
                 ? Text("Select events to mark or remove")
                 : Text("^[\(selection.count) event](inflect: true) selected")
+        } else if area.isNarrowing {
+            Text("\(shown.count) of \(Text("^[\(shown.half.count) event](inflect: true)"))")
         } else {
-            Text("^[\(count) event](inflect: true)")
+            Text("^[\(shown.count) event](inflect: true)")
         }
     }
 
@@ -338,12 +399,27 @@ struct EventsView: View {
     }
 
     @ViewBuilder
-    private var emptyState: some View {
-        if !search.isEmpty {
+    private func emptyState(_ shown: Shown) -> some View {
+        // What the search found and the area holds back is the area's to say.
+        if !search.isEmpty, shown.half.isEmpty {
             ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespacesAndNewlines))
+                .padding(.top, 40)
+        } else if area.isNarrowing {
+            FilterNoMatches(active: 1, ways: [
+                FilterLoosening(id: "area", symbol: "map", title: Text("Remove \(area.summary(in: places))"),
+                                count: shown.half.count) { area = AreaFilter() }
+            ])
+            .padding(.horizontal, 16)
         } else {
             nothingKept
+                .padding(.top, 40)
         }
+    }
+
+    /// The area, while the half is held to one, as a token under the title.
+    private var tokens: [FilterToken] {
+        guard area.isNarrowing else { return [] }
+        return [FilterToken(id: "area", symbol: "map", label: area.summary(in: places)) { area = AreaFilter() }]
     }
 
     private var nothingKept: some View {
@@ -358,18 +434,8 @@ struct EventsView: View {
     }
 }
 
-private extension View {
-    /// A row of the list that is not an event: no background, no separator,
-    /// and nothing to pick while events are being picked.
-    func headRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
-        listRowInsets(insets)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .selectionDisabled()
-    }
-}
-
 #Preview {
     EventsView()
         .library(EventStore.preview)
+        .environment(VenueRegions.preview)
 }

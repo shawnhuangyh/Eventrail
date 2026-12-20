@@ -128,4 +128,32 @@ struct AccountReadTests {
         #expect(!EventStore.awaitsFirstFetch(syncing: true, fetched: nil, status: .cloudDataDeleted))
         #expect(!EventStore.awaitsFirstFetch(syncing: true, fetched: nil, status: .failed("Refused")))
     }
+
+    /// How long a device last fetched an hour ago still waits, so long after
+    /// the app opened.
+    func wait(_ seconds: TimeInterval, syncing: Bool = true, fetched: TimeInterval = -3600,
+              status: LibraryDatabase.SyncStatus? = .synced) -> TimeInterval? {
+        EventStore.importWait(syncing: syncing, fetched: now.addingTimeInterval(fetched), status: status,
+                              opened: now, at: now.addingTimeInterval(seconds))
+    }
+
+    /// What another device wrote while the app was away is let in before the
+    /// account's events are written over it, but not waited on for good.
+    @Test func aReadByItselfGivesICloudAMomentEachTimeTheAppOpens() {
+        let patience = EventStore.importPatience
+        #expect(wait(0) == patience)
+        #expect(wait(5, status: nil) == patience - 5)
+        #expect(wait(5, status: .offline) == patience - 5)
+        #expect(wait(patience) == nil)
+        // An import since.
+        #expect(wait(5, fetched: 3) == nil)
+        // The clock set back.
+        #expect(wait(-60) == nil)
+    }
+
+    @Test func aReadByItselfWaitsForNothingWhereNoImportWillCome() {
+        #expect(wait(0, syncing: false) == nil)
+        #expect(wait(0, status: .signedOut) == nil)
+        #expect(wait(0, status: .failed("Refused")) == nil)
+    }
 }

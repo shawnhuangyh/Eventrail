@@ -18,7 +18,8 @@ struct FlyerThumbnail: View {
             .overlay {
                 // Flyers are listed as squares and printed 5:7, so the artwork
                 // fills the frame and is cropped rather than letterboxed.
-                CachedImage(url: url) { image in
+                // Decoded no larger than a row draws it, up to the widest.
+                CachedImage(url: url, fit: width <= 58 ? .row : .whole) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Image(systemName: "music.microphone")
@@ -33,6 +34,23 @@ struct FlyerThumbnail: View {
             .frame(width: width, height: width * 7 / 5)
             .accessibilityLabel("Event flyer")
     }
+}
+
+/// A part of a page worked out on its own, rather than inside whatever holds
+/// it.
+///
+/// A property returning `some View` is part of its caller's body: worked out
+/// within it, on the same stack, and held whole in its value, which every
+/// modifier over it copies. On a page of many cards that adds up — the event
+/// sheet's came to some 870 KB of stack in a Debug build, 600 KB in a Release
+/// one, of the 1 MB an iPhone's main thread has — and the next thing to want
+/// any, the search for links in a 概要, crashed the app. Put in one of these,
+/// a part is a closure to its holder, and SwiftUI asks it for its body once
+/// the holder's own is done.
+struct Apart<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View { content() }
 }
 
 /// The way out of a sheet that floats its own over the top of the page, as an
@@ -212,7 +230,7 @@ struct GroupHeader: View {
     /// A formatted month, an imported artist name, or the filter's own name.
     let label: Text
     /// How many are under it, said in what they are — events, or rounds on
-    /// the Lotteries screen.
+    /// the Tickets screen.
     let count: Text
     /// The label's own colour, where the header says how what is under it
     /// stands — Won in green — rather than only when it falls.
@@ -487,9 +505,7 @@ struct PerformerRow: View {
                         .monospacedDigit()
                         .foregroundStyle(.tertiary)
                 }
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+                RowChevron()
             }
             .padding(13)
         }
@@ -502,26 +518,38 @@ struct PerformerRow: View {
 /// its directory. Opening one reads its own page.
 struct VenueRow: View {
     let place: PlaceListing
+    /// What a tap does in a `List`, which draws a chevron of its own beside a
+    /// `NavigationLink`'s: pushes the hall through the stack's path, as
+    /// Following's rows push a performer. Nil elsewhere, where the row is the
+    /// link.
+    var open: (() -> Void)?
 
     var body: some View {
-        NavigationLink(value: VenueLink.place(place)) {
-            HStack(spacing: 13) {
-                Image(systemName: "mappin.and.ellipse")
-                    .scalingFont(size: 13, weight: .semibold)
-                    .foregroundStyle(Color.brandTint)
-                    .frame(width: 18)
-                Text(place.name)
-                    .scalingFont(size: 14.5, weight: .semibold)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right")
-                    .scalingFont(size: 11, weight: .semibold)
-                    .foregroundStyle(.tertiary)
+        Group {
+            if let open {
+                Button(action: open) { label }
+            } else {
+                NavigationLink(value: VenueLink.place(place)) { label }
             }
-            .padding(13)
         }
         .buttonStyle(.plain)
         .panel()
+    }
+
+    private var label: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "mappin.and.ellipse")
+                .scalingFont(size: 13, weight: .semibold)
+                .foregroundStyle(Color.brandTint)
+                .frame(width: 18)
+            Text(place.name)
+                .scalingFont(size: 14.5, weight: .semibold)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            RowChevron()
+        }
+        .padding(13)
+        .contentShape(.rect)
     }
 }
 
@@ -537,8 +565,7 @@ struct FollowedPerformerRow: View {
 
     /// What stands where these rows would, when there are none — for the
     /// reason ``FavoriteEventRow/emptyNote`` gives.
-    static let emptyNote: LocalizedStringKey =
-        "Follow a performer from their page to keep them here. It stays in your library and is never written back to Eventernote."
+    static let emptyNote: LocalizedStringKey = "Follow a performer from their page to keep them here."
 
     let performer: PerformerProfile
     var showsDivider = false
@@ -567,6 +594,9 @@ struct FollowedPerformerRow: View {
                     name.contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+
+                StarButton(performer: performer)
+                    .buttonStyle(RowStarStyle(isStarred: store.isStarred(performer)))
 
                 // Asked first, as the list's own Unfollow asks: the row goes
                 // with the follow, on every device, and a performer followed
@@ -628,6 +658,40 @@ struct FollowedPerformerRow: View {
         }
         guard let reading = performer.reading else { return events }
         return Text("\(reading) · \(events)")
+    }
+}
+
+/// Puts a followed performer first on Following, or back among the rest
+/// (``EventStore/toggleStar(_:)``) — on their page, in its menu, and beside
+/// them wherever everyone followed is listed.
+struct StarButton: View {
+    @Environment(EventStore.self) private var store
+    let performer: PerformerProfile
+
+    var body: some View {
+        let isStarred = store.isStarred(performer)
+        Button {
+            withAnimation(.snappy) { store.toggleStar(performer) }
+        } label: {
+            Label(isStarred ? "Unstar" : "Star", systemImage: isStarred ? "star.fill" : "star")
+                .contentTransition(.symbolEffect(.replace))
+        }
+    }
+}
+
+/// The star beside a performer in a list: the symbol alone, and the whole
+/// square round it taking the tap.
+struct RowStarStyle: ButtonStyle {
+    let isStarred: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .labelStyle(.iconOnly)
+            .font(.system(size: 15))
+            .foregroundStyle(isStarred ? AnyShapeStyle(Color.starred) : AnyShapeStyle(.tertiary))
+            .frame(width: 38, height: 38)
+            .contentShape(.rect)
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
 
@@ -841,14 +905,103 @@ struct RefreshFailureNote: View {
     }
 }
 
+/// One month of events — or one performer's — under its heading, its rows in
+/// one panel.
+struct EventGroupCard<Row: View>: View {
+    let group: EventGroup
+    /// A row, and whether a hairline parts it from the one over it.
+    @ViewBuilder let row: (_ event: Event, _ showsDivider: Bool) -> Row
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            GroupHeader(label: Text(group.label), count: group.events.count)
+                .padding(.leading, 4)
+
+            VStack(spacing: 0) {
+                ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
+                    row(event, index > 0)
+                }
+            }
+            .padding(.vertical, 6)
+            .panel()
+        }
+    }
+}
+
+/// What stands where a card's rows would: that there are none, and why.
+struct EmptyNote: View {
+    let line: LocalizedStringKey
+
+    init(_ line: LocalizedStringKey) { self.line = line }
+
+    var body: some View {
+        Text(line)
+            .scalingFont(size: 12)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A line along the middle of its frame, to be stroked — dashed, where a
+/// `Divider` is not: the Passport's scale, and where a ticket stub tears.
+nonisolated struct HorizontalRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
+    }
+}
+
+/// The reader's note on an event, as a card prints it.
+struct NoteLabel: View {
+    let note: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 9) {
+            Image(systemName: "text.alignleft")
+                .scalingFont(size: 12, weight: .semibold)
+                .foregroundStyle(.tertiary)
+                .padding(.top, 2)
+            Text(note)
+                .scalingFont(size: 13)
+                .foregroundStyle(.secondary)
+                .lineSpacing(2)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+    }
+}
+
+/// The chevron at the end of a row that opens something.
+struct RowChevron: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .scalingFont(size: 11, weight: .semibold)
+            .foregroundStyle(.tertiary)
+    }
+}
+
 extension View {
+    /// A row of a list drawn on the wash rather than a cell: no background,
+    /// no separator.
+    func bareRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
+        listRowInsets(insets)
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    /// One with nothing to pick, while the rows under it are being picked.
+    func headRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
+        bareRow(insets).selectionDisabled()
+    }
+
     /// An event's row in a grouped `List` of panels — My Events, Following,
     /// Record Tickets: set in at ``GroupHeader/rowInsets`` under its month, on
     /// the wash rather than a cell's background, and with no separator, since
     /// each row is a panel of its own.
-    func groupedEventRow() -> some View {
-        listRowInsets(GroupHeader.rowInsets)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-    }
+    func groupedEventRow() -> some View { bareRow(GroupHeader.rowInsets) }
 }

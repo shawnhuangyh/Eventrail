@@ -301,4 +301,13 @@ nonisolated struct ListingChanges: Hashable, Sendable {
         for case let .performers(added, _) in changes { return added }
         return []
     }
+
+    /// The names billed when it was read and not now.
+    var removed: [String] {
+        for case let .performers(_, removed) in changes { return removed }
+        return []
+    }
+
+    /// Whether the same names are billed in another order.
+    var reordered: Bool { changes.contains(.billingOrder) }
 }

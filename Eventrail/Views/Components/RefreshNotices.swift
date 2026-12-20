@@ -357,3 +357,31 @@ struct EventernotePageItems: View {
         RefreshMenuItem(isRefreshing: isRefreshing, action: refresh)
     }
 }
+
+/// The ⋯ menu of a page read from Eventernote, ending on
+/// ``EventernotePageItems`` — after whatever else the page does, where it has
+/// `items` of its own.
+struct EventernotePageMenu<Items: View>: View {
+    let page: URL?
+    let isRefreshing: Bool
+    let refresh: () -> Void
+    @ViewBuilder let items: Items
+
+    init(page: URL?, isRefreshing: Bool, refresh: @escaping () -> Void,
+         @ViewBuilder items: () -> Items = { EmptyView() }) {
+        self.page = page
+        self.isRefreshing = isRefreshing
+        self.refresh = refresh
+        self.items = items()
+    }
+
+    var body: some View {
+        Menu {
+            items
+            EventernotePageItems(page: page, isRefreshing: isRefreshing, refresh: refresh)
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+        .menuOrder(.fixed)
+    }
+}

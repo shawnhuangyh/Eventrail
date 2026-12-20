@@ -273,20 +273,26 @@ struct TicketTodoTests {
         entry.payment?.link = URL(string: "https://eplus.jp/")
         let linked = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 24 * 60, at: now))
         #expect(linked.request.content.categoryIdentifier == TicketStageAlert.category(of: .payment, linked: true))
-        #expect(linked.request.content.userInfo[TicketStageAlert.linkKey] as? String == "https://eplus.jp/")
+        #expect(linked.request.content.userInfo[AlertPage.linkKey] as? String == "https://eplus.jp/")
     }
 
     /// A scheduled copy is left alone; another moment, page or lead is not.
+    ///
+    /// On the real clock, since a request is scheduled from it: the payment
+    /// five days on and the show a month on, both counted from today. With
+    /// the show fixed at 28 November, the payment came after it on that day
+    /// and was owed nothing.
     @Test func aScheduledCopyIsKnownByItsMomentWordsAndButtons() throws {
+        let ahead = Fixtures.event(id: "liella", date: Fixtures.day(fromToday: 30))
         var entry = Self.wonRound
         entry.payment = TicketMoment(day: CalendarDay(Fixtures.day(fromToday: 5), in: .gregorian(in: Fixtures.tokyo)))
-        let alert = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 24 * 60))
+        let alert = try #require(TicketStageAlert(row(entry, for: ahead), stage: .payment, lead: 24 * 60))
         #expect(alert.isScheduled(as: alert.request))
         #expect(!alert.isScheduled(as: nil))
-        let sooner = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 60))
+        let sooner = try #require(TicketStageAlert(row(entry, for: ahead), stage: .payment, lead: 60))
         #expect(!sooner.isScheduled(as: alert.request))
         entry.payment?.link = URL(string: "https://eplus.jp/")
-        let linked = try #require(TicketStageAlert(row(entry), stage: .payment, lead: 24 * 60))
+        let linked = try #require(TicketStageAlert(row(entry, for: ahead), stage: .payment, lead: 24 * 60))
         #expect(!linked.isScheduled(as: alert.request))
     }
 
@@ -300,7 +306,7 @@ struct TicketTodoTests {
 
     // MARK: - The list
 
-    @Test func theListRunsSoonestFirstAndCutsByHowFarOff() throws {
+    @Test func theListRunsSoonestFirst() throws {
         var later = Self.wonRound
         later.id = UUID()
         later.round = LotteryRound.first.rawValue
@@ -313,8 +319,6 @@ struct TicketTodoTests {
         let records = ["liella": won, "tour": Tracking(lotteries: [later, latest])]
         let list = TicketTodoList(events: [tour, show], at: now) { records[$0.id] ?? Tracking() }
         #expect(list.open.map(\.event.id) == ["liella", "tour", "tour"])
-        #expect(list.groups(of: nil, at: now).map(\.bucket) == [.dueSoon, .thisWeek, .later])
-        #expect(list.groups(of: .pay, at: now).map(\.todos.count) == [1, 1, 1])
         // Only the first payment is under three days off.
         #expect(list.urgent(at: now).map(\.event.id) == ["liella"])
         #expect(list.done.isEmpty)
@@ -338,8 +342,6 @@ struct TicketTodoTests {
         #expect(TicketTodoList(events: [show], at: after) { _ in self.won }.open.isEmpty)
         let list = TicketTodoList(events: [show], at: after) { _ in issued }
         #expect(list.done.count == 1)
-        #expect(list.stoppedReminders == 2)
-        #expect(list.doneByMonth(in: .gregorian(in: Fixtures.tokyo)).map(\.todos.count) == [1])
     }
 
     // MARK: - Taking a mark back
@@ -406,5 +408,78 @@ struct TicketTodoTests {
         #expect(try #require(todos(store.tracking(for: show)).first).state == .notPaid)
         store.take(back: undo)
         #expect(store.tracking(for: show).lotteries == won.lotteries)
+    }
+
+    // MARK: - Paid by card
+
+    /// Pay At read as a card where the chip writes it and where a card is
+    /// typed, in either width; a convenience store is not one.
+    @Test func aCardIsReadOffWherePaid() {
+        func paid(at place: String?) -> Bool {
+            var moment = Self.moment(11, 13)
+            moment.payAt = place
+            return moment.isByCard
+        }
+        #expect(paid(at: TicketMoment.card))
+        #expect(paid(at: "ｸﾚｼﾞｯﾄｶｰﾄﾞ"))
+        #expect(paid(at: "Credit Card"))
+        #expect(paid(at: "信用卡"))
+        #expect(!paid(at: "セブン-イレブン"))
+        #expect(!paid(at: nil))
+    }
+
+    /// A win paid by card was paid as its results came out: its payment is
+    /// written on that day and marked, so the round is done and the ticket
+    /// held. A seat got first come was paid as it was got, today.
+    @Test func aWinPaidByCardIsPaidAtTheWin() throws {
+        let results = CalendarDay(year: 2026, month: 11, day: 2)
+        let lottery = LotteryEntry(round: LotteryRound.first.rawValue, day: results, choices: [Self.seats],
+                                   result: .won(Self.seats.id))
+        let paid = try #require(lottery.paidByCard(at: now, in: show.timeZone))
+        #expect(paid.payment?.day == results)
+        #expect(paid.payment?.done == now)
+        #expect(paid.payment?.isByCard == true)
+        #expect(paid.holdsTicket)
+        let round = TicketRound(event: show, entry: paid, cost: nil, at: now)
+        #expect(round.stage == .paid)
+        #expect(!round.isInProgress)
+
+        let firstCome = LotteryEntry(round: LotteryRound.generalSale.rawValue, choices: [Self.seats])
+        #expect(firstCome.paidByCard(at: now, in: show.timeZone)?.payment?.day
+                == CalendarDay(year: 2026, month: 11, day: 11))
+
+        // Nothing for a round not won, or with a payment written already.
+        #expect(LotteryEntry(round: LotteryRound.first.rawValue).paidByCard(at: now, in: show.timeZone) == nil)
+        #expect(Self.wonRound.paidByCard(at: now, in: show.timeZone) == nil)
+    }
+
+    /// Paid by Card from the list is taken back whole by Undo — the payment
+    /// it wrote goes — and only the mark where the payment was changed since.
+    @Test func undoingPaidByCardTakesThePaymentOut() throws {
+        let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                               calendar: nil, venues: nil, pageReads: nil, accountEvents: nil)
+        store.toggleLibraryMembership(show)
+        var entry = Self.wonRound
+        entry.payment = nil
+        entry.pickup = nil
+        let record = Tracking(lotteries: [entry])
+        store.setTracking(record, for: show)
+        let round = TicketRound(event: show, entry: entry, cost: nil, at: now)
+        #expect(round.stage == .won)
+
+        let undo = try #require(store.payByCard(round))
+        #expect(store.tracking(for: show).lotteries[0].payment?.isByCard == true)
+        #expect(store.payByCard(round) == nil)
+        store.take(back: undo)
+        #expect(store.tracking(for: show).lotteries == record.lotteries)
+
+        let again = try #require(store.payByCard(round))
+        var meanwhile = store.tracking(for: show)
+        meanwhile.lotteries[0].payment?.amount = "17600"
+        store.setTracking(meanwhile, for: show)
+        store.take(back: again)
+        let undone = try #require(store.tracking(for: show).lotteries[0].payment)
+        #expect(undone.amount == "17600")
+        #expect(undone.done == nil)
     }
 }

@@ -14,8 +14,6 @@ nonisolated enum PerformerDirectory: Hashable {
 /// performers filed under it — the site's own `/actors` pages, read as Search
 /// reads any of the site's lists. Nothing is written back.
 struct PerformerDirectoryView: View {
-    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
-
     enum DirectoryList: CaseIterable, Hashable {
         case popular, newest, kana
 
@@ -70,7 +68,7 @@ struct PerformerDirectoryView: View {
                     case .kana:
                         KanaGrid(initials: content.initials)
                     }
-                    Footnote(footnote, updated: content.readAt)
+                    Footnote(updated: content.readAt)
                         .padding(.horizontal, 10)
                         .padding(.top, 6)
                 }
@@ -81,41 +79,17 @@ struct PerformerDirectoryView: View {
         .washBackground()
         .navigationTitle("Performers")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    EventernotePageItems(page: pageURL, isRefreshing: page.isReading) {
-                        Task { notices?.report(await page.refresh(), byHand: true) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-                .menuOrder(.fixed)
-            }
-        }
-        .task(id: list) {
-            if let notice = await page.open() { notices?.report(notice, byHand: false) }
-        }
+        .directoryScreen(page, at: pageURL, opening: list)
     }
 
     private var pageURL: URL? {
         list == .popular ? EventernoteClient.popularPerformersURL : EventernoteClient.performerDirectoryURL
-    }
-
-    private var footnote: Text {
-        switch list {
-        case .popular: Text("Eventernote's ranking by fans, from its public pages.")
-        case .newest: Text("The performers most recently added to Eventernote, from its public pages.")
-        case .kana: Text("Every performer on Eventernote, filed by the kana their reading starts with.")
-        }
     }
 }
 
 /// Every performer whose reading starts with one kana, in the order of their
 /// readings — the whole of it on one page, as the site prints it.
 struct PerformerInitialView: View {
-    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
-
     let initial: KanaInitial
     @State private var page: DirectoryPage
 
@@ -135,8 +109,7 @@ struct PerformerInitialView: View {
                 DirectoryContent(page: page) { content in
                     SectionLabel(label: "^[\(content.performers.count) performer](inflect: true)")
                     ForEach(content.performers) { PerformerRow(performer: $0) }
-                    Footnote(Text("Every performer on Eventernote whose reading starts with \(initial.kana), from its public pages."),
-                             updated: content.readAt)
+                    Footnote(updated: content.readAt)
                         .padding(.horizontal, 10)
                         .padding(.top, 6)
                 }
@@ -147,22 +120,7 @@ struct PerformerInitialView: View {
         .washBackground()
         .navigationTitle(Text(verbatim: "「\(initial.kana)」"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    EventernotePageItems(page: EventernoteClient.performersURL(underInitial: initial.kana),
-                                         isRefreshing: page.isReading) {
-                        Task { notices?.report(await page.refresh(), byHand: true) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
-                }
-                .menuOrder(.fixed)
-            }
-        }
-        .task {
-            if let notice = await page.open() { notices?.report(notice, byHand: false) }
-        }
+        .directoryScreen(page, at: EventernoteClient.performersURL(underInitial: initial.kana))
     }
 }
 

@@ -1,9 +1,10 @@
 import Foundation
 
 /// One thing a ticket still asks of the reader — pay for it by a day, pick it
-/// up from a day — on the Ticket To-Dos card on the Me tab and the screen
-/// behind it (``TicketTodosView``), as the design's Ticket To-Dos row draws
-/// them.
+/// up from a day — as the design's Ticket To-Dos row drew them: a won
+/// round's steps, which the Tickets card on the Me tab and the screen behind
+/// it (``TicketsView``) carry on from its result (``TicketRound``), and which
+/// a to-do's own sheet (``TicketTodoSheet``) opens on.
 ///
 /// **Nothing here is kept**: a to-do is a won round's payment and pickup
 /// (``LotteryEntry/payment``, ``LotteryEntry/pickup``), read back — the ticket
@@ -226,12 +227,23 @@ nonisolated extension LotteryEntry {
     }
 
     /// The marks that took this round from `before` to `after` taken back:
-    /// a step's ``TicketMoment/done`` and ``TicketMoment/missed`` alone, each
-    /// only where the mark changed it and it still says what the mark wrote.
-    /// What Undo does (``EventStore/take(back:)``), over the round as it now
-    /// stands: a deadline, an amount or a page written meanwhile — here or
-    /// on another device — stays, and so does a mark written over since.
+    /// its ``result``, and a step's ``TicketMoment/done`` and
+    /// ``TicketMoment/missed`` alone, each only where the mark changed it and
+    /// it still says what the mark wrote. What Undo does
+    /// (``EventStore/take(back:)``), over the round as it now stands: a
+    /// deadline, an amount or a page written meanwhile — here or on another
+    /// device — stays, and so does a mark written over since.
+    ///
+    /// A step the mark wrote where there was none — a payment made by card
+    /// (``paidByCard(at:in:)``) — is taken out again where it still says
+    /// what was written.
     mutating func takeBack(marksFrom after: LotteryEntry, to before: LotteryEntry) {
+        if after.result != before.result, result == after.result {
+            result = before.result
+        }
+        for stage in TicketStage.allCases where before[stage] == nil {
+            if let written = after[stage], self[stage] == written { self[stage] = nil }
+        }
         for stage in TicketStage.allCases where self[stage] != nil {
             if after[stage]?.done != before[stage]?.done, self[stage]?.done == after[stage]?.done {
                 self[stage]?.done = before[stage]?.done
@@ -240,6 +252,25 @@ nonisolated extension LotteryEntry {
                 self[stage]?.missed = before[stage]?.missed
             }
         }
+    }
+}
+
+nonisolated extension LotteryEntry {
+    /// This round, won, with its payment written as made by card
+    /// (``TicketMoment/isByCard``) — charged as its results came out, on
+    /// their day, or on `now`'s for a seat got first come or a results day
+    /// not written — and so paid at `now`: the win is the ticket, and
+    /// nothing is left in progress. Nil where it isn't won, or a payment is
+    /// written already.
+    func paidByCard(at now: Date = .now, in zone: TimeZone) -> LotteryEntry? {
+        guard isWon, payment == nil else { return nil }
+        let today = CalendarDay(now, in: .gregorian(in: zone))
+        var moment = TicketMoment(day: isFirstCome ? today : min(day ?? today, today))
+        moment.payAt = TicketMoment.card
+        moment.done = now
+        var entry = self
+        entry.payment = moment
+        return entry
     }
 }
 
@@ -256,8 +287,8 @@ nonisolated extension Tracking {
 
 // MARK: - The list
 
-/// Every to-do across the library, as the Me card samples it and the screen
-/// behind it lists it.
+/// Every to-do across the library: what the Me tab's badge counts, and what
+/// a to-do's sheet reads its own back from.
 nonisolated struct TicketTodoList {
     /// Those still asking for something, for events still ahead, the soonest
     /// first.
@@ -267,11 +298,12 @@ nonisolated struct TicketTodoList {
 
     init(events: some Sequence<Event>, at now: Date = .now, tracking: (Event) -> Tracking) {
         var open: [TicketTodo] = [], done: [TicketTodo] = []
-        for event in events {
-            for todo in Self.todos(for: event, tracking: tracking(event)) {
+        // A pass's payment once, on the first of its events still to come.
+        for (event, record) in SharedRounds.counted(in: events, at: now, tracking: tracking) {
+            for todo in Self.todos(for: event, tracking: record) {
                 if todo.isDone {
                     done.append(todo)
-                } else if event.dayEnds > now {
+                } else if event.isUpcoming(at: now) {
                     open.append(todo)
                 }
             }
@@ -288,11 +320,12 @@ nonisolated struct TicketTodoList {
 
     /// One event's to-dos: each round won with a payment or a pickup written,
     /// in sale order. A round lost since, or set back to waiting, has
-    /// nothing to ask; what it holds stays, should it be won again.
+    /// nothing to ask; what it holds stays, should it be won again. A pass
+    /// costs its own price, which is none of its events'.
     static func todos(for event: Event, tracking: Tracking) -> [TicketTodo] {
         tracking.lotteriesInOrder
             .filter { $0.isWon && ($0.payment != nil || $0.pickup != nil) }
-            .map { TicketTodo(event: event, entry: $0, cost: tracking.price) }
+            .map { TicketTodo(event: event, entry: $0, cost: $0.isPass ? $0.price : tracking.price) }
     }
 
     /// The to-do with this id as it now stands, in either half.
@@ -300,53 +333,9 @@ nonisolated struct TicketTodoList {
         open.first { $0.id == id } ?? done.first { $0.id == id }
     }
 
-    /// The open ones under a chip, or all of them.
-    func open(of kind: TicketTodo.Kind?) -> [TicketTodo] {
-        kind.map { kind in open.filter { $0.kind == kind } } ?? open
-    }
-
     /// The deadlines under ``TicketTodo/urgency`` away: what the Me tab's
     /// badge counts.
     func urgent(at now: Date = .now) -> [TicketTodo] {
         open.filter { $0.isUrgent(at: now) }
-    }
-
-    /// How many notifications the done ones stopped between them.
-    var stoppedReminders: Int { done.reduce(0) { $0 + $1.stoppedReminders } }
-
-    /// How far off a group of open to-dos is.
-    nonisolated enum Bucket: Hashable, Sendable {
-        /// Under ``TicketTodo/urgency`` away, or past.
-        case dueSoon
-        /// Within seven days.
-        case thisWeek
-        case later
-
-        init(due: Date?, at now: Date) {
-            let away = (due ?? .distantFuture).timeIntervalSince(now)
-            self = away < TicketTodo.urgency ? .dueSoon : away < 7 * 24 * 3600 ? .thisWeek : .later
-        }
-    }
-
-    /// The open ones under a chip, cut by how far off they are.
-    func groups(of kind: TicketTodo.Kind?, at now: Date = .now) -> [(bucket: Bucket, todos: [TicketTodo])] {
-        let shown = open(of: kind)
-        return [Bucket.dueSoon, .thisWeek, .later].compactMap { bucket in
-            let todos = shown.filter { Bucket(due: $0.due, at: now) == bucket }
-            return todos.isEmpty ? nil : (bucket, todos)
-        }
-    }
-
-    /// The done ones by the month they were finished in, on `calendar`.
-    func doneByMonth(in calendar: Calendar = .gregorian()) -> [(month: Date, todos: [TicketTodo])] {
-        var months: [Date] = []
-        var buckets: [Date: [TicketTodo]] = [:]
-        for todo in done {
-            let finished = todo.finished ?? .distantPast
-            let month = calendar.dateInterval(of: .month, for: finished)?.start ?? finished
-            if buckets[month] == nil { months.append(month) }
-            buckets[month, default: []].append(todo)
-        }
-        return months.map { ($0, buckets[$0] ?? []) }
     }
 }

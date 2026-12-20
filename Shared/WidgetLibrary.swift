@@ -1,8 +1,9 @@
 import Foundation
 
 /// What the home and Lock Screen widgets draw: the library's next few events,
-/// the lottery rounds still waiting on a result, and every event the reader
-/// went to — as the app last had them, and nothing they do not draw.
+/// the lottery rounds still waiting on a result, the payments still to make,
+/// and every event the reader went to — as the app last had them, and nothing
+/// they do not draw.
 ///
 /// Written by the app (`WidgetLink`) into the App Group's container whenever
 /// the library changes, and read by the widget extension as it draws. The
@@ -17,7 +18,8 @@ import Foundation
 /// one only when what is in it changes.
 ///
 /// Compiled into the app and the widget extension, and kept out of the watch
-/// app, which has no widgets.
+/// app and its complications, which draw the copy the phone sends the watch
+/// (``WatchLibrary``).
 nonisolated struct WidgetLibrary: Codable, Equatable, Sendable {
     /// The library's events still to come, soonest first — a few of them, so
     /// the Next Event widget can move on past one that is over before the app
@@ -30,9 +32,14 @@ nonisolated struct WidgetLibrary: Codable, Equatable, Sendable {
     /// Every event the reader went to (a ticket held, the day over), in no
     /// order: On This Day picks the day's from them as it draws.
     var memories: [WidgetMemory]
+    /// Every won round's payment still to make, with its deadline written,
+    /// for an event still ahead — the soonest first, as the Tickets screen
+    /// lists them. Empty in a copy an older build wrote.
+    var payments: [WidgetPayment] = []
 
     static let upcomingLimit = 10
     static let roundLimit = 60
+    static let paymentLimit = 20
 
     static let empty = WidgetLibrary(upcoming: [], rounds: [], memories: [])
 }
@@ -79,6 +86,16 @@ nonisolated struct WidgetEvent: Codable, Hashable, Identifiable, Sendable {
     let seat: String
 }
 
+nonisolated extension WidgetEvent {
+    /// Whether the doors have opened by `now`, or the show has started where
+    /// no doors time comes before it. What the event's own times say, whatever
+    /// day the reader's calendar is on.
+    func hasBegun(at now: Date) -> Bool {
+        guard let starts else { return false }
+        return now >= min(doors ?? starts, starts)
+    }
+}
+
 /// One lottery round waiting on its result, as the Lotteries widget draws it.
 nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
     let eventID: String
@@ -93,6 +110,10 @@ nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
     let applications: Int
     /// The day the results come out, where it was written down.
     let day: CalendarDay?
+    /// The moment they come out, where a time is written beside the day
+    /// (`LotteryEntry.resultsDate(in:)`, on the hall's clock). Nil in a copy
+    /// an older build wrote, which reads by the day alone.
+    var announced: Date? = nil
     /// How many choices the round applied with. With more than one, a win is
     /// given in the app, where the reader says which.
     let choices: Int
@@ -104,15 +125,54 @@ nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
 
     var id: String { ResultsReminderID.of(event: eventID, entry: entryID) }
 
-    /// Whether the results day has come — today included — as the Lotteries
-    /// list reads it (`LotteryRow.isResultsOut(asOf:)`).
+    /// Whether the results are out, as the Tickets list reads it
+    /// (`LotteryEntry.resultsAreOut(asOf:in:)`): from the time written
+    /// beside the day, or with none, from the day — today included.
     func isOut(asOf now: Date) -> Bool {
         guard let day else { return false }
+        if let announced { return announced <= now }
         return day.daysAway(from: now) <= 0
     }
 
     /// The event's page naming this round — what opens the round's own page
     /// of the ticket sheet, where its result is written down.
+    var roundLink: URL { RoundLink.url(event: link, entry: entryID) }
+}
+
+/// One won round's payment still to make, as the Lotteries widget draws it
+/// beside the rounds waiting on their results.
+nonisolated struct WidgetPayment: Codable, Hashable, Identifiable, Sendable {
+    let eventID: String
+    let entryID: UUID
+    /// The event's.
+    let title: String
+    /// The event's Eventernote page.
+    let link: URL
+    /// The round in the reader's language.
+    let round: String
+    /// What is owed, printed as the app prints money (`TicketTodo.total`);
+    /// nil where nothing says.
+    let amount: String?
+    /// When it must be paid by (`TicketTodo.due`).
+    let due: Date
+    /// The clock the deadline is printed on: the hall's, or the reader's
+    /// under Settings › Time Zone.
+    let timeZone: TimeZone
+    /// The end of the event's day on its hall's clock, when it leaves the
+    /// widget, as it leaves the Tickets list.
+    let eventEnds: Date
+
+    var id: String { "\(eventID)/\(entryID.uuidString)" }
+
+    /// How long before its deadline a payment needs the reader: 72 hours,
+    /// the Tickets screen's Needs You (`TicketTodo.urgency`).
+    static let urgency: TimeInterval = 72 * 3600
+
+    /// Whether it is under ``urgency`` away, or past.
+    func isUrgent(asOf now: Date) -> Bool { due.timeIntervalSince(now) < Self.urgency }
+
+    /// The event's page naming this round — what opens the round's own page
+    /// of the ticket sheet, where the payment is marked.
     var roundLink: URL { RoundLink.url(event: link, entry: entryID) }
 }
 
@@ -135,9 +195,7 @@ nonisolated extension WidgetLibrary {
     /// `Widgets` in the App Group's container, which the app writes and the
     /// extension reads.
     static var folder: URL? {
-        FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: EventActivityAttributes.appGroup)?
-            .appending(path: "Widgets", directoryHint: .isDirectory)
+        AppGroup.container?.appending(path: "Widgets", directoryHint: .isDirectory)
     }
 
     static var file: URL? {
@@ -163,6 +221,8 @@ nonisolated extension WidgetLibrary {
         rounds = try copy.decodeIfPresent([Readable<WidgetRound>].self, forKey: .rounds)?
             .compactMap(\.value) ?? []
         memories = try copy.decodeIfPresent([Readable<WidgetMemory>].self, forKey: .memories)?
+            .compactMap(\.value) ?? []
+        payments = try copy.decodeIfPresent([Readable<WidgetPayment>].self, forKey: .payments)?
             .compactMap(\.value) ?? []
     }
 }

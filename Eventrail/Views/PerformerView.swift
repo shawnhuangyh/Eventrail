@@ -41,6 +41,8 @@ struct PerformerView: View {
     /// When the page was last refreshed by hand, so the flyers on it are asked
     /// about again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
     @State private var imagesCheckedSince: Date?
+    /// Who is in the group this page is, open over it (``PerformerGroupSheet``).
+    @State private var editingMembers: MembersOpening?
 
     init(link: PerformerLink) {
         self.link = link
@@ -67,9 +69,39 @@ struct PerformerView: View {
                     imagesCheckedSince: imagesCheckedSince) {
             subtitle
         } found: {
-            ListingSections(subject: subject, listing: listing, openEvent: $openEvent)
+            ListingSections(subject: subject, listing: listing, openEvent: $openEvent) {
+                groupCard
+            }
         }
         .toolbar { actionBar }
+        // The names billed beside the group are read off the library and
+        // this page's listing as far as it has been read.
+        .sheet(item: $editingMembers) { _ in
+            PerformerGroupSheet(group: link.name, events: store.library + listing.feed.items)
+                .macSheetSize(.form)
+        }
+    }
+
+    // MARK: - The group
+
+    /// Who is in the group this page is, or which groups they are in — as
+    /// the reader has said (``EventStore/performerGroups``), since
+    /// Eventernote never does.
+    @ViewBuilder
+    private var groupCard: some View {
+        let groups = store.performerGroups
+        if let group = groups.group(named: link.name) {
+            PerformerGroupCard(title: "Members", names: group.members) {
+                editingMembers = MembersOpening()
+            }
+        } else if !groups.groups(of: link.name).isEmpty {
+            PerformerGroupCard(title: "Groups", names: groups.groups(of: link.name), edit: nil)
+        }
+    }
+
+    /// The members sheet opened — a value of its own for `sheet(item:)`.
+    private struct MembersOpening: Identifiable {
+        let id = UUID()
     }
 
     /// Turns whatever the page was opened with into a profile: nil where the
@@ -114,9 +146,9 @@ struct PerformerView: View {
     // MARK: - Actions
 
     /// What the reader can do with the performer, in a bar along the bottom
-    /// of the page as an event's sheet has one: follow them, share the page,
-    /// and — in a ⋯ menu, as on the sheet — open it on Eventernote or read it
-    /// again. One capsule at the leading edge, with the space beside it left
+    /// of the page as an event's sheet has one: follow them, star them once
+    /// followed, share the page, and — in a ⋯ menu, as on the sheet — open it
+    /// on Eventernote or read it again. One capsule at the leading edge, with the space beside it left
     /// empty for the page to show through.
     ///
     /// Only once the page behind the name is found: a name the site files
@@ -135,6 +167,11 @@ struct PerformerView: View {
                 }
                 .tint(isFollowing ? .trackAttended : .brandTint)
 
+                if isFollowing {
+                    StarButton(performer: profile)
+                        .tint(store.isStarred(profile) ? .starred : .brandTint)
+                }
+
                 ShareLink(item: profile.pageURL)
                     .tint(.brandTint)
 
@@ -142,12 +179,21 @@ struct PerformerView: View {
                 // the menu is the whole of what can be done here — in the
                 // sheet's groups: the reader's own, passing it on, and the
                 // page it was read from.
-                Menu {
+                EventernotePageMenu(page: profile.pageURL, isRefreshing: listing.isRefreshing) {
+                    imagesCheckedSince = .now
+                    Task { await listing.refresh(byHand: true, store: store, notices: notices) }
+                } items: {
                     Button {
                         withAnimation(.snappy) { store.toggleFollow(profile) }
                     } label: {
                         Label(isFollowing ? "Unfollow" : "Follow",
                               systemImage: isFollowing ? "checkmark" : "plus")
+                    }
+
+                    if isFollowing { StarButton(performer: profile) }
+
+                    Button("Group Members", systemImage: "person.3") {
+                        editingMembers = MembersOpening()
                     }
 
                     Divider()
@@ -157,15 +203,7 @@ struct PerformerView: View {
                     }
 
                     Divider()
-
-                    EventernotePageItems(page: profile.pageURL, isRefreshing: listing.isRefreshing) {
-                        imagesCheckedSince = .now
-                        Task { await listing.refresh(byHand: true, store: store, notices: notices) }
-                    }
-                } label: {
-                    Label("More", systemImage: "ellipsis")
                 }
-                .menuOrder(.fixed)
                 .tint(.brandTint)
             }
             ToolbarSpacer(.flexible, placement: .bottomBar)
@@ -183,4 +221,47 @@ struct PerformerView: View {
         )
     }
     .library(EventStore.preview)
+}
+
+/// The names a performer's group holds, or the groups a performer is in, on
+/// their page: each opening their own page, with Edit where it is the group's
+/// own list.
+struct PerformerGroupCard: View {
+    let title: LocalizedStringKey
+    let names: [String]
+    let edit: (() -> Void)?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: title, count: names.count) {
+                if let edit {
+                    Button("Edit", action: edit)
+                        .scalingFont(size: 14, weight: .semibold)
+                        .foregroundStyle(Color.brandTint)
+                        .buttonStyle(.plain)
+                }
+            }
+
+            VStack(spacing: 3) {
+                ForEach(names, id: \.self) { name in
+                    NavigationLink(value: PerformerLink.billed(name: name)) {
+                        HStack(spacing: 12) {
+                            Text(verbatim: name)
+                                .scalingFont(size: 14, weight: .semibold)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            RowChevron()
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 8)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(17)
+        .panel(cornerRadius: 28)
+        .padding(.horizontal, 18)
+    }
 }

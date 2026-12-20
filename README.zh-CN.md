@@ -1,4 +1,4 @@
-<p align="center"><a href="README.md">English</a> · 简体中文</p>
+<p align="center"><a href="README.md">English</a> · 简体中文 · <a href="README.zh-TW.md">繁體中文</a></p>
 
 <p align="center">
   <img src="Design/AppIcon.png" alt="Eventrail 应用图标：蓝色背景上一张象牙白的门票，缺口沿 E 字形穿过三个活动站点" width="128">
@@ -119,6 +119,7 @@ docs: describe sync as SwiftData settles it
 - [Eventernote](https://www.eventernote.com/)，提供应用读取的活动、艺人和场馆信息
 - [日本国土地理院](https://www.gsi.go.jp/)，提供地址搜索
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，提供精确到建筑的场馆位置
+- [Apple 天气](https://weatherkit.apple.com/legal-attribution.html)，提供活动场馆的天气预报
 - [Frankfurter](https://frankfurter.dev/)，提供各国央行的参考汇率
 
 ---

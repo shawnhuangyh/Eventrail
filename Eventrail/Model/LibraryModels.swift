@@ -19,8 +19,16 @@ import SwiftData
 //   most an older copy of a public page, which the next read mends.
 // - ``FollowingReadMark`` is a Following date's read, written as the reader
 //   opens a row — often, and on whichever device is in their hand.
+// - ``LibrarySettings`` is what the reader decided once for the whole library,
+//   and ``LibraryRecents`` what is written as the app goes along: the
+//   searches, and the reads of the account it makes by itself. In one row, a
+//   device that had not heard of a new group put the old ones back by reading
+//   the account.
+// - ``FollowArrangement`` is the order the reader put the performers they
+//   follow in.
 // - ``LibraryLottery`` is one lottery round the reader entered for an event,
-//   so two devices each adding a round while apart both keep theirs.
+//   so two devices each adding a round while apart both keep theirs — or for
+//   several events, a pass, one row that each of them reads.
 //
 // CloudKit's rules shape every property here: each one has a default or is
 // optional, and nothing is `.unique` — two devices each writing a row for the
@@ -39,7 +47,7 @@ import SwiftData
 /// library keeps its facts, because a record emptied on one device lands
 /// empty on every other.
 @Model
-final class LibraryEvent {
+nonisolated final class LibraryEvent {
     /// Which of two rows for one event is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event, and what two rows for it share.
@@ -129,7 +137,7 @@ final class LibraryEvent {
 /// keeping the newer entry whole dropped the note, the ticket and the heart on
 /// every device.
 @Model
-final class LibraryEntry {
+nonisolated final class LibraryEntry {
     /// Which of two entries for one event is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event, and what two entries for it share.
@@ -173,6 +181,9 @@ final class LibraryEntry {
     /// change to the list writes it into rows (``LibraryDatabase/writeLotteries``).
     var lotteries: String = ""
     var note: String = ""
+    /// ``Tracking/saleOrder`` as JSON — ["シリアル先行","最速先行抽選"] — empty
+    /// for the library's own list.
+    var saleOrder: String = ""
     /// When the reader last changed any of it — which of two entries for one
     /// event is kept. Written to the millisecond, as CloudKit keeps it — see
     /// ``Foundation/Date/toTheMillisecond``.
@@ -204,10 +215,11 @@ final class LibraryEntry {
 /// A round taken out is ``isRemoved`` rather than a deleted row, so it reaches
 /// every device, as a removal from the library does.
 @Model
-final class LibraryLottery {
+nonisolated final class LibraryLottery {
     /// Which of two rows for one round is kept, where they tie.
     var uid: UUID = UUID()
-    /// Eventernote's id for the event the round was entered for.
+    /// Eventernote's id for the event the round was entered for — or, for a
+    /// pass, ``sharedEventID``, its events named in the round itself.
     var eventID: String = ""
     /// ``LotteryEntry/id``, as text: what two rows for one round share, with
     /// ``eventID`` — a round carried over from before entries has the same id
@@ -244,7 +256,7 @@ final class LibraryLottery {
 /// Taken out is ``isRemoved`` rather than a deleted row, so it reaches every
 /// device.
 @Model
-final class LibraryPlanItem {
+nonisolated final class LibraryPlanItem {
     /// Which of two rows for one item is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event it is about.
@@ -272,7 +284,7 @@ final class LibraryPlanItem {
 /// ``LibraryEvent``'s own column and ``LibraryEntry`` kept it. Read once, by
 /// ``LibraryDatabase/adoptLegacyRecords(in:)``, and never written again.
 @Model
-final class LibraryMembership {
+nonisolated final class LibraryMembership {
     var uid: UUID = UUID()
     var eventID: String = ""
     var inLibrary: Bool = false
@@ -290,7 +302,7 @@ final class LibraryMembership {
 /// device is in the reader's hand, and a record written that often must carry
 /// nothing but itself.
 @Model
-final class FollowingReadMark {
+nonisolated final class FollowingReadMark {
     /// Which of two marks for one date is kept, where they tie.
     var uid: UUID = UUID()
     /// Eventernote's id for the event, and what two marks for it share.
@@ -307,12 +319,16 @@ final class FollowingReadMark {
 
 /// One performer the reader follows, or once did.
 @Model
-final class FollowedPerformer {
+nonisolated final class FollowedPerformer {
     var uid: UUID = UUID()
     /// Eventernote's actor id, and what two rows for the performer share.
     var actorID: Int = 0
     var isFollowing: Bool = false
     var followChanged: Date?
+    /// Whether Following puts them first (``EventStore/toggleStar(_:)``), and
+    /// when the reader last said; nil where they never did.
+    var isStarred: Bool = false
+    var starChanged: Date?
     /// Whether the columns below say who they are — see
     /// ``LibraryArchive/followedPerformers``.
     var hasProfile: Bool = false
@@ -327,27 +343,87 @@ final class FollowedPerformer {
 }
 
 /// What belongs to the whole library rather than to one event: the linked
-/// account, recent searches and when the account was last read. One row,
-/// however many devices wrote one.
+/// account, the reader's ticket rounds and who is in each of their performer
+/// groups. One row, however many devices wrote one.
+///
+/// Written only as one of those changes. What is written oftener, or by the
+/// app itself, goes in ``LibraryRecents``: CloudKit settles a record whole, so
+/// a write from a device that is behind sends its older groups along.
 @Model
-final class LibrarySettings {
+nonisolated final class LibrarySettings {
     var uid: UUID = UUID()
-    var recentSearches: [String] = []
-    var recentSearchesChanged: Date = Date.distantPast
     /// The linked Eventernote handle; nil with a date is an unlink.
     var account: String?
     var accountChanged: Date?
+    /// As the account's page read when it was linked: what it has said since
+    /// is ``LibraryRecents``'.
     var profileName: String?
     var profileAvatarURL: URL?
+    /// The rounds a sale runs through as the reader keeps them, their own
+    /// among the five (``SaleRounds``): JSON, empty for the five alone. One
+    /// answer, dated as a whole as the searches are.
+    var saleRounds: String = ""
+    var saleRoundsChanged: Date = Date.distantPast
+    /// Who is in each group the reader has said so of (``PerformerGroup``):
+    /// JSON, empty for none. One answer, dated as a whole as the rounds are.
+    var performerGroups: String = ""
+    var performerGroupsChanged: Date = Date.distantPast
+
+    // MARK: What builds before ``LibraryRecents`` kept here
+
+    // Read where it is later than what is there (``Recents``), and written
+    // only to forget it.
+    var recentSearches: [String] = []
+    var recentSearchesChanged: Date = Date.distantPast
     var lastRefreshed: Date?
     var lastImported: Date?
 
     init() {}
 }
 
+/// What is written as the app goes along: the recent searches, and the last
+/// read of the linked account — made every few hours, by the app itself
+/// (``EventStore/refreshAccountIfStale()``). One row, read through
+/// ``Recents``.
+///
+/// No column is optional, so the first record written carries every one:
+/// CloudKit's Development schema has only the fields some record has held.
+@Model
+nonisolated final class LibraryRecents {
+    var uid: UUID = UUID()
+    var recentSearches: [String] = []
+    var recentSearchesChanged: Date = Date.distantPast
+    /// The handle the rest is of, empty for none: a device yet to hear that
+    /// another account was linked goes on reading the one before.
+    var account: String = ""
+    /// The name and picture on the account's page, empty for none.
+    var profileName: String = ""
+    var profileAvatar: String = ""
+    /// When the reader last refreshed, and when the account's history was
+    /// last read; the distant past for never.
+    var lastRefreshed: Date = Date.distantPast
+    var lastImported: Date = Date.distantPast
+
+    init() {}
+}
+
+/// The order the reader put the performers they follow in
+/// (``EventStore/arrangeFollowed(_:)``). One row, written by nothing else.
+@Model
+nonisolated final class FollowArrangement {
+    /// Which of two rows is kept, where they tie.
+    var uid: UUID = UUID()
+    /// Eventernote's actor ids, first to last; empty for no order of theirs.
+    var actorIDs: [Int] = []
+    /// When it was last given; nil where it never was.
+    var changed: Date?
+
+    init() {}
+}
+
 // MARK: - Rows as values
 
-extension LibraryEvent {
+nonisolated extension LibraryEvent {
     /// The event as Eventernote published it, or nil where this row holds no
     /// facts.
     ///
@@ -448,7 +524,7 @@ extension LibraryEvent {
     }
 }
 
-extension LibraryEntry {
+nonisolated extension LibraryEntry {
     /// What the reader has said about the event, apart from when.
     struct Answers: Equatable {
         var inLibrary = false
@@ -593,7 +669,22 @@ extension LibraryEntry {
                 update(\.cost, to: nil)
             }
             update(\.note, to: newValue.note)
+            update(\.saleOrder, to: Self.orderText(of: newValue.saleOrder))
         }
+    }
+
+    /// An event's own round order as ``saleOrder`` holds it: JSON, nothing
+    /// for none.
+    static func orderText(of names: [String]) -> String {
+        guard !names.isEmpty, let data = try? JSONEncoder().encode(names) else { return "" }
+        return String(decoding: data, as: UTF8.self)
+    }
+
+    /// The order ``saleOrder`` holds: none where it holds nothing this build
+    /// can read.
+    static func order(inText text: String) -> [String] {
+        guard !text.isEmpty else { return [] }
+        return (try? JSONDecoder().decode([String].self, from: Data(text.utf8))) ?? []
     }
 
     /// What the reader wrote on the event, with `lotteries` — its rows' list
@@ -604,7 +695,8 @@ extension LibraryEntry {
     /// what it said among them already, folded in as the list was moved.
     func tracking(lotteries rows: [LotteryEntry]?) -> Tracking {
         let (amount, currency) = heldCost
-        var record = Tracking(seat: seat, seatClass: seatClass, cost: amount, note: note, currency: currency)
+        var record = Tracking(seat: seat, seatClass: seatClass, cost: amount, note: note, currency: currency,
+                              saleOrder: Self.order(inText: saleOrder))
         if let rows {
             record.lotteries = rows
         } else {
@@ -664,7 +756,7 @@ extension LibraryEntry {
     }
 }
 
-extension LibraryPlanItem {
+nonisolated extension LibraryPlanItem {
     /// The item this row holds, where it holds one of that kind this build
     /// can read and it has not been taken out.
     func item<Item: PlanItem>(as type: Item.Type) -> Item? {
@@ -705,7 +797,15 @@ extension LibraryPlanItem {
     }
 }
 
-extension LibraryLottery {
+nonisolated extension LibraryLottery {
+    /// What ``eventID`` says on the row of a pass — a round whose ticket is
+    /// for several events (``LotteryEntry/shows``) — which is none of theirs
+    /// alone: one row whichever event it is opened from, so CloudKit settles
+    /// the pass whole, as it settles any round. Eventernote's ids are numbers,
+    /// so this is never one of theirs, and a build from before passes reads
+    /// it as no event's at all rather than misreading it as one's.
+    static let sharedEventID = "shared"
+
     /// The round this row holds, or nil where it was taken out — or holds
     /// none this build can read.
     var lottery: LotteryEntry? {
@@ -757,7 +857,7 @@ extension LibraryLottery {
     }
 }
 
-extension FollowingReadMark {
+nonisolated extension FollowingReadMark {
     var read: Stamped<FollowingRead>? {
         get { changed.map { Stamped(FollowingRead(fingerprint: fingerprint, day: day), at: $0) } }
         set {
@@ -776,13 +876,27 @@ extension FollowingReadMark {
     }
 }
 
-extension FollowedPerformer {
+nonisolated extension FollowedPerformer {
     var follow: Stamped<Bool>? {
         get { followChanged.map { Stamped(isFollowing, at: $0) } }
         set {
             update(\.isFollowing, to: newValue?.value ?? false)
             update(\.followChanged, to: newValue?.modified)
         }
+    }
+
+    var star: Stamped<Bool>? {
+        get { starChanged.map { Stamped(isStarred, at: $0) } }
+        set {
+            update(\.isStarred, to: newValue?.value ?? false)
+            update(\.starChanged, to: newValue?.modified)
+        }
+    }
+
+    /// Takes the star another row for the performer was given later: the
+    /// follow written last says nothing of it.
+    func absorb(_ other: FollowedPerformer) {
+        if (other.starChanged ?? .distantPast) > (starChanged ?? .distantPast) { star = other.star }
     }
 
     var profile: PerformerProfile? {
@@ -810,12 +924,28 @@ extension FollowedPerformer {
     }
 }
 
-extension LibrarySettings {
+nonisolated extension LibrarySettings {
     var searches: Stamped<[String]> {
         get { Stamped(recentSearches, at: recentSearchesChanged) }
         set {
             update(\.recentSearches, to: newValue.value)
             update(\.recentSearchesChanged, to: newValue.modified)
+        }
+    }
+
+    var rounds: Stamped<[SaleRound]> {
+        get { Stamped(SaleRounds.rounds(inText: saleRounds), at: saleRoundsChanged) }
+        set {
+            update(\.saleRounds, to: SaleRounds.text(of: newValue.value))
+            update(\.saleRoundsChanged, to: newValue.modified)
+        }
+    }
+
+    var groups: Stamped<[PerformerGroup]> {
+        get { Stamped(PerformerGroupText.groups(inText: performerGroups), at: performerGroupsChanged) }
+        set {
+            update(\.performerGroups, to: PerformerGroupText.text(of: newValue.value))
+            update(\.performerGroupsChanged, to: newValue.modified)
         }
     }
 
@@ -844,13 +974,15 @@ extension LibrarySettings {
     /// Takes from another row whatever it wrote later.
     ///
     /// Unlike the other rows, two of these are expected rather than rare: a
-    /// device writes one the first time the reader searches or links an
-    /// account, whether or not the other device's has reached it yet. Keeping
-    /// either whole would drop what only the other held — the linked account
-    /// on one, the searches on the other — so the two are folded field by
-    /// field.
+    /// device writes one the first time the reader links an account or says
+    /// who is in a group, whether or not the other device's has reached it
+    /// yet. Keeping either whole would drop what only the other held — the
+    /// linked account on one, the groups on the other — so the two are folded
+    /// field by field.
     func absorb(_ other: LibrarySettings) {
         if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
+        if other.saleRoundsChanged > saleRoundsChanged { rounds = other.rounds }
+        if other.performerGroupsChanged > performerGroupsChanged { groups = other.groups }
         if (other.accountChanged ?? .distantPast) > (accountChanged ?? .distantPast) {
             eventernoteAccount = other.eventernoteAccount
             eventernoteProfile = other.eventernoteProfile
@@ -859,6 +991,98 @@ extension LibrarySettings {
         }
         update(\.lastRefreshed, to: [lastRefreshed, other.lastRefreshed].compactMap { $0 }.max())
         update(\.lastImported, to: [lastImported, other.lastImported].compactMap { $0 }.max())
+    }
+}
+
+nonisolated extension LibraryRecents {
+    var searches: Stamped<[String]> {
+        get { Stamped(recentSearches, at: recentSearchesChanged) }
+        set {
+            update(\.recentSearches, to: newValue.value)
+            update(\.recentSearchesChanged, to: newValue.modified)
+        }
+    }
+
+    var profile: LinkedProfile? {
+        get { profileName.isEmpty ? nil : LinkedProfile(name: profileName, avatarURL: URL(string: profileAvatar)) }
+        set {
+            update(\.profileName, to: newValue?.name ?? "")
+            update(\.profileAvatar, to: newValue?.avatarURL?.absoluteString ?? "")
+        }
+    }
+
+    /// Makes this the row of a read of `handle`, letting go of what it says
+    /// of another account.
+    func turn(to handle: String) {
+        guard account != handle else { return }
+        account = handle
+        profile = nil
+        update(\.lastRefreshed, to: .distantPast)
+        update(\.lastImported, to: .distantPast)
+    }
+
+    /// The row the other rows are folded into: the lowest `uid`, on every
+    /// device.
+    static func isPreferred(_ row: LibraryRecents, over other: LibraryRecents) -> Bool {
+        row.uid.uuidString < other.uid.uuidString
+    }
+
+    /// Takes from another row whatever it wrote later: two are expected, as
+    /// of the settings (``LibrarySettings/absorb(_:)``). Of two accounts, the
+    /// one read last.
+    func absorb(_ other: LibraryRecents) {
+        if other.recentSearchesChanged > recentSearchesChanged { searches = other.searches }
+        let read = max(lastRefreshed, lastImported), otherRead = max(other.lastRefreshed, other.lastImported)
+        if other.account != account {
+            guard !other.account.isEmpty, account.isEmpty || otherRead > read else { return }
+            turn(to: other.account)
+        }
+        if let theirs = other.profile, profile == nil || otherRead > read { profile = theirs }
+        update(\.lastRefreshed, to: max(lastRefreshed, other.lastRefreshed))
+        update(\.lastImported, to: max(lastImported, other.lastImported))
+    }
+}
+
+/// What ``LibraryRecents`` says — of the account, only where it is of the one
+/// linked — or what a build before it left on the settings where that is
+/// later.
+nonisolated struct Recents {
+    let searches: Stamped<[String]>
+    /// How the linked account presents itself, nil where none is linked.
+    let profile: LinkedProfile?
+    /// Nil for never, as each is.
+    let lastRefreshed: Date?
+    let lastImported: Date?
+
+    init(_ row: LibraryRecents?, settings: LibrarySettings?) {
+        let before = settings?.searches ?? Stamped([], at: .distantPast)
+        searches = row?.searches.newer(before) ?? before
+        func later(_ date: Date?, _ other: Date?) -> Date? {
+            [date, other].compactMap { $0 }.filter { $0 > .distantPast }.max()
+        }
+        let handle = settings?.account
+        let read = row.flatMap { handle != nil && $0.account == handle ? $0 : nil }
+        profile = handle == nil ? nil : read?.profile ?? settings?.eventernoteProfile
+        lastRefreshed = later(read?.lastRefreshed, settings?.lastRefreshed)
+        lastImported = later(read?.lastImported, settings?.lastImported)
+    }
+}
+
+nonisolated extension FollowArrangement {
+    var order: Stamped<[Int]>? {
+        get { changed.map { Stamped(actorIDs, at: $0) } }
+        set {
+            update(\.actorIDs, to: newValue?.value ?? [])
+            update(\.changed, to: newValue?.modified)
+        }
+    }
+
+    /// The order given last, and the lower `uid` on a tie.
+    static func isPreferred(_ row: FollowArrangement, over other: FollowArrangement) -> Bool {
+        let written = (row.changed ?? .distantPast).toTheMillisecond
+        let otherWritten = (other.changed ?? .distantPast).toTheMillisecond
+        if written != otherWritten { return written > otherWritten }
+        return row.uid.uuidString < other.uid.uuidString
     }
 }
 
@@ -889,10 +1113,12 @@ nonisolated extension ChangeAvoidingModel {
     }
 }
 
-extension LibraryEvent: ChangeAvoidingModel {}
-extension LibraryEntry: ChangeAvoidingModel {}
-extension FollowedPerformer: ChangeAvoidingModel {}
-extension LibrarySettings: ChangeAvoidingModel {}
-extension FollowingReadMark: ChangeAvoidingModel {}
-extension LibraryLottery: ChangeAvoidingModel {}
-extension LibraryPlanItem: ChangeAvoidingModel {}
+nonisolated extension LibraryEvent: ChangeAvoidingModel {}
+nonisolated extension LibraryEntry: ChangeAvoidingModel {}
+nonisolated extension FollowedPerformer: ChangeAvoidingModel {}
+nonisolated extension LibrarySettings: ChangeAvoidingModel {}
+nonisolated extension LibraryRecents: ChangeAvoidingModel {}
+nonisolated extension FollowArrangement: ChangeAvoidingModel {}
+nonisolated extension FollowingReadMark: ChangeAvoidingModel {}
+nonisolated extension LibraryLottery: ChangeAvoidingModel {}
+nonisolated extension LibraryPlanItem: ChangeAvoidingModel {}

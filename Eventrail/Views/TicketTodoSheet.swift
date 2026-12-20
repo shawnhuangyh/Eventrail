@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// One to-do on a sheet of its own, as `TodoPay.dc.html` and
@@ -14,7 +13,6 @@ import SwiftUI
 struct TicketTodoSheet: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
 
     /// Which to-do, read as it stands with every drawing.
@@ -30,7 +28,7 @@ struct TicketTodoSheet: View {
     }
 
     private var todo: TicketTodo? {
-        TicketTodoList(events: store.events(of: kept, where: \.inLibrary)) { store.tracking(for: $0) }.todo(id)
+        TicketTodoList(events: store.library) { store.tracking(for: $0) }.todo(id)
     }
 
     var body: some View {
@@ -45,7 +43,7 @@ struct TicketTodoSheet: View {
                     ContentUnavailableView("No Longer a To-Do", systemImage: "checklist")
                 }
             }
-            .navigationTitle(todo.map { Text(TicketTodoText.name(of: $0.kind)) } ?? Text("Ticket To-Dos"))
+            .navigationTitle(todo.map { Text(TicketTodoText.name(of: $0.kind)) } ?? Text(TicketsView.title))
             .navigationBarTitleDisplayMode(.inline)
             .padNavigationBarOnMac()
             .toolbar {
@@ -95,11 +93,6 @@ struct TicketTodoSheet: View {
                         }
                     }
                     .panel(cornerRadius: 22)
-                    footnote(todo)
-                        .scalingFont(size: 12.5)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, 6)
                 }
             }
             .padding(.horizontal, 16)
@@ -409,9 +402,7 @@ struct TicketTodoSheet: View {
                     }
                     .foregroundStyle(isStopped ? .secondary : .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
-                        .scalingFont(size: 11, weight: .semibold)
-                        .foregroundStyle(.tertiary)
+                    RowChevron()
                 }
                 .contentShape(.rect)
             }
@@ -435,16 +426,6 @@ struct TicketTodoSheet: View {
     private func stoppedBy(_ stage: TicketStage, of todo: TicketTodo) -> Text {
         if todo.entry[stage]?.missed == true { return TicketTodoText.name(of: .notPaid) }
         return TicketTodoText.name(of: stage == .payment ? .paid : .issued)
-    }
-
-    private func footnote(_ todo: TicketTodo) -> Text {
-        switch todo.state {
-        case .awaitingPayment where todo.pickup != nil:
-            Text("Marking it paid stops the Payment Deadline reminder. Ticket Pickup keeps its alert until the ticket is issued.")
-        case .awaitingPayment: Text("Marking it paid stops the Payment Deadline reminder.")
-        case .paid, .awaitingPickup: Text("Marking it issued stops the Ticket Pickup reminder too.")
-        case .issued, .notPaid: Text("Nothing more will be said about this. Back to To Do brings back a reminder whose time is still ahead.")
-        }
     }
 
     // MARK: - The foot
@@ -481,7 +462,7 @@ struct TicketTodoSheet: View {
                         store.stepBack(todo)
                     }
                 } label: {
-                    Label("Back to To Do", systemImage: "arrow.uturn.backward")
+                    Label("Back a Step", systemImage: "arrow.uturn.backward")
                         .font(.system(size: 16, weight: .semibold))
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)

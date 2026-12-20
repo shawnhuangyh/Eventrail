@@ -58,6 +58,15 @@ struct LotteryReminderTests {
         #expect(LotteryReminder.due(in: Self.list([entry], for: gone)).isEmpty)
     }
 
+    /// An event moved to an earlier day than its round's results day: the
+    /// reminder would come after the show, so none is scheduled.
+    @Test func aResultsDayPastTheEventsIsRemindedOfNothing() {
+        let moved = Fixtures.event(id: "moved", date: Fixtures.day(fromToday: 5))
+        let after = LotteryEntry(round: "最速先行抽選", day: LotteryListTests.day(9))
+        let before = LotteryEntry(round: "プレイガイド先行", day: LotteryListTests.day(3))
+        #expect(LotteryReminder.due(in: Self.list([after, before], for: moved)).map(\.entryID) == [before.id])
+    }
+
     @Test func theSoonestAreScheduledUpToTheLimit() {
         let entries = (1...70).reversed().map { LotteryEntry(round: "最速先行抽選", day: LotteryListTests.day($0)) }
         let due = LotteryReminder.due(in: Self.list(entries))

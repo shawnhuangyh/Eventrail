@@ -94,7 +94,41 @@ nonisolated struct LibraryBackup: Sendable {
     /// tracking record carries the link to the goods sale's notice
     /// (``GoodsNotice``). A build that has never heard of them would drop
     /// them, and the notifications and Ticket To-Dos with them.
-    static let currentFormat: UInt8 = 14
+    ///
+    /// 15: the library carries the reader's own ticket rounds in the order a
+    /// sale runs them (``SaleRounds``), and a round in one of them whether it
+    /// sells first come (``LotteryEntry/firstCome``). A build that has never
+    /// heard of them would read a first-come round of the reader's as a
+    /// lottery, and count it in every win rate.
+    ///
+    /// 16: a round carries when it opens (``LotteryEntry/opens``) — and a
+    /// first-come round with one is a plan until the reader says how it
+    /// went. A build that has never heard of it would read a sale planned as
+    /// a seat got, and count a ticket the reader doesn't hold.
+    ///
+    /// 17: a round may be for several events (``LotteryEntry/shows``) — a
+    /// pass with its own price (``LotteryEntry/cost``), or choices naming
+    /// their show (``LotteryChoice/show``) — and is in the record of each of
+    /// them. A build that has never heard of it would read the one round as
+    /// a round of each event, write it twice, and count it twice.
+    ///
+    /// 18: an event may list its own rounds, in its own order
+    /// (``Tracking/saleOrder``). A build that has never heard of it would
+    /// drop them.
+    ///
+    /// 19: a round carries the page it is applied for or bought on
+    /// (``LotteryEntry/link``). A build that has never heard of it would drop
+    /// it.
+    ///
+    /// 20: the library carries who is in each of the reader's performer
+    /// groups (``PerformerGroup``). A build that has never heard of them
+    /// would drop them, and count every group and its members apart again.
+    ///
+    /// 21: the library carries which followed performers are starred
+    /// (``LibraryArchive/stars``), and the order the reader arranged them in
+    /// (``LibraryArchive/followOrder``). A build that has never heard of them
+    /// would drop them.
+    static let currentFormat: UInt8 = 21
 
     var app: String
     var created: Date

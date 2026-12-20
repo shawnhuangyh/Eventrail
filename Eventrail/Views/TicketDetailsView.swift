@@ -33,10 +33,14 @@ struct TicketDetailsView: View {
     /// What a cost typed on a ticket with none starts in, and what the hint
     /// under the field converts into — see ``Currencies/storageKey``.
     @AppStorage(Currencies.storageKey) private var defaultCurrency = Currencies.yen
-    /// A currency picked before any amount was typed. Held here rather than
-    /// written down: a currency is half of the answer "what it cost", and
-    /// without the amount it says nothing — see ``Tracking/currency``.
-    @State private var pendingCurrency: String?
+    /// A currency picked before any amount was typed, for the event's own
+    /// cost or a pass's. Held here rather than written down: a currency is
+    /// half of the answer "what it cost", and without the amount it says
+    /// nothing — see ``Tracking/currency``.
+    @State private var pendingCurrencies: [CostTarget: String] = [:]
+    /// A pass whose card was swiped away, asked about first: it goes from
+    /// every show it is for.
+    @State private var deletingPass: LotteryEntry?
     /// The lottery entry open on top of the sheet, if any — as it stood when
     /// it was opened, or a new one not in the list until its page saves it.
     @State private var path: [LotteryEntry] = []
@@ -114,7 +118,7 @@ struct TicketDetailsView: View {
     /// put away.
     private func write(_ record: Tracking) {
         store.setTracking(store.tracking(for: event).applying(changesFrom: original, to: record), for: event)
-        // A results day or a deadline written down here is the moment to ask
+        // A results day, an opening or a deadline written down here is the moment to ask
         // whether the reader wants to hear about it — see ``LotteryReminders``.
         // On the checkmark rather than on an entry's own page, which a sheet
         // put away with its X undoes: asked there, a day thrown away still
@@ -123,11 +127,12 @@ struct TicketDetailsView: View {
         LotteryReminders.shared.askIfNeeded(for: record.lotteries.filter { entry in
             before[entry.id].map {
                 $0.day != entry.day || $0.minute != entry.minute || $0.deadline != entry.deadline
+                    || $0.opens != entry.opens
                     || $0.payment?.day != entry.payment?.day || $0.payment?.minute != entry.payment?.minute
                     || $0.pickup?.day != entry.pickup?.day || $0.pickup?.minute != entry.pickup?.minute
                     || $0.isWon != entry.isWon
             } ?? true
-        }, in: event.timeZone)
+        }, of: event)
         // And a ticket now held for an event ahead, the moment to ask whether
         // the reader wants to hear when its Live Activity can start.
         if record.hasTicket, !original.hasTicket {
@@ -155,8 +160,10 @@ struct TicketDetailsView: View {
                 if hasTicket {
                     seatSection
                         .formRow(top: Self.sectionGap)
-                    costSection
-                        .formRow(top: Self.sectionGap)
+                    ForEach(costTargets, id: \.self) { target in
+                        costSection(target)
+                            .formRow(top: Self.sectionGap)
+                    }
                 }
                 notesSection
                     .formRow(top: Self.sectionGap, bottom: 40)
@@ -270,22 +277,34 @@ struct TicketDetailsView: View {
                     .foregroundStyle(.secondary)
             }
         }
+        // On the header rather than the cards, which would each present it.
+        .confirmationDialog(deletingPass?.isPass == false ? Text("Delete this round?") : Text("Delete this pass?"),
+                            isPresented: Binding { deletingPass != nil } set: { if !$0 { deletingPass = nil } },
+                            titleVisibility: .visible, presenting: deletingPass) { pass in
+            Button(role: .destructive) { delete(pass) } label: {
+                pass.isPass ? Text("Delete Pass") : Text("Delete Round")
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { pass in
+            Text("It will also be deleted from \(otherShows(of: pass)).")
+        }
         .formRow(top: 4)
 
         ForEach(entries) { entry in
             LotteryEntryCard(entry: entry, event: event) {
                 path.append(entry)
             }
-            // Not asked about first, as no swipe to delete on iOS is.
-            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
+            // Not asked about first, as no swipe to delete on iOS is — save
+            // a pass's, which goes from its other shows too.
+            .swipeActions(edge: .trailing, allowsFullSwipe: !entry.spansShows) {
+                Button("Delete", systemImage: "trash", role: .destructive) { askToDelete(entry) }
                 // Said outright, as My Events says it: the role alone left the
                 // button in the app's tint rather than the system red.
                 .tint(.red)
             }
             // The swipe again, from a right-click on a Mac.
             .contextMenuOnMac {
-                Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
+                Button("Delete", systemImage: "trash", role: .destructive) { askToDelete(entry) }
             }
             .formRow()
         }
@@ -304,15 +323,6 @@ struct TicketDetailsView: View {
             Text("You already have a ticket for this event.")
         }
         .formRow()
-
-        if entries.isEmpty {
-            Text("One entry for each lottery applied to — the choices ranked and how it went.")
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
-                .formRow()
-        }
     }
 
     /// How many times the reader applied across the lottery rounds, and how
@@ -338,6 +348,18 @@ struct TicketDetailsView: View {
     /// once its page is saved.
     private func addEntry() {
         path.append(LotteryEntry(applications: 0, choices: [LotteryChoice()]))
+    }
+
+    /// Takes an entry out, asking first where it is a pass.
+    private func askToDelete(_ entry: LotteryEntry) {
+        if entry.spansShows { deletingPass = entry } else { delete(entry) }
+    }
+
+    /// The shows a pass is for besides this one, as its card names them.
+    private func otherShows(of pass: LotteryEntry) -> String {
+        let shows = PassShows.events(of: pass, from: event, in: store)
+        return zip(shows, PassShows.names(of: shows)).filter { $0.0.id != event.id }.map(\.1)
+            .joined(separator: " + ")
     }
 
     /// Takes an entry out of the sheet's copy — written down only on its
@@ -543,67 +565,129 @@ struct TicketDetailsView: View {
         if let seat = scan.seat { record.seat = seat }
         if let seatClass = classToFill(from: scan) { record.seatClass = seatClass }
         if let price = scan.price {
-            record.cost = price.amount
-            record.currency = price.currency
+            // A pass's ticket prints the pass's price.
+            if let pass = record.passHeld {
+                record = record.updatingLottery(pass.id) { $0.price = price }
+            } else {
+                record.cost = price.amount
+                record.currency = price.currency
+            }
         }
         withAnimation(.snappy) { draft = record }
+    }
+
+    /// Whose cost a field is: the event's own ticket's, or a pass's — one
+    /// price for every show it is for, kept on the round
+    /// (``LotteryEntry/price``) and the same field on each of their sheets.
+    private enum CostTarget: Hashable {
+        case own
+        case pass(LotteryEntry.ID)
+    }
+
+    /// The costs the ticket asks for: the event's own, unless its ticket is
+    /// a pass alone (``Tracking/passHeld``), then each pass it holds.
+    private var costTargets: [CostTarget] {
+        let record = draft
+        var targets: [CostTarget] = record.passHeld == nil ? [.own] : []
+        for pass in record.lotteriesInOrder where pass.isPass && pass.holdsTicket {
+            targets.append(.pass(pass.id))
+        }
+        return targets
     }
 
     /// What the ticket cost, and in what: the amount typed, the currency's
     /// symbol before it and the currency chosen from a menu after it, and —
     /// where that is not the reader's default — about what it comes to there.
-    private var costSection: some View {
-        let currency = fieldCurrency
-        return TicketForm.section("Cost") {
-            TicketForm.field(trailingInset: 6) {
-                Text(verbatim: Currencies.symbol(of: currency))
-                    .scalingFont(size: 16, weight: .medium)
-                    .foregroundStyle(.tertiary)
-                    .fixedSize()
-                    .frame(minWidth: 20)
-                    .accessibilityHidden(true)
-            } content: {
-                TextField("Cost", value: cost, format: .money(in: currency),
-                          prompt: Text(verbatim: "0"))
-                    .keyboardType(Currencies.fractionDigits(of: currency) > 0 ? .decimalPad : .numberPad)
-                    .monospacedDigit()
-                    // A new field for a new currency, so the amount is
-                    // written again with that currency's decimals.
-                    .id(currency)
-                currencyMenu(currency)
-            }
-            if let conversion {
-                Text(verbatim: conversion)
-                    .scalingFont(size: 13)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+    /// A pass's is titled so, and names its shows.
+    private func costSection(_ target: CostTarget) -> some View {
+        let currency = fieldCurrency(target)
+        return Group {
+            switch target {
+            case .own:
+                TicketForm.section("Cost") { costField(target, currency: currency) }
+            case .pass(let id):
+                TicketForm.section("Pass Cost") {
+                    if let pass = draft.lotteries.first(where: { $0.id == id }) {
+                        Text(verbatim: PassShows.summary(of: PassShows.events(of: pass, from: event, in: store)))
+                            .scalingFont(size: 13, weight: .medium)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                } content: {
+                    costField(target, currency: currency)
+                }
             }
         }
-        .task(id: needsRates) {
-            if needsRates { await ExchangeRates.shared.refreshIfStale() }
+        .task(id: needsRates(target)) {
+            if needsRates(target) { await ExchangeRates.shared.refreshIfStale() }
+        }
+    }
+
+    @ViewBuilder
+    private func costField(_ target: CostTarget, currency: String) -> some View {
+        TicketForm.field(trailingInset: 6) {
+            Text(verbatim: Currencies.symbol(of: currency))
+                .scalingFont(size: 16, weight: .medium)
+                .foregroundStyle(.tertiary)
+                .fixedSize()
+                .frame(minWidth: 20)
+                .accessibilityHidden(true)
+        } content: {
+            TextField("Cost", value: cost(target), format: .money(in: currency),
+                      prompt: Text(verbatim: "0"))
+                .keyboardType(Currencies.fractionDigits(of: currency) > 0 ? .decimalPad : .numberPad)
+                .monospacedDigit()
+                // A new field for a new currency, so the amount is
+                // written again with that currency's decimals.
+                .id(currency)
+            currencyMenu(target, selected: currency)
+        }
+        if let conversion = conversion(target) {
+            Text(verbatim: conversion)
+                .scalingFont(size: 13)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    /// What is written for `target`: the event's own cost, or a pass's.
+    private func price(_ target: CostTarget) -> Money? {
+        switch target {
+        case .own: draft.price
+        case .pass(let id): draft.lotteries.first { $0.id == id }?.price
+        }
+    }
+
+    /// Writes `price` for `target`.
+    private func setPrice(_ price: Money?, for target: CostTarget) {
+        switch target {
+        case .own:
+            var record = draft
+            record.cost = price?.amount
+            record.currency = price?.currency ?? ""
+            draft = record
+        case .pass(let id):
+            draft = draft.updatingLottery(id) { $0.price = price }
         }
     }
 
     /// The currency the field is in: the cost's own once one is written, and
     /// otherwise the one picked for it or the reader's default.
-    private var fieldCurrency: String {
-        tracking.wrappedValue.price?.currency ?? pendingCurrency ?? defaultCurrency
+    private func fieldCurrency(_ target: CostTarget) -> String {
+        price(target)?.currency ?? pendingCurrencies[target] ?? defaultCurrency
     }
 
     /// The amount, written down with the currency the field shows — and an
     /// amount taken away takes its currency with it, since the two are one
     /// answer. The field stays in that currency for the next one typed.
-    private var cost: Binding<Decimal?> {
+    private func cost(_ target: CostTarget) -> Binding<Decimal?> {
         Binding(
-            get: { tracking.wrappedValue.cost },
+            get: { price(target)?.amount },
             set: { amount in
-                let currency = fieldCurrency
-                var record = tracking.wrappedValue
-                record.cost = amount
-                record.currency = amount == nil ? "" : currency
-                if amount == nil { pendingCurrency = currency }
-                tracking.wrappedValue = record
+                let currency = fieldCurrency(target)
+                if amount == nil { pendingCurrencies[target] = currency }
+                setPrice(amount.map { Money(amount: $0, currency: currency) }, for: target)
             }
         )
     }
@@ -611,14 +695,14 @@ struct TicketDetailsView: View {
     /// The currency chosen from the menu: written beside an amount already
     /// there — the reader correcting what it was paid in, so the amount is
     /// kept rather than converted — or held for the one still to be typed.
-    private var currency: Binding<String> {
+    private func currency(_ target: CostTarget) -> Binding<String> {
         Binding(
-            get: { fieldCurrency },
+            get: { fieldCurrency(target) },
             set: { code in
-                if tracking.wrappedValue.cost != nil {
-                    tracking.currency.wrappedValue = code
+                if let price = price(target) {
+                    setPrice(Money(amount: price.amount, currency: code), for: target)
                 } else {
-                    pendingCurrency = code
+                    pendingCurrencies[target] = code
                 }
             }
         )
@@ -627,9 +711,9 @@ struct TicketDetailsView: View {
     /// The menu after the amount, drawn as a stepper is — a control inside
     /// the field. The reader's default and the currency of the hall's country
     /// first, each saying which it is — see ``CurrencyChoices``.
-    private func currencyMenu(_ selected: String) -> some View {
+    private func currencyMenu(_ target: CostTarget, selected: String) -> some View {
         Menu {
-            CurrencyChoices(selection: currency, defaultCurrency: defaultCurrency,
+            CurrencyChoices(selection: currency(target), defaultCurrency: defaultCurrency,
                             venue: Currencies.atVenue(of: event))
         } label: {
             HStack(spacing: 4) {
@@ -653,15 +737,15 @@ struct TicketDetailsView: View {
 
     /// About what the cost comes to in the reader's default currency, where it
     /// was paid in another and the rates are in.
-    private var conversion: String? {
-        guard let price = tracking.wrappedValue.price, price.currency != defaultCurrency,
+    private func conversion(_ target: CostTarget) -> String? {
+        guard let price = price(target), price.currency != defaultCurrency,
               let converted = price.converted(to: defaultCurrency, at: ExchangeRates.shared.rates)
         else { return nil }
         return "≈ " + Currencies.format(whole: converted, in: defaultCurrency)
     }
 
-    private var needsRates: Bool {
-        guard let price = tracking.wrappedValue.price else { return false }
+    private func needsRates(_ target: CostTarget) -> Bool {
+        guard let price = price(target) else { return false }
         return price.currency != defaultCurrency
     }
 
@@ -686,9 +770,7 @@ struct TicketDetailsView: View {
 /// one under another.
 private extension View {
     func formRow(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
-        listRowInsets(EdgeInsets(top: top, leading: 16, bottom: bottom, trailing: 16))
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
+        bareRow(EdgeInsets(top: top, leading: 16, bottom: bottom, trailing: 16))
     }
 }
 
@@ -698,6 +780,7 @@ private extension View {
 /// it went, then the choices in order — the one it was won with ticked. The
 /// whole card opens the entry.
 private struct LotteryEntryCard: View {
+    @Environment(EventStore.self) private var store
     let entry: LotteryEntry
     let event: Event
     let open: () -> Void
@@ -714,8 +797,20 @@ private struct LotteryEntryCard: View {
                         LotteryText.round(of: entry)
                             .scalingFont(size: 15.5, weight: .semibold)
                             .foregroundStyle(entry.round.isEmpty ? .secondary : .primary)
+                        if entry.spansShows {
+                            PassShows.caption(of: entry, from: event, in: store)
+                                .scalingFont(size: 12.5, weight: .semibold)
+                                .foregroundStyle(Color.brandTint)
+                                .lineLimit(1)
+                        }
                         if let when = LotteryText.when(entry, isEventAhead: isEventAhead, at: event, on: timeDisplay) {
                             when
+                                .scalingFont(size: 12.5)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                        }
+                        if isEventAhead, let opening = LotteryText.opening(of: entry, at: event, on: timeDisplay) {
+                            opening
                                 .scalingFont(size: 12.5)
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
@@ -750,7 +845,8 @@ private struct LotteryEntryCard: View {
     private var choices: some View {
         VStack(spacing: 0) {
             ForEach(Array(entry.choices.enumerated()), id: \.element.id) { index, choice in
-                let isWon = entry.outcome == .won(choice.id)
+                // Ticked where the round was won with it, for whichever show.
+                let isWon = entry.roundOutcome == .won(choice.id)
                 let isDimmed = !entry.isPending && !isWon
                 HStack(spacing: 10) {
                     if !entry.isFirstCome {
@@ -763,10 +859,11 @@ private struct LotteryEntryCard: View {
                     }
                     HStack(spacing: 7) {
                         TicketForm.seatClassBadge(choice.seatClass)
-                        LotteryText.seatClass(choice.seatClass)
+                        Text("\(LotteryText.seatClass(choice.seatClass))\(PassShows.choiceSuffix(choice, in: entry, from: event, store: store))")
                             .scalingFont(size: 14.5, weight: .medium)
                             .foregroundStyle(isWon ? Color.trackAttended
                                              : choice.seatClass.isEmpty ? .secondary : .primary)
+                            .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Text(verbatim: "×\(choice.quantity)")
@@ -820,6 +917,9 @@ struct LotteryResultPill: View {
     }
 
     private var look: (Text, String, Color) {
+        // Won for another of the round's shows: no ticket here, but no
+        // loss either.
+        if entry.isWonForAnotherShow { return (Text("Other Show"), "arrow.turn.up.right", .secondary) }
         let label = LotteryText.result(entry.outcome, firstCome: entry.isFirstCome)
         switch entry.outcome {
         case .won: return (label, "checkmark", .trackAttended)
@@ -843,16 +943,17 @@ enum LotteryText {
     /// written otherwise, and "Unspecified" where the lottery had none.
     static func seatClass(_ seatClass: String) -> Text {
         if seatClass.isEmpty { return Text("Unspecified") }
-        return SeatClass(rawValue: seatClass).map { Text($0.label) } ?? Text(verbatim: seatClass)
+        return SeatClass(rawValue: seatClass).map(\.label) ?? Text(verbatim: seatClass)
     }
 
     /// How a round went: a lottery pending, won or lost — and a first-come
-    /// round got, which is all one ever is (``LotteryEntry/outcome``).
+    /// round got, or for one planned (``LotteryEntry/isPlannedSale``) not
+    /// (``LotteryEntry/outcome``).
     static func result(_ result: LotteryResult, firstCome: Bool) -> Text {
         switch result {
         case .pending: Text("Pending")
         case .won: firstCome ? Text("Got Tickets") : Text("Won")
-        case .lost: Text("Lost")
+        case .lost: firstCome ? Text("No Tickets") : Text("Lost")
         }
     }
 
@@ -896,6 +997,19 @@ enum LotteryText {
         return Text("Closes \(Text(verbatim: printed))")
     }
 
+    /// When a round still waiting starts taking applications, or a
+    /// first-come round goes on sale, while that is still to come — "Opens
+    /// Nov 20, 10:00", "On sale Nov 20, 10:00" — printed as a deadline is,
+    /// and nil otherwise.
+    static func opening(of entry: LotteryEntry, at event: Event, on clock: TimeDisplay,
+                        asOf now: Date = .now) -> Text? {
+        guard entry.isPending, let opens = entry.opens else { return nil }
+        let date = opens.date(in: event.timeZone)
+        guard date > now else { return nil }
+        let printed = Text(verbatim: opens.minute == nil ? short(opens.day) : event.printedMoment(date, on: clock))
+        return entry.isFirstCome ? Text("On sale \(printed)") : Text("Opens \(printed)")
+    }
+
     /// "Oct 12", with the year only where it is not this one.
     static func short(_ day: CalendarDay) -> String {
         let date = day.date()
@@ -927,7 +1041,10 @@ enum LotteryText {
         formatter.dateTimeStyle = .named
         formatter.unitsStyle = .full
         formatter.formattingContext = context
+        // Kept on one line where the line it ends is wrapped: "in" over
+        // "3 days" read as two things.
         return formatter.localizedString(from: DateComponents(day: day.daysAway()))
+            .replacing(" ", with: "\u{00A0}")
     }
 
     /// What a choice won: the class and how many, or how many alone where
@@ -1048,7 +1165,7 @@ enum TicketForm {
 
     /// A seat class chip's label: its badge, then its name.
     static func seatClassLabel(_ seatClass: SeatClass, isOn: Bool) -> some View {
-        seatClassLabel(badge: seatClass.badge, name: Text(seatClass.label), isOn: isOn)
+        seatClassLabel(badge: seatClass.badge, name: seatClass.label, isOn: isOn)
     }
 
     /// The same for a class the reader typed, named as typed.
@@ -1092,13 +1209,20 @@ enum TicketForm {
 
     static func addButton(_ title: Text, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label { title } icon: { Image(systemName: "plus").font(.system(size: 13, weight: .bold)) }
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.brandTint)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(Color.brandTint.opacity(0.09), in: fieldShape)
-                .contentShape(fieldShape)
+            // Not a `Label`: in a `List`, as on Ticket Details, one stands its
+            // icon off by the list's own column.
+            HStack(spacing: 8) {
+                Image(systemName: "plus")
+                    .font(.system(size: 13, weight: .bold))
+                    .accessibilityHidden(true)
+                title
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(Color.brandTint)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(Color.brandTint.opacity(0.09), in: fieldShape)
+            .contentShape(fieldShape)
         }
         .buttonStyle(.plain)
     }

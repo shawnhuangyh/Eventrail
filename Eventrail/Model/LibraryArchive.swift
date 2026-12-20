@@ -80,6 +80,10 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     /// Without this the Following tab would know only that some actor id
     /// matters and have no way to name it or ask the site for its dates.
     var followedPerformers: [String: PerformerProfile]?
+    /// The followed performers Following puts first, keyed the same way as
+    /// ``follows`` and stamped as it is: a star taken off travels too.
+    /// Optional for the reason ``follows`` is.
+    var stars: [String: Stamped<Bool>]?
     /// Which dates on the Following tab the reader has looked at, keyed by
     /// event id — see ``FollowingRead``.
     ///
@@ -92,6 +96,17 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     /// existed still decodes, exactly as ``follows`` is.
     var followingReads: [Event.ID: Stamped<FollowingRead>]?
     var recentSearches: Stamped<[String]> = Stamped([], at: .distantPast)
+    /// The rounds a sale runs through as the reader keeps them, their own
+    /// among the five (``SaleRounds``). Optional for the reason
+    /// ``eventernoteAccount`` is.
+    var saleRounds: Stamped<[SaleRound]>?
+    /// Who is in each group the reader has said so of (``PerformerGroup``).
+    /// Optional for the reason ``eventernoteAccount`` is.
+    var performerGroups: Stamped<[PerformerGroup]>?
+    /// The followed performers' actor ids in the order the reader arranged
+    /// them, empty for no order of theirs. Optional for the reason
+    /// ``eventernoteAccount`` is.
+    var followOrder: Stamped<[Int]>?
     var lastRefreshed: Date?
     /// The Eventernote account the reader imports their history from.
     ///
@@ -131,6 +146,9 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             && (follows?.isEmpty ?? true) && (followingReads?.isEmpty ?? true)
             && eventernoteAccount == nil
             && recentSearches.value.isEmpty
+            && (saleRounds?.value.isEmpty ?? true)
+            && (performerGroups?.value.isEmpty ?? true)
+            && (followOrder?.value.isEmpty ?? true)
     }
 
     func isInLibrary(_ id: Event.ID) -> Bool { membership[id]?.value == true }
@@ -214,15 +232,21 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
         tracking.merge(other.tracking) { $0.merging($1) }
         favorites.merge(other.favorites) { $0.newer($1) }
         Self.merge(&follows, other.follows) { $0.newer($1) }
+        Self.merge(&stars, other.stars) { $0.newer($1) }
         Self.merge(&followingReads, other.followingReads) { $0.newer($1) }
         // Both sides read the same public page, so either is true; this device's
         // copy is kept so the merge stays stable.
         Self.merge(&followedPerformers, other.followedPerformers) { mine, _ in mine }
         recentSearches = recentSearches.newer(other.recentSearches)
+        if let theirs = other.saleRounds { saleRounds = saleRounds?.newer(theirs) ?? theirs }
+        if let theirs = other.performerGroups { performerGroups = performerGroups?.newer(theirs) ?? theirs }
+        if let theirs = other.followOrder { followOrder = followOrder?.newer(theirs) ?? theirs }
+        // Only a read of the account that won: one of the other is no read of it.
+        let read = [self, other].filter { $0.eventernoteAccount?.value == account?.value }
+        lastRefreshed = read.compactMap(\.lastRefreshed).max()
+        lastImported = read.compactMap(\.lastImported).max()
         eventernoteAccount = account
         eventernoteProfile = profile
-        lastRefreshed = [lastRefreshed, other.lastRefreshed].compactMap { $0 }.max()
-        lastImported = [lastImported, other.lastImported].compactMap { $0 }.max()
     }
 
     /// Merges into an optional dictionary without copying it: taken out of
@@ -266,6 +290,21 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             follows[key] = Stamped(true, at: now)
         }
         if !follows.isEmpty { raised.follows = follows }
+        var stars = raised.stars ?? [:]
+        // A follow begun again begins with no star but the backup's: folding
+        // two rows can leave one on a performer unfollowed since.
+        for (key, record) in backup.follows ?? [:]
+        where record.value && self.follows?[key]?.value != true && self.stars?[key]?.value == true {
+            stars[key] = Stamped(backup.stars?[key]?.value == true, at: now)
+        }
+        for (key, record) in backup.stars ?? [:] where record.value && self.stars?[key]?.value != true {
+            stars[key] = Stamped(true, at: now)
+        }
+        if !stars.isEmpty { raised.stars = stars }
+        // An order given up, by Delete All or by Reset, is a no as well.
+        if let order = backup.followOrder, !order.value.isEmpty, followOrder?.value.isEmpty ?? true {
+            raised.followOrder = Stamped(order.value, at: now)
+        }
         var reads = raised.followingReads ?? [:]
         for (id, record) in backup.followingReads ?? [:]
         where record.value.fingerprint != nil && followingReads?[id]?.value.fingerprint == nil {

@@ -1,6 +1,5 @@
 import Charts
 import MapKit
-import SwiftData
 import SwiftUI
 
 /// The way onto the Passport from the Me tab.
@@ -96,6 +95,8 @@ struct EventPassportView: View {
     @State private var openExtreme: PassportExtreme?
     /// Which ranked list has its whole list open, if either.
     @State private var openRanking: PassportRanking?
+    /// Where the map is open in full, if it is.
+    @State private var openMap: PassportMapOpening?
     /// The lottery card's list open, if one is, and the spending card's, and
     /// the class that card's chips read its dearest and cheapest over — held
     /// here rather than on the cards, which are made again as the Duo opens
@@ -124,6 +125,10 @@ struct EventPassportView: View {
     @State private var spendingCurrency: String?
     /// Where an open iPhone Duo's fold crosses the screen — see ``body``.
     @State private var fold: Fold?
+    /// How a group and its members are counted — see ``PerformerCounting``.
+    @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
+    /// Whether Performer Groups is open over the screen, from Top Performers.
+    @State private var openGroups: PerformerGroupsOpening?
 
     /// Whether the Duo is opening onto a screen whose fold is not known yet
     /// — see ``View/readingDuoOpening(into:fold:)``.
@@ -177,37 +182,65 @@ struct EventPassportView: View {
     /// reason.
     private static let cardLimit = 5
 
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
 
     /// Every kept event whose day is over, ticket or not — what the lottery
     /// card is counted over.
-    private var past: [Event] { store.events(of: kept, where: \.inLibrary).past }
+    private var past: [Event] { store.library.past }
 
     /// What the reader went to: the past they held a ticket for.
     private var attended: [Event] { past.filter(store.hasAttended) }
 
+    /// Every figure the cards draw, worked out once for what it is read from.
+    ///
+    /// Kept between redraws while nothing it is read from moves (see
+    /// ``PassportStatsMemo``): the screen is drawn again as its bar settles,
+    /// as a page scrolls under it, as the fold is read, as a drawer or a
+    /// sheet opens — and each time every figure on every card was worked
+    /// out again from the whole library.
     private var stats: PassportStats {
-        PassportStats(events: PassportStats.events(attended, in: scope),
-                      lotteriesOf: PassportStats.events(past, in: scope),
-                      currency: currency, rates: ExchangeRates.shared.rates) {
-            store.tracking(for: $0)
+        let past = self.past
+        let attended = past.filter(store.hasAttended)
+        let currency = currency
+        let rates = ExchangeRates.shared.rates
+        let groups = store.performerGroups
+        let counting = counting
+        let key = PassportStatsMemo.Key(revision: store.revision, scope: scope, currency: currency, rates: rates,
+                                        groups: groups, counting: counting,
+                                        past: past.map(\.id), attended: attended.map(\.id))
+        return statsMemo.stats(for: key) {
+            PassportStats(events: PassportStats.events(attended, in: scope),
+                          lotteriesOf: PassportStats.events(past, in: scope),
+                          currency: currency, rates: rates, groups: groups, counting: counting) {
+                store.tracking(for: $0)
+            }
         }
     }
+
+    /// What ``stats`` last worked out — see there.
+    @State private var statsMemo = PassportStatsMemo()
 
     private var currency: String { spendingCurrency ?? defaultCurrency }
 
     /// Whether any ticket the reader went to was paid in a currency other
     /// than the one the card adds up in — the only time the rates are asked
     /// for. Over the whole library rather than the year, so a year chip does
-    /// not set off a read.
+    /// not set off a read. A pass is paid for on its round rather than on the
+    /// event (``LotteryEntry/price``), and is converted like any other.
     private var needsRates: Bool {
         attended.contains { event in
-            store.tracking(for: event).price.map { $0.currency != currency } ?? false
+            let record = store.tracking(for: event)
+            let passes = record.lotteries.lazy.filter { $0.isPass && $0.holdsTicket }.compactMap(\.price)
+            return record.price.map { $0.currency != currency } ?? false
+                || passes.contains { $0.currency != currency }
         }
     }
 
     var body: some View {
         let stats = self.stats
+        // Once a drawing, over the whole library: the chips read it three
+        // times, in either of the places they can stand.
+        let years = self.years
+        let review = PassportStats.reviewYear(in: scope, of: years)
         Group {
             if isTriptych {
                 // The columns' own margins meet between them, twice a margin.
@@ -218,7 +251,7 @@ struct EventPassportView: View {
                 // column the bar follows, and the other two ran under the
                 // title and the chips unfrosted.
                 HStack(alignment: .top, spacing: -16) {
-                    page { places(stats) }
+                    page { places(stats, review: review) }
                         .modifier(PageUnderBar(page: PassportPage.first, pages: $pagesUnderBar, isTracking: true))
                     page {
                         rankings(stats)
@@ -251,7 +284,7 @@ struct EventPassportView: View {
                 // the Duo, on Shawn's word, none does.
                 FoldSplitLayout(fold: fold) {
                     secondPage(stats)
-                    firstPage(stats)
+                    firstPage(stats, review: review)
                 }
                 .scrollEdgeEffectHidden(true, for: .top)
                 .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barDepth = $0 }
@@ -259,22 +292,22 @@ struct EventPassportView: View {
                     if barEdge == nil { barBand }
                 }
                 .safeAreaBar(edge: .top) {
-                    if !isMac { yearChips }
+                    if !isMac { yearChips(years) }
                 }
             } else {
                 page {
-                    places(stats)
+                    places(stats, review: review)
                     tickets(stats)
                     rankings(stats)
                 }
                 .safeAreaInset(edge: .top) {
-                    if !isMac { yearBar }
+                    if !isMac { yearBar(years) }
                 }
             }
         }
         // On a Mac the year chips stand on the title's line, as the Mac design
         // draws them, in every layout.
-        .largeTitleOnMac(Text("Event Passport")) { yearChips }
+        .largeTitleOnMac(Text("Event Passport")) { yearChips(years) }
         .readingFold(into: $fold)
         .onGeometryChange(for: Bool.self) {
             isMac && $0.size.width >= Self.leastTriptychWidth
@@ -301,10 +334,13 @@ struct EventPassportView: View {
         // single year and hides itself. Either way the filter has outlived the
         // control that sets it, and the screen falls back to what it opens on.
         .onChange(of: years) { _, available in
-            guard case .year(let year) = scope else { return }
-            if available.count <= 1 || !available.contains(year) {
+            if case .year(let year) = scope, available.count <= 1 || !available.contains(year) {
                 withAnimation(.snappy) { scope = .allTime }
             }
+            // Its picture goes with it, rather than being drawn again over
+            // all time under the year's name.
+            if case .review(let year) = sharing,
+               PassportStats.reviewYear(in: scope, of: available) != year { sharing = nil }
         }
         // Every See All opens a drawer rather than pushing a screen: every one
         // of these lists is the card it sits under, read to the end, and the
@@ -317,21 +353,29 @@ struct EventPassportView: View {
             PassportExtremesSheet(extreme: extreme, spans: extreme.spans(of: stats))
         }
         .passportDrawer(item: $openRanking) { PassportRankingSheet(ranking: $0) }
+        .passportDrawer(item: $openMap) {
+            PassportMapSheet(opening: $0, venues: venues(on: stats), total: stats.venues, scope: scope)
+        }
         .passportDrawer(item: $openLotteryList) { PassportLotteryCard.drawer($0, stats: stats) }
         .passportDrawer(item: $openTicketList) {
             PassportSpendingCard.drawer($0, stats: stats, seatFilter: seatFilter)
         }
         .sheet(item: $reviewing) { TicketReviewView(events: $0.events).macSheetSize(.form) }
+        .sheet(item: $openGroups) { _ in PerformerGroupsSheet().macSheetSize(.form) }
         // A card as a picture, drawn from the card as it stands; drawn again
         // as anything it is read from moves.
         .sheet(item: $sharing) { card in
             PassportShareSheet(
-                card: card, scope: scope,
+                card: card, scope: shareScope(of: card),
                 drawing: ShareDrawing(revision: store.revision, placed: placings.count,
                                       rates: ExchangeRates.shared.rates?.published),
-                map: card == .summary ? PassportMapPicture.Request(region: Self.japan, aspect: Self.mapAspect) : nil
-            ) { picture in
-                sharedCard(card, stats: stats, picture: picture)
+                map: card == .summary || card.isReview
+                    ? PassportMapPicture.Request(rect: PassportMapFrame.japan(for: venues(on: stats)),
+                                                 aspect: Self.mapAspect)
+                    : nil,
+                offersSpending: card.isReview && !stats.tickets.isEmpty
+            ) { picture, spending in
+                sharedCard(card, stats: stats, picture: picture, spending: spending)
             }
             .macSheetSize(.form)
         }
@@ -406,9 +450,9 @@ struct EventPassportView: View {
 
     /// The page before the fold: where the reader went, and who and where
     /// most.
-    private func firstPage(_ stats: PassportStats) -> some View {
+    private func firstPage(_ stats: PassportStats, review: Int?) -> some View {
         page {
-            places(stats)
+            places(stats, review: review)
             rankings(stats)
         }
         .modifier(PageUnderBar(page: PassportPage.first, pages: $pagesUnderBar, isTracking: barEdge == nil))
@@ -433,17 +477,21 @@ struct EventPassportView: View {
     }
 
     /// Where the reader has been: the map and its totals, the events and the
-    /// time spent at them.
+    /// time spent at them — and over them, where the page is one year's, the
+    /// way to that year as a picture.
     @ViewBuilder
-    private func places(_ stats: PassportStats) -> some View {
+    private func places(_ stats: PassportStats, review: Int?) -> some View {
         // Over the year chosen: a year of lotteries alone has nothing to
         // stamp, and is said so rather than drawn as a map of none.
         if stats.totalEvents == 0 {
             emptyState
         } else {
-            summaryCard(stats)
+            if let review {
+                PassportReviewRow(year: review) { sharing = .review(review) }
+            }
+            Apart { summaryCard(stats) }
             PassportEventsCard(stats: stats, cadence: $cadence) { sharing = .events }
-            timeCard(stats)
+            Apart { timeCard(stats) }
         }
     }
 
@@ -482,18 +530,19 @@ struct EventPassportView: View {
     /// Who and where most.
     @ViewBuilder
     private func rankings(_ stats: PassportStats) -> some View {
-        if !stats.topPerformers.isEmpty { performersCard(stats) }
-        if !stats.topVenues.isEmpty { venuesCard(stats) }
+        if !stats.topPerformers.isEmpty { Apart { performersCard(stats) } }
+        if !stats.topVenues.isEmpty { Apart { venuesCard(stats) } }
     }
 
     // MARK: - A card as a picture
 
     /// `card` as ``PassportShareSheet`` draws it: as it stands on screen,
     /// read over the same slice, cut the same way and in the same currency,
-    /// with the map as `picture`.
+    /// with the map as `picture` — and a year's with what the tickets cost
+    /// where `spending`.
     @ViewBuilder
     private func sharedCard(_ card: PassportCard, stats: PassportStats,
-                            picture: PassportMapPicture?) -> some View {
+                            picture: PassportMapPicture?, spending: Bool) -> some View {
         switch card {
         case .summary:
             summaryCard(stats, asPicture: true, map: picture)
@@ -517,7 +566,43 @@ struct EventPassportView: View {
                 openList: .constant(nil),
                 share: {}
             ) { _ in }
+        case .review(let year):
+            Apart { reviewCards(of: year, stats: stats, picture: picture, spending: spending) }
         }
+    }
+
+    /// A year as one picture: the Passport's own cards under the year, how
+    /// the lotteries went kept to the rate, and what the tickets cost only
+    /// where the reader asked for it.
+    private func reviewCards(of year: Int, stats: PassportStats, picture: PassportMapPicture?,
+                             spending: Bool) -> some View {
+        VStack(spacing: 14) {
+            PassportReviewHeading(year: year)
+            Apart { summaryCard(stats, asPicture: true, map: picture) }
+            rankings(stats)
+            if stats.lotteryTally.drawn > 0 {
+                PassportLotteryCard(stats: stats, limit: Self.cardLimit, isBrief: true,
+                                    openList: .constant(nil), share: {}) { _ in }
+            }
+            Apart { PassportReviewEndsCard(stats: stats, isOver: PassportStats.isOver(year)) }
+            if spending, !stats.tickets.isEmpty {
+                PassportSpendingCard(
+                    stats: stats,
+                    currency: .constant(stats.currency),
+                    defaultCurrency: defaultCurrency,
+                    isBrief: true,
+                    seatFilter: .constant(nil),
+                    openList: .constant(nil),
+                    share: {}
+                ) { _ in }
+            }
+        }
+    }
+
+    /// The slice a card's picture names itself by: the page's, or the year a
+    /// review is of — which a library of one year reads as All Time.
+    private func shareScope(of card: PassportCard) -> PassportScope {
+        if case .review(let year) = card { .year(year) } else { scope }
     }
 
     /// What a card drawn as a picture is read from, besides what cannot move
@@ -546,9 +631,9 @@ struct EventPassportView: View {
     /// Hidden entirely for a library that spans one year — a filter offering
     /// All Time and 2026 over the same events is a control with nothing to do.
     @ViewBuilder
-    private var yearBar: some View {
+    private func yearBar(_ years: [Int]) -> some View {
         if years.count > 1 {
-            yearChips
+            yearChips(years)
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity)
                 .background(.bar)
@@ -559,7 +644,7 @@ struct EventPassportView: View {
     /// are more of them than fit — on a bar of their own on one page, under
     /// the title on the Duo's first.
     @ViewBuilder
-    private var yearChips: some View {
+    private func yearChips(_ years: [Int]) -> some View {
         if years.count > 1 {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
@@ -617,10 +702,10 @@ struct EventPassportView: View {
     /// a phone's proportion — and left out where none could be taken.
     private func summaryCard(_ stats: PassportStats, asPicture: Bool = false,
                              map picture: PassportMapPicture? = nil) -> some View {
-        let pins = pins(stats)
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             if !asPicture || picture != nil {
-                mapFace(stats, pins: pins, picture: picture)
+                PassportCountryMap(venues: venues(on: stats), prefectures: stats.prefectures, picture: picture,
+                                   open: { openMap = $0 }, share: { sharing = .summary })
                     // Wider over the Duo's first page, in the board's
                     // proportion: square there, the map alone filled the
                     // screen's height. The whole country still fits — with
@@ -640,137 +725,6 @@ struct EventPassportView: View {
 
     /// The map's proportion on one page.
     private static let mapAspect: CGFloat = 1 / 0.98
-
-    /// The map, or its picture, with its readings in the corner and the
-    /// card's Share over it.
-    private func mapFace(_ stats: PassportStats, pins: [Pin], picture: PassportMapPicture?) -> some View {
-        Group {
-            if let picture {
-                Image(uiImage: picture.snapshot.image)
-                    .resizable()
-                    .overlay(alignment: .topLeading) {
-                        ForEach(pins) { pin in
-                            dot(pin).position(picture.snapshot.point(for: pin.coordinate))
-                        }
-                    }
-                    .clipped()
-            } else {
-                map(pins)
-            }
-        }
-        .overlay(alignment: .bottomTrailing) {
-            // Both in the one corner, on the map rather than under it:
-            // they are readings of the map, and the figures below are
-            // readings of the library. The corner is the right-hand
-            // one because the left is Apple's — the Maps logo sits
-            // there and is not ours to cover.
-            //
-            // The key to the dots first, then what they add up to:
-            // how to read the map, and then its reading.
-            VStack(alignment: .trailing, spacing: 6) {
-                // Only once the dots differ. "1 → 1" is a key to a
-                // scale that has one value on it.
-                if let most = pins.map(\.count).max(), most > 1 {
-                    legend(most: most)
-                }
-                if stats.prefectures > 0 {
-                    prefectures(stats)
-                }
-            }
-            .padding(12)
-        }
-        .overlay(alignment: .topTrailing) {
-            // The card has no header to carry it, and the corner
-            // across from Apple's logo is free.
-            PassportShareButton { sharing = .summary }
-                .padding(12)
-        }
-    }
-
-    private func prefectures(_ stats: PassportStats) -> some View {
-        Text("\(stats.prefectures) of 47 prefectures")
-            .font(.system(size: 10.5, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .capsulePanel()
-    }
-
-    /// The country, with a dot on every hall anything has been able to place.
-    ///
-    /// **Eventernote publishes no coordinate**, only an address, so a hall is
-    /// on this map because ``VenuePlaces`` has already been asked about it —
-    /// by an event's sheet, by the hall's own page, or by the placement run
-    /// behind an import. A hall nothing has asked about yet is not drawn in
-    /// the middle of the sea; it is simply missing from the map until one of
-    /// those asks, or Settings' Refresh Venue Locations does — the Passport
-    /// itself asks nothing (see ``readPlacings()``).
-    ///
-    /// Fixed rather than scrollable, for the reason ``VenueMap`` gives: this
-    /// sits inside a page that scrolls, and a map that swallowed the drag would
-    /// trap it.
-    private func map(_ pins: [Pin]) -> some View {
-        Map(initialPosition: .region(Self.japan), interactionModes: []) {
-            ForEach(pins) { pin in
-                Annotation(pin.venue, coordinate: pin.coordinate) { dot(pin) }
-                    .annotationTitles(.hidden)
-            }
-        }
-        .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
-        .allowsHitTesting(false)
-        .accessibilityLabel("Map of the venues you have been to")
-    }
-
-    /// Hokkaidō to Okinawa. The whole country or none of it: a frame drawn
-    /// around wherever the reader happens to have been would redraw itself
-    /// every time they went somewhere new, and a Passport that only showed
-    /// Kantō until you left it would never show you that you had not.
-    private static let japan = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 36.2, longitude: 137.6),
-        latitudinalMeters: 2_500_000,
-        longitudinalMeters: 2_500_000
-    )
-
-    /// A hall drawn at its size: the more events the reader has spent there,
-    /// the larger and the stronger the dot.
-    ///
-    /// One dot per hall rather than one per event — a hundred events at the
-    /// Budōkan drawn as a hundred dots is one dot, and says a hundred times
-    /// less than this does.
-    private func dot(_ pin: Pin) -> some View {
-        let weight = pin.weight
-        let radius = 3.5 + weight * 6.5
-        return ZStack {
-            Circle()
-                .fill(Color.brandTint.opacity(0.13))
-                .frame(width: radius * 5.2, height: radius * 5.2)
-            Circle()
-                .fill(Color.brandTint.opacity(weight > 0.6 ? 1 : weight > 0.3 ? 0.78 : 0.5))
-                .overlay { Circle().strokeBorder(.white.opacity(0.85), lineWidth: 1) }
-                .frame(width: radius * 2, height: radius * 2)
-        }
-    }
-
-    /// What the sizes mean, since the dots are the only thing on the map that
-    /// carries a number.
-    private func legend(most: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach([0.0, 0.5, 1.0], id: \.self) { weight in
-                let radius = 3.5 + weight * 6.5
-                Circle()
-                    .fill(Color.brandTint.opacity(weight > 0.6 ? 1 : weight > 0.3 ? 0.78 : 0.5))
-                    .frame(width: radius, height: radius)
-            }
-            Text(verbatim: "1 → \(most.formatted())")
-                .font(.system(size: 10, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .capsulePanel()
-    }
 
     /// What the slice adds up to, set out the way a passport sets out its
     /// holder: the two that say how much across the top, the three that say
@@ -945,8 +899,13 @@ struct EventPassportView: View {
     private func performersCard(_ stats: PassportStats) -> some View {
         rankCard(.performers, title: "Top Performers", rows: stats.topPerformers, total: stats.totalEvents,
                  tint: .trackAttended, showsShare: true,
-                 seeAll: stats.topPerformers.count > Self.cardLimit
-                     ? .performers(scope) : nil) { AttendedLink(subject: .performer($0.name), scope: scope) }
+                 seeAll: stats.topPerformers.count > Self.cardLimit ? .performers(scope) : nil) {
+            AttendedLink(subject: .performer($0.name), scope: scope, counting: counting)
+        } control: {
+            PerformerCountingMenu(counting: $counting, hasGroups: !store.performerGroups.isEmpty) {
+                openGroups = PerformerGroupsOpening()
+            }
+        }
     }
 
     private func venuesCard(_ stats: PassportStats) -> some View {
@@ -963,15 +922,17 @@ struct EventPassportView: View {
     /// A row opens what the reader went to there, in this slice
     /// (``AttendedHistoryView``), the performer's or the hall's own page a row
     /// further on.
-    private func rankCard<Value: Hashable>(
+    private func rankCard<Value: Hashable, Control: View>(
         _ card: PassportCard, title: LocalizedStringKey, rows: [PassportStats.Ranking], total: Int,
         tint: Color, showsShare: Bool, seeAll: PassportRanking?,
-        destination: @escaping (PassportStats.Ranking) -> Value
+        destination: @escaping (PassportStats.Ranking) -> Value,
+        @ViewBuilder control: () -> Control = { EmptyView() }
     ) -> some View {
         let shown = Array(rows.prefix(Self.cardLimit))
         let most = max(1, shown.first?.count ?? 1)
         return VStack(alignment: .leading, spacing: 13) {
             CardHeader(title: title) {
+                control()
                 PassportShareButton { sharing = card }
             }
             ForEach(shown) { row in
@@ -1023,31 +984,25 @@ struct EventPassportView: View {
 
     // MARK: - Placing the halls
 
-    /// A hall on the map, and how much of the reader's past it holds.
-    private struct Pin: Identifiable {
-        let venue: String
-        let count: Int
-        let coordinate: CLLocationCoordinate2D
-        /// Where this hall stands between the least visited and the most, which
-        /// is what sizes and shades the dot.
-        let weight: Double
-
-        var id: String { venue }
-    }
-
-    private func pins(_ stats: PassportStats) -> [Pin] {
-        var coordinates: [String: CLLocationCoordinate2D] = [:]
-        for event in stats.events where coordinates[event.venue] == nil {
-            if let placing = placings[event.id] {
-                coordinates[event.venue] = placing.item.location.coordinate
-            }
+    /// The slice's halls that have been placed, busiest first.
+    ///
+    /// Abroad where its address names no prefecture and its own clock is not
+    /// Japan's — or, where nothing has said which clock it keeps, where it
+    /// stands outside the country as the map frames it.
+    private func venues(on stats: PassportStats) -> [VisitedVenue] {
+        var held: [String: VenuePlaces.Placing] = [:]
+        for event in stats.events where held[event.venue] == nil {
+            held[event.venue] = placings[event.id]
         }
-        let most = Double(max(1, stats.topVenues.first?.count ?? 1))
+        let country = PassportMapFrame.japan(reachingOkinawa: true)
         return stats.topVenues.compactMap { ranking in
-            coordinates[ranking.name].map {
-                Pin(venue: ranking.name, count: ranking.count, coordinate: $0,
-                    weight: Double(ranking.count) / most)
-            }
+            guard let placing = held[ranking.name] else { return nil }
+            let coordinate = placing.item.location.coordinate
+            let isAbroad = ranking.detail == nil
+                && (placing.timeZone.map { $0.identifier != Event.publishedZone.identifier }
+                    ?? !country.contains(MKMapPoint(coordinate)))
+            return VisitedVenue(name: ranking.name, prefecture: ranking.detail, count: ranking.count,
+                                isAbroad: isAbroad, coordinate: coordinate)
         }
     }
 
@@ -1087,6 +1042,36 @@ private func passportReading(_ value: some View, label: LocalizedStringKey) -> s
             .lineLimit(1)
     }
     .accessibilityElement(children: .combine)
+}
+
+/// The Passport's figures as last worked out, and what they were worked out
+/// from: the library's ``EventStore/revision`` — every write to a record or
+/// to an event's facts moves it — the year, the currency and its rates, and
+/// which events were past and attended, since an event's day ending moves
+/// it across with nothing written.
+///
+/// A class held in `@State`, so keeping a new answer is not a change of
+/// state and draws nothing again.
+private final class PassportStatsMemo {
+    struct Key: Equatable {
+        let revision: Int
+        let scope: PassportScope
+        let currency: String
+        let rates: CurrencyRates?
+        let groups: PerformerGroups
+        let counting: PerformerCounting
+        let past: [Event.ID]
+        let attended: [Event.ID]
+    }
+
+    private var kept: (key: Key, stats: PassportStats)?
+
+    func stats(for key: Key, _ make: () -> PassportStats) -> PassportStats {
+        if let kept, kept.key == key { return kept.stats }
+        let stats = make()
+        kept = (key, stats)
+        return stats
+    }
 }
 
 /// A length of time, drawn the way the headline over it is: the figures in the
@@ -1152,15 +1137,14 @@ private struct PassportEventsCard: View {
         stats.tally(by: .year).count > 1 ? PassportCadence.allCases : [.month, .weekday]
     }
 
-    /// The cut actually drawn, which is the chosen one unless the year filter
-    /// has just taken it away underneath the reader.
-    private var shown: PassportCadence {
-        cadences.contains(cadence) ? cadence : .month
-    }
-
-    private var tallies: [PassportStats.Tally] { stats.tally(by: shown) }
-
     var body: some View {
+        let cadences = self.cadences
+        // The cut actually drawn, which is the chosen one unless the year
+        // filter has just taken it away underneath the reader.
+        let shown = cadences.contains(cadence) ? cadence : .month
+        // Once a drawing and handed down: each tally is a pass over every
+        // event, and asked for by the bar it was some forty of them.
+        let tallies = stats.tally(by: shown)
         VStack(alignment: .leading, spacing: 14) {
             CardHeader(title: "Events") {
                 PassportShareButton(action: share)
@@ -1171,8 +1155,8 @@ private struct PassportEventsCard: View {
                 .kerning(-1.4)
                 .monospacedDigit()
 
-            picker
-            chart
+            picker(of: cadences, shown: shown)
+            chart(of: tallies, by: shown)
                 .frame(height: 148)
                 .accessibilityLabel(Text("Events per \(Text(shown.label))"))
         }
@@ -1184,7 +1168,7 @@ private struct PassportEventsCard: View {
     /// over the whole screen is the one control worth reading from across the
     /// room, and a second capsule inside a panel would both outshout it and
     /// box the card.
-    private var picker: some View {
+    private func picker(of cadences: [PassportCadence], shown: PassportCadence) -> some View {
         HStack(spacing: 6) {
             Text("Events Per")
                 .font(.system(size: 11, weight: .medium))
@@ -1218,8 +1202,12 @@ private struct PassportEventsCard: View {
     /// and a point on that scale never quite lands on the name printed under
     /// it. Bars stand *in* their year, so a column and its label cannot come
     /// apart.
-    private var chart: some View {
-        Chart(tallies) { tally in
+    private func chart(of tallies: [PassportStats.Tally], by shown: PassportCadence) -> some View {
+        // A share of the space each column is given, except where there are so
+        // few columns that the share is a slab: a library two years old should
+        // read as two bars rather than as two walls.
+        let barWidth: MarkDimension = tallies.count > 4 ? .ratio(0.55) : .fixed(44)
+        return Chart(tallies) { tally in
             BarMark(
                 x: .value("When", tally.label),
                 y: .value("Events", tally.count),
@@ -1231,24 +1219,17 @@ private struct PassportEventsCard: View {
         .chartXScale(domain: tallies.map(\.label))
         .modifier(PassportChartStyle())
         .chartXAxis {
-            AxisMarks(values: axisLabels) { when in
+            AxisMarks(values: axisLabels(of: tallies, by: shown)) { when in
                 axisName(when.as(String.self), centered: true)
             }
         }
-    }
-
-    /// A share of the space each column is given, except where there are so
-    /// few columns that the share is a slab: a library two years old should
-    /// read as two bars rather than as two walls.
-    private var barWidth: MarkDimension {
-        tallies.count > 4 ? .ratio(0.55) : .fixed(44)
     }
 
     /// Every month and every weekday is named. Years are thinned to five or
     /// six, counted back from the last one so the year the reader is in is
     /// always one of the ones printed — a decade of them named in full is a
     /// smear.
-    private var axisLabels: [String] {
+    private func axisLabels(of tallies: [PassportStats.Tally], by shown: PassportCadence) -> [String] {
         guard shown == .year else { return tallies.map(\.label) }
         let step = max(1, (tallies.count + 4) / 5)
         return tallies.enumerated()
@@ -1413,15 +1394,18 @@ private struct PassportRankingSheet: View {
     /// Set beside the Duo's fold, where the drawer is drawn on the
     /// Passport's own stack — see ``body``.
     @Environment(\.closesPassportDrawer) private var closesBesideFold
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
+
+    /// How a group and its members are counted, as on the card.
+    @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
 
     let ranking: PassportRanking
 
     /// Read here rather than handed in, for the reason the screen reads it:
     /// one slice, derived from the library, so nothing can be stale.
     private var stats: PassportStats {
-        PassportStats(events: PassportStats.events(store.events(of: kept, where: \.inLibrary).filter(store.hasAttended),
-                                                  in: ranking.scope)) {
+        PassportStats(events: PassportStats.events(store.library.filter(store.hasAttended),
+                                                  in: ranking.scope),
+                      groups: store.performerGroups, counting: counting) {
             store.tracking(for: $0)
         }
     }
@@ -1472,7 +1456,8 @@ private struct PassportRankingSheet: View {
                         // opens it.
                         NavigationLink(value: AttendedLink(
                             subject: ranking.isPerformers ? .performer(row.name) : .venue(row.name),
-                            scope: ranking.scope)) { label }
+                            scope: ranking.scope,
+                            counting: ranking.isPerformers ? counting : nil)) { label }
                             .buttonStyle(.plain)
                     }
                 }
@@ -1767,7 +1752,7 @@ private struct PassportDrawerPanel: View {
 /// Shared so the two drawers open the same way — an X in the corner rather
 /// than a Done in a toolbar, because neither of them is asking the reader to
 /// decide anything.
-private struct PassportSheetHeader: View {
+struct PassportSheetHeader: View {
     @Environment(\.dismiss) private var dismiss
     /// Set where the drawer is drawn beside the Duo's fold rather than
     /// presented: there `dismiss` would take the whole Passport off the stack.
@@ -1853,7 +1838,9 @@ private struct PassportRowLink<Value: Hashable, Label: View>: View {
 /// Its own type rather than a method on the screen because the card and the
 /// full list behind its See All both draw it, and they are the two things most
 /// likely to drift.
-private struct PassportRankRow: View {
+struct PassportRankRow: View {
+    @PlaceNaming private var places
+
     let row: PassportStats.Ranking
     /// The highest count in the list, which is what the bar is drawn against.
     let most: Int
@@ -1884,8 +1871,8 @@ private struct PassportRankRow: View {
                 }
             }
             PassportBar(fraction: Double(row.count) / Double(most), tint: tint)
-            if let detail = row.detail {
-                Text(verbatim: detail)
+            if let prefecture = row.detail {
+                places.name(ofPrefecture: prefecture)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -2051,6 +2038,9 @@ private struct PassportLotteryCard: View {
     let stats: PassportStats
     /// How many of the events applied for hardest the card shows.
     let limit: Int
+    /// Whether the card stops at the rate and how the rounds went, as a
+    /// year's picture draws it.
+    var isBrief = false
     /// The list of events open over the card, if any — held by the Passport,
     /// which draws it (``drawer(_:stats:)``): the card is made again as the
     /// Duo opens and folds, and an open list held here went with it.
@@ -2080,11 +2070,13 @@ private struct PassportLotteryCard: View {
             }
             headline
             outcomes
-            readings
-            if !stats.lotteryRounds.isEmpty { byRound }
-            if !stats.lotterySeats.isEmpty { bySeat }
-            if !stats.winTypes.isEmpty { entriesToWin }
-            topEntries
+            if !isBrief {
+                readings
+                if !stats.lotteryRounds.isEmpty { byRound }
+                if !stats.lotterySeats.isEmpty { bySeat }
+                if !stats.winTypes.isEmpty { entriesToWin }
+                topEntries
+            }
         }
         .padding(16)
         .panel(cornerRadius: 28)
@@ -2140,7 +2132,7 @@ private struct PassportLotteryCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 3) {
                 Text("of ^[\(tally.drawn) drawn round](inflect: true)")
-                Text("across ^[\(stats.lotteryEvents) event](inflect: true)")
+                Text("across ^[\(stats.drawnLotteryEvents) event](inflect: true)")
             }
             .font(.system(size: 11.5))
             .monospacedDigit()
@@ -2546,6 +2538,9 @@ private struct PassportSpendingCard: View {
     @Binding var currency: String
     /// Settings' — marked Default in the menu.
     let defaultCurrency: String
+    /// Whether the card stops at the total and the readings under it, as a
+    /// year's picture draws it.
+    var isBrief = false
     /// The class the dearest and cheapest are read over; nil for every ticket.
     /// Held by the Passport with the list below, for the reason the lottery
     /// card's list is.
@@ -2622,10 +2617,12 @@ private struct PassportSpendingCard: View {
                                          paid: paid(stats.tickets.last?.paid), label: "Lowest")
                 }
 
-                types(styles)
-                // Two tickets before there are two ends, for the reason the
-                // time card waits for two timed events.
-                if stats.tickets.count >= 2 { extremes(styles) }
+                if !isBrief {
+                    types(styles)
+                    // Two tickets before there are two ends, for the reason
+                    // the time card waits for two timed events.
+                    if stats.tickets.count >= 2 { extremes(styles) }
+                }
             }
         }
         .padding(16)
@@ -3016,7 +3013,7 @@ private struct SeatStyle {
             + stats.winTypes.map(\.seatClass)
         for seatClass in classes where !seatClass.isEmpty && styles[seatClass] == nil {
             if let listed = SeatClass(rawValue: seatClass) {
-                styles[seatClass] = SeatStyle(label: Text(listed.label), badge: listed.badge,
+                styles[seatClass] = SeatStyle(label: listed.label, badge: listed.badge,
                                               color: color(of: listed))
             } else {
                 styles[seatClass] = SeatStyle(
@@ -3048,21 +3045,31 @@ private struct SeatStyles {
 }
 
 /// A class of seat's badge: its letter on its colour.
+///
+/// At the largest of a few sizes that stands inside the circle, each drawn
+/// whole: 一般 at a letter's size is exactly as wide as the circle, and left
+/// to `minimumScaleFactor` it ran to the edges, or was cut to 一….
 private struct SeatBadge: View {
     let style: SeatStyle
 
     /// The name it stands beside.
     static let nameFont = UIFont.systemFont(ofSize: 13.5, weight: .semibold)
 
+    private static let sizes: [CGFloat] = [11, 10, 8.5, 6.5]
+
     var body: some View {
-        style.badge
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(.white)
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .frame(width: 22, height: 22)
-            .background(style.color, in: .circle)
-            .accessibilityHidden(true)
+        ViewThatFits(in: .horizontal) {
+            ForEach(Self.sizes, id: \.self) { size in
+                style.badge
+                    .font(.system(size: size, weight: .bold))
+                    .fixedSize()
+            }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 1.5)
+        .frame(width: 22, height: 22)
+        .background(style.color, in: .circle)
+        .accessibilityHidden(true)
     }
 }
 
@@ -3323,16 +3330,6 @@ private struct PassportSpread: View {
     }
 }
 
-/// A line along the middle of its frame, for the dashed rule over the scale.
-nonisolated private struct HorizontalRule: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        }
-    }
-}
-
 /// One ticket: its class, the event, and what it cost.
 ///
 /// Its own type for the reason ``PassportSpanRow`` is: the card shows two and
@@ -3352,11 +3349,18 @@ private struct PassportTicketRow: View {
                 Text(verbatim: ticket.event.title)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
-                Text(verbatim: "\(ticket.event.shown(on: timeDisplay).dayLine) · \(ticket.event.venue)")
-                    .font(.system(size: 11.5))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                // A pass, counted once on its first show, says how many it was for.
+                Group {
+                    if ticket.shows.count > 1 {
+                        Text("\(ticket.event.shown(on: timeDisplay).dayLine) · \(Text("Pass for ^[\(ticket.shows.count) show](inflect: true)"))")
+                    } else {
+                        Text(verbatim: "\(ticket.event.shown(on: timeDisplay).dayLine) · \(ticket.event.venue)")
+                    }
+                }
+                .font(.system(size: 11.5))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -3447,4 +3451,53 @@ private struct PassportBar: View {
         EventPassportView()
     }
     .library(EventStore.preview)
+}
+
+/// Performer Groups opened from Top Performers — a value of its own for
+/// `sheet(item:)`, which opens on what it is handed rather than on a flag
+/// read later.
+struct PerformerGroupsOpening: Identifiable {
+    let id = UUID()
+}
+
+/// How Top Performers counts a group and its members, as a capsule in the
+/// card's header beside its Share, opening the two ways (``PerformerCounting``)
+/// and Performer Groups. Before any group is kept it says nothing about
+/// counting — there is nothing to count either way — and opens the way to
+/// keeping one. Left out of the card drawn as a picture.
+struct PerformerCountingMenu: View {
+    @Binding var counting: PerformerCounting
+    let hasGroups: Bool
+    let openGroups: () -> Void
+
+    var body: some View {
+        Menu {
+            if hasGroups {
+                Picker("Count Performers", selection: $counting) {
+                    ForEach(PerformerCounting.allCases) { Text($0.label).tag($0) }
+                }
+                Divider()
+            }
+            Button("Performer Groups", systemImage: "person.3", action: openGroups)
+        } label: {
+            HStack(spacing: 5) {
+                if hasGroups {
+                    Text(counting.label)
+                        .font(.system(size: 14, weight: .semibold))
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                } else {
+                    Image(systemName: "person.3")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+            }
+            .passportHeaderCapsule()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Count Performers"))
+        .accessibilityValue(hasGroups ? Text(counting.label) : Text(verbatim: ""))
+        .sensoryFeedback(.selection, trigger: counting)
+        .leftOutOfPassportImage()
+    }
 }

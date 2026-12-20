@@ -1,5 +1,6 @@
 import Foundation
 import os
+import Synchronization
 
 /// Every date Eventernote has published for the performers the reader follows.
 ///
@@ -38,7 +39,12 @@ final class FollowedDates {
     /// The upcoming dates read for each followed performer, keyed by actor id.
     /// A missing key has not been read yet; an empty one has, and the site
     /// published nothing.
-    private(set) var dates: [PerformerProfile.ID: [Event]] = [:]
+    private(set) var dates: [PerformerProfile.ID: [Event]] = [:] {
+        didSet {
+            listedFor = nil
+            merged = [:]
+        }
+    }
     private(set) var isLoading = false
     /// Why the last read stopped short, if it did. What was read before it
     /// stopped is kept: half a listing still tells the reader something.
@@ -74,6 +80,12 @@ final class FollowedDates {
     /// day is over everywhere (``Event/isUpcomingAnywhere``). Handed in by
     /// ``RootView``; nil until then, the safe answer.
     @ObservationIgnored var hallZone: (Event) -> TimeZone? = { _ in nil }
+    /// A number that moves whenever ``hallZone`` may answer differently for
+    /// any row, so ``events(for:)`` asks it of every row again only then —
+    /// nil where nothing counts that, and every ask goes over the rows.
+    /// Counted too often, it costs a pass over them; a change not counted
+    /// leaves a row on the clock it was last read on.
+    @ObservationIgnored var clocksRevision: () -> Int? = { nil }
     /// Previews are handed their dates, and neither read this device's cache
     /// nor write to it.
     @ObservationIgnored private let persists: Bool
@@ -113,19 +125,16 @@ final class FollowedDates {
     /// Previews pass the dates in, exactly as they pass a library to
     /// ``EventStore``, so a preview neither reaches Eventernote nor sits
     /// spinning while it waits for something that will never answer. The
-    /// default reads whatever this device already had.
-    init(client: EventernoteClient = .shared, dates: [PerformerProfile.ID: [Event]]? = nil) {
+    /// default reads whatever this device already had, `kept` where that was
+    /// begun earlier (``startReading()``).
+    init(client: EventernoteClient = .shared, dates: [PerformerProfile.ID: [Event]]? = nil, kept: KeptRead? = nil) {
         self.client = client
         if let dates {
             self.dates = dates
             persists = false
         } else {
-            let cached = Self.stored
-            // A listing holds what was upcoming when it was read, and a date
-            // that has since passed is not a date the Following tab shows.
-            // Over everywhere, since no hall's clock is known yet: the rest is
-            // ``dropFinished()``'s, once it is.
-            self.dates = cached.dates.mapValues { $0.filter(\.isUpcomingAnywhere) }
+            let cached = (kept ?? Self.startReading()).finished()
+            self.dates = cached.dates
             readAt = cached.readAt
             persists = true
         }
@@ -293,8 +302,10 @@ final class FollowedDates {
     ///
     /// Handed to `.task(id:)`, so following somebody new re-reads — and so
     /// does clearing the cache out from under a screen that is already open.
+    /// Whatever order they come in: a star or a drag moves somebody among
+    /// them, and is no reason to ask the site again.
     func loadKey(for performers: [PerformerProfile]) -> [String] {
-        performers.map { String($0.id) } + ["generation \(generation)"]
+        performers.map(\.id).sorted().map(String.init) + ["generation \(generation)"]
     }
 
     /// Whether this performer's dates are in hand and recent enough to stand.
@@ -316,6 +327,7 @@ final class FollowedDates {
         let dropped = dates.values.map(\.count).reduce(0, +) - kept.values.map(\.count).reduce(0, +)
         guard dropped > 0 else { return }
         dates = kept
+        forgetReadings()
         save()
     }
 
@@ -327,46 +339,65 @@ final class FollowedDates {
     /// Kept for each row with the row and the clock it was read on, and read
     /// again only where either has moved: every screen showing the dates asks
     /// for every row on every redraw, and the re-reading builds calendars. And
-    /// the clock is asked once, said with the row — ``isOver(_:)`` and
-    /// ``overAt(_:)`` asked it again for each.
+    /// the clock is asked once, said with the row, with the moment the row is
+    /// over (``OnClock/overAt``) — ``isOver(_:at:)`` and the wake set for the
+    /// soonest end each worked it out again.
     private func onHallClock(_ listed: Event) -> OnClock {
         let zone = hallZone(listed)
         if let kept = readOnClock[listed.id], kept.zone == zone, kept.listed == listed {
-            return OnClock(event: kept.event, isClockKnown: zone != nil)
+            return kept.row
         }
-        let event = zone.map(listed.published(in:)) ?? listed
-        readOnClock[listed.id] = (listed, zone, event)
-        return OnClock(event: event, isClockKnown: zone != nil)
+        let row = OnClock(event: zone.map(listed.published(in:)) ?? listed, zone: zone)
+        readOnClock[listed.id] = (listed, zone, row)
+        return row
     }
 
     /// A row as ``onHallClock(_:)`` reads it.
     private struct OnClock {
         let event: Event
-        /// Whether its hall's clock is known, rather than the row read on
+        /// Its hall's clock, nil where it is not known and the row is read on
         /// Tokyo's because nothing says otherwise.
-        let isClockKnown: Bool
+        let zone: TimeZone?
+        /// The moment it is over (``isOver(_:at:)``), worked out once with the
+        /// row: every screen showing the dates asks whether each is over on
+        /// every redraw, and the answer is a day's end on the hall's
+        /// calendar.
+        let overAt: Date
+
+        init(event: Event, zone: TimeZone?) {
+            self.event = event
+            self.zone = zone
+            if zone != nil {
+                // Its day gone, or its published end gone by.
+                let ends = Event.inOrder(event.doorsOpen, event.startsAt, event.endsAt).ends
+                overAt = ends.map { min($0, event.dayEnds) } ?? event.dayEnds
+            } else {
+                // Its day over everywhere — see ``Event/isUpcomingAnywhere``.
+                overAt = event.dayEndsEverywhere ?? event.dayEnds
+            }
+        }
     }
 
     /// What ``onHallClock(_:)`` last read each row as — see there.
-    @ObservationIgnored private var readOnClock: [Event.ID: (listed: Event, zone: TimeZone?, event: Event)] = [:]
+    @ObservationIgnored private var readOnClock: [Event.ID: (listed: Event, zone: TimeZone?, row: OnClock)] = [:]
+
+    /// Lets go of what ``onHallClock(_:)`` read for a row no listing holds
+    /// any more — over, taken off its performer's listing, or of somebody
+    /// no longer followed — as ``dates`` loses it. Kept, every row drawn in
+    /// a session stayed until Clear Cache.
+    private func forgetReadings() {
+        guard !readOnClock.isEmpty else { return }
+        let held = Set(dates.values.joined().map(\.id))
+        readOnClock = readOnClock.filter { held.contains($0.key) }
+    }
 
     /// Whether a date is over: on a row whose hall's clock is known, its day
     /// gone or its published end gone by. A row on an assumed clock waits for
     /// its day to be over everywhere, since read on Tokyo time its end — and
     /// its day's — could be hours out either way: a Los Angeles event would
     /// go the morning it opens.
-    private func isOver(_ row: OnClock) -> Bool {
-        guard row.isClockKnown else { return !row.event.isUpcomingAnywhere }
-        return !row.event.isUpcoming || row.event.hasEnded
-    }
-
-    /// The moment ``isOver(_:)`` turns true for a row already re-read on its
-    /// hall's clock.
-    private func overAt(_ row: OnClock) -> Date? {
-        let event = row.event
-        guard row.isClockKnown else { return event.dayEndsEverywhere }
-        let ends = Event.inOrder(event.doorsOpen, event.startsAt, event.endsAt).ends
-        return [event.dayEnds, ends].compactMap(\.self).min()
+    private func isOver(_ row: OnClock, at now: Date = .now) -> Bool {
+        row.overAt <= now
     }
 
     /// Bumped as the soonest date on screen goes over. Read by
@@ -376,12 +407,11 @@ final class FollowedDates {
     private var clockTick = 0
     @ObservationIgnored private var pendingTick: (at: Date, task: Task<Void, Never>)?
 
-    /// Wakes at the soonest of `events` to go over, unless a wake is already
-    /// set for sooner. One set too soon — its row unfollowed meanwhile — only
-    /// redraws early and sets the next.
-    private func tick(atSoonestEndOf events: [OnClock]) {
-        let now = Date.now
-        guard let soonest = events.compactMap(overAt).filter({ $0 > now }).min() else { return }
+    /// Wakes at `soonest`, the first date on screen to go over, unless a
+    /// wake is already set for sooner. One set too soon — its row unfollowed
+    /// meanwhile — only redraws early and sets the next.
+    private func tick(at soonest: Date?, now: Date) {
+        guard let soonest, soonest > now, soonest < .distantFuture else { return }
         if let pendingTick, pendingTick.at > now, pendingTick.at <= soonest { return }
         pendingTick?.task.cancel()
         pendingTick = (soonest, Task { [weak self] in
@@ -400,17 +430,19 @@ final class FollowedDates {
         guard dates.contains(where: { !followed.contains($0.key) }) else { return }
         dates = dates.filter { followed.contains($0.key) }
         readAt = readAt.filter { followed.contains($0.key) }
+        forgetReadings()
         save()
     }
 
     private func read(_ performers: [PerformerProfile]) async -> Outcome? {
         var landed = 0
         var missing: [String] = []
+        var reason = ""
         // A run the cache was cleared under writes nothing more, and leaves
         // the state alone for whichever run replaced it.
         let generation = generation
         isLoading = true
-        failure = nil
+        if failure != nil { failure = nil }
         // Whatever the run got through is worth keeping, including when it was
         // cancelled partway or the site stopped answering.
         defer {
@@ -431,7 +463,13 @@ final class FollowedDates {
             do {
                 let upcoming = try await upcoming(for: performer)
                 guard generation == self.generation else { return nil }
-                dates[performer.id] = upcoming
+                // Only where the listing moved: every screen showing the
+                // dates is drawn again as they change, and a read of forty
+                // people's that found nothing new drew them forty times.
+                if dates[performer.id] != upcoming {
+                    dates[performer.id] = upcoming
+                    forgetReadings()
+                }
                 readAt[performer.id] = .now
                 landed += 1
             } catch is CancellationError {
@@ -449,10 +487,19 @@ final class FollowedDates {
                 // people does not say which four are missing — every one of
                 // them, not only the last to fail.
                 missing.append(performer.name)
-                failure = "\(missing.formatted(.list(type: .and))): \(error.localizedDescription)"
+                reason = error.localizedDescription
+                // Said as the first is missed, for a screen with nothing else
+                // to show, and again once everyone has been asked: a line
+                // rewritten for each of forty names drew the list as often.
+                if missing.count == 1 { failure = Self.failure(of: missing, reason) }
             }
         }
+        if missing.count > 1 { failure = Self.failure(of: missing, reason) }
         return Outcome(asked: performers.count, read: landed, failure: failure)
+    }
+
+    private static func failure(of missing: [String], _ reason: String) -> String {
+        "\(missing.formatted(.list(type: .and))): \(reason)"
     }
 
     /// Pages one performer's listing until the first past date shows up.
@@ -476,7 +523,7 @@ final class FollowedDates {
             if result.items.contains(where: { !$0.isUpcoming }) { break }
         }
 
-        return collected.sorted { $0.sortDate < $1.sortDate }
+        return collected.sortedIndirectly { $0.sortDate < $1.sortDate }
     }
 
     // MARK: - Reading what was read
@@ -485,30 +532,159 @@ final class FollowedDates {
     /// listing has not been read. Nil rather than zero: "none yet" and "not
     /// asked yet" are different things to say to the reader.
     func count(for performer: PerformerProfile) -> Int? {
-        dates[performer.id]?.count { !isOver(onHallClock($0)) }
+        let now = Date.now
+        return dates[performer.id]?.count { !isOver(onHallClock($0), at: now) }
+    }
+
+    /// How many of one performer's dates are among `ids` — what a search and
+    /// a filter left of everyone's dates — or nil while their listing has not
+    /// been read. A pass over their listing alone, where narrowing it again
+    /// would retime and sort it: the filter sheet counts every performer it
+    /// names this way at every redraw.
+    func count(for performer: PerformerProfile, among ids: Set<Event.ID>) -> Int? {
+        dates[performer.id]?.count { ids.contains($0.id) }
+    }
+
+    /// What one performer has among some of the dates: how many, the soonest,
+    /// and whether any is unread.
+    struct Ahead {
+        var count = 0
+        var next: Event?
+        var hasUnread = false
+    }
+
+    /// What each performer has among `events`, soonest first — everyone's
+    /// dates, or what a search and a filter left of them — with nothing for
+    /// someone whose listing has not been read. One pass over the dates for
+    /// all of them: Following's pills are drawn from it at every redraw.
+    func ahead(in events: [Event], isUnread: (Event) -> Bool) -> [PerformerProfile.ID: Ahead] {
+        var ahead = dates.mapValues { _ in Ahead() }
+        for event in events {
+            let listed = listings(of: event.id) ?? []
+            guard !listed.isEmpty else { continue }
+            let unread = isUnread(event)
+            for id in listed {
+                ahead[id]?.count += 1
+                if ahead[id]?.next == nil { ahead[id]?.next = event }
+                if unread { ahead[id]?.hasUnread = true }
+            }
+        }
+        return ahead
+    }
+
+    /// `performers` as Following's pills stand until the reader arranges them:
+    /// whoever is starred first, then whoever has the next date. `ahead` is
+    /// what each has among everyone's dates (``ahead(in:isUnread:)``).
+    func pillOrder(of performers: [PerformerProfile], starred: Set<PerformerProfile.ID>,
+                   ahead: [PerformerProfile.ID: Ahead]) -> [PerformerProfile] {
+        performers.sortedIndirectly {
+            let isFirst = starred.contains($0.id)
+            if isFirst != starred.contains($1.id) { return isFirst }
+            return (ahead[$0.id]?.next?.sortDate ?? .distantFuture) < (ahead[$1.id]?.next?.sortDate ?? .distantFuture)
+        }
     }
 
     /// Every date published for the given performers, soonest first and each
     /// event once however many of them share the bill.
+    ///
+    /// Kept until ``dates`` changes, a date on it goes over, or a hall's
+    /// clock comes to be known (``clocksRevision``): the Following tab and
+    /// the Me card ask at every redraw and the tab's badge at every write,
+    /// and merging a thousand dates again each time was most of what a
+    /// redraw cost — then asking each of them its clock was.
+    ///
+    /// Kept for each list of performers asked for, a few at a time: the tab's
+    /// badge asks for everyone in the store's order, the tab in its query's,
+    /// and again for whoever is picked — kept for the last list alone, each
+    /// redraw merged everything two or three times over.
     func events(for performers: [PerformerProfile]) -> [Event] {
         _ = clockTick
-        var merged: [OnClock] = []
+        // Read though what is kept needs none of it: a screen handed that is
+        // drawn again as a listing moves only for having read them.
+        _ = dates
+        let now = Date.now
+        let ids = performers.map(\.id)
+        let clocks = clocksRevision()
+        if let kept = merged[ids], now < kept.until {
+            let isCurrent = clocks != nil && kept.clocks == clocks
+            if isCurrent || holdsClocks(kept.zones, of: ids) {
+                if !isCurrent { merged[ids]?.clocks = clocks }
+                tick(at: kept.until, now: now)
+                return kept.events
+            }
+        }
+        var rows: [OnClock] = []
+        var zones: [TimeZone?] = []
         var known: Set<Event.ID> = []
-        for performer in performers {
+        for id in ids {
             // An event whose published end has gone by is over, though its day
             // is not: kept in the cache until the day ends, like every other
             // date, and left out of what the tab shows once it finishes.
             // Checked as the tab reads rather than when the listing was read,
             // so it goes at the tab's next redraw rather than its next read —
-            // and ``tick(atSoonestEndOf:)`` makes one at the moment it ends.
-            for listed in dates[performer.id] ?? [] {
+            // and ``tick(at:now:)`` makes one at the moment it ends.
+            for listed in dates[id] ?? [] {
                 let row = onHallClock(listed)
-                guard !isOver(row), known.insert(listed.id).inserted else { continue }
-                merged.append(row)
+                zones.append(row.zone)
+                guard !isOver(row, at: now), known.insert(listed.id).inserted else { continue }
+                rows.append(row)
             }
         }
-        tick(atSoonestEndOf: merged)
-        return merged.map(\.event).sorted { $0.sortDate < $1.sortDate }
+        let until = rows.lazy.map(\.overAt).filter { $0 > now }.min()
+        tick(at: until, now: now)
+        let events = rows.map(\.event).sortedIndirectly { $0.sortDate < $1.sortDate }
+        if merged[ids] == nil, merged.count >= Self.mergesKept { merged.removeAll(keepingCapacity: true) }
+        merged[ids] = Merged(zones: zones, clocks: clocks, until: until ?? .distantFuture, events: events)
+        return events
+    }
+
+    /// Which of ``events(for:)`` the reader has not read, by id — what the
+    /// tab's badge and its subtitle count.
+    ///
+    /// Kept with the dates until a mark moves (``EventStore/marksRevision``):
+    /// a date is weighed against its mark by its every field, and the badge
+    /// asks for all of them at every write to the library.
+    func unread(for performers: [PerformerProfile], in store: EventStore) -> Set<Event.ID> {
+        let events = events(for: performers)
+        let ids = performers.map(\.id)
+        let marks = store.marksRevision
+        if let kept = merged[ids]?.unread, kept.marks == marks { return kept.ids }
+        let unread = Set(events.lazy.filter(store.isUnread).map(\.id))
+        merged[ids]?.unread = (marks, unread)
+        return unread
+    }
+
+    /// What ``events(for:)`` last merged for each list of performers, by
+    /// their ids in the order asked: the clock each row of theirs was read
+    /// on, when the first of the dates goes over, and the dates.
+    @ObservationIgnored private var merged: [[PerformerProfile.ID]: Merged] = [:]
+
+    private struct Merged {
+        let zones: [TimeZone?]
+        /// ``clocksRevision`` as `zones` were last found to hold.
+        var clocks: Int?
+        let until: Date
+        let events: [Event]
+        /// Which of `events` are unread, and the marks that says so by — see
+        /// ``unread(for:in:)``.
+        var unread: (marks: Int, ids: Set<Event.ID>)?
+    }
+
+    /// How many lists ``merged`` holds before it starts again — more than
+    /// the screens ask for at once.
+    private static let mergesKept = 8
+
+    /// Whether every row listed for `ids` is still read on the clock it was
+    /// when their entry in ``merged`` was made.
+    private func holdsClocks(_ zones: [TimeZone?], of ids: [PerformerProfile.ID]) -> Bool {
+        var index = 0
+        for id in ids {
+            for listed in dates[id] ?? [] {
+                guard index < zones.count, hallZone(listed) == zones[index] else { return false }
+                index += 1
+            }
+        }
+        return index == zones.count
     }
 
     /// A date read for anyone followed, by its id, on its hall's clock — what
@@ -522,10 +698,68 @@ final class FollowedDates {
 
     /// Which of the followed performers are billed on an event — what a row
     /// shows to say whose date it is.
+    ///
+    /// Through an index of who lists each date, made once per change to
+    /// ``dates``: asked for every row drawn, and for every date when the tab
+    /// is sorted by performer, a pass over each performer's listing for each
+    /// was most of what that sort cost.
     func billed(on event: Event, among performers: [PerformerProfile]) -> [PerformerProfile] {
-        performers.filter { performer in
-            dates[performer.id]?.contains { $0.id == event.id } ?? false
+        guard let listing = listings(of: event.id) else { return [] }
+        return performers.filter { listing.contains($0.id) }
+    }
+
+    /// Whose date an event is, as Following says it: the followed performers
+    /// billed on it, with a group standing for every member of it billed
+    /// beside it, followed itself or not, and the groups first (Shawn). A band
+    /// and its five, all followed, were six names on a row that holds two.
+    ///
+    /// A group among `performers` is the one followed, and any other is
+    /// opened by the name it is billed under.
+    ///
+    /// Then in `order` (``EventStore/followOrder``): the starred before the
+    /// rest, and the groups first only until the reader arranges them.
+    func credited(on event: Event, among performers: [PerformerProfile], groups: PerformerGroups,
+                  order: FollowOrder = .none) -> [PerformerLink] {
+        order.sorted(grouped(on: event, among: performers, groups: groups))
+    }
+
+    /// ``credited(on:among:groups:order:)`` before the reader's order.
+    private func grouped(on event: Event, among performers: [PerformerProfile],
+                         groups: PerformerGroups) -> [PerformerLink] {
+        let billed = billed(on: event, among: performers)
+        guard !groups.isEmpty else { return billed.map { .profile($0) } }
+        let holders = groups.holders(on: event)
+        var leading: [PerformerLink] = []
+        var others: [PerformerLink] = []
+        var named = Set<String>()
+        for performer in billed {
+            if let group = holders[performer.name] {
+                guard named.insert(group).inserted else { continue }
+                leading.append(performers.first { $0.name == group }.map { .profile($0) } ?? .billed(name: group))
+            } else if groups.group(named: performer.name) != nil {
+                if named.insert(performer.name).inserted { leading.append(.profile(performer)) }
+            } else {
+                others.append(.profile(performer))
+            }
         }
+        return leading + others
+    }
+
+    /// Who lists each date, made from ``dates`` as ``billed(on:among:)``
+    /// first asks after a change — see there.
+    @ObservationIgnored private var listedFor: [Event.ID: Set<PerformerProfile.ID>]?
+
+    /// The performers whose listings hold the date with this id. Reads
+    /// ``dates`` every time, so a screen asking is drawn again when it moves.
+    private func listings(of id: Event.ID) -> Set<PerformerProfile.ID>? {
+        let dates = self.dates
+        if let listedFor { return listedFor[id] }
+        var index: [Event.ID: Set<PerformerProfile.ID>] = [:]
+        for (performer, listing) in dates {
+            for event in listing { index[event.id, default: []].insert(performer) }
+        }
+        listedFor = index
+        return index[id]
     }
 
     // MARK: - Where the answers are kept
@@ -535,7 +769,7 @@ final class FollowedDates {
     /// `nonisolated`, because the encoding it is handed to happens off the
     /// main actor — a conformance isolated to this class could not be used
     /// there.
-    private nonisolated struct Cache: Codable, Sendable {
+    nonisolated struct Cache: Codable, Sendable {
         var dates: [PerformerProfile.ID: [Event]] = [:]
         var readAt: [PerformerProfile.ID: Date] = [:]
     }
@@ -550,9 +784,43 @@ final class FollowedDates {
         return directory.appending(path: "followedDates.json")
     }()
 
-    private static var stored: Cache {
-        guard let data = try? Data(contentsOf: cacheURL) else { return Cache() }
-        return (try? JSONDecoder().decode(Cache.self, from: data)) ?? Cache()
+    /// Starts reading what this device kept, aside from the main thread.
+    ///
+    /// A long Following list is close to a megabyte, and decoding it held the
+    /// launch up for as long as it took. ``Launch`` starts it before it opens
+    /// the library, which takes the main thread longer than this takes
+    /// another, so it is there by the time it is asked for — and nothing ever
+    /// sees this object without its dates.
+    static func startReading() -> KeptRead { KeptRead(at: cacheURL) }
+
+    /// One read of the kept listings, started as it is made.
+    nonisolated final class KeptRead: Sendable {
+        private let cache = Mutex(Cache())
+        private let reading = DispatchGroup()
+
+        init(at url: URL) {
+            reading.enter()
+            // As urgent as the launch that waits for it.
+            DispatchQueue.global(qos: .userInteractive).async { [self] in
+                if let data = try? Data(contentsOf: url),
+                   var read = try? JSONDecoder().decode(Cache.self, from: data) {
+                    // A listing holds what was upcoming when it was read, and
+                    // a date that has since passed is not a date the Following
+                    // tab shows. Over everywhere, since no hall's clock is
+                    // known yet: the rest is ``dropFinished()``'s, once it is.
+                    read.dates = read.dates.mapValues { $0.filter(\.isUpcomingAnywhere) }
+                    cache.withLock { $0 = read }
+                }
+                reading.leave()
+            }
+        }
+
+        /// What was kept, waited for where it is not read yet. Nothing where
+        /// there is no file, or none this build can read.
+        func finished() -> Cache {
+            reading.wait()
+            return cache.withLock { $0 }
+        }
     }
 
     /// Writes after a pause, and off the main actor.

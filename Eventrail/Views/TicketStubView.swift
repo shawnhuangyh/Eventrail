@@ -58,7 +58,7 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
         doors = shown.doorsOpen
         starts = shown.startsAt
         timeZone = shown.timeZone
-        price = tracking.price?.formatted
+        price = tracking.ticketPrice?.formatted
         seatClass = tracking.ticketClass
         seat = tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines)
         // Whether the day is over on the hall's own clock, as every list in
@@ -66,7 +66,7 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
         if event.dayEnds <= now {
             stamp = tracking.hasTicket ? .used : nil
         } else {
-            stamp = tracking.lotteries.contains { $0.isLottery && $0.isWon } ? .won : nil
+            stamp = tracking.lotteries.contains { $0.isLottery && $0.holdsTicket } ? .won : nil
         }
     }
 
@@ -355,7 +355,7 @@ struct TicketStub: View {
         // print, which keeps to the foot.
         .frame(maxWidth: .infinity, minHeight: 72, alignment: .bottomLeading)
         .overlay(alignment: .top) {
-            Perforation()
+            HorizontalRule()
                 .stroke(look.rule, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
                 .frame(height: 1.5)
                 .padding(.horizontal, 16)
@@ -459,16 +459,6 @@ nonisolated private struct TicketHalf: Shape {
     }
 }
 
-/// The line the stub tears along.
-nonisolated private struct Perforation: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { path in
-            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
-            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
-        }
-    }
-}
-
 /// Six-point cells of ink at uneven strengths, three rows deep, the design's
 /// strip of eight repeated along the width.
 private struct SeatMask: View {
@@ -566,7 +556,9 @@ struct TicketStubView: View {
     private struct Drawing: Hashable {
         let face: TicketStubFace
         let options: TicketStubOptions
-        let hasFlyer: Bool
+        /// The picture itself: one flyer loaded over another is another image
+        /// to draw, and not only whether there is one.
+        let flyer: UIImage?
     }
 
     private struct Drawn {
@@ -581,7 +573,7 @@ struct TicketStubView: View {
 
     var body: some View {
         let face = face
-        let drawing = Drawing(face: face, options: options, hasFlyer: flyer != nil)
+        let drawing = Drawing(face: face, options: options, flyer: flyer)
         let file = drawn?.drawing == drawing ? drawn?.file : nil
         VStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -613,9 +605,13 @@ struct TicketStubView: View {
     /// as the sheet behind this one almost always does.
     private func loadFlyer() async {
         guard let url = event.imageURL else { return }
+        // Nothing drawn once the event has another flyer: the fetch for the
+        // old one goes on past this task's cancelling, and landing late it
+        // would print the old flyer on the stub.
         if let stored = await ImageCache.shared.storedImage(for: url) {
+            guard !Task.isCancelled else { return }
             flyer = stored
-        } else if let fetched = await ImageCache.shared.image(for: url) {
+        } else if let fetched = await ImageCache.shared.image(for: url), !Task.isCancelled {
             flyer = fetched
         }
     }
@@ -623,7 +619,7 @@ struct TicketStubView: View {
     /// Draws the image for `drawing` and writes it to a file, throwing away
     /// the one it replaces.
     private func draw(_ drawing: Drawing) async {
-        let ticket = TicketStub(face: drawing.face, options: drawing.options, flyer: drawing.hasFlyer ? flyer : nil)
+        let ticket = TicketStub(face: drawing.face, options: drawing.options, flyer: drawing.flyer)
         guard let image = TicketStubImage.render(ticket),
               let file = try? await TicketStubImage.files.write(image, named: ImageCache.fileName(drawing.face.title))
         else { return }

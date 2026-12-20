@@ -68,6 +68,72 @@ struct SettingRowLabel<Trailing: View>: View {
     }
 }
 
+/// A heading and the one card under it. Rows that share a card share a
+/// question.
+struct SettingSection<Rows: View>: View {
+    let title: LocalizedStringKey
+    @ViewBuilder let rows: Rows
+
+    init(_ title: LocalizedStringKey, @ViewBuilder rows: () -> Rows) {
+        self.title = title
+        self.rows = rows()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SectionLabel(label: title)
+                .padding(.top, 14)
+            VStack(spacing: 0) { rows }
+                .panel()
+        }
+    }
+}
+
+/// A row that pushes a screen of its own, a chevron at its end and whatever
+/// `trailing` puts before it.
+struct SettingLink<Destination: View, Trailing: View>: View {
+    let symbol: String
+    let title: LocalizedStringKey
+    /// Said only where the screen behind needs the reader — see
+    /// ``SettingRowLabel/status``.
+    var status: Text?
+    @ViewBuilder let destination: () -> Destination
+    @ViewBuilder let trailing: Trailing
+
+    init(_ symbol: String, _ title: LocalizedStringKey, status: Text? = nil,
+         @ViewBuilder destination: @escaping () -> Destination,
+         @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
+        self.symbol = symbol
+        self.title = title
+        self.status = status
+        self.destination = destination
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        NavigationLink(destination: destination) {
+            SettingRowLabel(symbol, title, status: status, needsAttention: true) {
+                trailing
+                SettingRowChevron()
+            }
+            .settingRowPadding()
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// The way to the system's own switch, under a row's refusal.
+struct OpenSettingsLink: View {
+    let destination: URL
+
+    var body: some View {
+        Link("Open Settings", destination: destination)
+            .scalingFont(size: 12.5, weight: .semibold)
+            .foregroundStyle(Color.brandTint)
+            .buttonStyle(.plain)
+    }
+}
+
 /// The hairline between two rows of one settings card, inset past the icon
 /// gutter so it starts under the text rather than cutting the icons off.
 ///

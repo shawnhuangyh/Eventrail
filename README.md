@@ -1,4 +1,4 @@
-<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
+<p align="center">English · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a></p>
 
 <p align="center">
   <img src="Design/AppIcon.png" alt="Eventrail app icon: an ivory ticket with an E-shaped trail and three event stops, on a blue background" width="128">
@@ -27,7 +27,7 @@ Eventrail is in **beta testing** through TestFlight, for iPhone, iPad and Apple 
 - **🎰 Lotteries** — Every round still waiting on a result in one list, by results day, with the result recorded from the list itself and a reminder at 8 PM on results day
 - **⏰ Reminders & queue tickets** — Write down when the goods sale starts, when the random queue tickets close or when a payment is due, and hear about it as far ahead as you like; scan a queue ticket's QR code to keep its queue status one tap away, and after the show the set list's to keep it with the event
 - **⭐ Favorites & following** — Favorite events and follow performers to see every upcoming date they are billed on, with new and changed dates marked until you have looked at them, and if you like a notification when one of them has a new date
-- **🗺️ Event Passport** — A map of the halls you have been to, with the numbers behind your events: time spent, ticket spending by seat class, and how your lotteries went
+- **🗺️ Event Passport** — A map of the halls you have been to, with the numbers behind your events: time spent, ticket spending by seat class, and how your lotteries went — and any year of it in review, as one picture to share
 - **🎟️ Ticket stub** — Turn a ticket into a keepsake image to save or share, with the seat masked if you like
 - **⏱️ Live Activity** — On the day of an event you hold a ticket for, follow it from the doors to the end on the Lock Screen, in the Dynamic Island and in your Apple Watch's Smart Stack
 - **🧩 Widgets** — On the Home Screen and the Lock Screen: the next event counting down to its doors, the lottery rounds waiting on their results (with Won and Lost right on the widget once they are out), and what you went to on this day in earlier years
@@ -118,6 +118,7 @@ This project is licensed under the [MIT License](LICENSE). The license covers th
 - [Eventernote](https://www.eventernote.com/) for the event, performer and venue information the app reads
 - [国土地理院 (Geospatial Information Authority of Japan)](https://www.gsi.go.jp/) for its address search
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors for building-level venue locations
+- [Apple Weather](https://weatherkit.apple.com/legal-attribution.html) for the forecast at an event's hall
 - [Frankfurter](https://frankfurter.dev/) for the central banks' reference exchange rates
 
 ---

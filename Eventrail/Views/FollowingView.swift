@@ -1,4 +1,3 @@
-import SwiftData
 import SwiftUI
 
 /// Every date Eventernote has published for the performers the reader follows.
@@ -17,18 +16,24 @@ struct FollowingView: View {
     @Environment(\.today) private var today
     @Environment(FollowedDates.self) private var followed
     @Environment(VenueRegions.self) private var venues
+    @PlaceNaming private var places
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @Environment(\.scenePhase) private var scenePhase
 
-    /// Which followed performer the list is narrowed to, or nil for all of
-    /// them. Held as an id rather than a profile so unfollowing someone while
-    /// their filter is on falls back to all of them rather than to an empty
-    /// list of one person who is no longer there.
-    @State private var performer: PerformerProfile.ID?
-    /// How far ahead and which areas the list is held to, which is a
-    /// different question from whose dates they are — hence the second
-    /// control.
+    /// How far ahead, which areas and whose dates the list is held to.
     @State private var filter = FollowingFilter()
+    /// Whether the filter sheet is open — see ``FilterSheet``.
+    @State private var isFiltering = false
+    /// The performers' order, open over the list (``ArrangePerformersView``).
+    @State private var arranging: ArrangingPerformers?
+    /// By month, or by performer — see ``FollowingOrder``.
+    @State private var order = FollowingOrder.date
+    /// What the search field holds — see ``LibrarySearch``. Not remembered,
+    /// as My Events' is not.
+    @State private var query = ""
+    /// Whether the search field is up — by the magnifying glass in the bar,
+    /// or by pulling the list down to it.
+    @State private var isSearching = false
     @State private var openEvent: Event?
     /// When the list was last pulled down, so the flyers on it are asked about
     /// again with the rows — see ``EnvironmentValues/imagesCheckedSince``.
@@ -49,93 +54,163 @@ struct FollowingView: View {
     @State private var isSelecting = false
     @State private var selection: Set<Event.ID> = []
 
-    @Query(FollowedPerformer.followed) private var followedRows: [FollowedPerformer]
-    @Query(LibraryEntry.library) private var kept: [LibraryEntry]
+    /// Everyone followed, in the order ``EventStore/followedProfiles`` gives.
+    private var performers: [PerformerProfile] { store.followedProfiles }
 
-    private var performers: [PerformerProfile] { followedRows.profiles }
-
-    /// The performers the list is currently showing dates for.
-    private var shown: [PerformerProfile] {
-        guard let performer, let chosen = performers.first(where: { $0.id == performer }) else {
-            return performers
-        }
-        return [chosen]
+    /// The performers `people` picks out of `performers`, or all of them
+    /// where it picks nobody still followed — so unfollowing the one person
+    /// picked falls back to everyone rather than to an empty list of someone
+    /// no longer there.
+    private func shown(picking people: Set<PerformerProfile.ID>,
+                       among performers: [PerformerProfile]) -> [PerformerProfile] {
+        let picked = performers.filter { people.contains($0.id) }
+        return picked.isEmpty ? performers : picked
     }
 
-    /// Everything published for whoever is on screen, before the filter has
-    /// its say — what the halls are placed over while the list is held to an
-    /// area. A drawing reads it through ``listing`` instead.
-    private var published: [Event] { followed.events(for: shown) }
+    /// Everything published for whoever is on screen, before the search and
+    /// the filter have their say — what the halls are placed over while the
+    /// list is held to an area. A drawing reads it through its ``Listing``
+    /// instead.
+    private var published: [Event] { followed.events(for: shown(picking: filter.people, among: performers)) }
+
+    private var search: LibrarySearch { LibrarySearch(query) }
+
+    /// `events` as the search field leaves them: every word somewhere in the
+    /// title, the bill, the hall or — for a date kept — the reader's note, as
+    /// My Events searches. Only the dates already read; nothing is asked of
+    /// Eventernote.
+    private func searched(_ events: [Event]) -> [Event] {
+        let search = self.search
+        guard !search.isEmpty else { return events }
+        return events.filter { search.matches($0, note: store.tracking(for: $0).note) }
+    }
 
     /// Holds a list to the chosen window and areas, then to the unread ones if
     /// that is asked for. An untouched filter narrows nothing, so this is the
     /// identity until the reader asks for something.
-    private func narrowed(_ events: [Event]) -> [Event] {
+    private func narrowed(_ events: [Event], unread: Set<Event.ID>) -> [Event] {
         let placed = filtered(events)
         guard unreadOnly else { return placed }
-        return placed.filter { store.isUnread($0) || readWhileFiltering.contains($0.id) }
+        return placed.filter { unread.contains($0.id) || readWhileFiltering.contains($0.id) }
     }
 
     /// The filter alone — what tells "nothing matches" from "nothing unread"
     /// when the list comes up empty.
     private func filtered(_ events: [Event]) -> [Event] {
-        guard filter.isNarrowing else { return events }
-        return events.filter { filter.matches($0, in: venues.region(of: $0)) }
+        filtered(events, by: filter)
+    }
+
+    private func filtered(_ events: [Event], by filter: FollowingFilter) -> [Event] {
+        guard filter.date.isNarrowing || filter.area.isNarrowing else { return events }
+        return events.filter { filter.matches($0, in: venues.prefecture(of: $0)) }
+    }
+
+    /// How many dates `filter` would leave on the list as the search stands,
+    /// unread or not — what a way out of a filter that leaves nothing would
+    /// bring back.
+    private func count(with filter: FollowingFilter, among performers: [PerformerProfile]) -> Int {
+        filtered(searched(followed.events(for: shown(picking: filter.people, among: performers))), by: filter).count
     }
 
     /// What the tab shows, worked out once a drawing and handed down: each of
     /// these was a property of its own, read ten times a redraw, and every
     /// read went over every followed date again.
     private struct Listing {
+        /// Everyone followed, as the query has them.
+        let performers: [PerformerProfile]
+        /// Whoever's dates are on screen — everyone, or those picked.
+        let shown: [PerformerProfile]
         /// Every date of everyone followed — what the subtitle counts.
         let everyone: [Event]
-        /// Everything published for whoever is on screen, before the filter.
+        /// Which of `everyone` the reader has not read.
+        let unread: Set<Event.ID>
+        /// Everything published for whoever is on screen that the search
+        /// finds, before the filter — what the filter sheet counts over.
         let published: [Event]
         /// What the list shows: `published` held to the filter.
         let events: [Event]
         /// Broken into months the same way the library's own list is —
         /// `events` is already date-ordered, which is all
-        /// ``EventGroup/byMonth(_:)`` asks of its caller.
+        /// ``EventGroup/byMonth(_:)`` asks of its caller — or under each
+        /// performer, as ``order`` says.
         let groups: [EventGroup]
         /// Selecting reaches what is on screen and no further, as it does in
         /// My Events.
         let ids: Set<Event.ID>
     }
 
-    private var listing: Listing {
+    private func listing(of performers: [PerformerProfile]) -> Listing {
+        let shown = shown(picking: filter.people, among: performers)
         let everyone = followed.events(for: performers)
-        let published = shown == performers ? everyone : followed.events(for: shown)
-        let events = narrowed(published)
-        return Listing(everyone: everyone, published: published, events: events,
-                       groups: EventGroup.byMonth(events), ids: Set(events.map(\.id)))
+        let published = searched(shown == performers ? everyone : followed.events(for: shown))
+        let unread = followed.unread(for: performers, in: store)
+        let events = narrowed(published, unread: unread)
+        let performerGroups = store.performerGroups
+        let followOrder = store.followOrder
+        let groups = switch order {
+        case .date: EventGroup.byMonth(events)
+        // Among those on screen: a date shared with someone the filter leaves
+        // out goes under the one picked, or the group they are billed beside.
+        case .performer: EventGroup.byPerformer(events, order: followOrder) {
+            followed.credited(on: $0, among: shown, groups: performerGroups, order: followOrder).first
+        }
+        }
+        return Listing(performers: performers, shown: shown, everyone: everyone, unread: unread, published: published,
+                       events: events, groups: groups, ids: Set(events.map(\.id)))
     }
 
     var body: some View {
-        let listing = self.listing
+        let performers = self.performers
+        let listing = listing(of: performers)
         let subtitle = subtitle(listing)
         NavigationStack(path: $path) {
             List(selection: $selection.listSelection()) {
                 if performers.isEmpty {
-                    nobodyFollowed.bareRow()
+                    nobodyFollowed.headRow()
                 } else {
-                    // A section of its own with no gap after it: the gap a
+                    // Sections of their own with no gap after them: the gap a
                     // month opens with is for the month before it, not for
-                    // the chips.
-                    Section {
-                        filters
-                            .disabled(isSelecting)
-                            .bareRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
+                    // the pills or the tokens. One person followed is nobody
+                    // to pick among.
+                    if performers.count > 1 {
+                        Section {
+                            rail(listing)
+                                .disabled(isSelecting)
+                                .headRow(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                        }
+                        .listSectionSpacing(0)
                     }
-                    .listSectionSpacing(0)
+                    if !shownTokens.isEmpty {
+                        Section {
+                            // How the list is broken up after what holds it
+                            // back, where that is not by month, as My Events
+                            // says it.
+                            FilterTokens(tokens: shownTokens,
+                                         note: order == .date ? nil : Text("Sorted by \(Text(order.label))"),
+                                         open: { isFiltering = true }) {
+                                filter = FollowingFilter()
+                            }
+                            .disabled(isSelecting)
+                            .headRow(EdgeInsets(top: performers.count > 1 ? 0 : 8, leading: 0,
+                                                 bottom: 14, trailing: 0))
+                        }
+                        .listSectionSpacing(0)
+                    }
                     // The whole screen goes to the failure only when there is
                     // nothing cached to fall back on. Otherwise the last copy
                     // stays up and the failure goes under it.
                     if let failure = followed.failure, !holdsAnything {
-                        SearchFailure(message: failure) { await reload() }.bareRow()
+                        SearchFailure(message: failure) { await reload() }.headRow()
                     } else if listing.groups.isEmpty {
                         Group {
                             if followed.isLoading {
                                 SearchProgress()
+                            } else if !search.isEmpty, listing.published.isEmpty {
+                                // The search found nothing at all; where it
+                                // found dates the filter then held back, the
+                                // filter's card says so and offers its ways back.
+                                ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespacesAndNewlines))
+                                    .padding(.top, 40)
                             } else if filter.isNarrowing, filtered(listing.published).isEmpty {
                                 nothingMatches
                             } else if unreadOnly, !listing.published.isEmpty {
@@ -144,18 +219,21 @@ struct FollowingView: View {
                                 noDatesPublished
                             }
                         }
-                        .bareRow()
+                        .headRow()
                         failureNote
                     } else {
-                        months(listing.groups)
-                        if followed.isLoading { SearchProgress(compact: true).bareRow() }
+                        sections(listing.groups, performers: performers)
+                        if followed.isLoading { SearchProgress(compact: true).headRow() }
                         failureNote
-                        footnote
                     }
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+            // Down the trailing edge while the dates stand under their
+            // performers, filed by name rather than as the reader arranged
+            // them.
+            .listSectionIndexVisibility(listing.groups.first?.indexLabel != nil ? .visible : .hidden)
             // On the list itself, inside the destinations and the sheet below.
             // A `.refreshable` is carried down the environment into whatever is
             // pushed or presented from beneath it, and a performer's page or an
@@ -163,39 +241,31 @@ struct FollowingView: View {
             // every followed listing; those read themselves again from Refresh
             // in their own menus — see ``RefreshMenuItem``.
             .refreshable { await reload() }
-            // Drawn here rather than by the tab, inside the room the capsule
-            // leaves, so a notice stands above the capsule rather than over it
-            // — see ``refreshNotices(aboveBar:showing:)``.
+            // Drawn here rather than by the tab, so a notice stands above
+            // the tab bar — see ``refreshNotices(aboveBar:showing:)``.
             .refreshNotices(aboveBar: true)
-            // Over the tab bar, in the middle, as the Search tab's stands over
-            // its field: the tab's own content stops short of the bar, so the
-            // capsule rests just above it, and the dates scroll clear of it.
-            .safeAreaInset(edge: .bottom) {
-                if !performers.isEmpty, !isSelecting { filterCapsule(listing.published) }
-            }
             .monthSections()
             .pickingEditMode(isSelecting)
             .washBackground()
             .navigationTitle("Following")
             .navigationSubtitle(subtitle)
             .largeTitleOnMac(Text("Following"), subtitle: subtitle)
+            // As on My Events: the dates already read, searched here alone,
+            // under the title and tucked away until asked for.
+            .searchable(text: $query, isPresented: $isSearching,
+                        placement: .navigationBarDrawer(displayMode: .automatic),
+                        prompt: Text("Title, performer, venue or note"))
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar { toolbar(listing) }
             .venueDestination()
+            .navigationDestination(for: FollowingPage.self) { _ in FollowedPerformersView() }
             .eventPane($openEvent)
-            // The tab's own load places a ration of halls, which a list held
-            // to areas can outrun: what nothing has placed is under Not Placed
-            // until it is. So while the list is held to any, halls go on
-            // being placed for as long as each run gets somewhere. A run that
-            // placed nothing means the site stopped answering, and pressing it
-            // further would only make that worse.
-            .task(id: filter.holdsAreas) {
-                while filter.holdsAreas, !Task.isCancelled {
-                    let waiting = venues.pendingCount(published)
-                    guard waiting > 0 else { return }
-                    await venues.settle(published)
-                    guard venues.pendingCount(published) < waiting else { return }
-                }
+            .sheet(isPresented: $isFiltering) { filterSheet(listing).macSheetSize(.form) }
+            .sheet(item: $arranging) { _ in ArrangePerformersView().macSheetSize(.form) }
+            .placingHalls(while: filter.area.isNarrowing || isFiltering) { published }
+            // Nobody picked who is no longer followed.
+            .onChange(of: performers.map(\.id)) { _, ids in
+                filter.people.formIntersection(ids)
             }
             // Following someone on their page should show their dates here on
             // the way back, so this follows the list rather than only the first
@@ -218,10 +288,11 @@ struct FollowingView: View {
     }
 
     /// What the tab adds up to: how many people, and how much they have coming.
-    /// While the filter is narrowing, how much of it is on screen — a count
-    /// that dropped without saying what it dropped out of would read as dates
-    /// having gone missing.
+    /// While the filter or the search is narrowing, how much of it is on
+    /// screen — a count that dropped without saying what it dropped out of
+    /// would read as dates having gone missing.
     private func subtitle(_ listing: Listing) -> Text {
+        let performers = listing.performers
         guard !performers.isEmpty else { return Text("Nobody followed yet") }
         if isSelecting {
             return selection.isEmpty
@@ -229,21 +300,24 @@ struct FollowingView: View {
                 : Text("^[\(selection.count) event](inflect: true) selected")
         }
         let people = Text("^[\(performers.count) performer](inflect: true)")
-        guard filter.isNarrowing || unreadOnly else {
+        guard filter.isNarrowing || unreadOnly || !search.isEmpty else {
             let dates = Text("^[\(listing.everyone.count) event](inflect: true)")
-            let unread = listing.everyone.count(where: store.isUnread)
+            let unread = listing.unread.count
             guard unread > 0 else { return Text("\(people) · \(dates)") }
             return Text("\(people) · \(dates) · \(unread) unread")
         }
-        let shown = Text("\(listing.events.count) of \(Text("^[\(listing.published.count) event](inflect: true)"))")
-        return Text("\(people) · \(shown)")
+        // Out of everyone's: whose dates they are is part of the filter now.
+        let shown = Text("\(listing.events.count) of \(Text("^[\(listing.everyone.count) event](inflect: true)"))")
+        let unread = listing.events.count { listing.unread.contains($0.id) }
+        guard unread > 0 else { return shown }
+        return Text("\(shown) · \(unread) unread")
     }
 
     // MARK: - The bar
 
     @ToolbarContentBuilder
     private func toolbar(_ listing: Listing) -> some ToolbarContent {
-        if !performers.isEmpty {
+        if !listing.performers.isEmpty {
             if isSelecting {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Done", systemImage: "checkmark") { isSelecting = false }
@@ -260,8 +334,18 @@ struct FollowingView: View {
                     Spacer()
                 }
             } else {
-                // Picking rows is a different act from narrowing them, and
-                // stands apart. The areas are in the capsule over the tab bar.
+                // Picking rows is a different act from finding or narrowing
+                // them, and stands apart: the search, the filter and the
+                // envelope together, then the pencil.
+                ToolbarItem(placement: .primaryAction) {
+                    // Plain, as the filter and the envelope are while off: in
+                    // this group the tint says something is on.
+                    Button("Search", systemImage: "magnifyingglass") { isSearching = true }
+                        .tint(nil)
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    FilterButton(title: "Filter & Sort", active: tokens.count) { isFiltering = true }
+                }
                 ToolbarItem(placement: .primaryAction) { unreadButton }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
                 ToolbarItem(placement: .primaryAction) {
@@ -291,93 +375,147 @@ struct FollowingView: View {
         .tint(unreadOnly ? Color.brandTint : nil)
     }
 
-    // MARK: - The capsule
+    // MARK: - The filter
 
-    /// The capsule over the tab bar — see ``ListMenu`` — holding the filter,
-    /// without the order the Search tab's holds: the dates here run one way,
-    /// soonest first. Its face says what the list is held to.
-    private func filterCapsule(_ published: [Event]) -> some View {
-        // How the dates inside the window break down by area, with the halls
-        // nothing has placed counted under nil — what each area in the menu
-        // would leave.
-        let tally = venues.tally(published.filter { filter.window.contains($0) })
-        return ListMenu(describes: "Filter", value: filterSummary) {
-            // In each submenu the choice that holds nothing back stands above
-            // a divider and the ones that do below it, as on the Search tab.
-            Section("Filter") {
-                Menu {
-                    Toggle(isOn: menuChoice($filter.window, .any)) { Text(FollowingFilter.Window.any.label) }
-                    Section {
-                        ForEach(FollowingFilter.Window.allCases.filter { $0 != .any }, id: \.self) { window in
-                            Toggle(isOn: menuChoice($filter.window, window)) { Text(window.label) }
-                        }
-                    }
-                } label: {
-                    Label("Date", systemImage: "calendar")
-                    Text(filter.window.label)
-                }
-                Menu {
-                    // Several can be picked, so the menu stays open while
-                    // they are.
-                    Toggle(isOn: Binding(get: { !filter.holdsAreas },
-                                         set: { if $0 { filter.areas = []; filter.unplaced = false } })) {
-                        Text("Anywhere")
-                    }
-                    Section {
-                        ForEach(Region.allCases) { region in
-                            Toggle(isOn: picking(region)) {
-                                Text(region.label)
-                                Text("^[\(tally[region] ?? 0) event](inflect: true)")
-                            }
-                            .menuActionDismissBehavior(.disabled)
-                        }
-                        // Only while it has anything, or is picked: it empties
-                        // as the halls are read.
-                        if (tally[Region?.none] ?? 0) > 0 || filter.unplaced {
-                            Toggle(isOn: $filter.unplaced) {
-                                Text("Not Placed")
-                                Text("^[\(tally[Region?.none] ?? 0) event](inflect: true)")
-                            }
-                            .menuActionDismissBehavior(.disabled)
-                        }
-                    }
-                } label: {
-                    Label("Area", systemImage: "map")
-                    areaSummary
+    /// Whose dates the list is held to, at its head — see ``PerformerRail``.
+    ///
+    /// As the reader arranged them, or else whoever is starred first (Shawn),
+    /// then in the order of each performer's next date
+    /// (``FollowedDates/pillOrder(of:starred:ahead:)``) — whatever the search
+    /// and the filter leave, so no pill moves as either does; what a pill says is of what they leave, as every count in
+    /// the filter sheet is.
+    private func rail(_ listing: Listing) -> PerformerRail {
+        let isUnread = { (event: Event) in listing.unread.contains(event.id) }
+        let whole = followed.ahead(in: listing.everyone, isUnread: isUnread)
+        let isHeld = filter.date.isNarrowing || filter.area.isNarrowing || !search.isEmpty
+        let left = isHeld ? filtered(searched(listing.everyone)) : listing.everyone
+        return PerformerRail(
+            people: $filter.people,
+            performers: store.isFollowedArranged
+                ? listing.performers
+                : followed.pillOrder(of: listing.performers, starred: store.starredPerformers, ahead: whole),
+            starred: store.starredPerformers,
+            everyone: left.count,
+            ahead: isHeld ? followed.ahead(in: left, isUnread: isUnread) : whole,
+            showPerformers: { path.append(FollowingPage.performers) },
+            arrange: { arranging = ArrangingPerformers() }
+        )
+    }
+
+    /// The days, the location and the performers, each counted over what
+    /// the other two leave — and the subtitle over what all three leave,
+    /// read or not, as every count in the sheet is: Show Unread Only is the
+    /// bar's, not the filter's, and counted in, the subtitle said 3 of 37
+    /// over chips that added up to 18.
+    private func filterSheet(_ listing: Listing) -> some View {
+        let published = listing.published
+        let performers = listing.performers
+        // What the days and the location leave of everyone's dates, once:
+        // each performer's chip counts their own among them rather than
+        // merging their listing again for each chip.
+        let left = filtered(searched(listing.everyone))
+        let leftIDs = Set(left.map(\.id))
+        return FilterSheet(scope: Text("Following"), counts: (filtered(published).count, listing.everyone.count),
+                           isPristine: !filter.isNarrowing, reset: { filter = FollowingFilter() }) {
+            // Every date here is ahead, so a range starts no earlier than
+            // today.
+            DateFilterSection(filter: $filter.date,
+                              events: published.filter { filter.area.matches(prefecture: venues.prefecture(of: $0)) },
+                              earliest: CalendarDay(today, in: .gregorian()))
+            AreaFilterSection(filter: $filter.area, events: published.filter { filter.date.holds(stillOn: $0) })
+            PeopleFilterSection(people: $filter.people, performers: performers, summary: peopleSummary) { followee in
+                // Still nil while a listing has not been read: "none of them
+                // match" and "not asked yet" are different things to say.
+                guard let followee else { return left.count }
+                return followed.count(for: followee, among: leftIDs)
+            }
+            SortSection(selection: $order, options: FollowingOrder.allCases, label: \.label)
+        }
+    }
+
+    /// Whose dates the list is held to, in as few words as will say it.
+    private var peopleSummary: Text {
+        let picked = performers.filter { filter.people.contains($0.id) }
+        guard let first = picked.first else { return Text("All") }
+        let name = Text(verbatim: first.name)
+        return picked.count == 1 ? name : Text("\(name) +\(picked.count - 1)")
+    }
+
+    /// The tokens drawn over the list: whoever is picked is said by their pill
+    /// instead — see ``PerformerRail``.
+    private var shownTokens: [FilterToken] { tokens.filter { $0.id != "people" } }
+
+    /// Each part of the filter holding anything back, as a token.
+    private var tokens: [FilterToken] {
+        var tokens: [FilterToken] = []
+        if filter.date.isNarrowing {
+            tokens.append(FilterToken(id: "date", symbol: "calendar", label: filter.date.summary) {
+                filter.date = .any
+            })
+        }
+        if filter.area.isNarrowing {
+            tokens.append(FilterToken(id: "area", symbol: "map", label: filter.area.summary(in: places)) {
+                filter.area = AreaFilter()
+            })
+        }
+        if !filter.people.isEmpty {
+            tokens.append(FilterToken(id: "people", symbol: "person", label: peopleSummary) {
+                filter.people = []
+            })
+        }
+        return tokens
+    }
+
+    /// The ways back from a filter that leaves nothing: a span widened to the
+    /// first that holds anything, each other part let go, then all of it.
+    private var loosenings: [FilterLoosening] {
+        let performers = self.performers
+        var ways: [FilterLoosening] = []
+        var widens = false
+        if filter.date.isNarrowing {
+            var wider: (DateFilter.Window, Int)?
+            if case .next(let window) = filter.date {
+                let windows = DateFilter.Window.allCases
+                for candidate in windows.drop(while: { $0 != window }).dropFirst() {
+                    var widened = filter
+                    widened.date = .next(candidate)
+                    let found = count(with: widened, among: performers)
+                    if found > 0 { wider = (candidate, found); break }
                 }
             }
-        } face: {
-            FilterMenuFace(summary: filterSummary, isNarrowing: filter.isNarrowing)
-        }
-    }
-
-    /// What the list is held to, in as few words as will say it: how far
-    /// ahead, and where.
-    private var filterSummary: Text {
-        var parts: [Text] = []
-        if filter.window != .any { parts.append(Text(filter.window.label)) }
-        if filter.holdsAreas { parts.append(areaSummary) }
-        guard let first = parts.first else { return Text("All") }
-        return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
-    }
-
-    /// One area, picked or let go of beside the others.
-    private func picking(_ region: Region) -> Binding<Bool> {
-        Binding(get: { filter.areas.contains(region) },
-                set: { isOn in
-                    if isOn { filter.areas.insert(region) } else { filter.areas.remove(region) }
+            if let wider {
+                let (window, found) = wider
+                widens = true
+                ways.append(FilterLoosening(id: "date", symbol: "calendar",
+                                            title: Text("Widen to \(Text(window.label))"), count: found) {
+                    filter.date = .next(window)
                 })
-    }
-
-    /// The areas picked, in as few words as will say them.
-    private var areaSummary: Text {
-        var names = Region.allCases.filter(filter.areas.contains).map { Text($0.label) }
-        if filter.unplaced { names.append(Text("Not Placed")) }
-        switch names.count {
-        case 0: return Text("Anywhere")
-        case 1: return names[0]
-        default: return Text("^[\(names.count) area](inflect: true)")
+            } else {
+                var loosened = filter
+                loosened.date = .any
+                ways.append(FilterLoosening(id: "date", symbol: "calendar", title: Text("Remove \(filter.date.summary)"),
+                                            count: count(with: loosened, among: performers)) { filter.date = .any })
+            }
         }
+        if filter.area.isNarrowing {
+            var loosened = filter
+            loosened.area = AreaFilter()
+            ways.append(FilterLoosening(id: "area", symbol: "map",
+                                        title: Text("Remove \(filter.area.summary(in: places))"),
+                                        count: count(with: loosened, among: performers)) { filter.area = AreaFilter() })
+        }
+        if !filter.people.isEmpty {
+            var loosened = filter
+            loosened.people = []
+            ways.append(FilterLoosening(id: "people", symbol: "person", title: Text("Remove \(peopleSummary)"),
+                                        count: count(with: loosened, among: performers)) { filter.people = [] })
+        }
+        if tokens.count > 1 || widens {
+            ways.append(FilterLoosening(id: "all", symbol: "xmark",
+                                        title: tokens.count > 1 ? Text("Clear All Filters") : Text("Clear Filter"),
+                                        count: count(with: FollowingFilter(), among: performers)) { filter = FollowingFilter() })
+        }
+        return ways
     }
 
     // MARK: - Read and unread
@@ -405,7 +543,7 @@ struct FollowingView: View {
     @ViewBuilder private var failureNote: some View {
         if let failure = followed.failure, !followed.isLoading {
             RefreshFailureNote(message: failure)
-                .bareRow(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
+                .headRow(EdgeInsets(top: 4, leading: 16, bottom: 0, trailing: 16))
         }
     }
 
@@ -442,85 +580,28 @@ struct FollowingView: View {
         store.remember(dates)
         // The library is full of halls whose pages have already been read, and
         // a hall is the same hall whichever list it turned up in.
-        venues.learn(from: store.events(of: kept, where: \.inLibrary))
+        venues.learn(from: store.library)
         return dates
-    }
-
-    // MARK: - Narrowing to one of them
-
-    /// One chip per followed performer, each carrying what it would leave on
-    /// screen. A count that is still being read shows nothing rather than a
-    /// zero it would have to take back.
-    private var filters: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                chip(label: Text("All"),
-                     count: narrowed(followed.events(for: performers)).count,
-                     isOn: performer == nil) { performer = nil }
-
-                ForEach(performers) { followee in
-                    chip(label: Text(verbatim: followee.name),
-                         count: count(for: followee),
-                         isOn: performer == followee.id) { performer = followee.id }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 2)
-        }
-        .scrollIndicators(.hidden)
-    }
-
-    /// What one performer would leave on screen — which is not the same as what
-    /// they have published once a day or an area is chosen. Still nil while
-    /// their listing has not been read: "none of them match" and "not asked
-    /// yet" are different things to say.
-    private func count(for followee: PerformerProfile) -> Int? {
-        guard followed.count(for: followee) != nil else { return nil }
-        return narrowed(followed.events(for: [followee])).count
-    }
-
-    private func chip(
-        label: Text, count: Int?, isOn: Bool, choose: @escaping () -> Void
-    ) -> some View {
-        Button {
-            withAnimation(.snappy) { choose() }
-        } label: {
-            // The count on the name's baseline, as a count beside a title is
-            // everywhere else; centred on it, the smaller figure rode high.
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                label
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(isOn ? Color.brandTint : .secondary)
-                    .lineLimit(1)
-                if let count {
-                    Text(count.formatted())
-                        .font(.system(size: 11, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.tertiary)
-                }
-            }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 9)
-        }
-        .buttonStyle(.plain)
-        .capsulePanel()
     }
 
     // MARK: - The dates themselves
 
     /// Sectioned, and so pinned the way the library tab's own months are: a
-    /// long list of published dates is read by month, so the month being read
-    /// stays on screen while it is being read.
-    @ViewBuilder private func months(_ groups: [EventGroup]) -> some View {
+    /// long list of published dates is read by month, or by performer, so the
+    /// month or the name being read stays on screen while it is being read.
+    @ViewBuilder private func sections(_ groups: [EventGroup], performers: [PerformerProfile]) -> some View {
+        let performerGroups = store.performerGroups
+        let followOrder = store.followOrder
         ForEach(groups) { group in
             Section {
                 ForEach(group.events) { event in
                     let unread = store.unread(event)
                     let isUnread = unread != nil
                     FollowedDateRow(event: event,
-                                    billing: followed.billed(on: event, among: performers),
+                                    billing: followed.credited(on: event, among: performers,
+                                                               groups: performerGroups, order: followOrder),
                                     unread: unread,
-                                    showPerformer: { path.append(PerformerLink.profile($0)) },
+                                    showPerformer: { path.append($0) },
                                     open: { open(event) })
                         // In edit mode the row belongs to the selection, not to
                         // the sheet or to the controls drawn on it.
@@ -548,14 +629,17 @@ struct FollowingView: View {
                 GroupHeader(label: Text(group.label), count: group.events.count)
                     .listRowInsets(GroupHeader.insets)
             }
+            // By performer, the kana row or letter on the first performer
+            // filed under it, as a prefecture's venues are indexed.
+            .sectionIndexLabel(group.indexLabel)
         }
     }
 
     // MARK: - When there is nothing to show
 
-    /// Four different silences, told apart: nobody to follow dates for, nobody
-    /// who has any, a filter that has left none of them on screen, and nothing
-    /// left unread.
+    /// Five different silences, told apart: nobody to follow dates for, nobody
+    /// who has any, a search that finds none of them (the system's own view),
+    /// a filter that has left none of them on screen, and nothing left unread.
     private var nobodyFollowed: some View {
         ContentUnavailableView {
             Label("Nobody Followed", systemImage: "person.2")
@@ -577,18 +661,9 @@ struct FollowingView: View {
     }
 
     private var nothingMatches: some View {
-        ContentUnavailableView {
-            Label("No Matching Events", systemImage: "line.3.horizontal.decrease.circle")
-        } description: {
-            Text("No published date matches the filter. Nothing has been removed — widen it to see the rest.")
-        } actions: {
-            Button("Clear Filter") {
-                withAnimation(.snappy) { filter = FollowingFilter() }
-            }
-            .buttonStyle(.bordered)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 40)
+        FilterNoMatches(active: tokens.count, ways: loosenings)
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
     }
 
     private var allRead: some View {
@@ -605,108 +680,319 @@ struct FollowingView: View {
         .frame(maxWidth: .infinity)
         .padding(.top, 40)
     }
-
-    private var footnote: some View {
-        Footnote(Text("Dates come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back."))
-            .bareRow(EdgeInsets(top: 6, leading: 26, bottom: 8, trailing: 26))
-    }
-}
-
-private extension View {
-    /// A row of the Following list that is not a date: no background, no
-    /// separator, and nothing to pick while dates are being picked.
-    func bareRow(_ insets: EdgeInsets = EdgeInsets()) -> some View {
-        listRowInsets(insets)
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-            .selectionDisabled()
-    }
 }
 
 // MARK: - What the list is held to
 
-/// What the Following tab is narrowed to beyond the performer chips: how far
-/// ahead, and whichever parts of the country the reader picked.
+/// What the Following tab is narrowed to: how far ahead, whichever parts of
+/// the country the reader picked (``AreaFilter``), and whose dates.
 ///
 /// It starts empty, and empty narrows nothing: the tab opens on everything
 /// that is coming, which is what it is for.
 struct FollowingFilter: Equatable {
-    /// How far ahead the list reaches, from today. A few fixed spans rather
-    /// than a range picked on a calendar, which a menu has no room for; and
-    /// rolling ones rather than "this week" or "this month", which near their
-    /// end hold almost nothing.
-    enum Window: CaseIterable, Hashable {
-        case any, week, month, threeMonths, sixMonths
+    /// How far ahead the list reaches — a span from today, or days picked.
+    var date = DateFilter.any
+    /// The prefectures the list is held to, and whether the halls nothing has
+    /// placed are kept too. Empty means anywhere.
+    var area = AreaFilter()
+    /// The followed performers whose dates are shown — ids rather than
+    /// profiles, so someone unfollowed meanwhile drops out. Empty is everyone.
+    /// Held by the screen, which reads their listings (``FollowedDates``),
+    /// not by ``matches(_:in:)``.
+    var people: Set<PerformerProfile.ID> = []
 
-        var label: LocalizedStringKey {
-            switch self {
-            case .any: "All"
-            case .week: "Next 7 Days"
-            case .month: "Next 30 Days"
-            case .threeMonths: "Next 3 Months"
-            case .sixMonths: "Next 6 Months"
-            }
-        }
+    var isNarrowing: Bool { date.isNarrowing || area.isNarrowing || !people.isEmpty }
 
-        /// Whether `event` falls inside the window. Counted in written dates,
-        /// as ``Event/daysAway`` counts them — today and the next six days are
-        /// the next seven, whatever the hour — and the months as the calendar
-        /// has them, so three months from 30 November is the end of February.
-        func contains(_ event: Event, asOf now: Date = .now) -> Bool {
-            let reader = Calendar.gregorian()
-            let today = reader.startOfDay(for: now)
-            let end: Date? = switch self {
-            case .any: nil
-            case .week: reader.date(byAdding: .day, value: 7, to: today)
-            case .month: reader.date(byAdding: .day, value: 30, to: today)
-            case .threeMonths: reader.date(byAdding: .month, value: 3, to: today)
-            case .sixMonths: reader.date(byAdding: .month, value: 6, to: today)
-            }
-            guard let end else { return true }
-            return event.localDay < end
-        }
-    }
-
-    var window = Window.any
-    /// The areas the list is held to. Empty means anywhere — which is not the
-    /// same as every case of ``Region``, because a hall nothing has placed is
-    /// in none of them.
-    var areas: Set<Region> = []
-    /// Whether the halls nothing has placed are shown too. Kept apart from
-    /// ``areas`` because "nowhere the site names" is not an area: it is a hall
-    /// whose page has not been read yet, or one abroad, and an event is never
-    /// filed under an area it might not be in.
-    var unplaced = false
-
-    /// Whether the list is held to any area — the half that needs the halls
-    /// placed.
-    var holdsAreas: Bool { !areas.isEmpty || unplaced }
-
-    var isNarrowing: Bool { window != .any || holdsAreas }
-
-    /// Whether an event survives the filter, given whatever is known about
-    /// where its hall is.
-    func matches(_ event: Event, in region: Region?) -> Bool {
-        guard window.contains(event) else { return false }
-        guard holdsAreas else { return true }
-        guard let region else { return unplaced }
-        return areas.contains(region)
+    /// Whether an event survives the filter, given the prefecture its hall is
+    /// known to stand in — nil where nothing has placed it.
+    func matches(_ event: Event, in prefecture: String?) -> Bool {
+        date.holds(stillOn: event) && area.matches(prefecture: prefecture)
     }
 }
 
+/// Whose dates Following is held to, under Performers in its ``FilterSheet``: All,
+/// then each followed performer as a chip with how many dates they would
+/// leave. Several at once; All lets them go.
+private struct PeopleFilterSection: View {
+    @Binding var people: Set<PerformerProfile.ID>
+    let performers: [PerformerProfile]
+    let summary: Text
+    /// How many dates a performer — or everyone, for nil — would leave as the
+    /// rest of the filter stands; nil while their listing is still to read.
+    let count: (PerformerProfile?) -> Int?
+
+    var body: some View {
+        FilterSection(title: "Performers", summary: summary) {
+            FlowLayout(spacing: 7) {
+                FilterChip(label: Text("All"), count: count(nil), isOn: people.isEmpty) {
+                    people = []
+                }
+                ForEach(performers) { followee in
+                    FilterChip(label: Text(verbatim: followee.name), count: count(followee),
+                               isOn: people.contains(followee.id)) {
+                        people.toggle(followee.id)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Whose dates Following is held to, at the head of its list: All (Shawn: not Everyone), then a
+/// pill for each followed performer — a dot while any of their dates is unread,
+/// a star where the reader starred them, the name and how many they have, and
+/// nothing more (Shawn) — and everyone followed, in full, at the end
+/// (``FollowedPerformersView``).
+///
+/// What else holds the list back stands under them as ``FilterTokens``, smaller
+/// and only washed with the tint, each with its symbol and ✕, where a pill here
+/// is drawn as a card is and filled whole once picked. A performer picked is
+/// said by their pill, and takes no token.
+///
+/// Several at once (Shawn): a tap adds a performer and a tap on one picked
+/// lets them go, as the filter sheet's chips do over the same
+/// ``FollowingFilter/people``. While anyone is picked, a ✕ stands at the
+/// trailing end, out of the scroll, and lets them all go — there rather than
+/// at the head, where its coming would move every pill from under the finger
+/// between one pick and the next.
+///
+/// A pill held down stars its performer, or opens the order they all stand in
+/// (``ArrangePerformersView``).
+private struct PerformerRail: View {
+    @Binding var people: Set<PerformerProfile.ID>
+    /// Everyone followed, in the order their pills stand.
+    let performers: [PerformerProfile]
+    /// Whoever of them is starred.
+    let starred: Set<PerformerProfile.ID>
+    /// How many dates everyone's leave as the rest of the filter stands.
+    let everyone: Int
+    /// What each performer's leave; nothing for a listing still to be read.
+    let ahead: [PerformerProfile.ID: FollowedDates.Ahead]
+    let showPerformers: () -> Void
+    let arrange: () -> Void
+
+    /// Whether what `people` is about to hold is a pill tapped here.
+    @State private var isTapped = false
+
+    private static let height: CGFloat = 36
+    /// What a tap has to land in, over and under the pill too.
+    private static let reach: CGFloat = 44
+    private static let everyoneID = -1
+
+    var body: some View {
+        HStack(spacing: 0) {
+            pills
+            if !people.isEmpty {
+                clearButton
+                    .padding(.trailing, 12)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
+        // However they were let go: here, in the sheet, from the tokens.
+        .animation(.snappy, value: people.isEmpty)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Performers"))
+    }
+
+    private var pills: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal) {
+                // Lazy, at a height of its own: an account can follow
+                // hundreds, and the row is drawn again at every write.
+                LazyHStack(spacing: 8) {
+                    everyonePill.id(Self.everyoneID)
+                    ForEach(performers) { pill($0) }
+                    allButton
+                }
+                .frame(height: Self.reach)
+            }
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            // Run out at either end rather than cut: beside an open event the
+            // list ends in the middle of the wash, with no edge to go under.
+            .mask {
+                HStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 14)
+                    Color.black
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 14)
+                }
+            }
+            // Whoever was just picked, here half out of sight or in the filter
+            // sheet, is brought on screen, and no further than that: the next
+            // one is picked from beside them. Everyone let go at once goes
+            // back to the start; the last of them tapped off does not, since
+            // someone else is likely next.
+            .onChange(of: people) { before, people in
+                let added = performers.first { people.contains($0.id) && !before.contains($0.id) }
+                withAnimation(.snappy) {
+                    if let added {
+                        proxy.scrollTo(added.id)
+                    } else if people.isEmpty, !isTapped {
+                        proxy.scrollTo(Self.everyoneID)
+                    }
+                }
+                isTapped = false
+            }
+        }
+    }
+
+    private var clearButton: some View {
+        Button {
+            withAnimation(.snappy) { people = [] }
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: Self.height, height: Self.height)
+                .circlePanel()
+                .frame(width: Self.reach, height: Self.reach)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Clear"))
+    }
+
+    private var everyonePill: some View {
+        pill(Text("All"), count: everyone, isOn: people.isEmpty) { people = [] }
+    }
+
+    private func pill(_ performer: PerformerProfile) -> some View {
+        let isOn = people.contains(performer.id)
+        let ahead = ahead[performer.id]
+        return pill(Text(verbatim: performer.name), count: ahead?.count, hasUnread: ahead?.hasUnread == true,
+                    isStarred: starred.contains(performer.id), isOn: isOn) {
+            isTapped = true
+            people.toggle(performer.id)
+        }
+        .contentShape(.contextMenuPreview, .capsule)
+        .contextMenu {
+            StarButton(performer: performer)
+            Button("Arrange Performers", systemImage: "arrow.up.arrow.down", action: arrange)
+        }
+        // Nothing of theirs to show, as the search and the filter stand.
+        .opacity((ahead?.count ?? 0) == 0 && !isOn ? 0.55 : 1)
+        .id(performer.id)
+    }
+
+    private var allButton: some View {
+        Button(action: showPerformers) {
+            HStack(spacing: 6) {
+                Text("See All")
+                    .font(.system(size: 14, weight: .semibold))
+                RowChevron()
+            }
+            .foregroundStyle(Color.brandTint)
+            .padding(.horizontal, 10)
+            .frame(height: Self.reach)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Following Performers"))
+    }
+
+    /// The unread dot leads, as in Mail: between the name and the count it read
+    /// as a separator. `count` is nil while their listing is still to be read:
+    /// none of them, and not asked yet, are different things to say.
+    private func pill(_ name: Text, count: Int?, hasUnread: Bool = false, isStarred: Bool = false, isOn: Bool,
+                      choose: @escaping () -> Void) -> some View {
+        let states = [isStarred ? Text("Starred") : nil, hasUnread ? Text("Unread") : nil].compactMap(\.self)
+        return Button {
+            withAnimation(.snappy) { choose() }
+        } label: {
+            HStack(spacing: 6) {
+                if hasUnread {
+                    Circle()
+                        .fill(isOn ? Self.inkOnTint : Color.brandTint)
+                        .frame(width: 6, height: 6)
+                }
+                if isStarred {
+                    Image(systemName: "star.fill")
+                        .font(.system(size: 11))
+                        .foregroundStyle(isOn ? Self.inkOnTint : Color.starred)
+                }
+                // The count on the name's baseline, as a count beside a name
+                // is everywhere else.
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    WidthLimit(most: 180) {
+                        name
+                            .font(.system(size: 14, weight: .semibold))
+                            .lineLimit(1)
+                    }
+                    if let count {
+                        Text(count, format: .number)
+                            .font(.system(size: 12, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(isOn ? AnyShapeStyle(Self.inkOnTint.opacity(0.8)) : AnyShapeStyle(.secondary))
+                    }
+                }
+            }
+            .fixedSize()
+            .padding(.horizontal, 15)
+            .frame(height: Self.height)
+            .foregroundStyle(isOn ? AnyShapeStyle(Self.inkOnTint) : AnyShapeStyle(.primary))
+            // The choice is the tint alone, as a chip's is.
+            .background {
+                if isOn {
+                    Capsule().fill(Color.brandTint)
+                } else {
+                    Color.clear.capsulePanel()
+                }
+            }
+            .frame(height: Self.reach)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(count.map { Text("\(name), ^[\($0) event](inflect: true)") } ?? name)
+        .accessibilityValue(states.dropFirst().reduce(states.first ?? Text(verbatim: "")) { Text("\($0), \($1)") })
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    /// What is written on the tint: near white where the tint is deep, near
+    /// black where dark mode makes it pale — white there left the count
+    /// unreadable.
+    private static let inkOnTint = Color.washBase
+}
+
+/// Its content at the size it asks for, but no wider than `most` — where a
+/// `frame(maxWidth:)` in a row that scrolls sideways, offered no width, lets
+/// a long name run on out of its frame.
+private struct WidthLimit: Layout {
+    let most: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let ideal = content.sizeThatFits(.unspecified)
+        return ideal.width <= most ? ideal : content.sizeThatFits(ProposedViewSize(width: most, height: nil))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// What Following pushes besides a performer or a hall.
+private enum FollowingPage: Hashable {
+    /// Everyone followed, in full, from the end of the performers' pills.
+    case performers
+}
+
 /// One published date, captioned with whichever followed performers are billed
-/// on it. Tapping the caption opens that performer; the circular control adds
-/// the event to the library, or takes it out again. The tag after the names says
-/// the reader has not looked at this copy of it yet — New, or Updated where the
-/// listing changed after they did, with what changed under the date. A tag
+/// on it, a group standing for its members
+/// (``FollowedDates/credited(on:among:groups:order:)``). Tapping the caption opens
+/// that performer; the circular control adds the event to the library, or takes
+/// it out again. The tag after the names says the reader has not looked at this
+/// copy of it yet — New, or Updated where the listing changed after they did,
+/// with what changed under the date. A tag
 /// rather than a dot, because the caption above already leads with one.
 private struct FollowedDateRow: View {
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     let event: Event
-    let billing: [PerformerProfile]
+    let billing: [PerformerLink]
     let unread: FollowingUnread?
-    let showPerformer: (PerformerProfile) -> Void
+    let showPerformer: (PerformerLink) -> Void
     let open: () -> Void
 
     var body: some View {

@@ -4,25 +4,48 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@ left" : {
-      "comment" : "How long until a ticket deadline. The argument is a span such as 2 days, 6 hours.",
+    "%@ chance of precipitation" : {
+      "comment" : "VoiceOver, on an event's weather card, for an umbrella and a percentage. Rain or snow. %@ is the percentage, sign included.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "残り%@"
+            "value" : "降水確率%@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "还剩 %@"
+            "value" : "降水概率 %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "還剩 %@"
+            "value" : "降雨機率 %@"
+          }
+        }
+      }
+    },
+    "%@ is a member of %@. Picking members for it takes it out." : {
+      "comment" : "On a performer's member picker, when the performer is already a member of a group: a group is never in another, so picking members takes them out of it. The first %@ is the performer, the second the list of their groups.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@のメンバーです。メンバーを選ぶと、%2$@から外れます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 是 %2$@ 的成员。为其选择成员后，将不再属于 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 是 %2$@ 的成員。為其選擇成員後，將不再屬於 %2$@。"
           }
         }
       }
@@ -94,25 +117,47 @@
         }
       }
     },
-    "%@ · %lld out now" : {
-      "comment" : "Added to the Lotteries subtitle: how many of the rounds awaiting have their results out already.",
+    "%@ · %@ × %lld%@" : {
+      "comment" : "A button asking which lottery choice was won: the choice's rank, its seat class, how many tickets and, where it names one, its show — “1st Choice · S Seat × 2 · Tokyo”.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$lld件が発表済み"
+            "value" : "%1$@ · %2$@ × %3$lld%4$@"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$lld 轮已公布"
+            "value" : "%1$@ · %2$@ × %3$lld%4$@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ · %2$lld 輪已公布"
+            "value" : "%1$@ · %2$@ × %3$lld%4$@"
+          }
+        }
+      }
+    },
+    "%@ · %lld unread" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@・未読%2$lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 条未读"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 則未讀"
           }
         }
       }
@@ -274,6 +319,29 @@
         }
       }
     },
+    "%@ +%lld" : {
+      "comment" : "What a list is held to by area: the first place picked, and how many more are picked beside it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ +%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ +%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ +%lld"
+          }
+        }
+      }
+    },
     "%@ × %lld" : {
       "localizations" : {
         "ja" : {
@@ -314,29 +382,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 和 %@"
-          }
-        }
-      }
-    },
-    "%@ awaiting results" : {
-      "comment" : "The Lotteries screen's subtitle on its first half: how many rounds await a result.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結果待ちの抽選 %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@等待结果"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@等待結果"
           }
         }
       }
@@ -583,29 +628,6 @@
         }
       }
     },
-    "%@ decided · %lld won" : {
-      "comment" : "The Lotteries screen's subtitle on its second half: how many rounds have a result, and how many were won.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結果確定の抽選 %1$@ · 当選%2$lld回"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@已出结果 · 中选 %2$lld 轮"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@已出結果 · 中選 %2$lld 輪"
-          }
-        }
-      }
-    },
     "%@ going" : {
       "localizations" : {
         "ja" : {
@@ -646,6 +668,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 上 %@ 人參加"
+          }
+        }
+      }
+    },
+    "%@ left" : {
+      "comment" : "How long until a ticket deadline. The argument is a span such as 2 days, 6 hours.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残り%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还剩 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還剩 %@"
           }
         }
       }
@@ -738,50 +783,6 @@
         }
       }
     },
-    "%@ The page was last edited %@." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ページの最終編集：%@。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 页面最后编辑于 %@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 頁面最後編輯於 %@。"
-          }
-        }
-      }
-    },
-    "%@ The page was last edited by %@ %@." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ページは %@ が %@ に最終編集しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 页面最后由 %@ 编辑于 %@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 頁面最後由 %@ 編輯於 %@。"
-          }
-        }
-      }
-    },
     "%@ will be added to your library. Nothing already on this device is erased." : {
       "localizations" : {
         "ja" : {
@@ -800,6 +801,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 將新增到你的資料庫。此裝置上的現有內容不會被清除。"
+          }
+        }
+      }
+    },
+    "%@%@" : {
+      "comment" : "A seat class followed by the show its choice is for, “ · Tokyo”, where it names one.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@%2$@"
           }
         }
       }
@@ -844,6 +868,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@、%@ 和 %@"
+          }
+        }
+      }
+    },
+    "%@, ^[%lld event](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@、%lld件のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%lld 场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，%lld 場活動"
           }
         }
       }
@@ -915,48 +961,25 @@
         }
       }
     },
-    "%lld done · %@" : {
-      "comment" : "The Ticket To-Dos screen's subtitle on Done. The second argument says how many reminders were stopped.",
+    "%lld done" : {
+      "comment" : "The Tickets screen's subtitle on Done: how many rounds are done.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完了 %lld件 · %@"
+            "value" : "完了 %lld件"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已完成 %lld 项 · %@"
+            "value" : "%lld 项已完成"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已完成 %lld 項 · %@"
-          }
-        }
-      }
-    },
-    "%lld due soon" : {
-      "comment" : "How many ticket deadlines fall within three days.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期限間近 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 项即将到期"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 項即將到期"
+            "value" : "%lld 項已完成"
           }
         }
       }
@@ -979,6 +1002,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 場活動"
+          }
+        }
+      }
+    },
+    "%lld in progress" : {
+      "comment" : "The Tickets screen's subtitle: how many rounds are in progress.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中 %lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项进行中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 項進行中"
           }
         }
       }
@@ -1028,8 +1074,31 @@
         }
       }
     },
+    "%lld more" : {
+      "comment" : "Under the Tickets card's rows: how many more there are.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほか%lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有 %lld 项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有 %lld 項"
+          }
+        }
+      }
+    },
     "%lld more · %@" : {
-      "comment" : "Under the Ticket To-Dos card's rows: how many more there are, and the next of them, such as Apply by Mon, Dec 7 · 23:59.",
+      "comment" : "Under the Tickets card's rows: how many more there are, and the next of them, such as Pickup opens Wed, Dec 2 · 10:00.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -1047,6 +1116,47 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另有 %lld 項 · %@"
+          }
+        }
+      }
+    },
+    "%lld need you" : {
+      "comment" : "The Tickets screen's subtitle: how many rounds have their results out or a payment due within three days.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld needs you"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld need you"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要対応 %lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项需要处理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 項需要處理"
           }
         }
       }
@@ -1206,6 +1316,28 @@
         }
       }
     },
+    "%lld of ^[%lld venue](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会場%2$lld件中%1$lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 个场馆中的 %1$lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 個場館中的 %1$lld 個"
+          }
+        }
+      }
+    },
     "%lld other seat" : {
       "localizations" : {
         "ja" : {
@@ -1313,29 +1445,6 @@
         }
       }
     },
-    "%lld to do" : {
-      "comment" : "The Ticket To-Dos screen's subtitle: how many are still to do.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未完了 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 项待办"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 項待辦"
-          }
-        }
-      }
-    },
     "%lld tracking records" : {
       "localizations" : {
         "ja" : {
@@ -1376,28 +1485,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中選 %lld 次"
-          }
-        }
-      }
-    },
-    "^[%lld area](inflect: true)" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld地域"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个地区"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個地區"
           }
         }
       }
@@ -1443,29 +1530,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還剩 %lld 天"
-          }
-        }
-      }
-    },
-    "^[%lld deadline](inflect: true) due soon" : {
-      "comment" : "Under the Ticket To-Dos card's title, in red.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期限間近の締切 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个截止时间即将到期"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個截止時間即將到期"
           }
         }
       }
@@ -1646,6 +1710,74 @@
         }
       }
     },
+    "^[%lld filter](inflect: true) on" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件のフィルターを適用中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已启用 %lld 个筛选条件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已啟用 %lld 個篩選條件"
+          }
+        }
+      }
+    },
+    "^[%lld line](inflect: true) added, ^[%lld line](inflect: true) removed" : {
+      "comment" : "VoiceOver: how many lines of an event's overview were added and removed, read for “+3 −1”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld行追加、%lld行削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增 %lld 行，删除 %lld 行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增 %lld 行，刪除 %lld 行"
+          }
+        }
+      }
+    },
+    "^[%lld member](inflect: true)" : {
+      "comment" : "How many members a group has.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メンバー%lld人"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 位成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 位成員"
+          }
+        }
+      }
+    },
     "^[%lld past event](inflect: true) without a ticket" : {
       "localizations" : {
         "ja" : {
@@ -1664,6 +1796,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 場已結束的活動沒有記錄門票"
+          }
+        }
+      }
+    },
+    "^[%lld payment](inflect: true) due soon" : {
+      "comment" : "Under the Tickets card's title, in red: payments due within three days.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限間近の入金 %lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 笔付款即将到期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 筆付款即將到期"
           }
         }
       }
@@ -1730,6 +1885,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 上有 %lld 位藝人"
+          }
+        }
+      }
+    },
+    "^[%lld performer](inflect: true) removed" : {
+      "comment" : "VoiceOver: how many performers left an event's bill since the reader last looked.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者%lld組が外れました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除了 %lld 位艺人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除了 %lld 位藝人"
           }
         }
       }
@@ -1844,6 +2022,29 @@
         }
       }
     },
+    "^[%lld result](inflect: true) to record" : {
+      "comment" : "Under the Tickets card's title, in red: lottery results out with nothing written down.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録待ちの結果 %lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个结果待记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個結果待記錄"
+          }
+        }
+      }
+    },
     "^[%lld round](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -1932,6 +2133,29 @@
         }
       }
     },
+    "^[%lld ticket](inflect: true) issued" : {
+      "comment" : "The Tickets screen's subtitle on Done: how many of the rounds done were issued.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発券済み %lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 张已出票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 張已出票"
+          }
+        }
+      }
+    },
     "^[%lld ticket](inflect: true) not counted — no exchange rate yet" : {
       "localizations" : {
         "ja" : {
@@ -1972,6 +2196,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 場有時長記錄的活動"
+          }
+        }
+      }
+    },
+    "^[%lld unchanged line](inflect: true)" : {
+      "comment" : "A run of lines an event's overview kept, folded away between changes; a tap shows them.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更のない%lld行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行未变"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 行未變"
           }
         }
       }
@@ -2379,6 +2626,29 @@
         }
       }
     },
+    "A group counts for each of its members, never as itself. Where an event bills the group alone, every member counts." : {
+      "comment" : "Under the By Group / By Member switch, with By Member chosen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループは各メンバーとして数え、グループ自体は数えません。グループ名だけが記載されたイベントは、全メンバーを数えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合计入每位成员，组合本身不计。活动只列出组合名时，计入全部成员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合計入每位成員，組合本身不計。活動只列出組合名稱時，計入全部成員。"
+          }
+        }
+      }
+    },
     "A keepsake image to save or share" : {
       "comment" : "Under Ticket Stub on an event's sheet, where no seat is written down to mask.",
       "localizations" : {
@@ -2424,6 +2694,29 @@
         }
       }
     },
+    "A member billed beside their group counts under the group. Billed without it, they count as themselves." : {
+      "comment" : "Under the By Group / By Member switch, with By Group chosen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループと一緒に出演したメンバーはグループとして数えます。グループなしで出演した場合は、メンバー本人として数えます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与组合一同出演的成员计入组合；不随组合出演时，计入成员本人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與組合一同出演的成員計入組合；不隨組合出演時，計入成員本人。"
+          }
+        }
+      }
+    },
     "A restore only ever adds. Wherever this device holds something newer, that stays." : {
       "localizations" : {
         "ja" : {
@@ -2464,6 +2757,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A席"
+          }
+        }
+      }
+    },
+    "A win tagged Not Paid was never marked paid. Picked, it is marked paid." : {
+      "comment" : "Under the heading of the list of past events to record tickets for, where some are listed because a lottery was won but its payment was never marked: picking one marks that payment paid.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「未入金」の当選は入金済みにされていません。選ぶと入金済みになります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标着“未付款”的中签从未标记为已付款。选中后会标记为已付款。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標著「未付款」的中籤從未標記為已付款。選中後會標記為已付款。"
           }
         }
       }
@@ -2556,6 +2872,29 @@
         }
       }
     },
+    "Add %@" : {
+      "comment" : "Adds a round back to an event's list of rounds: “Add 見切れ席”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增「%@」"
+          }
+        }
+      }
+    },
     "Add %@ Choice" : {
       "localizations" : {
         "ja" : {
@@ -2574,28 +2913,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增%@志願"
-          }
-        }
-      }
-    },
-    "Add a deadline to pay for or pick up a ticket you won, and it waits here until you have done it." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当選したチケットの入金・発券の締切を追加すると、済ませるまでここに表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为中选的门票添加付款或取票的截止时间后，在完成之前会显示在这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "為中選的門票新增付款或取票的截止時間後，在完成之前會顯示在這裡。"
           }
         }
       }
@@ -2684,6 +3001,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增活動"
+          }
+        }
+      }
+    },
+    "Add Group" : {
+      "comment" : "A button on Performer Groups that adds a group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增組合"
           }
         }
       }
@@ -2778,6 +3118,29 @@
         }
       }
     },
+    "Add Payment Deadline" : {
+      "comment" : "A button on a won round's card on Tickets with no payment deadline written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入金締切を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加付款截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增付款截止"
+          }
+        }
+      }
+    },
     "Add Queue Ticket" : {
       "localizations" : {
         "ja" : {
@@ -2796,6 +3159,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增整理券"
+          }
+        }
+      }
+    },
+    "Add Round" : {
+      "comment" : "A button on Settings › Ticket Rounds that names a new ticket sale round of the reader's own.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增輪次"
           }
         }
       }
@@ -2840,6 +3226,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增歌單"
+          }
+        }
+      }
+    },
+    "Add Show" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公演を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加场次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增場次"
           }
         }
       }
@@ -2977,6 +3385,29 @@
         }
       }
     },
+    "Added: %@" : {
+      "comment" : "VoiceOver: a line of an event's overview that was put in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增：%@"
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "ja" : {
@@ -3109,6 +3540,29 @@
         }
       }
     },
+    "Also Billed With" : {
+      "comment" : "A section header on a group's member picker: the other names billed beside the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他の共演者"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他同台艺人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他同台藝人"
+          }
+        }
+      }
+    },
     "Always up to date" : {
       "localizations" : {
         "ja" : {
@@ -3173,6 +3627,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還有 %lld 個"
+          }
+        }
+      }
+    },
+    "Any Time" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての日程"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任何時間"
           }
         }
       }
@@ -3243,28 +3719,6 @@
         }
       }
     },
-    "Appearances come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出演情報は公開されているEventernoteページから取得します。フォローは自分のライブラリに保存され、Eventernoteには書き込まれません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "演出信息来自公开可访问的 Eventernote 页面。关注信息保存在你的资料库中——不会写回 Eventernote。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "演出資訊來自公開可存取的 Eventernote 頁面。關注資訊儲存在你的資料庫中——不會寫回 Eventernote。"
-          }
-        }
-      }
-    },
     "Apple Maps" : {
       "localizations" : {
         "ja" : {
@@ -3287,46 +3741,46 @@
         }
       }
     },
-    "Apple Maps is asked first and places nearly every hall. Nothing on this screen needs changing." : {
+    "Apple Maps places nearly every hall. Nothing here needs changing." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple マップが最初に検索され、ほぼすべての会場の位置が決まります。この画面の設定を変える必要はありません。"
+            "value" : "Apple マップでほぼすべての会場の位置が決まります。設定を変える必要はありません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "优先使用 Apple 地图，几乎所有场馆都能由它定位，无需调整本页的任何设置。"
+            "value" : "Apple 地图几乎能定位所有场馆，无需调整设置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "優先使用 Apple 地圖，幾乎所有場館都能由它定位，無需調整本頁的任何設定。"
+            "value" : "Apple 地圖幾乎能定位所有場館，無需調整設定。"
           }
         }
       }
     },
-    "Apple Maps is served by a local provider that carries few venues outside the mainland, so a search for a hall in Japan often finds nothing. Such a hall falls through to the address register, which places only its block, and a hall elsewhere abroad is not placed at all. Turn on Refine with OpenStreetMap to narrow a block to its building and to place halls abroad." : {
+    "Apple Maps there carries few halls abroad, so most in Japan are placed only to their block, and others not at all. Turn on Refine with OpenStreetMap." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple マップが現地の地図提供元から配信され、中国本土以外の会場はほとんど収録されていないため、日本の会場を検索しても見つからないことがよくあります。その場合は住所検索に回り、街区の位置までしか分かりません。日本・中国本土以外の会場は位置が特定されません。「OpenStreetMap で位置を絞り込む」をオンにすると、建物まで絞り込み、海外の会場の位置も特定します。"
+            "value" : "中国本土の Apple マップには海外の会場がほとんど収録されていないため、日本の会場の多くは街区の位置まで、それ以外の会場は位置が特定されません。「OpenStreetMap で位置を絞り込む」をオンにしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 地图由本地服务商提供，几乎不收录境外场馆，因此搜索日本的场馆常常一无所获。这类场馆会转由地址检索定位，但只能精确到街区；日本和中国大陆以外的场馆则不会被定位。开启「用 OpenStreetMap 细化位置」后，会定位到具体建筑，也会定位这些海外场馆。"
+            "value" : "中国大陆的 Apple 地图几乎不收录境外场馆，日本的场馆大多只能定位到街区，其他地方的则无法定位。请开启「用 OpenStreetMap 细化位置」。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple 地圖由當地服務商提供，幾乎不收錄境外場館，因此搜尋日本的場館常常一無所獲。這類場館會轉由地址檢索定位，但只能精確到街區；日本和中國大陸以外的場館則不會被定位。開啟「用 OpenStreetMap 細化位置」後，會定位到具體建築，也會定位這些海外場館。"
+            "value" : "中國大陸的 Apple 地圖幾乎不收錄境外場館，日本的場館大多只能定位到街區，其他地方的則無法定位。請開啟「用 OpenStreetMap 細化位置」。"
           }
         }
       }
@@ -3354,6 +3808,75 @@
         }
       }
     },
+    "Application Page" : {
+      "comment" : "A section title on a lottery round's page: the web page it is applied for on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込ページ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請頁面"
+          }
+        }
+      }
+    },
+    "Applications Open" : {
+      "comment" : "A section title on a lottery round's page: the day and time it starts taking applications (受付開始).",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始申請"
+          }
+        }
+      }
+    },
+    "Applications open %@" : {
+      "comment" : "When a lottery round starts taking applications. The argument is a date, with a time where one was written, such as Nov 20, 10:00.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 受付開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開始申請"
+          }
+        }
+      }
+    },
     "Applied" : {
       "comment" : "A ticket to-do's step: the reader has applied for the lottery.",
       "localizations" : {
@@ -3377,46 +3900,47 @@
         }
       }
     },
-    "Area" : {
+    "Arrange Performers" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "地域"
+            "value" : "出演者を並べ替え"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "地区"
+            "value" : "调整艺人顺序"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "地區"
+            "value" : "調整藝人順序"
           }
         }
       }
     },
-    "Artist" : {
+    "As the sale names it, such as FC先行 or 当日券. Is it drawn by lottery, or sold first come?" : {
+      "comment" : "The message of the alert naming a ticket sale round of the reader's own; its two buttons are Lottery and First Come. FC先行 and 当日券 are examples left in Japanese.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "アーティスト"
+            "value" : "販売の案内どおりの名前で（FC先行、当日券など）。抽選ですか、先着ですか？"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "艺人"
+            "value" : "按发售公告上的名称填写，例如 FC先行、当日券。是抽选，还是先到先得？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "藝人"
+            "value" : "按發售公告上的名稱填寫，例如 FC先行、当日券。是抽選，還是先到先得？"
           }
         }
       }
@@ -3665,25 +4189,25 @@
         }
       }
     },
-    "Awaiting · %lld" : {
-      "comment" : "The Lotteries screen's first half, with how many rounds await a result.",
+    "Awaiting Results" : {
+      "comment" : "A round's badge on Tickets: a lottery waiting on its results day.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結果待ち · %lld"
+            "value" : "結果待ち"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待结果 · %lld"
+            "value" : "等待结果"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待結果 · %lld"
+            "value" : "等待結果"
           }
         }
       }
@@ -3710,25 +4234,25 @@
         }
       }
     },
-    "Back to To Do" : {
-      "comment" : "Moves a done ticket to-do back one step.",
+    "Back a Step" : {
+      "comment" : "Moves a round on Tickets back one step: issued to paid, paid to awaiting payment, lost to awaiting results.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未完了に戻す"
+            "value" : "1つ前に戻す"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移回待办"
+            "value" : "退回一步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移回待辦"
+            "value" : "退回一步"
           }
         }
       }
@@ -3822,6 +4346,75 @@
         }
       }
     },
+    "Bought" : {
+      "comment" : "A step on Tickets: a first-come ticket was bought.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購入済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已购买"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已購買"
+          }
+        }
+      }
+    },
+    "Built-In" : {
+      "comment" : "The heading over the five rounds the app knows on Settings › Ticket Rounds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "內建"
+          }
+        }
+      }
+    },
+    "By Group" : {
+      "comment" : "How the Passport and the Me tab count a group and its members: a member billed beside their group counts under the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ単位"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按組合"
+          }
+        }
+      }
+    },
     "By Kana" : {
       "localizations" : {
         "ja" : {
@@ -3840,6 +4433,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按假名"
+          }
+        }
+      }
+    },
+    "By Member" : {
+      "comment" : "How the Passport and the Me tab count a group and its members: a group counts for each of its members, never as itself.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メンバー単位"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按成員"
           }
         }
       }
@@ -4137,6 +4753,52 @@
         }
       }
     },
+    "Check back in ^[%lld day](inflect: true) (%@)." : {
+      "comment" : "Under No Forecast Yet. The number is how many days until the event can be forecast, and %@ the day that is, such as Dec 15.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld日後（%2$@）からご覧いただけます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 天后（%2$@）再来看看。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 天後（%2$@）再回來看看。"
+          }
+        }
+      }
+    },
+    "Check back later." : {
+      "comment" : "Under Weather Not Available.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あとでもう一度ご確認ください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请稍后再来看看。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請稍後再回來看看。"
+          }
+        }
+      }
+    },
     "Choices" : {
       "localizations" : {
         "ja" : {
@@ -4226,28 +4888,6 @@
         }
       }
     },
-    "Chūgoku, Shikoku, Kyūshū and Okinawa" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国・四国・九州・沖縄"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中国、四国、九州和冲绳"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中國、四國、九州和沖繩"
-          }
-        }
-      }
-    },
     "Clear" : {
       "localizations" : {
         "ja" : {
@@ -4266,6 +4906,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除"
+          }
+        }
+      }
+    },
+    "Clear All" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部清除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部清除"
+          }
+        }
+      }
+    },
+    "Clear All Filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのフィルターを解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除所有筛选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除所有篩選"
           }
         }
       }
@@ -4755,6 +5439,29 @@
         }
       }
     },
+    "Count Performers" : {
+      "comment" : "A setting and a menu on the Passport's Top Performers: whether a group and its members are counted by group or by member.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者の数え方"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人统计方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人統計方式"
+          }
+        }
+      }
+    },
     "Currency" : {
       "localizations" : {
         "ja" : {
@@ -4773,6 +5480,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貨幣"
+          }
+        }
+      }
+    },
+    "Custom" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂"
+          }
+        }
+      }
+    },
+    "Custom…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カスタム…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自訂…"
           }
         }
       }
@@ -4817,6 +5568,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "深色"
+          }
+        }
+      }
+    },
+    "Data Sources" : {
+      "comment" : "The link at the foot of an event's weather card, beside the Apple Weather mark, to Apple's page of where its weather data comes from.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データソース"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料來源"
           }
         }
       }
@@ -4935,28 +5709,6 @@
         }
       }
     },
-    "Dates come from publicly accessible Eventernote pages. Following is kept in your own library — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日程は公開されているEventernoteページから取得します。フォローは自分のライブラリに保存され、Eventernoteには書き込まれません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日期来自公开可访问的 Eventernote 页面。关注信息保存在你的资料库中——不会写回 Eventernote。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日期來自公開可存取的 Eventernote 頁面。關注資訊儲存在你的資料庫中——不會寫回 Eventernote。"
-          }
-        }
-      }
-    },
     "Day" : {
       "localizations" : {
         "ja" : {
@@ -5043,73 +5795,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "申請截止提醒"
-          }
-        }
-      }
-    },
-    "Deadlines come from the rounds you won, on each event's Ticket Details. Marking a step done stops its notification — undo brings it back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "締切は各イベントのチケット詳細で当選した受付から表示されます。完了にするとその通知は止まり、取り消すと元に戻ります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "截止时间来自各活动“门票详情”中中选的轮次。标记为完成后对应的通知会停止，撤销即可恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "截止時間來自各活動「門票詳情」中中選的輪次。標記為完成後對應的通知會停止，還原即可恢復。"
-          }
-        }
-      }
-    },
-    "Deadlines to pay for or pick up a ticket you won wait here until you mark them done." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当選したチケットの入金・発券の締切は、完了にするまでここに表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中选门票的付款和取票截止时间在标记完成之前会显示在这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "中選門票的付款和取票截止時間在標記完成之前會顯示在這裡。"
-          }
-        }
-      }
-    },
-    "Decided · %lld" : {
-      "comment" : "The Lotteries screen's second half, with how many rounds have a result.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結果確定 · %lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已出结果 · %lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已出結果 · %lld"
           }
         }
       }
@@ -5220,6 +5905,94 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除所有活動？"
+          }
+        }
+      }
+    },
+    "Delete Pass" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通し券を削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除通票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除通票"
+          }
+        }
+      }
+    },
+    "Delete Round" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除輪次"
+          }
+        }
+      }
+    },
+    "Delete this pass?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この通し券を削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除这张通票？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除這張通票？"
+          }
+        }
+      }
+    },
+    "Delete this round?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この受付を削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除这个轮次？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除這個輪次？"
           }
         }
       }
@@ -5534,6 +6307,29 @@
         }
       }
     },
+    "Done · %lld" : {
+      "comment" : "The Tickets screen's second half, with how many rounds are done: lost, paid for or issued.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了 · %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成 · %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成 · %lld"
+          }
+        }
+      }
+    },
     "Doors" : {
       "localizations" : {
         "ja" : {
@@ -5645,29 +6441,6 @@
         }
       }
     },
-    "Due Soon" : {
-      "comment" : "A header on Ticket To-Dos over the deadlines within three days.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期限間近"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即将到期"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即將到期"
-          }
-        }
-      }
-    },
     "Due today" : {
       "comment" : "A ticket deadline that falls today.",
       "localizations" : {
@@ -5713,28 +6486,6 @@
         }
       }
     },
-    "Each one picked counts as attended. Its round can be filled in later from the event's Ticket Details." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選んだイベントは参加済みとして数えられます。どの抽選・販売で取ったかは、あとからイベントのチケット詳細で記入できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选中的活动会计为已参加。是哪一轮抽选或发售拿到的票，之后可以在活动的“门票详情”里补充。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選中的活動會計為已參加。是哪一輪抽選或發售拿到的票，之後可以在活動的「門票詳情」裡補充。"
-          }
-        }
-      }
-    },
     "Earliest Presale Lottery" : {
       "comment" : "A ticket sale round: the first lottery, applied for with a code packed in a CD or Blu-ray, 最速先行抽選.",
       "localizations" : {
@@ -5758,6 +6509,29 @@
         }
       }
     },
+    "Edit" : {
+      "comment" : "The button over a round's chips that opens the event's own list of rounds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯"
+          }
+        }
+      }
+    },
     "Edit Deadline" : {
       "localizations" : {
         "ja" : {
@@ -5776,29 +6550,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯截止時間"
-          }
-        }
-      }
-    },
-    "Edit Entry" : {
-      "comment" : "A menu item on a lottery round: open the round's own page on the ticket sheet.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "応募を編集"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "编辑抽选记录"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "編輯抽選紀錄"
           }
         }
       }
@@ -5845,6 +6596,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯編號…"
+          }
+        }
+      }
+    },
+    "Edit Rounds" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯輪次"
+          }
+        }
+      }
+    },
+    "Edited" : {
+      "comment" : "On the card saying what changed on an event: its overview (概要) was rewritten since the reader last looked. Opens the rewrite.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集あり"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有修改"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有修改"
           }
         }
       }
@@ -6027,24 +6823,25 @@
         }
       }
     },
-    "Enter a lottery from an event’s Ticket Details and it waits here for its results." : {
+    "Enter a lottery from an event’s Ticket Details and it follows here from its results to the ticket in hand." : {
+      "comment" : "The Tickets screen's first half when no round is in progress.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "イベントのチケット詳細で抽選を記録すると、結果が出るまでここに表示されます。"
+            "value" : "イベントのチケット詳細で抽選を記録すると、結果発表からチケットを手にするまでここに表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在活动的门票详情里记下抽选，它就会在这里等待结果。"
+            "value" : "在活动的门票详情里记下抽选，它就会显示在这里，从公布结果一直到拿到票。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在活動的門票詳情裡記下抽選，它就會在這裡等待結果。"
+            "value" : "在活動的門票詳情裡記下抽選，它就會顯示在這裡，從公布結果一直到拿到票。"
           }
         }
       }
@@ -6158,6 +6955,98 @@
         }
       }
     },
+    "Entries Close" : {
+      "comment" : "On the Me tab's Tickets card, over the event's title: the round's next date is when its lottery stops taking applications.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込締切"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請截止"
+          }
+        }
+      }
+    },
+    "Entries close %@" : {
+      "comment" : "A date on a round's card on Tickets: when the lottery stops taking applications. The argument is a day and time.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込締切 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请截止 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請截止 %@"
+          }
+        }
+      }
+    },
+    "Entries Open" : {
+      "comment" : "On the Me tab's Tickets card, over the event's title: the round's next date is when its lottery starts taking applications.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始申請"
+          }
+        }
+      }
+    },
+    "Entries open %@" : {
+      "comment" : "A date line on a Tickets card: when a lottery round starts taking applications. The argument is a date and time, such as Fri, Nov 20 · 10:00.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込開始 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始申请 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始申請 %@"
+          }
+        }
+      }
+    },
     "Entries to Win" : {
       "localizations" : {
         "ja" : {
@@ -6181,6 +7070,7 @@
       }
     },
     "Event" : {
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -6202,30 +7092,8 @@
         }
       }
     },
-    "Event data imported from the public Eventernote page." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "イベント情報は公開されているEventernoteページから読み込みました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动数据导入自公开的 Eventernote 页面。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活動資料匯入自公開的 Eventernote 頁面。"
-          }
-        }
-      }
-    },
     "Event Date" : {
-      "comment" : "The Lotteries screen's sort: by the date of the event the lottery was for.",
+      "comment" : "The Tickets screen's sort: by the date of the event the round was for.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -6599,28 +7467,6 @@
         }
       }
     },
-    "Eventernote's ranking by fans, from its public pages." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、ファン数のランキングです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上的粉丝数排行。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上的粉絲數排行。"
-          }
-        }
-      }
-    },
     "Eventrail" : {
       "localizations" : {
         "ja" : {
@@ -6709,50 +7555,6 @@
         }
       }
     },
-    "Eventrail never writes to Eventernote. Open each event there and tap 参加する; it leaves this list the next time your account is read." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EventrailはEventernoteに書き込みません。各イベントをEventernoteで開いて「参加する」をタップしてください。次にアカウントを読み込んだときにこのリストから外れます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 不会写入 Eventernote。请在 Eventernote 打开各场活动并轻点「参加する」；账号下次读取后，该活动即从本列表移除。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 不會寫入 Eventernote。請在 Eventernote 打開各場活動並輕點「参加する」；帳號下次讀取後，該活動即從本列表移除。"
-          }
-        }
-      }
-    },
-    "Eventrail reads the same public page anyone visiting your profile would see. It does not sign in, and it never writes anything back to Eventernote. An event you remove here comes back on the next refresh if your account still lists it. An import only ever puts events in your library — what you wrote on one is yours, and nothing here writes over it." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrailは、誰でも閲覧できるプロフィールの公開ページだけを読み取ります。ログインせず、Eventernoteに書き込むこともありません。ここで削除したイベントも、アカウントにまだ残っていれば次回の更新で戻ります。読み込みではイベントをライブラリに追加するだけで、自分で入力した内容が上書きされることはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 读取任何人访问你的个人资料时都能看到的同一公开页面。它不会登录，也绝不会向 Eventernote 写入任何内容。在此移除的活动，如果账号中仍列出，会在下次刷新时恢复。导入只会将活动放入资料库——你为活动填写的内容归你所有，这里不会覆盖它们。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventrail 讀取任何人存取你的個人資料時都能看到的同一公開頁面。它不會登入，也絕不會向 Eventernote 寫入任何內容。在此移除的活動，如果帳號中仍列出，會在下次重新整理時恢復。匯入只會將活動放入資料庫——你為活動填寫的內容歸你所有，這裡不會覆蓋它們。"
-          }
-        }
-      }
-    },
     "Eventrail's iCloud data was deleted — turn on again to sync" : {
       "localizations" : {
         "ja" : {
@@ -6819,6 +7621,52 @@
         }
       }
     },
+    "Events billed as %@ without naming who came count for every member." : {
+      "comment" : "Under the counts of a member's attended events, counted by member or on their own page. %@ is the list of their groups.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@としてのみ記載され、出演メンバーが書かれていないイベントは、全メンバーに数えています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只列出 %@、未注明出演成员的活动，计入每位成员。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只列出 %@、未註明出演成員的活動，計入每位成員。"
+          }
+        }
+      }
+    },
+    "Events billed with %@ are counted under the group." : {
+      "comment" : "Under the counts of a member's attended events, counted by group. %@ is the list of their groups.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@と一緒に出演したイベントは、グループとして数えています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与 %@ 一同出演的活动计入组合。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與 %@ 一同出演的活動計入組合。"
+          }
+        }
+      }
+    },
     "Events Per" : {
       "localizations" : {
         "ja" : {
@@ -6863,6 +7711,28 @@
         }
       }
     },
+    "Events per week over the next six months" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後6か月の週ごとのイベント数"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未来六个月每周的活动数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未來六個月每週的活動數"
+          }
+        }
+      }
+    },
     "Events you track appear here. Find them in Search." : {
       "localizations" : {
         "ja" : {
@@ -6881,29 +7751,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你跟蹤的活動會顯示在這裡。可在“搜尋”中尋找。"
-          }
-        }
-      }
-    },
-    "Events you went to on %@ in earlier years, from your own library. Nothing here is read from Eventernote." : {
-      "comment" : "The On This Day screen's footnote. The argument is today's month and day, such as October 10.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以前の年の%@に参加したイベントを、ライブラリから表示しています。ここではEventernoteから何も読み込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "往年%@你参加过的活动，来自你的资料库。这里的内容不从 Eventernote 读取。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "往年%@你參加過的活動，來自你的資料庫。這裡的內容不從 Eventernote 讀取。"
           }
         }
       }
@@ -6930,94 +7777,6 @@
         }
       }
     },
-    "Every performer on Eventernote whose reading starts with %@, from its public pages." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、読みが「%@」で始まる出演者すべてです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上，读音以「%@」开头的全部艺人。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上，讀音以「%@」開頭的全部藝人。"
-          }
-        }
-      }
-    },
-    "Every performer on Eventernote, filed by the kana their reading starts with." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteの出演者すべてを、読みの最初の文字で分けています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部艺人，按读音的首个假名分类。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部藝人，依讀音的首個假名分類。"
-          }
-        }
-      }
-    },
-    "Every venue on Eventernote in %@, from its public pages." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、%@の会場すべてです。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上，位于%@的全部场馆。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上，位於%@的全部場館。"
-          }
-        }
-      }
-    },
-    "Every venue on Eventernote, filed by the prefecture it is in." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteの会場すべてを、所在する都道府県で分けています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部场馆，按所在都道府县分类。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernote 上的全部場館，依所在都道府縣分類。"
-          }
-        }
-      }
-    },
     "Everything already imported stays in your library, whichever account you name. Only where Eventrail reads next changes." : {
       "localizations" : {
         "ja" : {
@@ -7036,28 +7795,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無論你指定哪個帳號，已匯入的內容都會保留在資料庫中。改變的只是 Eventrail 下次讀取的來源。"
-          }
-        }
-      }
-    },
-    "Everything Eventernote lists for this date in Japan, earliest start first, from its public pages — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、日本でのこの日のイベントすべてを開演の早い順に表示します。Eventernoteには何も書き込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上列出的、日本当天的全部活动，按开演时间从早到晚排列——不会写回任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上列出的、日本當天的全部活動，按開演時間從早到晚排列——不會寫回任何內容。"
           }
         }
       }
@@ -7326,7 +8063,7 @@
         }
       }
     },
-    "Filter and Sort" : {
+    "Filter & Sort" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -7344,6 +8081,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "篩選與排序"
+          }
+        }
+      }
+    },
+    "Filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルター"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "筛选条件"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "篩選條件"
           }
         }
       }
@@ -7414,6 +8173,29 @@
         }
       }
     },
+    "Finished" : {
+      "comment" : "The Tickets screen's sort on Done: by when each round was finished.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完了日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成時間"
+          }
+        }
+      }
+    },
     "First choice won %lld of ^[%lld win](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -7432,6 +8214,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中選 %2$lld 次，其中第一志願 %1$lld 次"
+          }
+        }
+      }
+    },
+    "First Come" : {
+      "comment" : "How a ticket sale round sells: first come, first served (先着), as opposed to by lottery. A button naming a new round, and the rule beside each round on Settings › Ticket Rounds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先着"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先到先得"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先到先得"
+          }
+        }
+      }
+    },
+    "First Event" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一場活動"
           }
         }
       }
@@ -7548,24 +8375,24 @@
         }
       }
     },
-    "Follow a performer from their page to keep them here. It stays in your library and is never written back to Eventernote." : {
+    "Follow a performer from their page to keep them here." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "出演者のページからフォローすると、ここに保存できます。フォローはライブラリに保存され、Eventernoteには書き込まれません。"
+            "value" : "出演者のページからフォローすると、ここに保存できます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "从艺人页面关注他们，即可保存在这里。关注信息会留在你的资料库中，绝不会写回 Eventernote。"
+            "value" : "从艺人页面关注他们，即可保存在这里。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "從藝人頁面關注他們，即可儲存在這裡。關注資訊會留在你的資料庫中，絕不會寫回 Eventernote。"
+            "value" : "從藝人頁面關注他們，即可儲存在這裡。"
           }
         }
       }
@@ -7636,25 +8463,24 @@
         }
       }
     },
-    "For" : {
-      "comment" : "A field on the New Deadline sheet: which round of the ticket sale the deadline is for.",
+    "From" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "対象"
+            "value" : "開始日"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对应轮次"
+            "value" : "开始"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "對應輪次"
+            "value" : "開始"
           }
         }
       }
@@ -7721,28 +8547,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自 Eventernote 連結"
-          }
-        }
-      }
-    },
-    "From one show's end to the next one's start" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "終演から次の開演まで"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从上一场结束到下一场开演"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從上一場結束到下一場開演"
           }
         }
       }
@@ -8017,6 +8821,75 @@
         }
       }
     },
+    "Got Tickets and No Tickets can be picked once the sale opens." : {
+      "comment" : "Under the result chips of a first-come ticket sale the reader planned, while it has not opened yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「確保」と「確保できず」は発売開始後に選べます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“抢到了”和“没抢到”在开售后才能选择。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「搶到了」和「沒搶到」在開賣後才能選擇。"
+          }
+        }
+      }
+    },
+    "Group Members" : {
+      "comment" : "A menu item on a performer's page: say who is in this group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループのメンバー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合成員"
+          }
+        }
+      }
+    },
+    "Groups" : {
+      "comment" : "A section header on Performer Groups, and a card on a performer's page listing the groups they are in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "組合"
+          }
+        }
+      }
+    },
     "GSI Address Search" : {
       "localizations" : {
         "ja" : {
@@ -8039,24 +8912,47 @@
         }
       }
     },
-    "Halls placed while you were there keep the block or building they were given. Refresh Venue Locations once you are elsewhere, and Apple Maps is asked for them again." : {
+    "Hides its prefectures" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中国本土にいた間に決まった会場は、そのときの街区や建物の位置のままです。本土を出てから「会場の位置を更新」を行うと、Apple マップで改めて検索します。"
+            "value" : "都道府県を隠します"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在中国大陆期间定位的场馆，会保持当时得到的街区或建筑位置。离开大陆后点击「刷新场馆位置」，就会重新用 Apple 地图查询，得到准确定位。"
+            "value" : "收起其中的都道府县"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在中國大陸期間定位的場館，會保持當時得到的街區或建築位置。離開大陸後點擊「重新整理場館位置」，就會重新用 Apple 地圖查詢，得到準確定位。"
+            "value" : "收起其中的都道府縣"
+          }
+        }
+      }
+    },
+    "High %@ · Low %@" : {
+      "comment" : "On an event's weather card: the day's highest and lowest temperatures, each already with its degree sign.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高%1$@・最低%2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %1$@ · 最低 %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %1$@ · 最低 %2$@"
           }
         }
       }
@@ -8101,28 +8997,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高票價"
-          }
-        }
-      }
-    },
-    "Hokkaidō, Tōhoku, Kōshin and Hokuriku" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "北海道・東北・甲信・北陸"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "北海道、东北、甲信和北陆"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "北海道、東北、甲信和北陸"
           }
         }
       }
@@ -8347,6 +9221,52 @@
         }
       }
     },
+    "In Progress · %lld" : {
+      "comment" : "The Tickets screen's first half, with how many rounds are in progress.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中 · %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进行中 · %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中 · %lld"
+          }
+        }
+      }
+    },
+    "In Sale Order" : {
+      "comment" : "The heading over the rounds one event's sale runs, which can be moved into the order it runs them.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売順"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按发售顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按發售順序"
+          }
+        }
+      }
+    },
     "In the lottery" : {
       "localizations" : {
         "ja" : {
@@ -8365,6 +9285,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽選中"
+          }
+        }
+      }
+    },
+    "Include ticket spending" : {
+      "comment" : "A switch under the year in review picture: whether it also shows what the year's tickets cost.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケット代を含める"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含门票花费"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含門票花費"
           }
         }
       }
@@ -8392,6 +9335,29 @@
         }
       }
     },
+    "Issued %@" : {
+      "comment" : "The way a round came, on Tickets' Done: issued on a day, such as Nov 24.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 発券済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已出票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已出票"
+          }
+        }
+      }
+    },
     "It is the name in your Eventernote profile's address, after /users/." : {
       "localizations" : {
         "ja" : {
@@ -8410,6 +9376,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這是你的 Eventernote 個人資料網址中 /users/ 後面的名稱。"
+          }
+        }
+      }
+    },
+    "It will also be deleted from %@." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@からも削除されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也会从“%@”中删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也會從「%@」中刪除。"
           }
         }
       }
@@ -8454,6 +9442,74 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "提醒會停止，並移到「完成」。抽選輪次維持你記錄的結果。"
+          }
+        }
+      }
+    },
+    "Japan" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本"
+          }
+        }
+      }
+    },
+    "Japanese Place Names" : {
+      "comment" : "A switch in Settings › Locale, shown only in English: areas and prefectures written as Eventernote spells them (関東, 東京都) rather than in English.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地名を日本語で表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日语显示地名"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日文顯示地名"
+          }
+        }
+      }
+    },
+    "Japanese Ticket Names" : {
+      "comment" : "A switch on Settings › Locale, in English only: ticket sale rounds and seat classes as the ticket prints them — 最速先行抽選, S席 — rather than in English.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付名と席種を日本語で表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日语显示轮次和席位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以日文顯示輪次和席位"
           }
         }
       }
@@ -8700,8 +9756,31 @@
         }
       }
     },
+    "Last Event" : {
+      "comment" : "The last event the reader went to in a year that is over, on the year in review picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后一场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最後一場活動"
+          }
+        }
+      }
+    },
     "Later" : {
-      "comment" : "A header on Ticket To-Dos over the deadlines more than a week off.",
+      "comment" : "A header on Tickets over the rounds whose next date is more than a week off.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -8719,6 +9798,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "之後"
+          }
+        }
+      }
+    },
+    "Latest Event" : {
+      "comment" : "The newest event the reader went to in the year still running, on the year in review picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "直近のイベント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近一場活動"
           }
         }
       }
@@ -9032,6 +10134,29 @@
         }
       }
     },
+    "Location" : {
+      "comment" : "The filter sheet's heading over the site's areas, their prefectures and 海外.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地域"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地区"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地區"
+          }
+        }
+      }
+    },
     "Longest Event" : {
       "localizations" : {
         "ja" : {
@@ -9120,6 +10245,29 @@
         }
       }
     },
+    "Lost %@" : {
+      "comment" : "The way a round came, on Tickets' Done: lost on a day, such as Nov 20.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 落選"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 落选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 落選"
+          }
+        }
+      }
+    },
     "Lotteries" : {
       "localizations" : {
         "ja" : {
@@ -9184,6 +10332,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽選即將截止申請"
+          }
+        }
+      }
+    },
+    "Lottery applications open soon" : {
+      "comment" : "A notification's title, ahead of the moment a lottery round starts taking applications.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選の受付がまもなく始まります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选即将开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選即將開始申請"
           }
         }
       }
@@ -9528,28 +10699,6 @@
         }
       }
     },
-    "Marked" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更新しました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已标记"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已標記"
-          }
-        }
-      }
-    },
     "Marked as issued" : {
       "localizations" : {
         "ja" : {
@@ -9568,6 +10717,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已標記為已出票"
+          }
+        }
+      }
+    },
+    "Marked as lost" : {
+      "comment" : "The pill after a lottery is given Lost from Tickets, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落選にしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已标记为落选"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已標記為落選"
           }
         }
       }
@@ -9616,68 +10788,25 @@
         }
       }
     },
-    "Marking it issued stops the Ticket Pickup reminder too." : {
+    "Marked as won" : {
+      "comment" : "The pill after a lottery is given Won from Tickets, beside Undo.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "発券済みにすると発券開始のリマインダーも止まります。"
+            "value" : "当選にしました"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "标记为已出票后，取票提醒也会停止。"
+            "value" : "已标记为中选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "標記為已出票後，取票提醒也會停止。"
-          }
-        }
-      }
-    },
-    "Marking it paid stops the Payment Deadline reminder." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入金済みにすると入金締切のリマインダーは止まります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记为已付款后，付款截止提醒会停止。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標記為已付款後，付款截止提醒會停止。"
-          }
-        }
-      }
-    },
-    "Marking it paid stops the Payment Deadline reminder. Ticket Pickup keeps its alert until the ticket is issued." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入金済みにすると入金締切のリマインダーは止まります。発券開始の通知は、発券済みにするまで残ります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记为已付款后，付款截止提醒会停止。取票提醒会保留到出票为止。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標記為已付款後，付款截止提醒會停止。取票提醒會保留到出票為止。"
+            "value" : "已標記為中選"
           }
         }
       }
@@ -9790,6 +10919,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我的"
+          }
+        }
+      }
+    },
+    "Members" : {
+      "comment" : "A card on a group's performer page listing who the reader said is in the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メンバー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成员"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成員"
           }
         }
       }
@@ -9970,28 +11122,6 @@
         }
       }
     },
-    "Nagoya, Shizuoka, Gifu and Mie" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名古屋・静岡・岐阜・三重"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名古屋、静冈、岐阜和三重"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "名古屋、靜岡、岐阜和三重"
-          }
-        }
-      }
-    },
     "Name your Eventernote account to bring in the events you have already been to. Read only — no password, and nothing is written back." : {
       "localizations" : {
         "ja" : {
@@ -10010,6 +11140,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輸入你的 Eventernote 帳號，即可匯入已參加過的活動。僅限讀取——無需密碼，也不會寫回任何內容。"
+          }
+        }
+      }
+    },
+    "Needs You" : {
+      "comment" : "A header on Tickets over the rounds whose results are out, or whose payment is due within three days.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要対応"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要处理"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要處理"
           }
         }
       }
@@ -10170,6 +11323,52 @@
         }
       }
     },
+    "New Group" : {
+      "comment" : "The title of the sheet that picks which performer is a new group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいグループ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新組合"
+          }
+        }
+      }
+    },
+    "New Round" : {
+      "comment" : "The title of the alert naming a ticket sale round of the reader's own, such as a fan club presale.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい受付"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新輪次"
+          }
+        }
+      }
+    },
     "Newest First" : {
       "localizations" : {
         "ja" : {
@@ -10303,6 +11502,29 @@
         }
       }
     },
+    "Next Step" : {
+      "comment" : "The Tickets screen's sort on In Progress: by the next date each round asks for.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の段階"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一步"
+          }
+        }
+      }
+    },
     "Next: %@" : {
       "comment" : "On a paid ticket: what comes next. The argument is such as Pickup opens Thu, Nov 19 · 12:00.",
       "localizations" : {
@@ -10415,6 +11637,29 @@
         }
       }
     },
+    "No deadline yet" : {
+      "comment" : "On a won round's card on Tickets: no payment deadline is written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "締切未入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未填写截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未填寫截止"
+          }
+        }
+      }
+    },
     "No Event Selected" : {
       "comment" : "Title of what stands beside a list on an open iPhone Duo before an event is chosen.",
       "localizations" : {
@@ -10504,6 +11749,72 @@
         }
       }
     },
+    "No events match all three filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3つのフィルターすべてに該当するイベントはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有同时符合三个筛选条件的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有同時符合三個篩選條件的活動"
+          }
+        }
+      }
+    },
+    "No events match both filters" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "両方のフィルターに該当するイベントはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有同时符合两个筛选条件的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有同時符合兩個篩選條件的活動"
+          }
+        }
+      }
+    },
+    "No events match the filter" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フィルターに該当するイベントはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有符合筛选条件的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有符合篩選條件的活動"
+          }
+        }
+      }
+    },
     "No events published yet" : {
       "localizations" : {
         "ja" : {
@@ -10544,6 +11855,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有參加過的活動。"
+          }
+        }
+      }
+    },
+    "No Forecast Yet" : {
+      "comment" : "On an event's weather card, while the event is too far off to be forecast.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天気予報はまだありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无天气预报"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫無天氣預報"
+          }
+        }
+      }
+    },
+    "No groups yet. Add one with +, or with Group Members on a group's page." : {
+      "comment" : "Performer Groups with none kept.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループはまだありません。＋から、またはグループのページの「グループのメンバー」から追加できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有组合。点按 + 添加，或在组合页面中使用“组合成员”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有組合。點一下 + 新增，或在組合頁面中使用「組合成員」。"
           }
         }
       }
@@ -10614,28 +11971,6 @@
         }
       }
     },
-    "No Matching Events" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "該当するイベントはありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有符合条件的活动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有符合條件的活動"
-          }
-        }
-      }
-    },
     "No Past Events" : {
       "localizations" : {
         "ja" : {
@@ -10654,6 +11989,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有已結束的活動"
+          }
+        }
+      }
+    },
+    "No performer in your library matches." : {
+      "comment" : "Under New Group's list, when the search matches nobody billed in the library.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリに一致する出演者はいません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中没有匹配的艺人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫中沒有相符的藝人。"
           }
         }
       }
@@ -10681,28 +12039,6 @@
         }
       }
     },
-    "No published date matches the filter. Nothing has been removed — widen it to see the rest." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "絞り込みの条件に合う日程はありません。何も削除されていません。条件を広げると残りが表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有符合筛选条件的日程。没有删除任何内容，放宽条件即可看到其余日程。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有符合篩選條件的日程。沒有刪除任何內容，放寬條件即可看到其餘日程。"
-          }
-        }
-      }
-    },
     "No Result" : {
       "localizations" : {
         "ja" : {
@@ -10726,29 +12062,6 @@
       }
     },
     "No results day" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "発表日未設定"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未设公布日"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未設公布日"
-          }
-        }
-      }
-    },
-    "No Results Day" : {
-      "comment" : "A header on the Lotteries screen over the rounds with no results day written down.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -10815,6 +12128,28 @@
         }
       }
     },
+    "No Shows Nearby" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "近い日程の公演はありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有相近的场次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有相近的場次"
+          }
+        }
+      }
+    },
     "No Ticket" : {
       "localizations" : {
         "ja" : {
@@ -10855,6 +12190,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未購票"
+          }
+        }
+      }
+    },
+    "No Tickets" : {
+      "comment" : "How a first-come ticket sale the reader planned went: they didn't get tickets. The counterpart of Got Tickets.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確保できず"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没抢到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒搶到"
+          }
+        }
+      }
+    },
+    "No Tickets %@" : {
+      "comment" : "How a first-come ticket sale the reader planned went, on a finished round's row: no tickets, and the day it opened, such as Nov 20.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "確保できず %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没抢到 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒搶到 %@"
           }
         }
       }
@@ -10992,6 +12373,29 @@
         }
       }
     },
+    "Not a Group" : {
+      "comment" : "A swipe action on a suggested group on Performer Groups: turn the suggestion down, so it is not suggested again.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループではない"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是組合"
+          }
+        }
+      }
+    },
     "Not a Link" : {
       "comment" : "An alert's title: what was typed as the goods sale's notice is not a web link.",
       "localizations" : {
@@ -11034,6 +12438,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未公布"
+          }
+        }
+      }
+    },
+    "Not at This Event" : {
+      "comment" : "The heading over the rounds an event's sale doesn't run, which can be added back.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このイベントにはない受付"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本场没有的轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本場沒有的輪次"
+          }
+        }
+      }
+    },
+    "Not billed beside it in your library" : {
+      "comment" : "Under a member already kept for a group whom no event in the library bills beside it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリでは共演なし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中未曾同台"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫中未曾同台"
           }
         }
       }
@@ -11194,6 +12644,51 @@
         }
       }
     },
+    "Not paid by %@" : {
+      "comment" : "The way a round came, on Tickets' Done: its payment was not made by a day, such as Nov 12.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ までに未入金"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 前未付款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 前未付款"
+          }
+        }
+      }
+    },
+    "Not picked" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未選擇"
+          }
+        }
+      }
+    },
     "Not Placed" : {
       "localizations" : {
         "ja" : {
@@ -11282,29 +12777,6 @@
         }
       }
     },
-    "Not Won" : {
-      "comment" : "A header on the Lotteries screen over the decided rounds that were not won.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当選せず"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未中选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未中選"
-          }
-        }
-      }
-    },
     "Notes" : {
       "localizations" : {
         "ja" : {
@@ -11323,52 +12795,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "備註"
-          }
-        }
-      }
-    },
-    "Nothing Awaiting" : {
-      "comment" : "The Lotteries screen's first half when no round awaits a result.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結果待ちはありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有等待结果的抽选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有等待結果的抽選"
-          }
-        }
-      }
-    },
-    "Nothing Decided Yet" : {
-      "comment" : "The Lotteries screen's second half when no round has a result.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "まだ結果の出た抽選はありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还没有已出结果的抽选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還沒有已出結果的抽選"
           }
         }
       }
@@ -11395,24 +12821,47 @@
         }
       }
     },
-    "Nothing Eventernote found for this search falls within the filter. Widen it to see the rest." : {
+    "Nothing has been removed. Loosen one filter to see events again:" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この検索でEventernoteから見つかったイベントは、どれも絞り込みの条件に合いません。条件を広げると残りが表示されます。"
+            "value" : "何も削除されていません。フィルターをひとつ緩めると、イベントがまた表示されます："
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eventernote 为这次搜索找到的活动都不符合筛选条件。放宽条件即可看到其余活动。"
+            "value" : "没有删除任何内容。放宽一个筛选条件即可再次看到活动："
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eventernote 為這次搜尋找到的活動都不符合篩選條件。放寬條件即可看到其餘活動。"
+            "value" : "沒有刪除任何內容。放寬一個篩選條件即可再次看到活動："
+          }
+        }
+      }
+    },
+    "Nothing in Progress" : {
+      "comment" : "The Tickets screen's first half when no round is in progress.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "進行中のものはありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有进行中的项目"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有進行中的項目"
           }
         }
       }
@@ -11439,6 +12888,29 @@
         }
       }
     },
+    "Nothing in your library bills anyone beside %@ yet." : {
+      "comment" : "A group's member picker with no names to offer. %@ is the group's name as Eventernote bills it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブラリには、%@と一緒に出演した人がまだいません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "资料库中还没有与 %@ 一同出演的艺人。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料庫中還沒有與 %@ 一同出演的藝人。"
+          }
+        }
+      }
+    },
     "Nothing is erased" : {
       "localizations" : {
         "ja" : {
@@ -11461,28 +12933,6 @@
         }
       }
     },
-    "Nothing more will be said about this. Back to To Do brings back a reminder whose time is still ahead." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これ以上の通知はありません。未完了に戻すと、まだ先のリマインダーが再び有効になります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此项不会再有提醒。移回待办后，尚未到时间的提醒会恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此項不會再有提醒。移回待辦後，尚未到時間的提醒會恢復。"
-          }
-        }
-      }
-    },
     "Nothing of this kind is waiting." : {
       "localizations" : {
         "ja" : {
@@ -11501,28 +12951,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有這類待辦。"
-          }
-        }
-      }
-    },
-    "Nothing on this list falls within the filter. Widen it to see the rest." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このリストのイベントは、どれも絞り込みの条件に合いません。条件を広げると残りが表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此列表中的活动都不符合筛选条件。放宽条件即可看到其余活动。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此列表中的活動都不符合篩選條件。放寬條件即可看到其餘活動。"
           }
         }
       }
@@ -11589,28 +13017,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未舉行的活動均已收錄於 Eventernote。"
-          }
-        }
-      }
-    },
-    "Nothing to Do" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "やることはありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有待办"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沒有待辦"
           }
         }
       }
@@ -11699,6 +13105,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "往年的今天沒有你參加過的活動。"
+          }
+        }
+      }
+    },
+    "Notifications" : {
+      "comment" : "A Settings row opening the screen of every notification the app sends, and that screen's title.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
           }
         }
       }
@@ -11793,6 +13222,28 @@
         }
       }
     },
+    "Off" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
     "Official site" : {
       "localizations" : {
         "ja" : {
@@ -11833,6 +13284,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "離線 — 連線後將同步"
+          }
+        }
+      }
+    },
+    "Often Billed Together" : {
+      "comment" : "A section header on a group's member picker: the names billed beside the group on half its bills or more, likely its members.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よく一緒に出演"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "经常一同出演"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "經常一同出演"
           }
         }
       }
@@ -11925,6 +13399,29 @@
         }
       }
     },
+    "On %lld of its %lld bills" : {
+      "comment" : "Under a name on a group's member picker: how many of the group's events billed this name beside it, out of how many events billed the group.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld回中%1$lld回共演"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 场中同台 %1$lld 场"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld 場中同台 %1$lld 場"
+          }
+        }
+      }
+    },
     "On now" : {
       "localizations" : {
         "ja" : {
@@ -11943,6 +13440,167 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "演出中"
+          }
+        }
+      }
+    },
+    "On Sale" : {
+      "comment" : "When a first-come ticket sale opens (発売開始): a section title on a round's page, and the line over a round on the Me tab's Tickets card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発売開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開賣"
+          }
+        }
+      }
+    },
+    "On sale %@" : {
+      "comment" : "When a first-come ticket sale opens. The argument is a date, with a time where one was written, such as Nov 20, 10:00.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 発売"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開賣"
+          }
+        }
+      }
+    },
+    "On sale %@ — record it" : {
+      "comment" : "A date line on a Tickets card: the first-come sale opened at this moment, and the reader should record whether they got tickets. The argument is a date and time, such as Fri, Nov 20 · 10:00.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 発売 — 結果を記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开售 — 记录结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開賣 — 記錄結果"
+          }
+        }
+      }
+    },
+    "On Sale Now" : {
+      "comment" : "A Tickets card's badge: a first-come ticket sale the reader planned is open; they record whether they got tickets.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発売中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在發售"
+          }
+        }
+      }
+    },
+    "On sale since %@" : {
+      "comment" : "How long a first-come ticket sale the reader planned has been open. The argument is a short date, such as Nov 20.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ から発売中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 起发售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 起發售"
+          }
+        }
+      }
+    },
+    "On Sale Soon" : {
+      "comment" : "A Tickets card's badge: a first-come ticket sale the reader plans to join, not open yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発売前"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即将开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即將開賣"
+          }
+        }
+      }
+    },
+    "On sale today" : {
+      "comment" : "How long a first-come ticket sale the reader planned has been open: it opened today.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本日発売"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天開賣"
           }
         }
       }
@@ -11966,28 +13624,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "那年今日"
-          }
-        }
-      }
-    },
-    "One entry for each lottery applied to — the choices ranked and how it went." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "応募した抽選ごとに1件。希望順と結果を記録できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次抽选记一条——按志愿顺序，并记下结果。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次抽選記一筆——依志願順序，並記下結果。"
           }
         }
       }
@@ -12080,24 +13716,24 @@
         }
       }
     },
-    "Only while Refine with OpenStreetMap is on. Narrows a block to its building, and in mainland China places halls outside Japan and the mainland." : {
+    "Only while Refine with OpenStreetMap is on. Places the building." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「OpenStreetMap で位置を絞り込む」がオンのときだけ使います。街区から建物まで絞り込み、中国本土では日本・中国本土以外の会場の位置も特定します。"
+            "value" : "「OpenStreetMap で位置を絞り込む」がオンのときだけ使います。建物の位置を示します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "仅在开启「用 OpenStreetMap 细化位置」时使用。从街区细化到建筑；在中国大陆时，也用它定位日本和中国大陆以外的场馆。"
+            "value" : "仅在开启「用 OpenStreetMap 细化位置」时使用，定位到建筑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "僅在開啟「用 OpenStreetMap 細化位置」時使用。從街區細化到建築；在中國大陸時，也用它定位日本和中國大陸以外的場館。"
+            "value" : "僅在開啟「用 OpenStreetMap 細化位置」時使用，定位到建築。"
           }
         }
       }
@@ -12121,6 +13757,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開 %@"
+          }
+        }
+      }
+    },
+    "Open Application Page" : {
+      "comment" : "A button on a lottery round's card on Tickets: opens the web page it is applied for on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込ページを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开申请页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開申請頁面"
+          }
+        }
+      }
+    },
+    "Open each event on Eventernote and tap 参加する; it leaves this list the next time your account is read." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各イベントをEventernoteで開いて「参加する」をタップしてください。次にアカウントを読み込んだときにこのリストから外れます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Eventernote 打开各场活动并轻点「参加する」；账号下次读取后，该活动即从本列表移除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在 Eventernote 打開各場活動並輕點「参加する」；帳號下次讀取後，該活動即從本列表移除。"
           }
         }
       }
@@ -12194,7 +13875,7 @@
       }
     },
     "Open Page" : {
-      "comment" : "A button under a notification: opens the web page the reader kept for paying or picking up a ticket.",
+      "comment" : "A button under a notification, and on a ticket round's page: opens the web page the reader kept for the round — where it is applied for or bought, or where the ticket won is paid for or picked up.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -12235,6 +13916,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開藝人"
+          }
+        }
+      }
+    },
+    "Open Sale Page" : {
+      "comment" : "A button on a first-come round's card on Tickets: opens the web page its tickets are bought on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売ページを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开购票页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開購票頁面"
           }
         }
       }
@@ -12302,6 +14006,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開場館"
+          }
+        }
+      }
+    },
+    "Opens %@" : {
+      "comment" : "On a lottery round's card on Ticket Details: when it starts taking applications. The argument is a date, with a time where one was written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 受付開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 开始申请"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 開始申請"
           }
         }
       }
@@ -12641,28 +14368,6 @@
         }
       }
     },
-    "Osaka, Kyoto, Kobe and around" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大阪・京都・神戸と周辺"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大阪、京都、神户及周边"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "大阪、京都、神戶及周邊"
-          }
-        }
-      }
-    },
     "Other seat" : {
       "localizations" : {
         "ja" : {
@@ -12681,6 +14386,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他票種"
+          }
+        }
+      }
+    },
+    "Other Show" : {
+      "comment" : "A round's result on one of its shows when it was won with a choice for another of them.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別公演"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他场次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他場次"
+          }
+        }
+      }
+    },
+    "Others" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
           }
         }
       }
@@ -12707,25 +14457,48 @@
         }
       }
     },
-    "Out — record it" : {
-      "comment" : "In a lottery round's card, under Results: the results day has come and no result is written down.",
+    "Out since %@" : {
+      "comment" : "On a round's card on Tickets: its results came out on a day, such as Nov 27.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "発表済み — 記録を"
+            "value" : "%@ 発表済み"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已公布 — 记下吧"
+            "value" : "%@ 已公布"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已公布 — 記下吧"
+            "value" : "%@ 已公布"
+          }
+        }
+      }
+    },
+    "Out today" : {
+      "comment" : "On a round's card on Tickets: its results come out today.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本日発表"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天公布"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今天公布"
           }
         }
       }
@@ -12863,6 +14636,29 @@
         }
       }
     },
+    "Overview Changes" : {
+      "comment" : "Title of the page showing, line by line, how an event's overview (概要) was rewritten since the reader last looked.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概要の変更点"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概览变更"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概覽變更"
+          }
+        }
+      }
+    },
     "Page" : {
       "comment" : "A section on the New Deadline sheet: the web page for the order.",
       "localizations" : {
@@ -12909,6 +14705,52 @@
         }
       }
     },
+    "Paid %@" : {
+      "comment" : "The way a round came, on Tickets' Done: paid on a day, such as Nov 5.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 入金済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已付款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已付款"
+          }
+        }
+      }
+    },
+    "Paid by Card" : {
+      "comment" : "A button on a won round's card: the ticket was charged to a card as it was won, so nothing is left to pay.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カード決済済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刷卡支付"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刷卡付款"
+          }
+        }
+      }
+    },
     "Part of your library could not be read and was set aside. Restore a backup, or update the app." : {
       "localizations" : {
         "ja" : {
@@ -12927,6 +14769,117 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料庫的一部分無法讀取，已另行保存。請從備份恢復，或更新 App。"
+          }
+        }
+      }
+    },
+    "Partly picked" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一部選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分选择"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分選擇"
+          }
+        }
+      }
+    },
+    "Pass" : {
+      "comment" : "A chip on a lottery choice: the choice is for every show the round is for — a pass.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通し券"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票"
+          }
+        }
+      }
+    },
+    "Pass Cost" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通し券の料金"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票票价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票票價"
+          }
+        }
+      }
+    },
+    "Pass for ^[%lld show](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld公演の通し券"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 场通票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 場通票"
+          }
+        }
+      }
+    },
+    "Pass · %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通し券・%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票 · %@"
           }
         }
       }
@@ -13044,7 +14997,7 @@
       }
     },
     "Pay" : {
-      "comment" : "A filter chip on Ticket To-Dos: the deadlines to pay by.",
+      "comment" : "A filter chip on Tickets: the rounds won with a payment to make.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -13158,6 +15111,29 @@
         }
       }
     },
+    "Payment deadline not written" : {
+      "comment" : "A line on a won round's card on Tickets with no payment deadline written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入金締切は未入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未填写付款截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未填寫付款截止"
+          }
+        }
+      }
+    },
     "Pending" : {
       "localizations" : {
         "ja" : {
@@ -13176,6 +15152,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "等待結果"
+          }
+        }
+      }
+    },
+    "Performer" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人"
+          }
+        }
+      }
+    },
+    "Performer Groups" : {
+      "comment" : "A Settings row and the title of its screen: the groups the reader has said who is in (a band and its voice actors), so a group and its members are not counted twice.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者グループ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人組合"
           }
         }
       }
@@ -13290,6 +15311,29 @@
         }
       }
     },
+    "Pick Suggested" : {
+      "comment" : "A button on a group's member picker that picks the names under Often Billed Together.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候補を選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择推荐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇推薦"
+          }
+        }
+      }
+    },
     "Pick the ones you went to" : {
       "localizations" : {
         "ja" : {
@@ -13313,7 +15357,7 @@
       }
     },
     "Pick Up" : {
-      "comment" : "A filter chip on Ticket To-Dos: the tickets to pick up.",
+      "comment" : "A filter chip on Tickets: the tickets to pick up.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -13380,24 +15424,24 @@
         }
       }
     },
-    "Pick where the ticket stands. Each step you reach stops its notification — the same as in Ticket To-Dos." : {
+    "Picked" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "チケットの状況を選んでください。進めた段階の通知は、チケットToDoと同じように止まります。"
+            "value" : "選択済み"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择这张票目前的进度。到达的每一步都会停止对应的通知，与“票务待办”相同。"
+            "value" : "已选择"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "選擇這張票目前的進度。到達的每一步都會停止對應的通知，與「票務待辦」相同。"
+            "value" : "已選擇"
           }
         }
       }
@@ -13443,6 +15487,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "計劃中"
+          }
+        }
+      }
+    },
+    "Point the camera at the page's QR code." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページのQRコードにカメラを向けてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把相机对准页面的二维码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將相機對準頁面的 QR Code。"
           }
         }
       }
@@ -13760,6 +15826,29 @@
         }
       }
     },
+    "Read a QR Code" : {
+      "comment" : "An accessibility label: the button beside a link's field that reads the link off a QR code, with the camera or from a picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QRコードから読み取る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取二维码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取 QR Code"
+          }
+        }
+      }
+    },
     "Reading their events…" : {
       "localizations" : {
         "ja" : {
@@ -13778,6 +15867,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在讀取其活動…"
+          }
+        }
+      }
+    },
+    "Reading these venues from Eventernote…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernoteで会場を確認しています…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在从 Eventernote 读取这些场馆…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在從 Eventernote 讀取這些場館…"
           }
         }
       }
@@ -13844,6 +15955,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最近"
+          }
+        }
+      }
+    },
+    "Record" : {
+      "comment" : "A button on the Tickets card on the Me tab: gives a lottery round whose results are out its result.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄"
+          }
+        }
+      }
+    },
+    "Record Result" : {
+      "comment" : "VoiceOver label for the Record button on the Tickets card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果を記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录结果"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄結果"
           }
         }
       }
@@ -13980,6 +16137,28 @@
         }
       }
     },
+    "Refresh Venue Locations to ask Apple Maps again." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「会場の位置を更新」を行うと、Apple マップで改めて検索します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击「刷新场馆位置」，重新用 Apple 地图查询。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "點擊「重新整理場館位置」，重新用 Apple 地圖查詢。"
+          }
+        }
+      }
+    },
     "Refreshed %@" : {
       "localizations" : {
         "ja" : {
@@ -13998,6 +16177,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新整理於 %@"
+          }
+        }
+      }
+    },
+    "Refreshed just now" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "たった今更新"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刚刚刷新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剛剛重新整理"
           }
         }
       }
@@ -14086,6 +16287,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除「%@」"
           }
         }
       }
@@ -14311,6 +16534,29 @@
         }
       }
     },
+    "Removed: %@" : {
+      "comment" : "VoiceOver: a line of an event's overview that was taken out.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除：%@"
+          }
+        }
+      }
+    },
     "Report a Problem" : {
       "localizations" : {
         "ja" : {
@@ -14329,6 +16575,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回報問題"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リセット"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重設"
           }
         }
       }
@@ -14467,7 +16735,7 @@
       }
     },
     "Results" : {
-      "comment" : "Small capitals in a lottery round's card, over where its results stand.",
+      "comment" : "A filter chip and a step on Tickets: the lottery rounds waiting on their results.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -14555,30 +16823,9 @@
         }
       }
     },
-    "Results come from publicly accessible event pages. Nothing you tag here is written back to Eventernote." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "検索結果は公開されているイベントページから取得します。ここで付けた情報はEventernoteに書き込まれません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "结果来自公开可访问的活动页面。你在这里标记的任何内容都不会写回 Eventernote。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結果來自公開可存取的活動頁面。你在這裡標記的任何內容都不會寫回 Eventernote。"
-          }
-        }
-      }
-    },
     "Results Day" : {
       "comment" : "The Lotteries screen's sort: by the day a lottery's results are announced.",
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -14600,8 +16847,32 @@
         }
       }
     },
+    "Results day not announced" : {
+      "comment" : "A line on a round's card on Tickets with no results day written.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発表日未定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公布日未定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公布日未定"
+          }
+        }
+      }
+    },
     "Results out" : {
       "comment" : "On the Lotteries card on the Me tab: a round's results day has come and nothing is written down.",
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -14642,6 +16913,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已公布結果"
+          }
+        }
+      }
+    },
+    "Results out %@ — record it" : {
+      "comment" : "A line on a round's card on Tickets: the results came out and no result is written. The argument is a day and time.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 発表済み — 記録を"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已公布 — 记下吧"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已公布 — 記下吧"
           }
         }
       }
@@ -14690,6 +16984,75 @@
         }
       }
     },
+    "Rounds for This Event" : {
+      "comment" : "The title of the list of rounds one event's sale runs, which the reader sets for that event alone.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このイベントの受付"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本场的轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本場的輪次"
+          }
+        }
+      }
+    },
+    "Rounds lost, and tickets paid for or issued, gather here until their event is over." : {
+      "comment" : "The Tickets screen's second half when nothing is done.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落選した抽選や、入金済み・発券済みのチケットは、イベントが終わるまでここに集まります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落选的抽选，以及已付款或已出票的门票，会集中在这里，直到活动结束。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落選的抽選，以及已付款或已出票的門票，會集中在這裡，直到活動結束。"
+          }
+        }
+      }
+    },
+    "Rounds lost, and tickets paid for or issued, gather here." : {
+      "comment" : "The Tickets screen's second half when nothing is done, with the past shown.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落選した抽選や、入金済み・発券済みのチケットはここに集まります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落选的抽选，以及已付款或已出票的门票，会集中在这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落選的抽選，以及已付款或已出票的門票，會集中在這裡。"
+          }
+        }
+      }
+    },
     "Rounds to Win" : {
       "localizations" : {
         "ja" : {
@@ -14712,8 +17075,32 @@
         }
       }
     },
+    "Rounds you enter for an upcoming event follow here from their results to the ticket in hand." : {
+      "comment" : "The Tickets card on the Me tab when nothing is in progress.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今後のイベントに応募した抽選は、結果発表からチケットを手にするまでここに表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为即将举行的活动参加的抽选会显示在这里，从公布结果一直到拿到票。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為即將舉行的活動參加的抽選會顯示在這裡，從公布結果一直到拿到票。"
+          }
+        }
+      }
+    },
     "Rounds you enter for an upcoming event wait here for their results." : {
       "comment" : "The Lotteries card on the Me tab, and the Lotteries screen, when nothing is waiting.",
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -14731,50 +17118,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "為即將舉行的活動參加的抽選會在這裡等待結果。"
-          }
-        }
-      }
-    },
-    "Rounds you record as won or lost gather here until their event is over." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当選・落選を記録した抽選は、イベントが終わるまでここに集まります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "记为中选或落选的抽选会集中在这里，直到活动结束。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記為中選或落選的抽選會集中在這裡，直到活動結束。"
-          }
-        }
-      }
-    },
-    "Rounds you record as won or lost gather here." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当選・落選を記録した抽選はここに集まります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "记为中选或落选的抽选会集中在这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記為中選或落選的抽選會集中在這裡。"
           }
         }
       }
@@ -14842,6 +17185,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場販資訊"
+          }
+        }
+      }
+    },
+    "Sale Opening Alert" : {
+      "comment" : "A Settings row: how long before a lottery starts taking applications, or a first-come ticket sale opens, its notification comes.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付開始の通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开售提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開賣提醒"
+          }
+        }
+      }
+    },
+    "Sale Page" : {
+      "comment" : "A section title on a first-come round's page: the web page its tickets are bought on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売ページ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购票页面"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購票頁面"
           }
         }
       }
@@ -15178,28 +17567,6 @@
         }
       }
     },
-    "Searching public Eventernote pages" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Eventernoteの公開ページを検索中"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在搜索公开的 Eventernote 页面"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在搜尋公開的 Eventernote 頁面"
-          }
-        }
-      }
-    },
     "Seat" : {
       "localizations" : {
         "ja" : {
@@ -15306,29 +17673,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "座位圖"
-          }
-        }
-      }
-    },
-    "Seats" : {
-      "comment" : "Small capitals in a lottery round's card, over the seats applied for.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "席種"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "座位"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "座位"
           }
         }
       }
@@ -15799,12 +18143,12 @@
       }
     },
     "Show Past" : {
-      "comment" : "A switch in the Lotteries screen's menu: also show the lottery rounds of events that are over.",
+      "comment" : "A switch in the Tickets screen's menu on Done: also show the rounds of events that are over.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "過去の抽選を表示"
+            "value" : "終了したものも表示"
           }
         },
         "zh-Hans" : {
@@ -15887,24 +18231,46 @@
         }
       }
     },
-    "Shown by name until one of the three finds it." : {
+    "Shows" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "見つかるまで会場名のみを表示します。"
+            "value" : "公演"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找到之前只显示场馆名称。"
+            "value" : "场次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "找到之前只顯示場館名稱。"
+            "value" : "場次"
+          }
+        }
+      }
+    },
+    "Shows its prefectures" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都道府県を表示します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开其中的都道府县"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開其中的都道府縣"
           }
         }
       }
@@ -16019,6 +18385,74 @@
         }
       }
     },
+    "Shows what was rewritten" : {
+      "comment" : "VoiceOver hint on the overview row of the card saying what changed on an event.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き換えられた箇所を表示します"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示改写的内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示改寫的內容"
+          }
+        }
+      }
+    },
+    "Shows within three months that bill the same performers or are at the same hall, from My Events and Following." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイイベントとフォロー中から、3か月以内で同じ出演者または同じ会場の公演が表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这里列出行程和关注中三个月内、演出者或场馆相同的场次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這裡列出行程和關注中三個月內、演出者或場館相同的場次。"
+          }
+        }
+      }
+    },
+    "Shows · %@" : {
+      "comment" : "A round's card: the shows its choices are for — “Shows · Tokyo / Osaka”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公演・%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场次 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場次 · %@"
+          }
+        }
+      }
+    },
     "Sign in to iCloud to sync" : {
       "localizations" : {
         "ja" : {
@@ -16037,28 +18471,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登入 iCloud 以同步"
-          }
-        }
-      }
-    },
-    "Since %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@年から"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自 %@ 年起"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自 %@ 年起"
           }
         }
       }
@@ -16151,6 +18563,28 @@
         }
       }
     },
+    "Sort By" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "並べ替え"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排序方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排序方式"
+          }
+        }
+      }
+    },
     "Sort events" : {
       "localizations" : {
         "ja" : {
@@ -16173,25 +18607,47 @@
         }
       }
     },
-    "Sort lotteries" : {
-      "comment" : "VoiceOver label for the sort menu at the foot of the Lotteries screen.",
+    "Sort tickets" : {
+      "comment" : "VoiceOver label for the sort menu at the foot of the Tickets screen.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "抽選を並べ替え"
+            "value" : "チケットを並べ替え"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "排序抽选"
+            "value" : "排序门票"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "排序抽選"
+            "value" : "排序門票"
+          }
+        }
+      }
+    },
+    "Sorted by %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@順"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按%@排序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依%@排序"
           }
         }
       }
@@ -16214,6 +18670,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub 源代碼"
+          }
+        }
+      }
+    },
+    "Star" : {
+      "comment" : "A button: puts a followed performer first on Following.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スターを付ける"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加上星號"
+          }
+        }
+      }
+    },
+    "Starred" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スター付き"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加星號"
           }
         }
       }
@@ -16419,28 +18920,6 @@
         }
       }
     },
-    "Steps you mark as paid or issued gather here." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入金済み・発券済みにした項目がここに集まります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标记为已付款或已出票的项目会集中在这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標記為已付款或已出票的項目會集中在這裡。"
-          }
-        }
-      }
-    },
     "Stop following" : {
       "localizations" : {
         "ja" : {
@@ -16553,6 +19032,29 @@
         }
       }
     },
+    "Suggested" : {
+      "comment" : "A section header on Performer Groups: groups the library's bills look to hold, for the reader to confirm.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "おすすめ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建议"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "建議"
+          }
+        }
+      }
+    },
     "Suggestions" : {
       "localizations" : {
         "ja" : {
@@ -16571,28 +19073,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "建議"
-          }
-        }
-      }
-    },
-    "Swipe a row to move it back to To Do — its reminders come back for any time still ahead." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "行をスワイプすると未完了に戻せます。まだ先のリマインダーは再び有効になります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻扫一行可将其移回待办，尚未到时间的提醒会恢复。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "滑動一列可將其移回待辦，尚未到時間的提醒會恢復。"
           }
         }
       }
@@ -16705,6 +19185,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "輕點即可在鎖定畫面上開始倒數計時。"
+          }
+        }
+      }
+    },
+    "TBA" : {
+      "comment" : "An event row's time, where no start has been published yet: To Be Announced, kept short to fit beside the day.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間未定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间待定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間待定"
           }
         }
       }
@@ -16929,28 +19432,6 @@
         }
       }
     },
-    "The events most recently added to Eventernote, newest first, from its public pages — some already past, added late. Nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公開されているEventernoteページから、最近登録されたイベントを新しい順に表示します。あとから登録された、すでに終わったイベントも含まれます。Eventernoteには何も書き込みません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "来自公开可访问的 Eventernote 页面、最近添加的活动，最新的在前——其中也有事后补登的已结束活动。不会写回任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "來自公開可存取的 Eventernote 頁面、最近新增的活動，最新的在前——其中也有事後補登的已結束活動。不會寫回任何內容。"
-          }
-        }
-      }
-    },
     "The latest %lld on Eventernote" : {
       "localizations" : {
         "ja" : {
@@ -16973,46 +19454,71 @@
         }
       }
     },
-    "The performers most recently added to Eventernote, from its public pages." : {
+    "The names billed beside it most often are picked. Check them, then tap Done." : {
+      "comment" : "On a group's member picker, when it opens with its likely members already picked.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公開されているEventernoteページに掲載された、最近追加された出演者です。"
+            "value" : "よく一緒に出演している名前を選択済みです。確認して「完了」をタップしてください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公开可访问的 Eventernote 页面上最近加入的艺人。"
+            "value" : "已选中最常一同出演的名字。确认后点按“完成”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "公開可存取的 Eventernote 頁面上最近加入的藝人。"
+            "value" : "已選取最常一同出演的名稱。確認後點一下「完成」。"
           }
         }
       }
     },
-    "The play guide’s page for this order, if you want it one tap away. It opens in your browser." : {
+    "The page was last edited %@." : {
+      "comment" : "At the foot of an event's sheet, after when it was read. %@ is how long ago, such as \"2 years ago\".",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "この申込のプレイガイドのページを入れておくと、ワンタップで開けます。ブラウザで開きます。"
+            "value" : "ページの最終編集：%@。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可填入售票平台上这笔订单的页面，方便一键打开。会在浏览器中打开。"
+            "value" : "页面最后编辑于 %@。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可填入售票平台上這筆訂單的頁面，方便一鍵打開。會在瀏覽器中打開。"
+            "value" : "頁面最後編輯於 %@。"
+          }
+        }
+      }
+    },
+    "The page was last edited by %@ %@." : {
+      "comment" : "At the foot of an event's sheet, after when it was read. The first %@ is the Eventernote member's handle, the second how long ago, such as \"2 years ago\".",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページは %@ が %@ に最終編集しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面最后由 %@ 编辑于 %@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頁面最後由 %@ 編輯於 %@。"
           }
         }
       }
@@ -17239,7 +19745,7 @@
       }
     },
     "This Week" : {
-      "comment" : "A header on Ticket To-Dos over the deadlines within seven days.",
+      "comment" : "A header on Tickets over the rounds whose next date is within seven days.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -17351,6 +19857,29 @@
         }
       }
     },
+    "Ticket Rounds" : {
+      "comment" : "A Settings row and the title of its screen: the rounds a ticket sale runs through (lotteries, first-come sales), including ones the reader named themselves, in sale order.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付の種類"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票务轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "票務輪次"
+          }
+        }
+      }
+    },
     "Ticket Spending" : {
       "localizations" : {
         "ja" : {
@@ -17414,29 +19943,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "票根"
-          }
-        }
-      }
-    },
-    "Ticket To-Dos" : {
-      "comment" : "The card on the Me tab and the screen behind it: deadlines to apply, pay and pick up tickets.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "チケットToDo"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "票务待办"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "票務待辦"
           }
         }
       }
@@ -17507,6 +20013,58 @@
         }
       }
     },
+    "Tickets go on sale soon" : {
+      "comment" : "A notification's title, ahead of the moment a first-come ticket sale opens.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まもなく発売開始"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "门票即将开售"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "門票即將開賣"
+          }
+        }
+      }
+    },
+    "tickets.title" : {
+      "comment" : "The Tickets card on the Me tab and the screen behind it: every lottery round and ticket from its entry to the ticket in hand.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tickets"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケット"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "门票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "門票"
+          }
+        }
+      }
+    },
     "Time" : {
       "localizations" : {
         "ja" : {
@@ -17547,28 +20105,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活動時長"
-          }
-        }
-      }
-    },
-    "Time to be announced" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時間未定"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时间待定"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時間待定"
           }
         }
       }
@@ -17707,25 +20243,24 @@
         }
       }
     },
-    "To Do" : {
-      "comment" : "The first half of the Ticket To-Dos screen.",
+    "To" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "未完了"
+            "value" : "終了日"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "待办"
+            "value" : "结束"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "待辦"
+            "value" : "結束"
           }
         }
       }
@@ -17752,24 +20287,24 @@
         }
       }
     },
-    "Try again with a picture that shows the set list's QR code clearly." : {
+    "Try again with a picture that shows the page's QR code clearly." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "セットリストのQRコードがはっきり写った写真でもう一度お試しください。"
+            "value" : "ページのQRコードがはっきり写った写真でもう一度お試しください。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请用一张能清楚看到歌单二维码的照片再试一次。"
+            "value" : "请用一张能清楚看到页面二维码的照片再试一次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請用一張能清楚看到歌單 QR Code 的照片再試一次。"
+            "value" : "請用一張能清楚看到頁面 QR Code 的照片再試一次。"
           }
         }
       }
@@ -17792,28 +20327,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "東海"
-          }
-        }
-      }
-    },
-    "Tokyo and the six prefectures around it" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "東京と周辺6県"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "东京及周边六县"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "東京及周邊六縣"
           }
         }
       }
@@ -18012,6 +20525,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重試"
+          }
+        }
+      }
+    },
+    "Try again with a picture that shows the set list's QR code clearly." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セットリストのQRコードがはっきり写った写真でもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请用一张能清楚看到歌单二维码的照片再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請用一張能清楚看到歌單 QR Code 的照片再試一次。"
           }
         }
       }
@@ -18254,6 +20789,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未填寫"
+          }
+        }
+      }
+    },
+    "Unstar" : {
+      "comment" : "A button: puts a starred performer back among the rest on Following.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スターを外す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消星标"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除星號"
           }
         }
       }
@@ -18523,28 +21081,6 @@
         }
       }
     },
-    "Venue details and events come from publicly accessible Eventernote pages. The map is drawn from the published address — nothing is written back." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "会場情報とイベントは公開されているEventernoteページから取得します。地図は公開住所をもとに表示し、情報を書き戻すことはありません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "场馆详情和活动来自公开可访问的 Eventernote 页面。地图根据已发布的地址绘制——不会写回任何内容。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "場館詳情和活動來自公開可存取的 Eventernote 頁面。地圖根據已發布的地址繪製——不會寫回任何內容。"
-          }
-        }
-      }
-    },
     "Venue Locations" : {
       "localizations" : {
         "ja" : {
@@ -18567,6 +21103,28 @@
         }
       }
     },
+    "Venue Map" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会場マップ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场馆地图"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場館地圖"
+          }
+        }
+      }
+    },
     "Venue map" : {
       "localizations" : {
         "ja" : {
@@ -18585,6 +21143,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場館地圖"
+          }
+        }
+      }
+    },
+    "Venue name" : {
+      "comment" : "The prompt in the field that narrows a prefecture's venues by name.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会場名"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场馆名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場館名稱"
           }
         }
       }
@@ -18763,6 +21344,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原為：%@"
+          }
+        }
+      }
+    },
+    "Weather Not Available" : {
+      "comment" : "On an event's weather card, where the forecast could not be had.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "天気を表示できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂时无法显示天气"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫時無法顯示天氣"
           }
         }
       }
@@ -19011,6 +21615,75 @@
         }
       }
     },
+    "Which one is the group?" : {
+      "comment" : "A section header on New Group, over the performers billed in the library.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どれがグループですか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪一个是组合？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "哪一個是組合？"
+          }
+        }
+      }
+    },
+    "Which page is it?" : {
+      "comment" : "A dialog's title, where a picture held several QR codes: which link is the round's application or sale page.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "どのページですか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是哪个页面？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是哪個頁面？"
+          }
+        }
+      }
+    },
+    "Who is in %@?" : {
+      "comment" : "The heading of a group's member picker. %@ is the group's name as Eventernote bills it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@のメンバーは？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的成员有谁？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的成員有誰？"
+          }
+        }
+      }
+    },
     "Why This Setting" : {
       "localizations" : {
         "ja" : {
@@ -19029,6 +21702,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "為什麼需要這項設定"
+          }
+        }
+      }
+    },
+    "Widen to %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に広げる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放宽至%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放寬至%@"
           }
         }
       }
@@ -19073,6 +21768,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中選"
+          }
+        }
+      }
+    },
+    "Won · Pay" : {
+      "comment" : "A round's badge on Tickets: won, with no payment deadline written yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当選 · 入金"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中选 · 付款"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中選 · 付款"
           }
         }
       }
@@ -19161,6 +21879,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "年份"
+          }
+        }
+      }
+    },
+    "Year in Review" : {
+      "comment" : "A picture summing up one year of the reader's events, like “2026 / Year in Review”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年間まとめ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度回顾"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年度回顧"
           }
         }
       }
@@ -19271,6 +22012,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這場活動已經沒有門票了，座位和票價將不再顯示。"
+          }
+        }
+      }
+    },
+    "Your %@ as one picture, to save or share" : {
+      "comment" : "Under Year in Review on the Event Passport. The variable is a year, such as 2026.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@年を1枚の画像にまとめて保存・共有"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 %@ 年做成一张长图，可保存或分享"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將 %@ 年做成一張長圖，可儲存或分享"
           }
         }
       }
@@ -19429,24 +22193,24 @@
         }
       }
     },
-    "Your notes, seats and costs stay on this device and, with iCloud Sync on, in your own iCloud — there is no Eventrail server. Event details are read from Eventernote's public pages and never written back; Eventrail is not affiliated with Eventernote. Venues are placed by Apple Maps, the address search of the Geospatial Information Authority of Japan (国土地理院) and OpenStreetMap — © OpenStreetMap contributors, ODbL. Exchange rates are the central banks' reference rates, as Frankfurter publishes them." : {
+    "Your notes, seats and costs stay on this device and, with iCloud Sync on, in your own iCloud — there is no Eventrail server. Event details are read from Eventernote's public pages and never written back; Eventrail is not affiliated with Eventernote. Venues are placed by Apple Maps, the address search of the Geospatial Information Authority of Japan (国土地理院) and OpenStreetMap — © OpenStreetMap contributors, ODbL. Exchange rates are the central banks' reference rates, as Frankfurter publishes them. The weather at an event's hall is Apple Weather's forecast." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メモ、座席、料金はこのデバイスに保存され、iCloud同期をオンにすると自分のiCloudにも保存されます。Eventrailのサーバーはありません。イベント情報はEventernoteの公開ページから取得し、書き戻すことはありません。EventrailはEventernoteと提携していません。会場の位置はAppleマップ、国土地理院の住所検索、OpenStreetMapで特定しています — © OpenStreetMap contributors, ODbL。為替レートは各国の中央銀行の参照レートで、Frankfurterが公開しているものです。"
+            "value" : "メモ、座席、料金はこのデバイスに保存され、iCloud同期をオンにすると自分のiCloudにも保存されます。Eventrailのサーバーはありません。イベント情報はEventernoteの公開ページから取得し、書き戻すことはありません。EventrailはEventernoteと提携していません。会場の位置はAppleマップ、国土地理院の住所検索、OpenStreetMapで特定しています — © OpenStreetMap contributors, ODbL。為替レートは各国の中央銀行の参照レートで、Frankfurterが公開しているものです。会場の天気はApple Weatherの予報です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的备注、座位和票价保存在此设备上；开启 iCloud 同步后，也会存入你自己的 iCloud——Eventrail 没有服务器。活动详情读取自 Eventernote 的公开页面，绝不会写回；Eventrail 与 Eventernote 无关联。场馆位置由 Apple 地图、日本国土地理院（国土地理院）的地址搜索和 OpenStreetMap 确定——© OpenStreetMap 贡献者，ODbL。汇率为各国央行的参考汇率，由 Frankfurter 发布。"
+            "value" : "你的备注、座位和票价保存在此设备上；开启 iCloud 同步后，也会存入你自己的 iCloud——Eventrail 没有服务器。活动详情读取自 Eventernote 的公开页面，绝不会写回；Eventrail 与 Eventernote 无关联。场馆位置由 Apple 地图、日本国土地理院（国土地理院）的地址搜索和 OpenStreetMap 确定——© OpenStreetMap 贡献者，ODbL。汇率为各国央行的参考汇率，由 Frankfurter 发布。场馆天气为 Apple 天气的预报。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的備註、座位和票價儲存在此裝置上；開啟 iCloud 同步後，也會存入你自己的 iCloud——Eventrail 沒有伺服器。活動詳情讀取自 Eventernote 的公開頁面，絕不會寫回；Eventrail 與 Eventernote 無關聯。場館位置由 Apple 地圖、日本國土地理院（國土地理院）的地址搜尋和 OpenStreetMap 確定——© OpenStreetMap 貢獻者，ODbL。匯率為各國央行的參考匯率，由 Frankfurter 發布。"
+            "value" : "你的備註、座位和票價儲存在此裝置上；開啟 iCloud 同步後，也會存入你自己的 iCloud——Eventrail 沒有伺服器。活動詳情讀取自 Eventernote 的公開頁面，絕不會寫回；Eventrail 與 Eventernote 無關聯。場館位置由 Apple 地圖、日本國土地理院（國土地理院）的地址搜尋和 OpenStreetMap 確定——© OpenStreetMap 貢獻者，ODbL。匯率為各國央行的參考匯率，由 Frankfurter 發布。場館天氣為 Apple 天氣的預報。"
           }
         }
       }
@@ -19469,6 +22233,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的座位"
+          }
+        }
+      }
+    },
+    "−^[%lld performer](inflect: true)" : {
+      "comment" : "On an Updated row: how many performers left the bill since the reader last looked, counted rather than named — “−1 performer”, beside “+Name” for those who joined.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者−%lld組"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人 −%lld 位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人 −%lld 位"
           }
         }
       }

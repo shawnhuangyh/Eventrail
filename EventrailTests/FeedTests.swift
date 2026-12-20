@@ -68,6 +68,48 @@ struct FeedTests {
         #expect(feed.page == 1)
     }
 
+    /// And while it is still on its way, the new search's own next page is
+    /// asked for: the one before's does not hold it back, nor end it as it
+    /// lands.
+    @Test func aPageOnItsWayForTheListingBeforeHoldsNothingBack() async {
+        let (released, release) = AsyncStream<Void>.makeStream()
+        let feed = Feed<Row>()
+        await feed.load { page in
+            if page == 2 { for await _ in released { break } }
+            return EventernotePage(items: [Row(id: 100 + page)], total: 4, page: page, pageSize: 1)
+        }
+        let late = Task { await feed.loadMore() }
+        while !feed.isLoadingMore { await Task.yield() }
+
+        await feed.load { page in EventernotePage(items: [Row(id: 200 + page)], total: 4, page: page, pageSize: 1) }
+        #expect(!feed.isLoadingMore)
+        await feed.loadMore()
+        #expect(feed.items.map(\.id) == [201, 202])
+
+        release.finish()
+        await late.value
+        #expect(feed.items.map(\.id) == [201, 202])
+        #expect(!feed.isLoadingMore)
+    }
+
+    /// Put away mid-read, a feed is not left saying it is still reading.
+    @Test func aClearedFeedIsNotLoading() async {
+        let (released, release) = AsyncStream<Void>.makeStream()
+        let feed = Feed<Row>()
+        let late = Task {
+            await feed.load { page in
+                for await _ in released { break }
+                return EventernotePage(items: [Row(id: page)], total: 1, page: page, pageSize: 1)
+            }
+        }
+        while !feed.isLoading { await Task.yield() }
+        feed.clear()
+        #expect(!feed.isLoading)
+        release.finish()
+        await late.value
+        #expect(feed.items.isEmpty)
+    }
+
     @Test func aNewLoadForgetsTheFailedPage() async {
         let listing = Listing()
         let feed = Feed<Row>()
