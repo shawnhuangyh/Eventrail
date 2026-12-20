@@ -46,12 +46,30 @@ nonisolated struct ApplePlaylistLink: Hashable, Identifiable, Sendable {
     }
 }
 
-/// A playlist as Apple Music has it: what ``ApplePlaylistView`` shows.
+/// A playlist as Apple Music has it: what ``ApplePlaylistView`` shows, and what
+/// the Passport counts songs over (``HeardSongs``).
 nonisolated struct ApplePlaylist: Sendable {
     nonisolated struct Song: Sendable {
         let title: String
         let artist: String
         let artwork: Artwork?
+        /// Its page in Apple Music.
+        let page: URL?
+        /// The recording's own number, the same in every country's catalog —
+        /// where a title and an artist may be written in another language.
+        let recording: String?
+        /// What it is told apart from other songs by, whichever version this
+        /// one is (``SongName/key(title:artist:)``).
+        let key: String
+
+        init(title: String, artist: String, artwork: Artwork? = nil, page: URL? = nil, recording: String? = nil) {
+            self.title = title
+            self.artist = artist
+            self.artwork = artwork
+            self.page = page
+            self.recording = recording
+            key = SongName.key(title: title, artist: artist)
+        }
     }
 
     let name: String
@@ -60,17 +78,18 @@ nonisolated struct ApplePlaylist: Sendable {
     /// In the playlist's order, which is the order they were played in. One
     /// played twice is in it twice.
     let songs: [Song]
+}
 
+nonisolated extension ApplePlaylist {
     /// `tracks` in place of the playlist's own, which are only its first
     /// hundred.
     init(_ playlist: Playlist, tracks: MusicItemCollection<Track>? = nil) {
-        name = playlist.name
-        curator = playlist.curatorName
-        songs = (tracks ?? playlist.tracks ?? []).map {
-            Song(title: $0.title, artist: $0.artistName, artwork: $0.artwork)
+        let songs = (tracks ?? playlist.tracks ?? []).map {
+            Song(title: $0.title, artist: $0.artistName, artwork: $0.artwork, page: $0.url, recording: $0.isrc)
         }
         // One somebody made for themselves may have no cover of its own.
-        artwork = playlist.artwork ?? songs.lazy.compactMap(\.artwork).first
+        self.init(name: playlist.name, curator: playlist.curatorName,
+                  artwork: playlist.artwork ?? songs.lazy.compactMap(\.artwork).first, songs: songs)
     }
 
     /// The playlist in an answer from ``ApplePlaylistLink/address(in:)``, which

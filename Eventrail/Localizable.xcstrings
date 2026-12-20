@@ -50,6 +50,52 @@
         }
       }
     },
+    "%@ song" : {
+      "comment" : "On the Passport's Songs Heard card, the big figure: %@ is the number, drawn large. One song.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
+          }
+        }
+      }
+    },
+    "%@ songs" : {
+      "comment" : "On the Passport's Songs Heard card, the big figure: %@ is the number, drawn large. How many songs were heard, each counted at every event it was played at.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "ja" : {
@@ -162,6 +208,29 @@
         }
       }
     },
+    "%@ · ^[%lld artist](inflect: true) · %lld heard" : {
+      "comment" : "Under the title of the Passport's Songs Heard page ranked by artist: All Time or a year, how many artists, and how many times a song of theirs was heard.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@・アーティスト%2$lld組・のべ%3$lld回"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 位歌手 · 共听过 %3$lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 位歌手 · 共聽過 %3$lld 次"
+          }
+        }
+      }
+    },
     "%@ · ^[%lld event](inflect: true) across ^[%lld year](inflect: true)" : {
       "comment" : "The On This Day screen's subtitle: today's date, how many events the reader went to on it in earlier years, and over how many different years — “Saturday, October 10 · 2 events across 2 years”.",
       "localizations" : {
@@ -204,6 +273,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 參加過 %lld 場活動"
+          }
+        }
+      }
+    },
+    "%@ · ^[%lld song](inflect: true) · %lld heard" : {
+      "comment" : "Under the title of the Passport's Songs Heard page: All Time or a year, how many songs, and how many times one was heard.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@・%2$lld曲・のべ%3$lld回"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 首歌 · 共听过 %3$lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · %2$lld 首歌 · 共聽過 %3$lld 次"
           }
         }
       }
@@ -2067,6 +2159,29 @@
         }
       }
     },
+    "^[%lld set list](inflect: true) couldn't be read" : {
+      "comment" : "On the Passport's Songs Heard card: the set lists left out of the count.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セットリスト%lld件を読み込めませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份歌单未能读取"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 份歌單未能讀取"
+          }
+        }
+      }
+    },
     "^[%lld shared bill](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -2090,7 +2205,7 @@
       }
     },
     "^[%lld song](inflect: true)" : {
-      "comment" : "Under a playlist's name on the set list's sheet.",
+      "comment" : "Under a playlist's name on the set list's sheet, and under an artist on the Passport's Songs Heard page: how many of their songs were heard.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -2197,6 +2312,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 張門票未計入——尚無匯率"
+          }
+        }
+      }
+    },
+    "^[%lld time](inflect: true)" : {
+      "comment" : "VoiceOver, for how many times a song was heard, which the screen writes as 7×.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld回"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 次"
           }
         }
       }
@@ -3564,6 +3702,52 @@
         }
       }
     },
+    "Allow Access" : {
+      "comment" : "Button on the Passport's Songs Heard card that has the system ask about Apple Music.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アクセスを許可"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许访问"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許取用"
+          }
+        }
+      }
+    },
+    "Allow Eventrail to read Apple Music, and the songs on your set lists are counted here." : {
+      "comment" : "On the Passport's Songs Heard card, before the system has asked. Allow Access is the button under it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EventrailにApple Musicへのアクセスを許可すると、セットリストの曲がここで集計されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许 Eventrail 访问 Apple Music 后，这里会统计歌单中的歌曲。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許 Eventrail 取用 Apple Music 後，這裡會統計歌單中的歌曲。"
+          }
+        }
+      }
+    },
     "Allow in Settings" : {
       "comment" : "A menu item on a set list's playlist Eventrail was refused Apple Music for: opens the app's page in the system's Settings.",
       "localizations" : {
@@ -4056,6 +4240,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "調整歌單順序"
+          }
+        }
+      }
+    },
+    "Artists" : {
+      "comment" : "What the Passport's Songs Heard page ranks: who the songs are by.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティスト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌手"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌手"
           }
         }
       }
@@ -11261,6 +11468,29 @@
         }
       }
     },
+    "Most Heard" : {
+      "comment" : "Heading over the songs heard at the most events, on the Passport.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "よく聴いた曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最常听到的歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最常聽到的歌曲"
+          }
+        }
+      }
+    },
     "Most Recent" : {
       "localizations" : {
         "ja" : {
@@ -12352,6 +12582,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有相近的場次"
+          }
+        }
+      }
+    },
+    "No songs on your set lists." : {
+      "comment" : "On the Passport's Songs Heard card, where every playlist read is empty.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セットリストに曲がありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌单里没有歌曲。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌單裡沒有歌曲。"
           }
         }
       }
@@ -16126,6 +16379,29 @@
         }
       }
     },
+    "Rank By" : {
+      "comment" : "Name of the menu on the Passport's Songs Heard page: by Songs or by Artists.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ランキングの対象"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排行方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "排行方式"
+          }
+        }
+      }
+    },
     "Re-importing — %lld of ^[%lld event](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -18265,6 +18541,29 @@
         }
       }
     },
+    "Set Lists" : {
+      "comment" : "Label under a figure on the Passport's Songs Heard card: how many set lists the songs were counted on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セットリスト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌單"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "ja" : {
@@ -18881,6 +19180,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只有你能看到的內容"
+          }
+        }
+      }
+    },
+    "Songs" : {
+      "comment" : "What the Passport's Songs Heard page ranks.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌曲"
+          }
+        }
+      }
+    },
+    "Songs Heard" : {
+      "comment" : "Title of the Passport card and page counting the songs the reader heard live.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聴いた曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听过的歌曲"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽過的歌曲"
           }
         }
       }
@@ -21027,6 +21372,29 @@
         }
       }
     },
+    "Unique Songs" : {
+      "comment" : "Label under a figure on the Passport's Songs Heard card: how many songs, each counted once.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲目数"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲目数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曲目數"
+          }
+        }
+      }
+    },
     "Unlink" : {
       "localizations" : {
         "ja" : {
@@ -22577,6 +22945,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的座位"
+          }
+        }
+      }
+    },
+    "Your set lists couldn't be read from Apple Music. This device may be offline." : {
+      "comment" : "On the Passport's Songs Heard card, in place of the songs.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicからセットリストを読み込めませんでした。デバイスがオフラインの可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法从 Apple Music 读取你的歌单。此设备可能处于离线状态。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法從 Apple Music 讀取你的歌單。此裝置可能處於離線狀態。"
           }
         }
       }

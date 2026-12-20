@@ -76,6 +76,7 @@ struct MeView: View {
             .largeTitleOnMac(Text("Me"))
             .venueDestination()
             .navigationDestination(for: PassportLink.self) { _ in EventPassportView() }
+            .navigationDestination(for: PassportSongsLink.self) { PassportSongsView(link: $0) }
             .navigationDestination(for: MeList.self) { list in
                 switch list {
                 case .onThisDay: OnThisDayView()

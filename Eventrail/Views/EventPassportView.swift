@@ -75,7 +75,8 @@ nonisolated enum PassportExtreme: Identifiable, Hashable {
 ///
 /// Everything here is read off the library's own past — what was attended
 /// in it (``EventStore/hasAttended(_:)``), and the lotteries over all of it —
-/// and nothing on this screen asks Eventernote anything. What the
+/// and nothing on this screen asks Eventernote anything. The songs heard are
+/// on the playlists that past links to, read from Apple Music. What the
 /// reader wrote themselves — the lotteries and the prices — says what it was
 /// counted out of rather than presenting a part-filled column as a total.
 ///
@@ -368,6 +369,7 @@ struct EventPassportView: View {
             PassportShareSheet(
                 card: card, scope: shareScope(of: card),
                 drawing: ShareDrawing(revision: store.revision, placed: placings.count,
+                                      playlists: ApplePlaylists.shared.revision,
                                       rates: ExchangeRates.shared.rates?.published),
                 map: card == .summary || card.isReview
                     ? PassportMapPicture.Request(rect: PassportMapFrame.japan(for: venues(on: stats)),
@@ -476,9 +478,9 @@ struct EventPassportView: View {
         }
     }
 
-    /// Where the reader has been: the map and its totals, the events and the
-    /// time spent at them — and over them, where the page is one year's, the
-    /// way to that year as a picture.
+    /// Where the reader has been: the map and its totals, the events, the
+    /// time spent at them and the songs heard there — and over them, where the
+    /// page is one year's, the way to that year as a picture.
     @ViewBuilder
     private func places(_ stats: PassportStats, review: Int?) -> some View {
         // Over the year chosen: a year of lotteries alone has nothing to
@@ -492,6 +494,9 @@ struct EventPassportView: View {
             Apart { summaryCard(stats) }
             PassportEventsCard(stats: stats, cadence: $cadence) { sharing = .events }
             Apart { timeCard(stats) }
+            Apart {
+                PassportSongsCard(events: stats.events, scope: scope, limit: Self.cardLimit) { sharing = .songs }
+            }
         }
     }
 
@@ -550,6 +555,9 @@ struct EventPassportView: View {
             PassportEventsCard(stats: stats, cadence: .constant(cadence)) {}
         case .time:
             timeCard(stats)
+        case .songs:
+            PassportSongsPanel(heard: PassportSetLists(events: stats.events, store: store).heard,
+                               scope: scope, limit: Self.cardLimit)
         case .performers:
             performersCard(stats)
         case .venues:
@@ -606,11 +614,12 @@ struct EventPassportView: View {
     }
 
     /// What a card drawn as a picture is read from, besides what cannot move
-    /// while the sheet is up: the library, the halls placed on the map and
-    /// the exchange rates.
+    /// while the sheet is up: the library, the halls placed on the map, the
+    /// set lists' playlists and the exchange rates.
     private struct ShareDrawing: Hashable {
         let revision: Int
         let placed: Int
+        let playlists: Int
         let rates: Date?
     }
 
@@ -1026,8 +1035,8 @@ struct EventPassportView: View {
 ///
 /// How the readings share a row is the card's to say — see
 /// ``EventPassportView`` `cell` and ``PassportSpendingCard``.
-private func passportReading(_ value: some View, label: LocalizedStringKey) -> some View {
-    VStack(alignment: .leading, spacing: 5) {
+func passportReading(_ value: some View, label: LocalizedStringKey, spacing: CGFloat = 5) -> some View {
+    VStack(alignment: .leading, spacing: spacing) {
         value
             .font(.system(size: 16, weight: .bold))
             .monospacedDigit()
@@ -1817,7 +1826,7 @@ private struct PassportSeeAll: View {
 
 /// A ranked row's way to its performer or hall — and in a card drawn as a
 /// picture, the row alone: a link outside a stack draws as one turned off.
-private struct PassportRowLink<Value: Hashable, Label: View>: View {
+struct PassportRowLink<Value: Hashable, Label: View>: View {
     @Environment(\.drawsPassportImage) private var isImage
     let value: Value
     @ViewBuilder let label: Label
@@ -1870,7 +1879,7 @@ struct PassportRankRow: View {
                         .frame(width: 34, alignment: .trailing)
                 }
             }
-            PassportBar(fraction: Double(row.count) / Double(most), tint: tint)
+            PassportBar(fraction: Double(row.count) / Double(most), fill: tint.gradient)
             if let prefecture = row.detail {
                 places.name(ofPrefecture: prefecture)
                     .font(.system(size: 11.5))
@@ -1906,7 +1915,7 @@ private struct PassportLotteryRow: View {
                     .monospacedDigit()
                     .foregroundStyle(Color.trackTicket)
             }
-            PassportBar(fraction: Double(row.entries) / Double(most), tint: .trackTicket)
+            PassportBar(fraction: Double(row.entries) / Double(most), fill: Color.trackTicket.gradient)
             Text(verbatim: "\(row.event.shown(on: timeDisplay).dayLine) · \(row.event.venue)")
                 .font(.system(size: 11.5))
                 .monospacedDigit()
@@ -3428,19 +3437,20 @@ private struct PassportTicketSheet: View {
 /// Against the list's own maximum rather than against the library, so the
 /// shape of the ranking is legible whether the reader has been to four events
 /// or four hundred.
-private struct PassportBar: View {
+struct PassportBar<Fill: ShapeStyle>: View {
     let fraction: Double
-    let tint: Color
+    let fill: Fill
+    var height: CGFloat = 8
 
     var body: some View {
         GeometryReader { proxy in
             Capsule()
-                .fill(tint.gradient)
+                .fill(fill)
                 // Never nothing: a row that is in the list has a bar, however
                 // far down the ranking it sits.
                 .frame(width: max(4, proxy.size.width * min(1, max(0, fraction))))
         }
-        .frame(height: 8)
+        .frame(height: height)
         .background(Capsule().fill(.quaternary))
         .accessibilityHidden(true)
     }

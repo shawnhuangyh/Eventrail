@@ -9,6 +9,7 @@ nonisolated enum PassportCard: Hashable, Identifiable {
     case summary
     case events
     case time
+    case songs
     case performers
     case venues
     case lotteries
@@ -25,6 +26,7 @@ nonisolated enum PassportCard: Hashable, Identifiable {
         case .summary: "Event Passport"
         case .events: "Events"
         case .time: "Time at Events"
+        case .songs: "Songs Heard"
         case .performers: "Top Performers"
         case .venues: "Top Venues"
         case .lotteries: "Lottery Entries"

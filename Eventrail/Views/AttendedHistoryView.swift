@@ -2,9 +2,25 @@ import SwiftUI
 
 /// The way onto the reader's own history with a performer or a hall — from
 /// the Passport's rankings, in the slice the Passport was showing, and from
-/// the "You attended" count on the performer's or the hall's page.
+/// the "You attended" count on the performer's or the hall's page — or with a
+/// song heard live, from the Passport's count of those.
 nonisolated struct AttendedLink: Hashable {
-    let subject: ListingSubject
+    nonisolated enum Subject: Hashable {
+        case listing(ListingSubject)
+        /// A song, or an artist by their songs, heard at these events: their
+        /// set lists say so, which only the Passport reads (``HeardSongs``).
+        /// `page` is the song's own in Apple Music.
+        case heard(String, at: Set<Event.ID>, page: URL?)
+
+        var name: String {
+            switch self {
+            case .listing(let subject): subject.name
+            case .heard(let name, _, _): name
+            }
+        }
+    }
+
+    let subject: Subject
     /// The Passport's slice the history was opened from: a year there is a
     /// year here, for the reason ``PassportRanking`` carries one.
     var scope: PassportScope = .allTime
@@ -19,15 +35,32 @@ nonisolated struct AttendedLink: Hashable {
 
     init(subject: ListingSubject, scope: PassportScope = .allTime, offersPage: Bool = true,
          counting: PerformerCounting? = nil) {
-        self.subject = subject
+        self.subject = .listing(subject)
         self.scope = scope
         self.offersPage = offersPage
         self.counting = counting
     }
+
+    init(_ song: HeardSongs.Song, scope: PassportScope) {
+        subject = .heard(song.title, at: Set(song.events.map(\.id)), page: song.page)
+        self.scope = scope
+    }
+
+    init(_ artist: HeardSongs.Artist, scope: PassportScope) {
+        subject = .heard(artist.name, at: Set(artist.events.map(\.id)), page: nil)
+        self.scope = scope
+    }
+
+    func counts(_ event: Event, groups: PerformerGroups) -> Bool {
+        switch subject {
+        case .listing(let subject): subject.counts(event, groups: groups, counting: counting)
+        case .heard(_, let events, _): events.contains(event.id)
+        }
+    }
 }
 
-/// What the reader went to with a performer or at a hall: how many, the first
-/// and the latest, and each of them, latest first.
+/// What the reader went to with a performer or at a hall, or heard a song at:
+/// how many, the first and the latest, and each of them, latest first.
 ///
 /// Read off the library alone, as the Passport is — attended is a ticket held
 /// once the day is over (``EventStore/hasAttended(_:)``), and a performer or
@@ -51,7 +84,7 @@ struct AttendedHistoryView: View {
         let groups = store.performerGroups
         return store.library.past
             .filter {
-                link.scope.contains($0) && link.subject.counts($0, groups: groups, counting: link.counting)
+                link.scope.contains($0) && link.counts($0, groups: groups)
                     && store.hasAttended($0)
             }
             .sortedIndirectly { $0.sortDate > $1.sortDate }
@@ -61,7 +94,7 @@ struct AttendedHistoryView: View {
     /// under the tiles — so a member's three by group is not read as all
     /// the times the reader saw them.
     private var groupNote: Text? {
-        guard case .performer(let name) = link.subject else { return nil }
+        guard case .listing(.performer(let name)) = link.subject else { return nil }
         let groups = store.performerGroups.groups(of: name)
         guard !groups.isEmpty else { return nil }
         let list = groups.formatted(.list(type: .and))
@@ -88,7 +121,7 @@ struct AttendedHistoryView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 6)
                 }
-                if link.offersPage { pageLink }
+                if link.offersPage { pageLink.buttonStyle(.plain).panel() }
                 if events.isEmpty {
                     // Reachable by taking the ticket off the last of them, or
                     // the event out of the library, from its sheet.
@@ -152,27 +185,38 @@ struct AttendedHistoryView: View {
         return event.date.formatted(.gregorian(in: zone).month(.abbreviated).day())
     }
 
-    // MARK: - The page on Eventernote
+    // MARK: - The page on Eventernote, or in Apple Music
 
+    @ViewBuilder
     private var pageLink: some View {
-        Group {
-            switch link.subject {
-            case .performer(let name):
-                NavigationLink(value: PerformerLink.billed(name: name)) { pageRow(Text("Open Performer")) }
-            case .venue(let name):
-                NavigationLink(value: VenueLink.named(name)) { pageRow(Text("Open Venue")) }
+        switch link.subject {
+        case .listing(.performer(let name)):
+            NavigationLink(value: PerformerLink.billed(name: name)) {
+                pageRow(Text("Open Performer")) { RowChevron() }
             }
+        case .listing(.venue(let name)):
+            NavigationLink(value: VenueLink.named(name)) {
+                pageRow(Text("Open Venue")) { RowChevron() }
+            }
+        case .heard(_, _, let page?):
+            Link(destination: page) {
+                pageRow(Text("Open in Apple Music")) {
+                    Image(systemName: "arrow.up.right")
+                        .scalingFont(size: 11, weight: .semibold)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+        case .heard:
+            EmptyView()
         }
-        .buttonStyle(.plain)
-        .panel()
     }
 
-    private func pageRow(_ label: Text) -> some View {
+    private func pageRow(_ label: Text, @ViewBuilder accessory: () -> some View) -> some View {
         HStack(spacing: 12) {
             label
                 .scalingFont(size: 14, weight: .medium)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            RowChevron()
+            accessory()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
