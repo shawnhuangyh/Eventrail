@@ -8,7 +8,7 @@ Eventrail is an iPhone/iPad SwiftUI app, run on the Mac through Catalyst. It rea
 
 - Targets: `Eventrail` (app), `EventrailWidgets` (Live Activity, widgets), `EventrailWatch`, `EventrailWatchWidgets` (complications), `EventrailTests`. [Shared/](Shared/) is compiled into all but the tests.
 - [Model/](Eventrail/Model/): `EventStore` is the `@Observable` that **every write goes through and every screen reads**. `Event` is Eventernote's facts, `Tracking` the reader's record.
-- [Services/](Eventrail/Services/): site reading, hall placing, persistence, calendar, notifications, backup, Spotlight, watch and widget links.
+- [Services/](Eventrail/Services/): site reading, hall placing, persistence, weather, calendar, notifications, backup, Spotlight, watch and widget links.
 - [Views/](Eventrail/Views/): one file per screen, rooted in `RootView`. A part two screens draw goes in [Components/](Eventrail/Views/Components/).
 - [Intents/](Eventrail/Intents/): App Intents.
 
@@ -42,8 +42,8 @@ xcodebuild test -scheme Eventrail -destination 'platform=iOS Simulator,name=iPho
 - Strings are in catalogs, in en, ja, zh-Hans and zh-Hant. Add keys by hand to the widgets', watch's and App Shortcuts catalogs.
 - **Nothing asks for location, contacts or the microphone**; flag a feature that would. Never ask for notifications at launch.
 - Keep the Mac's sandbox settings under `[sdk=macosx*]`.
-- **Five hosts only**: `www.eventernote.com`, `eventernote.s3.amazonaws.com`, `msearch.gsi.go.jp`, `nominatim.openstreetmap.org`, `api.frankfurter.dev`. Ask before adding one. Other pages open as links in the browser.
-- The credits to 国土地理院 and OpenStreetMap in `AboutView` are a condition of use.
+- **Five hosts only**: `www.eventernote.com`, `eventernote.s3.amazonaws.com`, `msearch.gsi.go.jp`, `nominatim.openstreetmap.org`, `api.frankfurter.dev`. Ask before adding one. Other pages open as links in the browser; the weather comes through WeatherKit.
+- The credits to 国土地理院 and OpenStreetMap in `AboutView` are a condition of use; so are Apple Weather's mark and sources link wherever a forecast is shown.
 
 ## Reading Eventernote
 
@@ -97,6 +97,7 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 - `VenuePlaces` asks Apple Maps, then the GSI register, then OpenStreetMap (off by default; asked nothing while off, and never by an import).
 - **Maps throttles bulk searches**: a hall is looked up when its event opens, on arrival, or from Settings. Lists, the Passport and the calendar only read placings.
 - Apple Maps' answer is never replaced by a lesser one.
+- A forecast is held in memory only, never stored. WeatherKit's days may start at the reader's midnight, not the hall's: take one through `DayForecast.day(startingAt:in:)`, and never ask `.daily` by dates.
 - Mainland China's Maps has no Japanese halls and draws in GCJ-02; `MainlandOffset` shifts what is drawn, never what is stored.
 
 ## Notifications, Live Activity, widgets, watch, calendar

@@ -4,6 +4,29 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ chance of precipitation" : {
+      "comment" : "VoiceOver, on an event's weather card, for an umbrella and a percentage. Rain or snow. %@ is the percentage, sign included.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降水確率%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降水概率 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降雨機率 %@"
+          }
+        }
+      }
+    },
     "%@ is a member of %@. Picking members for it takes it out." : {
       "comment" : "On a performer's member picker, when the performer is already a member of a group: a group is never in another, so picking members takes them out of it. The first %@ is the performer, the second the list of their groups.",
       "localizations" : {
@@ -5503,6 +5526,29 @@
         }
       }
     },
+    "Data Sources" : {
+      "comment" : "The link at the foot of an event's weather card, beside the Apple Weather mark, to Apple's page of where its weather data comes from.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "データソース"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数据来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料來源"
+          }
+        }
+      }
+    },
     "Date" : {
       "localizations" : {
         "ja" : {
@@ -8838,6 +8884,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收起其中的都道府縣"
+          }
+        }
+      }
+    },
+    "High %@ · Low %@" : {
+      "comment" : "On an event's weather card: the day's highest and lowest temperatures, each already with its degree sign.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高%1$@・最低%2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %1$@ · 最低 %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高 %1$@ · 最低 %2$@"
           }
         }
       }
@@ -22032,24 +22101,24 @@
         }
       }
     },
-    "Your notes, seats and costs stay on this device and, with iCloud Sync on, in your own iCloud — there is no Eventrail server. Event details are read from Eventernote's public pages and never written back; Eventrail is not affiliated with Eventernote. Venues are placed by Apple Maps, the address search of the Geospatial Information Authority of Japan (国土地理院) and OpenStreetMap — © OpenStreetMap contributors, ODbL. Exchange rates are the central banks' reference rates, as Frankfurter publishes them." : {
+    "Your notes, seats and costs stay on this device and, with iCloud Sync on, in your own iCloud — there is no Eventrail server. Event details are read from Eventernote's public pages and never written back; Eventrail is not affiliated with Eventernote. Venues are placed by Apple Maps, the address search of the Geospatial Information Authority of Japan (国土地理院) and OpenStreetMap — © OpenStreetMap contributors, ODbL. Exchange rates are the central banks' reference rates, as Frankfurter publishes them. The weather at an event's hall is Apple Weather's forecast." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "メモ、座席、料金はこのデバイスに保存され、iCloud同期をオンにすると自分のiCloudにも保存されます。Eventrailのサーバーはありません。イベント情報はEventernoteの公開ページから取得し、書き戻すことはありません。EventrailはEventernoteと提携していません。会場の位置はAppleマップ、国土地理院の住所検索、OpenStreetMapで特定しています — © OpenStreetMap contributors, ODbL。為替レートは各国の中央銀行の参照レートで、Frankfurterが公開しているものです。"
+            "value" : "メモ、座席、料金はこのデバイスに保存され、iCloud同期をオンにすると自分のiCloudにも保存されます。Eventrailのサーバーはありません。イベント情報はEventernoteの公開ページから取得し、書き戻すことはありません。EventrailはEventernoteと提携していません。会場の位置はAppleマップ、国土地理院の住所検索、OpenStreetMapで特定しています — © OpenStreetMap contributors, ODbL。為替レートは各国の中央銀行の参照レートで、Frankfurterが公開しているものです。会場の天気はApple Weatherの予報です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的备注、座位和票价保存在此设备上；开启 iCloud 同步后，也会存入你自己的 iCloud——Eventrail 没有服务器。活动详情读取自 Eventernote 的公开页面，绝不会写回；Eventrail 与 Eventernote 无关联。场馆位置由 Apple 地图、日本国土地理院（国土地理院）的地址搜索和 OpenStreetMap 确定——© OpenStreetMap 贡献者，ODbL。汇率为各国央行的参考汇率，由 Frankfurter 发布。"
+            "value" : "你的备注、座位和票价保存在此设备上；开启 iCloud 同步后，也会存入你自己的 iCloud——Eventrail 没有服务器。活动详情读取自 Eventernote 的公开页面，绝不会写回；Eventrail 与 Eventernote 无关联。场馆位置由 Apple 地图、日本国土地理院（国土地理院）的地址搜索和 OpenStreetMap 确定——© OpenStreetMap 贡献者，ODbL。汇率为各国央行的参考汇率，由 Frankfurter 发布。场馆天气为 Apple 天气的预报。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的備註、座位和票價儲存在此裝置上；開啟 iCloud 同步後，也會存入你自己的 iCloud——Eventrail 沒有伺服器。活動詳情讀取自 Eventernote 的公開頁面，絕不會寫回；Eventrail 與 Eventernote 無關聯。場館位置由 Apple 地圖、日本國土地理院（國土地理院）的地址搜尋和 OpenStreetMap 確定——© OpenStreetMap 貢獻者，ODbL。匯率為各國央行的參考匯率，由 Frankfurter 發布。"
+            "value" : "你的備註、座位和票價儲存在此裝置上；開啟 iCloud 同步後，也會存入你自己的 iCloud——Eventrail 沒有伺服器。活動詳情讀取自 Eventernote 的公開頁面，絕不會寫回；Eventrail 與 Eventernote 無關聯。場館位置由 Apple 地圖、日本國土地理院（國土地理院）的地址搜尋和 OpenStreetMap 確定——© OpenStreetMap 貢獻者，ODbL。匯率為各國央行的參考匯率，由 Frankfurter 發布。場館天氣為 Apple 天氣的預報。"
           }
         }
       }

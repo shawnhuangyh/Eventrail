@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 import QuickLook
 import Translation
@@ -226,6 +227,23 @@ struct EventDetailView: View {
         if venueKey == asked { venueAttempts += 1 }
     }
 
+    /// What Apple Weather is asked about this event: nothing unless the reader
+    /// keeps it, it is a few days off at most, and its hall is placed and the
+    /// hall's clock known — on a clock only assumed, the hours would be
+    /// another time's.
+    private var weatherQuestion: EventWeather.Question? {
+        // Another day nearer at midnight, on a page left open.
+        _ = today
+        guard store.isInLibrary(event), let place, let venueZone else { return nil }
+        return EventWeather.Question(event.published(in: venueZone), at: place.item.location.coordinate)
+    }
+
+    /// What has the weather asked about again.
+    private struct WeatherAsk: Equatable {
+        let question: EventWeather.Question?
+        let isActive: Bool
+    }
+
     /// Opens Maps on the hall this event is at — see ``VenueDirections``.
     private func openVenueInMaps(directions: Bool) {
         VenueDirections.open(event.venue, at: place, directions: directions, with: openURL)
@@ -445,6 +463,12 @@ struct EventDetailView: View {
             guard !Task.isCancelled else { return }
             venueLookup = (key, found)
         }
+        // Asked once the hall is placed, and again on coming back to a page
+        // left open, which asks nothing while the last answer stands.
+        .task(id: WeatherAsk(question: weatherQuestion, isActive: scenePhase == .active)) {
+            guard scenePhase == .active, let weatherQuestion else { return }
+            await EventWeather.shared.ask(weatherQuestion)
+        }
     }
 
     /// What the event is, and what the reader made of it: its hours, the
@@ -461,6 +485,10 @@ struct EventDetailView: View {
             ListingChangesCard(changes: changes, summary: summaryEdits, clock: clock)
         }
         Apart { timelineCard }
+        if let forecast = weatherQuestion.flatMap(EventWeather.shared.forecast(for:)), let venueZone,
+           let card = EventWeatherCard(forecast, for: event.published(in: venueZone)) {
+            Apart { card }
+        }
         // Beside the hours, since that is what it is about. Only
         // where the reader keeps another event that day.
         let sameDay = sameDay

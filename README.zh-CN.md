@@ -119,6 +119,7 @@ docs: describe sync as SwiftData settles it
 - [Eventernote](https://www.eventernote.com/)，提供应用读取的活动、艺人和场馆信息
 - [日本国土地理院](https://www.gsi.go.jp/)，提供地址搜索
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者，提供精确到建筑的场馆位置
+- [Apple 天气](https://weatherkit.apple.com/legal-attribution.html)，提供活动场馆的天气预报
 - [Frankfurter](https://frankfurter.dev/)，提供各国央行的参考汇率
 
 ---

@@ -118,6 +118,7 @@ This project is licensed under the [MIT License](LICENSE). The license covers th
 - [Eventernote](https://www.eventernote.com/) for the event, performer and venue information the app reads
 - [国土地理院 (Geospatial Information Authority of Japan)](https://www.gsi.go.jp/) for its address search
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors for building-level venue locations
+- [Apple Weather](https://weatherkit.apple.com/legal-attribution.html) for the forecast at an event's hall
 - [Frankfurter](https://frankfurter.dev/) for the central banks' reference exchange rates
 
 ---
