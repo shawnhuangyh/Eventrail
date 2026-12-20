@@ -115,6 +115,9 @@ struct EventDetailView: View {
     @State private var editingReminder: EventReminder?
     @State private var isPickingCode = false
     @State private var isScanningCode = false
+    /// What the Set List has up over this sheet: a playlist's songs, or the
+    /// set lists' order.
+    @State private var setListSheet: SetListSheet?
 
     /// What ``flyerFile`` is written from: the flyer, the title it is named
     /// for, and the last refresh by hand it has to be as fresh as.
@@ -399,6 +402,15 @@ struct EventDetailView: View {
                               isNew: !tracking.reminders.contains { $0.id == reminder.id })
                 .macSheetSize(.form)
         }
+        .sheet(item: $setListSheet, onDismiss: releaseHold) { opened in
+            Group {
+                switch opened {
+                case .songs(let playlist): ApplePlaylistView(link: playlist)
+                case .order: ArrangeSetListsView(event: event)
+                }
+            }
+            .macSheetSize(.form)
+        }
         .onChange(of: holdsSheet) { _, holds in
             if holds { sheetsHold?.set(holdID, holding: true) }
         }
@@ -523,7 +535,7 @@ struct EventDetailView: View {
             // by, what is written down afterwards.
             EventPlanCard(event: event, clock: clock, editing: $editingReminder,
                           isPicking: $isPickingCode, isScanning: $isScanningCode,
-                          releaseHold: releaseHold)
+                          setListSheet: $setListSheet, releaseHold: releaseHold)
         }
         Apart { summaryCard }
     }
@@ -709,7 +721,7 @@ struct EventDetailView: View {
     /// (``EventSheetsHold``), which holds the page where it is meanwhile.
     private var holdsSheet: Bool {
         isEditingTicket || isMakingStub || openedSameDay != nil
-            || editingReminder != nil || isPickingCode || isScanningCode
+            || editingReminder != nil || isPickingCode || isScanningCode || setListSheet != nil
     }
 
     /// Lets the screen move this page again, once the last of its sheets has

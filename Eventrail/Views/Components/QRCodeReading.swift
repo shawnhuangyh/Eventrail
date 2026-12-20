@@ -13,7 +13,9 @@ import VisionKit
 /// It only asks. What is picked or scanned is read by ``SwiftUI/View/readsQRCodes(isPicking:isScanning:isReading:prompt:nothingFound:closed:take:)``
 /// on the screen that holds it, over the same two bindings, so a screen with
 /// several lists reads them all through one camera and one picker.
-struct QRCodeMenu<Label: View>: View {
+///
+/// `others` are ways to add the same thing without a code, under the two.
+struct QRCodeMenu<Label: View, Others: View>: View {
     @Environment(\.openURL) private var openURL
 
     @Binding var isPicking: Bool
@@ -24,6 +26,7 @@ struct QRCodeMenu<Label: View>: View {
     /// its buttons asked.
     var asking: () -> Void = {}
     @ViewBuilder let label: Label
+    @ViewBuilder let others: Others
 
     @State private var isCameraRefused = false
 
@@ -37,10 +40,13 @@ struct QRCodeMenu<Label: View>: View {
 
     var body: some View {
         Group {
-            if canScan {
+            if canScan || Others.self != EmptyView.self {
                 Menu {
-                    Button("Scan QR Code", systemImage: "qrcode.viewfinder", action: openCamera)
+                    if canScan {
+                        Button("Scan QR Code", systemImage: "qrcode.viewfinder", action: openCamera)
+                    }
                     Button("Choose from Photos", systemImage: "photo.on.rectangle", action: openPhotos)
+                    others
                 } label: {
                     label
                 }
@@ -78,6 +84,14 @@ struct QRCodeMenu<Label: View>: View {
         default:
             isCameraRefused = true
         }
+    }
+}
+
+extension QRCodeMenu where Others == EmptyView {
+    init(isPicking: Binding<Bool>, isScanning: Binding<Bool>, isReading: Bool,
+         asking: @escaping () -> Void = {}, @ViewBuilder label: () -> Label) {
+        self.init(isPicking: isPicking, isScanning: isScanning, isReading: isReading, asking: asking,
+                  label: label, others: EmptyView.init)
     }
 }
 

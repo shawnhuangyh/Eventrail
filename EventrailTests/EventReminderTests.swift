@@ -344,6 +344,22 @@ struct EventReminderTests {
             == ["http://q.example.jp/a", "https://q.example.jp/a"])
     }
 
+    /// The host alone, until two at one host have to be told apart.
+    @Test func aRowSaysWhereItsLinkGoes() {
+        func details(_ links: String...) -> [String] {
+            QRCodeLink.details(of: links.map { URL(string: $0)! })
+        }
+        #expect(details() == [])
+        #expect(details("https://example.jp/setlist/1") == ["example.jp"])
+        #expect(details("https://example.jp/setlist/1", "https://music.apple.com/jp/playlist/a/pl.1")
+            == ["example.jp", "music.apple.com"])
+        #expect(details("https://example.jp/day/1", "https://x.com/a/status/1", "https://example.jp/day/2")
+            == ["example.jp · …1", "x.com", "example.jp · …2"])
+        #expect(details("https://example.jp/%E6%98%BC", "https://example.jp/%E5%A4%9C")
+            == ["example.jp · …昼", "example.jp · …夜"])
+        #expect(details("https://example.jp", "https://example.jp/x") == ["example.jp", "example.jp/x"])
+    }
+
     // MARK: - The record
 
     /// A record from before them, as a backup or a file holds it.
@@ -442,6 +458,54 @@ struct EventReminderTests {
 
         store.removeSetList(store.tracking(for: show).setLists[0].id, from: show)
         #expect(store.tracking(for: show).setLists.map(\.link.lastPathComponent) == ["b"])
+    }
+
+    /// Read back from the store in the order they were put in, and one added
+    /// since after them.
+    @Test func setListsStandAsArranged() throws {
+        let store = store()
+        let show = event(inDays: -3)
+        func names() -> [String] { store.tracking(for: show).setLists.map(\.link.lastPathComponent) }
+        store.toggleLibraryMembership(show)
+        for name in ["a", "b", "c"] {
+            store.addSetList(try #require(URL(string: "https://example.jp/setlist/\(name)")), to: show)
+        }
+        #expect(names() == ["a", "b", "c"])
+
+        let ids = store.tracking(for: show).setLists.map(\.id)
+        store.arrangeSetLists([ids[2], ids[0], ids[1]], on: show)
+        #expect(names() == ["c", "a", "b"])
+
+        store.addSetList(try #require(URL(string: "https://example.jp/setlist/d")), to: show)
+        #expect(names() == ["c", "a", "b", "d"])
+
+        store.removeSetList(ids[2], from: show)
+        #expect(names() == ["a", "b", "d"])
+    }
+
+    @Test func arrangingTradesTheDatesTheyAreListedBy() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        func setList(_ name: String, at seconds: TimeInterval) -> SetList {
+            SetList(link: URL(string: "https://example.jp/\(name)")!, added: start.addingTimeInterval(seconds))
+        }
+        let first = setList("1", at: 0), second = setList("2", at: 60), third = setList("3", at: 120)
+
+        // The one left where it was is the same item, so its row isn't written.
+        let swapped = SetList.arranged([first, second, third], by: [second.id, first.id, third.id])
+        #expect(swapped.map(\.id) == [second.id, first.id, third.id])
+        #expect(swapped.map(\.added) == [first.added, second.added, third.added])
+        #expect(swapped[2] == third)
+        #expect(SetList.inOrder(swapped.reversed()) == swapped)
+
+        #expect(SetList.arranged([third, first, second], by: [first.id, second.id, third.id]) == [first, second, third])
+        // Come from another device meanwhile, or gone there.
+        #expect(SetList.arranged([first, second, third], by: [third.id, UUID(), second.id]).map(\.id)
+            == [third.id, second.id, first.id])
+
+        // Added at one moment, they are told apart by id until arranged.
+        let twins = SetList.inOrder([setList("1", at: 0), setList("2", at: 0), setList("3", at: 0)])
+        let turned = SetList.arranged(twins, by: twins.reversed().map(\.id))
+        #expect(SetList.inOrder(turned).map(\.id) == twins.reversed().map(\.id))
     }
 
     /// The same link can be a queue ticket and a set list: each list is its

@@ -89,6 +89,35 @@
         }
       }
     },
+    "NSAppleMusicUsageDescription" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventrail reads the playlists you add as an event's set list, to show their songs. It doesn't read or change your music library."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イベントのセットリストとして追加したプレイリストの曲を表示するために、EventrailはApple Musicを読み取ります。ミュージックライブラリを読み取ったり変更したりすることはありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventrail 会读取你添加为活动歌单的 Apple Music 歌单，以显示其中的歌曲。它不会读取或更改你的音乐资料库。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventrail 會讀取你新增為活動歌單的 Apple Music 播放列表，以顯示其中的歌曲。它不會讀取或更改你的音樂資料庫。"
+          }
+        }
+      }
+    },
     "NSCalendarsFullAccessUsageDescription" : {
       "extractionState" : "manual",
       "localizations" : {

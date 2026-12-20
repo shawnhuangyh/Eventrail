@@ -2089,6 +2089,29 @@
         }
       }
     },
+    "^[%lld song](inflect: true)" : {
+      "comment" : "Under a playlist's name on the set list's sheet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 首歌"
+          }
+        }
+      }
+    },
     "^[%lld ticket](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -2939,6 +2962,29 @@
         }
       }
     },
+    "Add Apple Music Playlist" : {
+      "comment" : "A menu item on an event's Set List card, under Scan QR Code and Choose from Photos: asks for the link to a playlist in Apple Music.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicのプレイリストを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 Apple Music 歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增 Apple Music 播放列表"
+          }
+        }
+      }
+    },
     "Add Deadline" : {
       "localizations" : {
         "ja" : {
@@ -3518,6 +3564,29 @@
         }
       }
     },
+    "Allow in Settings" : {
+      "comment" : "A menu item on a set list's playlist Eventrail was refused Apple Music for: opens the app's page in the system's Settings.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定で許可"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在设置中允许"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在設定中允許"
+          }
+        }
+      }
+    },
     "Already Added" : {
       "localizations" : {
         "ja" : {
@@ -3785,6 +3854,52 @@
         }
       }
     },
+    "Apple Music Playlist" : {
+      "comment" : "The title of the alert asking for a playlist's link, and a set list's row where the playlist's own name is not known.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicのプレイリスト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music 歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music 播放列表"
+          }
+        }
+      }
+    },
+    "Apple Music · ^[%lld song](inflect: true)" : {
+      "comment" : "Under a playlist's name on an event's Set List card: how many songs it has.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music · %lld曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music · %lld 首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music · %lld 首歌"
+          }
+        }
+      }
+    },
     "Application Deadline" : {
       "comment" : "A reminder's name: the last moment to apply for a ticket lottery, 申込締切.",
       "localizations" : {
@@ -3918,6 +4033,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "調整藝人順序"
+          }
+        }
+      }
+    },
+    "Arrange Set Lists" : {
+      "comment" : "A menu item on each of an event's set lists, once there are two, and the title of the sheet it opens, where they are dragged into order.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セットリストを並べ替え"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整歌单顺序"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "調整歌單順序"
           }
         }
       }
@@ -7533,6 +7671,28 @@
         }
       }
     },
+    "Eventrail isn't allowed to read Apple Music. You can allow it in Settings." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "EventrailにはApple Musicへのアクセスが許可されていません。設定で許可できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventrail 未获准访问 Apple Music。你可以在“设置”中允许。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventrail 未獲准取用 Apple Music。你可以在「設定」中允許。"
+          }
+        }
+      }
+    },
     "Eventrail isn't allowed to use the camera. You can allow it in Settings." : {
       "localizations" : {
         "ja" : {
@@ -9376,6 +9536,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這是你的 Eventernote 個人資料網址中 /users/ 後面的名稱。"
+          }
+        }
+      }
+    },
+    "It may no longer be shared, or this device may be offline." : {
+      "comment" : "Why a set list's playlist in Apple Music could not be read.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共有が終了しているか、このデバイスがオフラインの可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌单可能已停止共享，或此设备处于离线状态。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "播放列表可能已停止分享，或此裝置處於離線狀態。"
           }
         }
       }
@@ -11571,6 +11754,29 @@
         }
       }
     },
+    "No Access to Apple Music" : {
+      "comment" : "A set list's sheet, where the reader did not allow the app to read Apple Music.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicにアクセスできません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问 Apple Music"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法取用 Apple Music"
+          }
+        }
+      }
+    },
     "No Alert" : {
       "localizations" : {
         "ja" : {
@@ -12415,6 +12621,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不是連結"
+          }
+        }
+      }
+    },
+    "Not a Playlist Link" : {
+      "comment" : "An alert's title: what was pasted is not the link to a playlist in Apple Music.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストのリンクではありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是歌单链接"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是播放列表連結"
           }
         }
       }
@@ -13829,6 +14058,29 @@
         }
       }
     },
+    "Open in Apple Music" : {
+      "comment" : "The button at the foot of a set list's sheet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicで開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Music 中打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Music 中打開"
+          }
+        }
+      }
+    },
     "Open in Eventernote" : {
       "localizations" : {
         "ja" : {
@@ -14209,6 +14461,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打開藝人"
+          }
+        }
+      }
+    },
+    "Opens the playlist in Apple Music" : {
+      "comment" : "VoiceOver's hint on a set list's row that is a link to a playlist.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicでプレイリストを開きます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Music 中打开歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Apple Music 中打開播放列表"
           }
         }
       }
@@ -14973,6 +15248,29 @@
         }
       }
     },
+    "Paste the link to a shared playlist in Apple Music. It starts with music.apple.com." : {
+      "comment" : "Under Not a Playlist Link.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicの共有プレイリストのリンクをペーストしてください。music.apple.comで始まります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请粘贴 Apple Music 中共享歌单的链接，以 music.apple.com 开头。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請貼上 Apple Music 中分享的播放列表連結，以 music.apple.com 開頭。"
+          }
+        }
+      }
+    },
     "Paste the link to the post announcing the goods sale." : {
       "comment" : "The message of the alert asking for the goods sale's notice.",
       "localizations" : {
@@ -14992,6 +15290,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "貼上場販公告貼文的連結。"
+          }
+        }
+      }
+    },
+    "Paste the playlist's link. In Apple Music, choose Share, then Copy Link." : {
+      "comment" : "The message of the alert asking for a playlist's link. Share and Copy Link are the Music app's own words.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストのリンクをペーストしてください。Apple Musicで「共有」から「リンクをコピー」を選びます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴歌单的链接。在 Apple Music 中选择“分享”，然后“拷贝链接”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上播放列表的連結。在 Apple Music 中選擇「分享」，然後「拷貝連結」。"
           }
         }
       }
@@ -15487,6 +15808,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "計劃中"
+          }
+        }
+      }
+    },
+    "Playlist Not Available" : {
+      "comment" : "A set list's sheet, where its playlist in Apple Music could not be read.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストを表示できません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歌单不可用"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法顯示播放列表"
           }
         }
       }

@@ -1,10 +1,14 @@
+import MusicKit
 import SwiftUI
 
 /// What the reader has planned around a kept event, on its sheet: the goods
 /// sale at the hall (会場物販) — where it is told of (``GoodsNotice``), when
 /// its queue tickets are handed out (``EventReminder``), and the queue tickets
 /// they took (``QueueTicket``), all under the one heading — and, from the
-/// event's day, its set list (``SetList``).
+/// event's day, its set list (``SetList``): the page a QR code holds, and a
+/// playlist in Apple Music, whose songs open in the app (``ApplePlaylistView``)
+/// — several of them in the order the reader puts them in
+/// (``ArrangeSetListsView``).
 /// On an event gone by it stays, for what is written down afterwards, and
 /// nothing on it comes as a notification.
 ///
@@ -12,6 +16,8 @@ import SwiftUI
 /// since nothing may move the page while one is up (``EventSheetsHold``).
 struct EventPlanCard: View {
     @Environment(EventStore.self) private var store
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
 
     let event: Event
     /// The clock the sheet prints on.
@@ -19,6 +25,7 @@ struct EventPlanCard: View {
     @Binding var editing: EventReminder?
     @Binding var isPicking: Bool
     @Binding var isScanning: Bool
+    @Binding var setListSheet: SetListSheet?
     /// Lets the page move again, once the last of its sheets has gone.
     let releaseHold: () -> Void
 
@@ -72,6 +79,11 @@ struct EventPlanCard: View {
     /// Whether what was typed was not a link, which is said before the field
     /// comes back holding it.
     @State private var isNotALink = false
+    /// Whether a playlist's link is being written, what has been typed or
+    /// pasted, and whether that was no playlist's.
+    @State private var isAddingPlaylist = false
+    @State private var typedPlaylist = ""
+    @State private var isNotAPlaylist = false
 
     var body: some View {
         let tracking = store.tracking(for: event)
@@ -99,13 +111,29 @@ struct EventPlanCard: View {
             if !tracking.setLists.isEmpty || event.dayHasCome() {
                 Divider()
                 CardHeader(title: "Set List") {
-                    addCodeControl(for: .setLists) { addCodeLabel(for: .setLists) }
+                    addCodeControl(for: .setLists) {
+                        addCodeLabel(for: .setLists)
+                    } others: {
+                        Button("Add Apple Music Playlist", systemImage: "music.note.list") {
+                            typedPlaylist = ""
+                            isAddingPlaylist = true
+                        }
+                    }
                 }
                 if !tracking.setLists.isEmpty {
+                    // A playlist goes by its name, so only the rest are numbered.
+                    let pages = tracking.setLists.filter { ApplePlaylistLink($0.link) == nil }
+                    let details = QRCodeLink.details(of: tracking.setLists.map(\.link))
+                    let canArrange = tracking.setLists.count > 1
                     VStack(spacing: 0) {
-                        ForEach(tracking.setLists) { setList in
-                            row(setList, position: tracking.setLists.count > 1
-                                    ? (tracking.setLists.firstIndex(of: setList) ?? 0) + 1 : nil)
+                        ForEach(Array(zip(tracking.setLists, details)), id: \.0.id) { setList, detail in
+                            if let playlist = ApplePlaylistLink(setList.link) {
+                                row(setList, playlist: playlist, detail: detail, canArrange: canArrange)
+                            } else {
+                                row(setList, position: pages.count > 1
+                                        ? (pages.firstIndex(of: setList) ?? 0) + 1 : nil,
+                                    detail: detail, canArrange: canArrange)
+                            }
                         }
                     }
                 }
@@ -149,6 +177,22 @@ struct EventPlanCard: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Paste a web link, such as one copied from a post on X.")
+        }
+        .alert("Apple Music Playlist", isPresented: $isAddingPlaylist) {
+            TextField("https://music.apple.com/…" as String, text: $typedPlaylist)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Save", action: savePlaylist)
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Paste the playlist's link. In Apple Music, choose Share, then Copy Link.")
+        }
+        .alert("Not a Playlist Link", isPresented: $isNotAPlaylist) {
+            Button("Try Again") { isAddingPlaylist = true }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Paste the link to a shared playlist in Apple Music. It starts with music.apple.com.")
         }
     }
 
@@ -267,11 +311,15 @@ struct EventPlanCard: View {
     // MARK: - What a QR code holds
 
     /// Asked from the button, so the dialog points at what opened it.
-    private func addCodeControl<Label: View>(for list: CodeList, @ViewBuilder label: () -> Label) -> some View {
+    private func addCodeControl<Label: View, Others: View>(
+        for list: CodeList, @ViewBuilder label: () -> Label, @ViewBuilder others: () -> Others = { EmptyView() }
+    ) -> some View {
         QRCodeMenu(isPicking: $isPicking, isScanning: $isScanning, isReading: isReading) {
             codeList = list
         } label: {
             label()
+        } others: {
+            others()
         }
         .accessibilityLabel(Text(list.addLabel))
         .confirmationDialog(found.count > 1 ? Text(list.whichQuestion) : Text(list.addQuestion),
@@ -326,7 +374,7 @@ struct EventPlanCard: View {
                 .controlSize(.small)
                 .frame(width: 30, height: 30)
         } else {
-            addLabel(symbol: "qrcode.viewfinder")
+            addLabel(symbol: "plus")
         }
     }
 
@@ -336,7 +384,7 @@ struct EventPlanCard: View {
         to link: URL, symbol: String, detail: String, hint: LocalizedStringKey, remove: @escaping () -> Void,
         @ViewBuilder title: () -> Title, @ViewBuilder actions: () -> Actions = { EmptyView() }
     ) -> some View {
-        HStack(spacing: 10) {
+        keptRow(of: link, remove: remove) {
             Link(destination: link) {
                 HStack(spacing: 10) {
                     Image(systemName: symbol)
@@ -362,6 +410,18 @@ struct EventPlanCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text(hint))
+        } actions: {
+            actions()
+        }
+    }
+
+    /// A row for a kept link: `front`, which opens it, and the menu beside it.
+    private func keptRow<Front: View, Actions: View>(
+        of link: URL, remove: @escaping () -> Void,
+        @ViewBuilder front: () -> Front, @ViewBuilder actions: () -> Actions = { EmptyView() }
+    ) -> some View {
+        HStack(spacing: 10) {
+            front()
 
             Menu {
                 actions()
@@ -409,9 +469,8 @@ struct EventPlanCard: View {
         }
     }
 
-    private func row(_ setList: SetList, position: Int?) -> some View {
-        linkRow(to: setList.link, symbol: "music.note.list",
-                detail: setList.link.host() ?? setList.link.absoluteString,
+    private func row(_ setList: SetList, position: Int?, detail: String, canArrange: Bool) -> some View {
+        linkRow(to: setList.link, symbol: "music.note.list", detail: detail,
                 hint: "Opens the set list in your browser") {
             store.removeSetList(setList.id, from: event)
         } title: {
@@ -420,7 +479,117 @@ struct EventPlanCard: View {
             } else {
                 Text("Set List")
             }
+        } actions: {
+            if canArrange { arrangeButton }
         }
+    }
+
+    private var arrangeButton: some View {
+        Button("Arrange Set Lists", systemImage: "arrow.up.arrow.down") { setListSheet = .order }
+    }
+
+    /// A set list that is a playlist in Apple Music, by its own cover and name:
+    /// its songs open on a sheet. Where they can't be had it is a link as any
+    /// other, opening in Music.
+    private func row(_ setList: SetList, playlist link: ApplePlaylistLink, detail: String,
+                     canArrange: Bool) -> some View {
+        let playlists = ApplePlaylists.shared
+        let remove = { store.removeSetList(setList.id, from: event) }
+        return VStack(spacing: 0) {
+            switch playlists.state(of: link) {
+            case .read(let playlist):
+                playlistRow(link, kept: setList.link, canArrange: canArrange, remove: remove) {
+                    PlaylistCover(artwork: playlist.artwork, width: 40, cornerRadius: 8)
+                } title: {
+                    Text(verbatim: playlist.name)
+                } detail: {
+                    Text("Apple Music · ^[\(playlist.songs.count) song](inflect: true)")
+                }
+            case .waiting:
+                playlistRow(link, kept: setList.link, canArrange: canArrange, remove: remove) {
+                    PlaylistCover(artwork: nil, width: 40, cornerRadius: 8)
+                } title: {
+                    Text("Apple Music Playlist")
+                } detail: {
+                    Text(verbatim: detail)
+                }
+            case .unavailable:
+                linkRow(to: setList.link, symbol: "music.note.list", detail: detail,
+                        hint: "Opens the playlist in Apple Music", remove: remove) {
+                    Text("Apple Music Playlist")
+                } actions: {
+                    if canArrange { arrangeButton }
+                    // A Mac keeps the switch in System Settings.
+                    if playlists.access == .denied, !isMac {
+                        Button("Allow in Settings", systemImage: "gear") {
+                            openURL(URL(string: UIApplication.openSettingsURLString)!)
+                        }
+                    }
+                }
+            }
+        }
+        // Asked again once the reader has allowed it, and on coming back to a
+        // page left open. Asks nothing while the last answer stands.
+        .task(id: PlaylistRead(access: playlists.access, isActive: scenePhase == .active)) {
+            guard scenePhase == .active else { return }
+            await playlists.read(link)
+        }
+    }
+
+    private struct PlaylistRead: Equatable {
+        let access: MusicAuthorization.Status
+        let isActive: Bool
+    }
+
+    private func playlistRow<Cover: View, Title: View, Detail: View>(
+        _ link: ApplePlaylistLink, kept: URL, canArrange: Bool, remove: @escaping () -> Void,
+        @ViewBuilder cover: () -> Cover, @ViewBuilder title: () -> Title, @ViewBuilder detail: () -> Detail
+    ) -> some View {
+        keptRow(of: kept, remove: remove) {
+            Button {
+                setListSheet = .songs(link)
+            } label: {
+                HStack(spacing: 10) {
+                    cover()
+                    VStack(alignment: .leading, spacing: 2) {
+                        title()
+                            .scalingFont(size: 14.5, weight: .semibold)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(2)
+                        detail()
+                            .scalingFont(size: 12)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    RowChevron()
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+        } actions: {
+            if canArrange { arrangeButton }
+        }
+    }
+
+    /// What was typed, as a playlist of the event's — the moment to ask
+    /// whether its songs may be read, since the reader has just asked for them.
+    private func savePlaylist() {
+        guard !typedPlaylist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard let playlist = QRCodeLink.link(typed: typedPlaylist).flatMap(ApplePlaylistLink.init) else {
+            isNotAPlaylist = true
+            return
+        }
+        let held = store.tracking(for: event).setLists.compactMap { ApplePlaylistLink($0.link)?.id }
+        guard !held.contains(playlist.id) else {
+            codeList = .setLists
+            isAlreadyHeld = true
+            return
+        }
+        store.addSetList(playlist.page, to: event)
+        Task { await ApplePlaylists.shared.askForAccess() }
     }
 
     private func askNumber(of ticket: QueueTicket, isNew: Bool) {

@@ -1245,6 +1245,12 @@ final class EventStore {
         save()
     }
 
+    /// Lists `event`'s set lists in the order the reader put them in.
+    func arrangeSetLists(_ ids: [SetList.ID], on event: Event) {
+        edit(event) { $0.tracking.setLists = SetList.arranged($0.tracking.setLists, by: ids) }
+        save()
+    }
+
     /// Writes `link` as where `event`'s goods sale is told of, in the place
     /// of the one before.
     func setGoodsNotice(_ link: URL, for event: Event) {

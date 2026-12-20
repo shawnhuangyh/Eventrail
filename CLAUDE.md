@@ -40,9 +40,9 @@ xcodebuild test -scheme Eventrail -destination 'platform=iOS Simulator,name=iPho
 - Folders are synchronized groups: don't edit `project.pbxproj` to add files. Use build settings over plist keys.
 - **Dates the app counts, keeps or compares are Gregorian** (`Calendar.gregorian(in:)`), never `Calendar.current`, in tests too.
 - Strings are in catalogs, in en, ja, zh-Hans and zh-Hant. Add keys by hand to the widgets', watch's and App Shortcuts catalogs.
-- **Nothing asks for location, contacts or the microphone**; flag a feature that would. Never ask for notifications at launch.
+- **Nothing asks for location, contacts or the microphone**; flag a feature that would. Never ask for notifications at launch. Apple Music is asked for only as the reader adds a playlist or opens one.
 - Keep the Mac's sandbox settings under `[sdk=macosx*]`.
-- **Five hosts only**: `www.eventernote.com`, `eventernote.s3.amazonaws.com`, `msearch.gsi.go.jp`, `nominatim.openstreetmap.org`, `api.frankfurter.dev`. Ask before adding one. Other pages open as links in the browser; the weather comes through WeatherKit.
+- **Five hosts only**: `www.eventernote.com`, `eventernote.s3.amazonaws.com`, `msearch.gsi.go.jp`, `nominatim.openstreetmap.org`, `api.frankfurter.dev`. Ask before adding one. Other pages open as links in the browser; the weather comes through WeatherKit, and a set list's playlist through MusicKit (`ApplePlaylists`).
 - The credits to 国土地理院 and OpenStreetMap in `AboutView` are a condition of use; so are Apple Weather's mark and sources link wherever a forecast is shown.
 
 ## Reading Eventernote

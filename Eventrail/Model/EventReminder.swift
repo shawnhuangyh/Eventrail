@@ -236,18 +236,44 @@ nonisolated struct QueueTicket: PlanItem, Hashable, Sendable {
 /// Kept as a ``QueueTicket`` is, and for the same reasons: only the link, never
 /// the picture, and the page opens in the reader's browser, never read by the
 /// app. Usually one to an event, though nothing insists: a run's poster can
-/// print one for each night, and a playlist can stand beside the page.
+/// print one for each night, and a playlist can stand beside the page — one in
+/// Apple Music, whose songs the app shows (``ApplePlaylistLink``).
 nonisolated struct SetList: PlanItem, Hashable, Sendable {
     static let rowKind = "setList"
 
     var id = UUID()
     var link: URL
-    /// When it was added, and the order they are listed in.
+    /// What they are listed by: when it was added, until the reader arranges
+    /// them (``arranged(_:by:)``). Shown nowhere.
     var added: Date
 
     /// As an event's rows hand them over: the first added first.
     static func inOrder(_ setLists: [SetList]) -> [SetList] {
         setLists.sorted { ($0.added, $0.id.uuidString) < ($1.added, $1.id.uuidString) }
+    }
+
+    /// `setLists` in the order `ids` gives, and any it leaves out — one that
+    /// came from another device meanwhile — after them as they stood.
+    ///
+    /// They trade the dates they are listed by, so a build from before they
+    /// could be arranged lists them in this order too, and one added later
+    /// still stands last.
+    static func arranged(_ setLists: [SetList], by ids: [ID]) -> [SetList] {
+        let held = inOrder(setLists)
+        let places = Dictionary(ids.enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+        let order = held.enumerated()
+            .sorted { (places[$0.element.id] ?? .max, $0.offset) < (places[$1.element.id] ?? .max, $1.offset) }
+            .map(\.element)
+        guard order.map(\.id) != held.map(\.id) else { return held }
+        var last = Date.distantPast
+        return zip(order, held.map(\.added)).map { setList, added in
+            var setList = setList
+            // Two added at one moment would go back to being told apart by id:
+            // the later takes the next moment there is.
+            setList.added = max(added, Date(timeIntervalSinceReferenceDate: last.timeIntervalSinceReferenceDate.nextUp))
+            last = setList.added
+            return setList
+        }
     }
 }
 
@@ -376,5 +402,19 @@ nonisolated enum QRCodeLink {
         let dropped = shared.distance(from: shared.startIndex, to: separator) + 1
         let rests = bare.map { $0.dropFirst(dropped) }
         return rests.contains(where: \.isEmpty) ? bare : rests.map { "…\($0)" }
+    }
+
+    /// What a row says of each of `links` under its name, in their order: its
+    /// host, and where several are at one, what tells them apart as well.
+    static func details(of links: [URL]) -> [String] {
+        let hosts = links.map { $0.host() ?? $0.absoluteString }
+        return links.indices.map { index in
+            let alike = links.indices.filter { hosts[$0] == hosts[index] }
+            guard alike.count > 1, let place = alike.firstIndex(of: index) else { return hosts[index] }
+            let label = labels(tellingApart: alike.map { links[$0] })[place]
+            // To be read, so a Japanese name in it is written out.
+            let readable = label.removingPercentEncoding ?? label
+            return label.hasPrefix("…") ? "\(hosts[index]) · \(readable)" : readable
+        }
     }
 }
