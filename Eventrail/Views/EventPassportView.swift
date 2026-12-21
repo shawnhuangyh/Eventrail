@@ -230,7 +230,7 @@ struct EventPassportView: View {
     private var needsRates: Bool {
         attended.contains { event in
             let record = store.tracking(for: event)
-            let passes = record.lotteries.lazy.filter { $0.isPass && $0.holdsTicket }.compactMap(\.price)
+            let passes = record.draws.lazy.filter { $0.isPass && $0.holdsTicket }.compactMap(\.price)
             return record.price.map { $0.currency != currency } ?? false
                 || passes.contains { $0.currency != currency }
         }

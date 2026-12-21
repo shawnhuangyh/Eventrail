@@ -240,23 +240,43 @@ struct TicketRoundTests {
         #expect(store.tracking(for: show).lotteries[0].result == .pending)
     }
 
+    /// One lost to another group's win for the same show has nothing of its
+    /// own to take back.
+    @Test func aRoundShutOutStepsBackToNothing() throws {
+        var entry = LotteryEntry(round: LotteryRound.earliest.rawValue, day: Self.day(11, 9),
+                                 choices: [LotteryChoice(seatClass: "S席")], result: .won(nil))
+        entry.addGroup(on: show.id)
+        let store = kept(Tracking(lotteries: [entry]))
+        let lost = try #require(store.tracking(for: show).draws.last)
+        #expect(lost.part?.isShutOut == true && lost.outcome == .lost)
+        store.stepBack(TicketRound(event: show, entry: lost, cost: nil))
+        #expect(store.tracking(for: show).lotteries == [entry])
+    }
+
     // MARK: - What the Me card reads
 
     /// The Me card looks through the events ahead alone, so a round in
     /// progress has to be found there and read the same: one of a single
-    /// event, a pass with a show already over, and a choice won for either.
+    /// event, a pass with a show already over, and a draw won for either day.
     @Test func theEventsAheadHoldEveryRoundInProgress() {
         func spanning(_ shows: [Event], wonFor show: Event? = nil, payment: TicketMoment? = nil) -> LotteryEntry {
             var entry = LotteryEntry(round: LotteryRound.first.rawValue, day: Self.day(11, 2))
             entry.setShows(shows.map(\.id))
-            if let show {
-                let choice = LotteryChoice(seatClass: "S席", quantity: 1, show: show.id)
-                entry.choices = [choice]
-                entry.result = .won(choice.id)
+            guard let show else {
+                entry.addPass()
+                for show in shows { entry.removeGroups(for: show.id) }
+                return entry
             }
-            entry.payment = payment
+            for draw in entry.everyDraw {
+                entry.change(draw.part) {
+                    guard draw.part?.show == show.id else { return $0.result = .lost }
+                    $0.result = .won(nil)
+                    $0.payment = payment
+                }
+            }
             return entry
         }
+        func draw(_ entry: LotteryEntry, for show: String) -> LotteryEntry.ID? { entry.draw(for: show)?.id }
         let due = TicketMoment(day: Self.day(11, 13))
         let pass = spanning([gone, show]), ahead = spanning([gone, tour], wonFor: tour, payment: due)
         let over = spanning([gone, show], wonFor: gone, payment: due)
@@ -275,7 +295,7 @@ struct TicketRoundTests {
         let upcoming = TicketRoundList(events: [show, tour], at: now, tracking: tracking)
         #expect(whole.inProgress.map(\.id) == upcoming.inProgress.map(\.id))
         #expect(whole.inProgress.map(\.event.id) == upcoming.inProgress.map(\.event.id))
-        #expect(Set(upcoming.inProgress.map(\.entry.id)) == [pass.id, ahead.id, alone.id])
+        #expect(Set(upcoming.inProgress.map(\.entry.id)) == [draw(pass, for: LotteryGroup.pass), draw(ahead, for: tour.id), alone.id])
         #expect(whole.paymentsDueSoon == upcoming.paymentsDueSoon)
         #expect(whole.resultsOut == upcoming.resultsOut)
     }

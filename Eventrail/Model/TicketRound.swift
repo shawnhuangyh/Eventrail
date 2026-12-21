@@ -335,7 +335,7 @@ nonisolated struct TicketRoundList {
         var rounds: [TicketRound] = []
         // A pass once, on the first of its events still to come.
         for (event, record) in SharedRounds.counted(in: events, at: now, tracking: tracking) {
-            for (order, entry) in record.lotteriesInOrder.enumerated() where Self.isTriedFor(entry) {
+            for (order, entry) in record.drawsInOrder.enumerated() where Self.isTriedFor(entry) {
                 var round = TicketRound(event: event, entry: entry,
                                         cost: entry.isPass ? entry.price : record.price, at: now)
                 round.order = order
@@ -371,7 +371,7 @@ nonisolated struct TicketRoundList {
         }
         for event in events where event.isUpcoming(at: now) {
             let record = tracking(event)
-            for entry in record.lotteries where (entry.isLottery || entry.isFirstCome) && entry.isPending {
+            for entry in record.draws where (entry.isLottery || entry.isFirstCome) && entry.isPending {
                 consider(entry.answerDate(in: event.timeZone))
             }
             for todo in TicketTodoList.todos(for: event, tracking: record) where !todo.isDone && todo.kind == .pay {

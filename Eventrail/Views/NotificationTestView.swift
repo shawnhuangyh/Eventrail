@@ -163,13 +163,13 @@ struct NotificationTestView: View {
             let lead = EventReminders.shared.goodsLead ?? EventReminders.defaultGoodsLead
             return ReminderAlert(reminder: reminder, event: event, lead: lead, clock: .stored, at: .distantPast)?.request
         case .resultsDay:
-            let entry = tracking.lotteries.first(where: \.isPending) ?? tracking.lotteries.first
+            let entry = tracking.draws.first(where: \.isPending) ?? tracking.draws.first
             return LotteryReminder(testing: event, entry: entry).request
         case .saleOpening:
             // The round's own opening where one is written, with its page —
             // else a sample on sale at ten tomorrow with a page to open, ahead
             // by what Settings says, or half an hour where it says none.
-            var entry = tracking.lotteries.first { $0.opens != nil }
+            var entry = tracking.draws.first { $0.opens != nil }
                 ?? LotteryEntry(round: LotteryRound.generalSale.rawValue, applications: 0)
             let tomorrow = CalendarDay(.now, in: .gregorian(in: event.timeZone)).adding(days: 1)
             let opens = entry.opens ?? SaleOpening(day: tomorrow, minute: SaleOpening.dayAloneMinute)
@@ -181,8 +181,8 @@ struct NotificationTestView: View {
             // The round's own deadline where one is written, else tonight's
             // 23:59, ahead by what Settings says — a day where it says none,
             // since the bench sends one anyway.
-            let entry = tracking.lotteries.first { $0.deadline != nil }
-                ?? tracking.lotteries.first(where: \.isPending)
+            let entry = tracking.draws.first { $0.deadline != nil }
+                ?? tracking.draws.first(where: \.isPending)
                 ?? LotteryEntry(round: LotteryRound.earliest.rawValue)
             let deadline = entry.deadline ?? LotteryDeadline(day: CalendarDay(.now, in: .gregorian(in: event.timeZone)),
                                                              minute: LotteryDeadline.closingMinute)
@@ -192,8 +192,8 @@ struct NotificationTestView: View {
         case .ticketStep:
             // A won round's payment where one is written, else a sample due
             // tonight, ahead by what Settings says — a day where it says none.
-            var entry = tracking.lotteries.first { $0.isWon && $0.payment != nil }
-                ?? tracking.lotteries.first(where: \.isWon)
+            var entry = tracking.draws.first { $0.isWon && $0.payment != nil }
+                ?? tracking.draws.first(where: \.isWon)
                 ?? LotteryEntry(round: LotteryRound.earliest.rawValue, result: .won(nil))
             if entry.payment == nil {
                 var payment = TicketMoment(day: CalendarDay(.now, in: .gregorian(in: event.timeZone)),

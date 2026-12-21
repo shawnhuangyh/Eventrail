@@ -49,6 +49,9 @@ struct TicketDetailsView: View {
     /// against — see ``save()``. State rather than a `let`, so a sheet redrawn
     /// with a record synced in since keeps the one it opened on.
     @State private var original: Tracking
+    /// The record as it was when the reader was last asked whether to be
+    /// notified of what is on it — see ``askToNotify(about:)``.
+    @State private var asked: Tracking
     /// The record as the sheet has it, every answer given here included.
     @State private var draft: Tracking
     @State private var isConfirmingDiscard = false
@@ -69,12 +72,14 @@ struct TicketDetailsView: View {
     let event: Event
 
     /// The sheet for `event`'s record — opened on one of its lottery
-    /// entries where `entry` names one, as the Lotteries list opens it.
+    /// entries where `entry` names one, or a draw of one, as the Lotteries
+    /// list opens it: the page is the whole round's either way.
     init(event: Event, tracking: Tracking, opening entry: LotteryEntry? = nil) {
         self.event = event
         _original = State(initialValue: tracking)
+        _asked = State(initialValue: tracking)
         _draft = State(initialValue: tracking)
-        _path = State(initialValue: entry.map { [$0] } ?? [])
+        _path = State(initialValue: entry.map { [tracking.round(holding: $0.id) ?? $0] } ?? [])
     }
 
     private var tracking: Binding<Tracking> { $draft }
@@ -118,13 +123,36 @@ struct TicketDetailsView: View {
     /// put away.
     private func write(_ record: Tracking) {
         store.setTracking(store.tracking(for: event).applying(changesFrom: original, to: record), for: event)
-        // A results day, an opening or a deadline written down here is the moment to ask
-        // whether the reader wants to hear about it — see ``LotteryReminders``.
         // On the checkmark rather than on an entry's own page, which a sheet
         // put away with its X undoes: asked there, a day thrown away still
         // asked.
-        let before = Dictionary(original.lotteries.map { ($0.id, $0) }) { first, _ in first }
-        LotteryReminders.shared.askIfNeeded(for: record.lotteries.filter { entry in
+        askToNotify(about: record)
+        dismiss()
+    }
+
+    /// Writes one round down ahead of the checkmark, as its Serial Codes page
+    /// asks (``SerialCodesView``), and into this sheet's two copies with it, so
+    /// the X throws none of it away and the rest is held against the record
+    /// as it was. The round as it was written comes back.
+    ///
+    /// `isLeaving` where the reader is on their way to the browser: a prompt
+    /// about notifications would come up over that.
+    private func keep(_ entry: LotteryEntry, isLeaving: Bool) -> LotteryEntry {
+        var kept = original
+        kept.put(entry, on: event.id)
+        store.setTracking(store.tracking(for: event).applying(changesFrom: original, to: kept), for: event)
+        original = kept
+        if !isLeaving { askToNotify(about: kept) }
+        return draft.put(entry, on: event.id)
+    }
+
+    /// A results day, an opening or a deadline written down is the moment to
+    /// ask whether the reader wants to hear about it — see
+    /// ``LotteryReminders`` — where `record` says one it didn't when they
+    /// were last asked.
+    private func askToNotify(about record: Tracking) {
+        let before = Dictionary(asked.draws.map { ($0.id, $0) }) { first, _ in first }
+        LotteryReminders.shared.askIfNeeded(for: record.draws.filter { entry in
             before[entry.id].map {
                 $0.day != entry.day || $0.minute != entry.minute || $0.deadline != entry.deadline
                     || $0.opens != entry.opens
@@ -135,10 +163,10 @@ struct TicketDetailsView: View {
         }, of: event)
         // And a ticket now held for an event ahead, the moment to ask whether
         // the reader wants to hear when its Live Activity can start.
-        if record.hasTicket, !original.hasTicket {
+        if record.hasTicket, !asked.hasTicket {
             ActivityReminders.shared.askIfNeeded(for: event, tracking: record)
         }
-        dismiss()
+        asked = record
     }
 
     /// Whether there is a ticket to say anything about: once a lottery is won
@@ -215,7 +243,7 @@ struct TicketDetailsView: View {
                 }
             }
             .navigationDestination(for: LotteryEntry.self) { entry in
-                LotteryEntryView(entry: entry, of: event, in: $draft)
+                LotteryEntryView(entry: entry, of: event, in: $draft, keep: keep)
             }
             // Photos' own picker, which runs outside the app: it asks for no
             // permission and hands over the one picture picked.
@@ -227,7 +255,7 @@ struct TicketDetailsView: View {
                 read(picture)
             }
             .fullScreenCover(isPresented: $isShootingTicket) {
-                TicketCamera { pages in
+                DocumentCamera { pages in
                     isShootingTicket = false
                     guard !pages.isEmpty else { return }
                     isReadingTicket = true
@@ -270,7 +298,7 @@ struct TicketDetailsView: View {
     private var lotteryRows: some View {
         let entries = tracking.wrappedValue.lotteriesInOrder
         TicketForm.header("Lotteries") {
-            if let summary = lotterySummary(entries) {
+            if let summary = lotterySummary(tracking.wrappedValue.drawsInOrder) {
                 summary
                     .scalingFont(size: 13, weight: .medium)
                     .monospacedDigit()
@@ -589,7 +617,7 @@ struct TicketDetailsView: View {
     private var costTargets: [CostTarget] {
         let record = draft
         var targets: [CostTarget] = record.passHeld == nil ? [.own] : []
-        for pass in record.lotteriesInOrder where pass.isPass && pass.holdsTicket {
+        for pass in record.drawsInOrder where pass.isPass && pass.holdsTicket {
             targets.append(.pass(pass.id))
         }
         return targets
@@ -607,7 +635,7 @@ struct TicketDetailsView: View {
                 TicketForm.section("Cost") { costField(target, currency: currency) }
             case .pass(let id):
                 TicketForm.section("Pass Cost") {
-                    if let pass = draft.lotteries.first(where: { $0.id == id }) {
+                    if let pass = draft.draws.first(where: { $0.id == id }) {
                         Text(verbatim: PassShows.summary(of: PassShows.events(of: pass, from: event, in: store)))
                             .scalingFont(size: 13, weight: .medium)
                             .foregroundStyle(.secondary)
@@ -655,7 +683,7 @@ struct TicketDetailsView: View {
     private func price(_ target: CostTarget) -> Money? {
         switch target {
         case .own: draft.price
-        case .pass(let id): draft.lotteries.first { $0.id == id }?.price
+        case .pass(let id): draft.draws.first { $0.id == id }?.price
         }
     }
 
@@ -777,8 +805,9 @@ private extension View {
 // MARK: - A lottery entry's card
 
 /// One round on the ticket sheet: its name, when the results come out and how
-/// it went, then the choices in order — the one it was won with ticked. The
-/// whole card opens the entry.
+/// it went, then the choices in order — the one it was won with ticked. A
+/// round of several groups has that for each (``LotteryGroup``), one under
+/// another. The whole card opens the entry.
 private struct LotteryEntryCard: View {
     @Environment(EventStore.self) private var store
     let entry: LotteryEntry
@@ -790,46 +819,41 @@ private struct LotteryEntryCard: View {
     private var isEventAhead: Bool { event.isUpcoming }
 
     var body: some View {
+        // One group alone is the card's own; several are told apart under it.
+        let draws = entry.groups.count > 1
+            ? Array(zip(PassShows.groups(of: entry, from: event, in: store), entry.everyDraw)) : []
+        let only = draws.isEmpty ? entry.everyDraw.first : nil
         Button(action: open) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        LotteryText.round(of: entry)
-                            .scalingFont(size: 15.5, weight: .semibold)
-                            .foregroundStyle(entry.round.isEmpty ? .secondary : .primary)
-                        if entry.spansShows {
-                            PassShows.caption(of: entry, from: event, in: store)
-                                .scalingFont(size: 12.5, weight: .semibold)
-                                .foregroundStyle(Color.brandTint)
-                                .lineLimit(1)
-                        }
-                        if let when = LotteryText.when(entry, isEventAhead: isEventAhead, at: event, on: timeDisplay) {
-                            when
-                                .scalingFont(size: 12.5)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        if isEventAhead, let opening = LotteryText.opening(of: entry, at: event, on: timeDisplay) {
-                            opening
-                                .scalingFont(size: 12.5)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        if isEventAhead, let closing = LotteryText.closing(of: entry, at: event, on: timeDisplay) {
-                            closing
-                                .scalingFont(size: 12.5)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    LotteryResultPill(entry: entry, isEventAhead: isEventAhead)
+                    heading
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let only { LotteryResultPill(entry: only, isEventAhead: isEventAhead) }
                     Image(systemName: "chevron.right")
                         .scalingFont(size: 11, weight: .bold)
                         .foregroundStyle(.tertiary)
                         .padding(.top, 7)
                 }
-                if !entry.choices.isEmpty { choices }
+                if let only, !only.choices.isEmpty { choices(of: only) }
+                ForEach(draws, id: \.0.id) { group, draw in
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            // Its classes are under it.
+                            Text(verbatim: group.place ?? group.number)
+                                .scalingFont(size: 14, weight: .semibold)
+                                .lineLimit(1)
+                            if draw.applications > 1, !draw.isFirstCome {
+                                Text("^[\(draw.applications) entry](inflect: true)")
+                                    .scalingFont(size: 12.5)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer(minLength: 0)
+                            LotteryResultPill(entry: draw, isEventAhead: isEventAhead)
+                        }
+                        if !draw.choices.isEmpty { choices(of: draw) }
+                    }
+                }
             }
             .padding(14)
             .background(TicketForm.fieldFill, in: .rect(cornerRadius: 18, style: .continuous))
@@ -838,15 +862,44 @@ private struct LotteryEntryCard: View {
         .buttonStyle(.plain)
     }
 
+    /// The round, what it is for where that is more than this event, and its
+    /// days.
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            LotteryText.round(of: entry)
+                .scalingFont(size: 15.5, weight: .semibold)
+                .foregroundStyle(entry.round.isEmpty ? .secondary : .primary)
+            if entry.spansShows {
+                PassShows.caption(of: entry, from: event, in: store)
+                    .scalingFont(size: 12.5, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                    .lineLimit(1)
+            }
+            Group {
+                if let when = LotteryText.when(entry, isEventAhead: isEventAhead, at: event, on: timeDisplay) {
+                    when
+                }
+                if isEventAhead, let opening = LotteryText.opening(of: entry, at: event, on: timeDisplay) {
+                    opening
+                }
+                if isEventAhead, let closing = LotteryText.closing(of: entry, at: event, on: timeDisplay) {
+                    closing
+                }
+            }
+            .scalingFont(size: 12.5)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+    }
+
     /// The choices in order, one row each: the rank, the class, how many —
     /// the one it was won with in green and ticked, the rest dimmed once the
     /// result is in. A first-come round asks for what it asks for, with no
     /// order to rank, so its rows carry no rank.
-    private var choices: some View {
+    private func choices(of entry: LotteryEntry) -> some View {
         VStack(spacing: 0) {
             ForEach(Array(entry.choices.enumerated()), id: \.element.id) { index, choice in
-                // Ticked where the round was won with it, for whichever show.
-                let isWon = entry.roundOutcome == .won(choice.id)
+                let isWon = entry.outcome == .won(choice.id)
                 let isDimmed = !entry.isPending && !isWon
                 HStack(spacing: 10) {
                     if !entry.isFirstCome {
@@ -859,7 +912,7 @@ private struct LotteryEntryCard: View {
                     }
                     HStack(spacing: 7) {
                         TicketForm.seatClassBadge(choice.seatClass)
-                        Text("\(LotteryText.seatClass(choice.seatClass))\(PassShows.choiceSuffix(choice, in: entry, from: event, store: store))")
+                        LotteryText.seatClass(choice.seatClass)
                             .scalingFont(size: 14.5, weight: .medium)
                             .foregroundStyle(isWon ? Color.trackAttended
                                              : choice.seatClass.isEmpty ? .secondary : .primary)
@@ -917,9 +970,6 @@ struct LotteryResultPill: View {
     }
 
     private var look: (Text, String, Color) {
-        // Won for another of the round's shows: no ticket here, but no
-        // loss either.
-        if entry.isWonForAnotherShow { return (Text("Other Show"), "arrow.turn.up.right", .secondary) }
         let label = LotteryText.result(entry.outcome, firstCome: entry.isFirstCome)
         switch entry.outcome {
         case .won: return (label, "checkmark", .trackAttended)
@@ -1262,49 +1312,6 @@ enum TicketForm {
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel(label)
-    }
-}
-
-// MARK: - The document camera
-
-/// The system's document camera, for a paper ticket: it finds the ticket's
-/// edges and squares it up — which keeps its columns straight for
-/// ``TicketScan`` as a photo held at an angle would not — and hands back each
-/// page taken, read like a picture from Photos and not kept.
-private struct TicketCamera: UIViewControllerRepresentable {
-    /// The pages taken, or none where the reader cancelled.
-    let done: ([Data]) -> Void
-
-    func makeUIViewController(context: Context) -> VNDocumentCameraViewController {
-        let camera = VNDocumentCameraViewController()
-        camera.delegate = context.coordinator
-        return camera
-    }
-
-    func updateUIViewController(_ camera: VNDocumentCameraViewController, context: Context) {}
-
-    func makeCoordinator() -> Coordinator { Coordinator(done: done) }
-
-    final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
-        let done: ([Data]) -> Void
-
-        init(done: @escaping ([Data]) -> Void) {
-            self.done = done
-        }
-
-        func documentCameraViewController(_ controller: VNDocumentCameraViewController,
-                                          didFinishWith scan: VNDocumentCameraScan) {
-            done((0..<scan.pageCount).compactMap { scan.imageOfPage(at: $0).jpegData(compressionQuality: 0.9) })
-        }
-
-        func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) {
-            done([])
-        }
-
-        func documentCameraViewController(_ controller: VNDocumentCameraViewController,
-                                          didFailWithError error: any Error) {
-            done([])
-        }
     }
 }
 

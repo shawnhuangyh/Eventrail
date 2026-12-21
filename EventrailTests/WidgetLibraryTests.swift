@@ -88,6 +88,20 @@ struct WidgetLibraryTests {
         #expect(store.tracking(for: event).lotteries[0].isPending)
     }
 
+    /// Of a round for several shows, the widget has the event's own draw: won
+    /// there, the other show's still waits.
+    @Test func aWinForOneOfSeveralShowsIsThatShowsAlone() throws {
+        let store = store()
+        var entry = LotteryEntry(round: "最速先行抽選", day: Self.day(-1), choices: [Self.choice])
+        entry.addShow("other", besides: "ahead")
+        let event = keep(entry, in: store)
+        let draw = try #require(entry.draw(for: "ahead"))
+        WidgetLink.shared.give(answer(draw, won: true, choice: Self.choice.id), in: store)
+        let held = store.tracking(for: event)
+        #expect(held.hasTicket)
+        #expect(held.lotteries[0].draw(for: "other")?.isPending == true)
+    }
+
     /// The copy holds the next events with their seats, the rounds waiting,
     /// and every event gone to — and nothing gone without a ticket.
     @Test func theCopyHoldsWhatTheWidgetsDraw() {

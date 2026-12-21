@@ -128,7 +128,15 @@ nonisolated struct LibraryBackup: Sendable {
     /// (``LibraryArchive/stars``), and the order the reader arranged them in
     /// (``LibraryArchive/followOrder``). A build that has never heard of them
     /// would drop them.
-    static let currentFormat: UInt8 = 21
+    ///
+    /// 22: a round carries the codes it is applied for with, and what each
+    /// went in for (``LotteryEntry/codes``). A build that has never heard of
+    /// them would drop them.
+    ///
+    /// 23: a round is applied for in groups, each with its own show or pass,
+    /// choices, result and payment (``LotteryEntry/groups``). A build that has
+    /// never heard of them would read one result for them all.
+    static let currentFormat: UInt8 = 23
 
     var app: String
     var created: Date

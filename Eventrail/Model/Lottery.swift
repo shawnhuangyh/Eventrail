@@ -58,6 +58,11 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// before it closes. Nil where none was written. A first-come round
     /// keeps one written while it was a lottery, as it keeps ``day``.
     var deadline: LotteryDeadline?
+    /// The codes it is applied for with, in the order they were added, each
+    /// with the shows it goes in for and those it has (``SerialCode``). Empty
+    /// where none were written, as in most rounds. While there are any, they
+    /// say how many times the reader applied (``applications``).
+    var codes: [SerialCode] = []
     /// The page the round is applied for on, or a first-come round's seats
     /// are bought on (申請ページ, 販売ページ), as the reader pasted it or read it
     /// off a QR code — a play guide's, which opens in their browser and is
@@ -81,75 +86,78 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// round is changed to one, so changing it back gives it back.
     var result: LotteryResult = .pending
     /// The events the round is for, where it is for more than one, by
-    /// Eventernote's ids, the event it was first written on among them —
-    /// a pass (2DAYS通しチケット), applied for, won and paid for once, or a
-    /// lottery whose choices name different shows (第1希望 東京, 第2希望
-    /// 大阪: ``LotteryChoice/show``), or both. Empty for a round of the one
+    /// Eventernote's ids, the event it was first written on first: applied
+    /// for on one page, with the same codes. Empty for a round of the one
     /// event it is written on, as every round was before (``spansShows``).
     ///
     /// Such a round is one row in the store whichever of its events it is
-    /// opened from (``LibraryLottery/sharedEventID``): every one of them reads
-    /// it in its record, so a win paid for gives its ticket to each show the
-    /// choice won is for — every one for a pass — and what is added up
-    /// across events counts it once (``SharedRounds``). Each event keeps its
-    /// own seat and note.
+    /// opened from (``LibraryLottery/sharedEventID``), and every one of them
+    /// has it in its record, whole. **What an event reads of it is the groups
+    /// for it, and a pass's** (``draws``): each as a round of its own.
     var shows: [String] = []
-    /// What one ticket of a round spanning shows cost, as the reader typed
-    /// it — digits with a point, as ``TicketMoment/amount`` keeps an amount —
-    /// in ``currency``. A pass is paid for once, so its price is the round's
-    /// and none of its events' own (Shawn). Read through ``price``. Nil for a
-    /// round of one event, whose ticket's cost is the event's
+    /// What the round was applied for, one group for each thing it was
+    /// (``LotteryGroup``): DAY1 S席, DAY1 一般席, DAY2 S席, a pass — in the
+    /// order they were added, and by date once the page is left. Always some
+    /// on a round for several shows. Empty for a round of one event with one
+    /// group, which is the round itself (``applications``, ``choices``,
+    /// ``result``, ``payment``, ``pickup``); with any here, those say nothing.
+    var groups: [LotteryGroup] = []
+    /// What one ticket of the round's pass cost, as the reader typed it —
+    /// digits with a point, as ``TicketMoment/amount`` keeps an amount — in
+    /// ``currency``. A pass is paid for once, so its price is the round's and
+    /// none of its events' own (Shawn). Read through ``price``. Nil with no
+    /// pass: a ticket for one event costs what the event says
     /// (``Tracking/cost``).
     var cost: String?
     /// ISO 4217, beside ``cost``.
     var currency: String?
     /// The event this copy of the round is read on, where it was read from
     /// the store (``LibraryDatabase/tracking(of:rows:plan:shared:on:)``):
-    /// what a round whose choices name shows answers for — won with a
-    /// choice for another of its shows, it is no ticket here
-    /// (``isWonForAnotherShow``). No answer of the reader's, so no part of
-    /// the round's equality or its JSON.
+    /// whose draw of a round for several shows it reads (``draws``). No
+    /// answer of the reader's, so no part of the round's equality or its JSON.
     var readOn: String? {
         get { reading.value }
         set { reading.value = newValue }
     }
     private var reading = Aside<String?>(value: nil)
+    /// Which group of which round this is, where it was taken out of one
+    /// (``draw(of:)``); nil for a round as it is written.
+    var part: DrawnFrom? {
+        get { drawn.value }
+        set { drawn.value = newValue }
+    }
+    private var drawn = Aside<DrawnFrom?>(value: nil)
+
+    /// A draw's place: its round, its group, what that is for
+    /// (``LotteryGroup/show``), and whether it lost to another for the same
+    /// (``isShutOut(_:)``).
+    nonisolated struct DrawnFrom: Hashable, Sendable {
+        let round: LotteryEntry.ID
+        let group: LotteryGroup.ID
+        let show: String
+        let isShutOut: Bool
+    }
 
     /// How many choices one application takes: most lotteries stop at a
     /// second or a third.
     static let mostChoices = 3
 
-    /// Whether the round is for several events — a pass, or choices for
-    /// different shows — rather than the one it is written on (``shows``).
+    /// Whether it is for several events rather than the one it is written on
+    /// (``shows``): a round drawn apart, or a pass's draw taken out of one.
     var spansShows: Bool { shows.count > 1 }
 
-    /// The show the choice it was won with is for, where that names one of
-    /// its shows (``LotteryChoice/show``): the one event the win gives a
-    /// ticket. Nil for a pass won, a round not won, or a round of one event.
-    var showWon: String? {
-        guard spansShows, case .won(let id) = roundOutcome, let id,
-              let show = choices.first(where: { $0.id == id })?.show, shows.contains(show)
-        else { return nil }
-        return show
-    }
-
-    /// Whether this copy is read on one of its shows (``readOn``) other than
-    /// the one it was won for (``showWon``): there it went as a round lost
-    /// does — no ticket, no payment to make (``outcome``).
-    var isWonForAnotherShow: Bool {
-        guard let readOn, let showWon else { return false }
-        return showWon != readOn
-    }
-
-    /// Whether the round's ticket is for every one of its shows — a pass —
-    /// rather than for one of them: won with a choice naming no show, or
-    /// not won yet with none of its choices naming one. A pass is paid for
-    /// once, at its own price (``price``).
+    /// Whether its ticket is for every one of its shows: a pass's draw, or a
+    /// round applied for with a pass alone. Paid for once, at its own price
+    /// (``price``).
     var isPass: Bool {
-        guard spansShows else { return false }
-        if case .won = roundOutcome { return showWon == nil }
-        return !choices.contains { $0.show.map(shows.contains) == true }
+        part?.show == LotteryGroup.pass || (hasPass && groups.allSatisfy(\.isPass))
     }
+
+    /// Whether a pass is among what it was applied for.
+    var hasPass: Bool { groups.contains(where: \.isPass) }
+
+    /// The id of the round this is, or is a draw of.
+    var roundID: ID { part?.round ?? id }
 
     /// What one ticket of a pass cost, and what in, or nil where nothing is
     /// written (``cost``).
@@ -161,19 +169,6 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
         set {
             cost = newValue.map { "\($0.amount)" }
             currency = newValue?.currency
-        }
-    }
-
-    /// The round for the events `ids` names — the one it is on first — or
-    /// for that one alone where no other is named. A choice for a show no
-    /// longer named is for every show again. A pass's price stays with it
-    /// however its shows change.
-    mutating func setShows(_ ids: [String]) {
-        var seen = Set<String>()
-        let shows = ids.filter { seen.insert($0).inserted }
-        self.shows = shows.count > 1 ? shows : []
-        for index in choices.indices where choices[index].show.map(self.shows.contains) == false {
-            choices[index].show = nil
         }
     }
 
@@ -203,17 +198,14 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// one it is a seat got, as every first-come round written before
     /// there was a moment to write was.
     ///
-    /// Read on one of a round's shows other than the one its choice won
-    /// (``isWonForAnotherShow``), it went as a loss: that show got no
-    /// ticket from it. How the round went whichever show it was won for is
-    /// ``roundOutcome``.
+    /// Of a round of several groups, whole: waiting while any of them is, else
+    /// won where one was. How each went is its own (``draws``).
     var outcome: LotteryResult {
-        isWonForAnotherShow ? .lost : roundOutcome
-    }
-
-    /// How the round went, whichever of its shows it was won for — what its
-    /// own page shows and what decides which show a win is for.
-    var roundOutcome: LotteryResult {
+        guard groups.isEmpty else {
+            let outcomes = everyDraw.map(\.outcome)
+            if outcomes.contains(.pending) { return .pending }
+            return outcomes.first(where: isGot) ?? .lost
+        }
         guard isFirstCome else { return result }
         if opens != nil, !isGot(result) { return result }
         return .won(choices.first?.id)
@@ -514,9 +506,9 @@ nonisolated struct LotteryChoice: Hashable, Identifiable, Sendable {
     var seatClass: String = ""
     /// How many tickets, from one to ``most``.
     var quantity: Int = 1
-    /// The one show this choice is for, by Eventernote's id, on a round for
-    /// several (``LotteryEntry/shows``): 第1希望 東京, 第2希望 大阪. Nil for
-    /// every one of them — a pass — and on a round of one event.
+    /// The show it is for, on the row of a round for several shows, as a
+    /// build from before the groups reads and wrote it
+    /// (``LotteryEntry/drawApart()``). Nil once read: the group it is in says.
     var show: String?
 
     /// Where a lottery's own ceiling nearly always sits; past it the reader
@@ -656,7 +648,7 @@ nonisolated extension Tracking {
     /// round — what the Passport's lottery figures and the watch count. A
     /// first-come round is not applied for, and adds nothing.
     var lotteryApplications: Int {
-        lotteries.filter(\.isLottery).reduce(0) { $0 + $1.applications }
+        draws.filter(\.isLottery).reduce(0) { $0 + $1.applications }
     }
 
     /// Every entry in the order the sale runs its rounds — 最速先行抽選,
@@ -677,20 +669,25 @@ nonisolated extension Tracking {
             .map(\.element)
     }
 
-    /// The rounds that were lotteries (``LotteryEntry/isLottery``), in the
-    /// order the sale ran them (``lotteriesInOrder``). What the Passport reads
+    /// ``draws``, in the order the sale ran their rounds
+    /// (``lotteriesInOrder``).
+    var drawsInOrder: [LotteryEntry] { lotteriesInOrder.flatMap(\.draws) }
+
+    /// The draws that were lotteries (``LotteryEntry/isLottery``), in the
+    /// order the sale ran them (``drawsInOrder``). What the Passport reads
     /// how the reader's lotteries went from.
     var lotteryRounds: [LotteryEntry] {
-        lotteriesInOrder.filter(\.isLottery)
+        drawsInOrder.filter(\.isLottery)
     }
 
     /// Where the reader's lotteries stand taken together: won where any was,
     /// waiting where none was and one is still to be announced, and lost where
     /// every one was. Nil where none is written down.
     var lotteryStanding: LotteryStanding? {
-        guard !lotteries.isEmpty else { return nil }
-        if lotteries.contains(where: \.isWon) { return .won }
-        if lotteries.contains(where: \.isPending) { return .pending }
+        let draws = draws
+        guard !draws.isEmpty else { return nil }
+        if draws.contains(where: \.isWon) { return .won }
+        if draws.contains(where: \.isPending) { return .pending }
         return .lost
     }
 
@@ -699,7 +696,7 @@ nonisolated extension Tracking {
     /// the first won, for the event sheet's ticket tile and On This Day. A
     /// win given up before a later round got the seat is not the ticket.
     var wonLottery: LotteryEntry? {
-        let rounds = lotteriesInOrder
+        let rounds = drawsInOrder
         return rounds.first(where: \.holdsTicket) ?? rounds.first(where: \.isWon)
     }
 
@@ -707,7 +704,7 @@ nonisolated extension Tracking {
     /// next day from today on, or, where every day written has gone by, the
     /// latest, which is the one most likely to be in.
     func nextResults(from now: Date = .now) -> LotteryEntry? {
-        let dated = lotteries.filter { $0.isPending && $0.day != nil }
+        let dated = draws.filter { $0.isPending && $0.day != nil }
         let today = CalendarDay(now)
         return dated.filter { $0.day! >= today }.min { $0.day! < $1.day! }
             ?? dated.max { $0.day! < $1.day! }
@@ -719,7 +716,7 @@ nonisolated extension Tracking {
     /// is asked. A record from before them that said so itself reads the
     /// same until it is folded in.
     var hasTicket: Bool {
-        ticket == .purchased || lotteries.contains(where: \.holdsTicket)
+        ticket == .purchased || draws.contains(where: \.holdsTicket)
     }
 
     /// Whether a round was won and the only thing between it and the ticket
@@ -727,19 +724,19 @@ nonisolated extension Tracking {
     /// ticket from anywhere else — what ``TicketReviewView`` asks about once
     /// the event is over.
     var winAwaitsPayment: Bool {
-        !hasTicket && lotteries.contains(where: \.awaitsPayment)
+        !hasTicket && draws.contains(where: \.awaitsPayment)
     }
 
     /// How many rounds the ticket came from: lotteries won and first-come
     /// seats got, each paid for where a payment was written.
-    var roundsWon: Int { lotteries.filter(\.holdsTicket).count }
+    var roundsWon: Int { draws.filter(\.holdsTicket).count }
 
     /// The class the rounds that gave a ticket were won or got in — the
     /// highest of them where there are several (``SeatClass/order(of:)``).
     /// Nil where none names a class. A win not paid for is no ticket, so its
     /// class is not the ticket's.
     var classOfWins: String? {
-        lotteries
+        draws
             .filter(\.holdsTicket)
             .compactMap { entry in entry.wonChoice.map(\.seatClass).flatMap { $0.isEmpty ? nil : $0 } }
             .min { SeatClass.order(of: $0) < SeatClass.order(of: $1) }
@@ -763,7 +760,7 @@ nonisolated extension Tracking {
     /// Whether `seatClass` is the class a round was won in that gives no
     /// ticket (``LotteryEntry/holdsTicket``).
     private func isClassOfUnpaidWin(_ seatClass: String) -> Bool {
-        !seatClass.isEmpty && lotteries.contains { !$0.holdsTicket && $0.wonChoice?.seatClass == seatClass }
+        !seatClass.isEmpty && draws.contains { !$0.holdsTicket && $0.wonChoice?.seatClass == seatClass }
     }
 
     /// Keeps the class written on the ticket to what the rounds say, as the
@@ -796,9 +793,8 @@ nonisolated extension Tracking {
     /// went, and a ticket held is added as for any other.
     mutating func recordTicket(at now: Date = .now) {
         guard !hasTicket else { return }
-        if let open = lotteriesInOrder.first(where: \.awaitsPayment),
-           let index = lotteries.firstIndex(where: { $0.id == open.id }) {
-            lotteries[index].reach(.pickup, at: now)
+        if let open = drawsInOrder.first(where: \.awaitsPayment) {
+            self = updatingLottery(open.id) { $0.reach(.pickup, at: now) }
             return
         }
         if let held = lotteries.firstIndex(where: { $0.id == LotteryEntry.carriedOverTicketID }) {
@@ -821,7 +817,7 @@ nonisolated extension Tracking {
     mutating func foldLegacyTicket() {
         guard ticket == .purchased else { return }
         ticket = .none
-        if !lotteries.contains(where: \.isWon) {
+        if !draws.contains(where: \.isWon) {
             if let carried = lotteries.firstIndex(where: {
                 $0.id == LotteryEntry.carriedOverID && $0.result == .pending
             }) {
@@ -844,8 +840,9 @@ nonisolated extension Tracking {
 
 nonisolated extension LotteryEntry: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, round, firstCome, applications, day, minute, opens, deadline, link, payment, pickup, choices,
+        case id, round, firstCome, applications, codes, day, minute, opens, deadline, link, payment, pickup, choices,
              result, wonChoice, shows, cost, currency
+        case groups = "draws"
     }
 
     init(from decoder: any Decoder) throws {
@@ -855,6 +852,8 @@ nonisolated extension LotteryEntry: Codable {
         firstCome = (try? record.decodeIfPresent(Bool.self, forKey: .firstCome)) == true ? true : nil
         applications = min(max(try record.decodeIfPresent(Int.self, forKey: .applications) ?? 1, 0),
                            Self.mostApplications)
+        // Codes this build cannot read cost the codes, not the round.
+        codes = (try? record.decodeIfPresent([SerialCode].self, forKey: .codes)) ?? []
         day = try record.decodeIfPresent(CalendarDay.self, forKey: .day)
         minute = try record.decodeMinute(forKey: .minute)
         // A deadline this build cannot read is dropped rather than the round.
@@ -864,18 +863,31 @@ nonisolated extension LotteryEntry: Codable {
         payment = (try? record.decodeIfPresent(TicketMoment.self, forKey: .payment)) ?? nil
         pickup = (try? record.decodeIfPresent(TicketMoment.self, forKey: .pickup)) ?? nil
         choices = try record.decodeIfPresent([LotteryChoice].self, forKey: .choices) ?? []
-        // A result a later build names is read as still to come rather than
-        // as a reason to drop the record.
-        switch try record.decodeIfPresent(String.self, forKey: .result) {
-        case "won": result = .won(try record.decodeIfPresent(UUID.self, forKey: .wonChoice))
-        case "lost": result = .lost
-        default: result = .pending
-        }
+        result = try LotteryResult(named: record.decodeIfPresent(String.self, forKey: .result),
+                                   choice: record.decodeIfPresent(UUID.self, forKey: .wonChoice))
         // Shows or a price this build cannot read cost the pass, not the
         // round.
         shows = (try? record.decodeIfPresent([String].self, forKey: .shows)) ?? []
         cost = try? record.decodeIfPresent(String.self, forKey: .cost)
         currency = try? record.decodeIfPresent(String.self, forKey: .currency)
+        // The groups; a round for several shows written by a build from before
+        // them has one result, drawn apart here.
+        groups = ((try? record.decodeIfPresent([LotteryGroup].self, forKey: .groups)) ?? [])
+            .filter { spansShows ? $0.isPass || shows.contains($0.show) : !$0.isPass }
+        guard !groups.isEmpty else {
+            drawApart()
+            return
+        }
+        // Where none holds its choices, they are those beside, by show: what
+        // the first builds with groups wrote.
+        if groups.allSatisfy(\.choices.isEmpty) {
+            for index in groups.indices {
+                groups[index].choices = choices.filter { $0.show == groups[index].show }.map {
+                    LotteryChoice(id: $0.id, seatClass: $0.seatClass, quantity: $0.quantity)
+                }
+            }
+        }
+        clearOwnAnswers()
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -885,7 +897,13 @@ nonisolated extension LotteryEntry: Codable {
         // Only where it says something, so a round from before it is the
         // same text.
         if firstCome == true { try record.encode(true, forKey: .firstCome) }
-        try record.encode(applications, forKey: .applications)
+        // A round of several groups says it group by group, and here what a
+        // build from before them makes the most of.
+        let whole = asOne
+        try record.encode(whole.applications, forKey: .applications)
+        // Left out where there are none, so a round from before them is the
+        // same text.
+        if !codes.isEmpty { try record.encode(codes, forKey: .codes) }
         try record.encodeIfPresent(day, forKey: .day)
         // Left out where nothing is written, so a round from before them is
         // the same text and not a change to send.
@@ -893,19 +911,15 @@ nonisolated extension LotteryEntry: Codable {
         try record.encodeIfPresent(opens, forKey: .opens)
         try record.encodeIfPresent(deadline, forKey: .deadline)
         try record.encodeIfPresent(link, forKey: .link)
-        try record.encodeIfPresent(payment, forKey: .payment)
-        try record.encodeIfPresent(pickup, forKey: .pickup)
-        if !choices.isEmpty { try record.encode(choices, forKey: .choices) }
-        switch result {
-        case .pending: try record.encode("pending", forKey: .result)
-        case .won(let choice):
-            try record.encode("won", forKey: .result)
-            try record.encodeIfPresent(choice, forKey: .wonChoice)
-        case .lost: try record.encode("lost", forKey: .result)
-        }
+        try record.encodeIfPresent(whole.payment, forKey: .payment)
+        try record.encodeIfPresent(whole.pickup, forKey: .pickup)
+        if !whole.choices.isEmpty { try record.encode(whole.choices, forKey: .choices) }
+        try record.encode(whole.result.name, forKey: .result)
+        try record.encodeIfPresent(whole.result.choice, forKey: .wonChoice)
         // Left out where nothing is written, so a round of one event is the
         // same text as before passes.
         if !shows.isEmpty { try record.encode(shows, forKey: .shows) }
+        if !groups.isEmpty { try record.encode(groups, forKey: .groups) }
         try record.encodeIfPresent(cost, forKey: .cost)
         try record.encodeIfPresent(currency, forKey: .currency)
     }

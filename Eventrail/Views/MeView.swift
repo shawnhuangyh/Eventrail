@@ -650,7 +650,7 @@ struct MeView: View {
             CardHeader(title: TicketsView.title, count: open.isEmpty ? nil : open.count,
                        caption: ticketsCaption(list)) {
                 if !list.rounds.isEmpty || library.contains(where: {
-                    store.tracking(for: $0).lotteries.contains(where: TicketRoundList.isTriedFor)
+                    store.tracking(for: $0).draws.contains(where: TicketRoundList.isTriedFor)
                 }) {
                     seeAll(.tickets)
                 }

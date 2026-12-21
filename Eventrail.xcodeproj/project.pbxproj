@@ -609,7 +609,7 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Eventrail reads the playlists you add as an event's set list, to show their songs and count the ones you've heard. It doesn't read or change your music library.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Eventrail keeps a calendar of its own for the events in your library. It reads back only that calendar, to correct and remove its own entries.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Eventrail uses the camera when you scan a paper ticket, to fill in its seat and price, or the QR code on a queue ticket or set list, to link to its page. What it sees is read on your device and isn't kept.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Eventrail uses the camera when you scan a paper ticket, to fill in its seat and price, a lottery's serial codes, to list them, or the QR code on a queue ticket or set list, to link to its page. What it sees is read on your device and isn't kept.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Eventrail adds an event's flyer, a ticket stub you make or a Passport card you share to your photos when you ask it to save one. It never reads your photos.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
@@ -672,7 +672,7 @@
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
 				INFOPLIST_KEY_NSAppleMusicUsageDescription = "Eventrail reads the playlists you add as an event's set list, to show their songs and count the ones you've heard. It doesn't read or change your music library.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Eventrail keeps a calendar of its own for the events in your library. It reads back only that calendar, to correct and remove its own entries.";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Eventrail uses the camera when you scan a paper ticket, to fill in its seat and price, or the QR code on a queue ticket or set list, to link to its page. What it sees is read on your device and isn't kept.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Eventrail uses the camera when you scan a paper ticket, to fill in its seat and price, a lottery's serial codes, to list them, or the QR code on a queue ticket or set list, to link to its page. What it sees is read on your device and isn't kept.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Eventrail adds an event's flyer, a ticket stub you make or a Passport card you share to your photos when you ask it to save one. It never reads your photos.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;

@@ -1,0 +1,610 @@
+import SwiftUI
+
+/// The page a round's serial codes are put in from, as `LotteryCodes.dc.html`
+/// draws it: the application page over them, what to put in next, and every
+/// code with the groups it has gone in for.
+///
+/// A play guide takes one code for one group — DAY1 S席, DAY1 一般席, a pass
+/// (``LotteryGroup``) — at a time, all on one page, so the same page is opened
+/// once for each entry. Copy & Open copies the next code and opens it, and
+/// coming back asks whether that entry went in; a group's chip under a code
+/// marks it too, or takes that back.
+///
+/// **Written as answered**, unlike the two pages it is pushed over: an
+/// application made in the browser is made, whatever becomes of the sheet, and
+/// the app may not be there still when the reader comes back from the twelfth.
+/// The first answer writes the round down whole, as it stands on its page
+/// (``LotteryEntryView``), and so does Copy & Open before it leaves.
+struct SerialCodesView: View {
+    @Environment(EventStore.self) private var store
+    @Environment(\.openURL) private var openURL
+    /// The clock the days and the deadline are printed on.
+    @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
+
+    /// The round, on its page's copy.
+    @Binding var entry: LotteryEntry
+    let event: Event
+    /// Writes the round down; the flag says whether the reader is leaving for
+    /// the browser.
+    let keep: (LotteryEntry, Bool) -> Void
+
+    @State private var intake = CodeIntake()
+    /// The code copied last, which says so until another is or it is marked.
+    @State private var copied: SerialCode.ID?
+    /// The entry the application page was opened for, asked about on the way
+    /// back.
+    @State private var asking: CodeEntry?
+    /// The code being written again, and what is typed for it.
+    @State private var isEditing = false
+    @State private var edited: SerialCode.ID?
+    @State private var typed = ""
+
+    /// Makes one change to the round and writes it down.
+    private func answer(isLeaving: Bool = false, _ edit: (inout LotteryEntry) -> Void = { _ in }) {
+        var round = entry
+        edit(&round)
+        withAnimation(.snappy) {
+            entry = round
+            keep(round, isLeaving)
+        }
+    }
+
+    private func copy(_ code: String, of id: SerialCode.ID) {
+        UIPasteboard.general.string = code
+        copied = id
+    }
+
+    /// Copies the entry's code and opens the application page on it.
+    private func copyAndOpen(_ next: CodeEntry, at link: URL) {
+        copy(next.code, of: next.codeID)
+        answer(isLeaving: true)
+        openURL(link) { isOpened in
+            if isOpened { asking = next }
+        }
+    }
+
+    private func setEntered(_ isEntered: Bool, _ made: CodeEntry) {
+        copied = nil
+        answer { $0.setEntered(isEntered, code: made.codeID, for: made.group) }
+    }
+
+    var body: some View {
+        let groups = PassShows.groups(of: entry, from: event, in: store)
+        let entries = entry.codeEntries
+        let made = entries.count(where: \.isEntered)
+        let next = entry.nextCodeEntry
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Apart { pageRow }
+                if let next {
+                    Apart { nextCard(next, among: groups) }
+                } else if !entries.isEmpty {
+                    Apart { doneCard(entries.count) }
+                }
+                if !entries.isEmpty, groups.count > 1 {
+                    Apart { groupsPanel(groups) }
+                }
+                if !entries.isEmpty {
+                    Apart { progress(made: made, of: entries.count) }
+                    Apart { codeList(entries, next: next, among: groups) }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 40)
+        }
+        .overlay {
+            if entries.isEmpty {
+                ContentUnavailableView("No Serial Codes", systemImage: "barcode.viewfinder",
+                                       description: Text("Add the codes from photos of their slips, or paste them."))
+            }
+        }
+        .washBackground()
+        .navigationTitle("Serial Codes")
+        .navigationSubtitle(subtitle(made: made, of: entries.count))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                CodePhotosMenu(intake: $intake) {
+                    Label("Add Codes", systemImage: "plus")
+                } others: {
+                    Button("Paste", systemImage: "doc.on.clipboard") { intake.paste() }
+                }
+                .tint(.primary)
+            }
+        }
+        .addsCodes($intake, to: entry, of: event) { round in
+            answer { $0 = round }
+        }
+        .sheet(item: $asking) { made in
+            EnteredQuestion(made: made, name: CodesText.name(of: made, among: groups),
+                            host: entry.link?.host() ?? "",
+                            next: entry.nextCodeEntry(besides: made).map { CodesText.name(of: $0, among: groups) }) {
+                setEntered(true, made)
+            }
+        }
+        .alert("Edit Code", isPresented: $isEditing) {
+            TextField("Code", text: $typed)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
+            Button("Cancel", role: .cancel) {}
+            Button("Done") {
+                let code = SerialCodeText.typed(typed)
+                guard let edited, !code.isEmpty else { return }
+                answer { $0.setCode(code, of: edited) }
+            }
+        } message: {
+            Text("As it is printed, hyphens included.")
+        }
+        .sensoryFeedback(.success, trigger: copied) { _, copied in copied != nil }
+    }
+
+    /// The round, and how far it has come.
+    private func subtitle(made: Int, of count: Int) -> Text {
+        Text("\(LotteryText.round(of: entry)) · \(Text("\(made) of \(count) entered"))")
+    }
+
+    // MARK: - The application page
+
+    /// Where every code goes in, opened from here as often as it takes — or,
+    /// with none written, that the round's page asks for it.
+    @ViewBuilder
+    private var pageRow: some View {
+        if let link = entry.link {
+            Link(destination: link) {
+                pageLabel(symbol: "arrow.up.right.square", detail: pageDetail(link)) {
+                    Image(systemName: "chevron.right")
+                        .scalingFont(size: 11, weight: .bold)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens in your browser"))
+        } else {
+            pageLabel(symbol: "link", detail: Text("Not set. Add it on the round’s page to open it from here.")) {
+                EmptyView()
+            }
+        }
+    }
+
+    private func pageLabel<Trailing: View>(symbol: String, detail: Text,
+                                           @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Color.brandTint)
+                .frame(width: 36, height: 36)
+                .background(Color.brandTint.opacity(0.12), in: .rect(cornerRadius: 10, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Application Page")
+                    .scalingFont(size: 14.5, weight: .semibold)
+                detail
+                    .scalingFont(size: 12)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            trailing()
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .panel(cornerRadius: 22)
+        .contentShape(.rect(cornerRadius: 22, style: .continuous))
+    }
+
+    /// "eplus.jp · 最速先行抽選 · Closes Nov 29, 23:59".
+    private func pageDetail(_ link: URL) -> Text {
+        let page = Text("\(Text(verbatim: link.host() ?? link.absoluteString)) · \(LotteryText.round(of: entry))")
+        guard let closing = LotteryText.closing(of: entry, at: event, on: timeDisplay) else { return page }
+        return Text("\(page) · \(closing)")
+    }
+
+    // MARK: - What to put in next
+
+    private func nextCard(_ next: CodeEntry, among groups: [PassShows.Group]) -> some View {
+        let isCopied = copied == next.codeID
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text("Next Up")
+                    .textCase(.uppercase)
+                    .kerning(0.5)
+                    .scalingFont(size: 11, weight: .bold)
+                Spacer(minLength: 0)
+                if let show = groups.first(where: { $0.id == next.group })?.show {
+                    Text(verbatim: "\(show.shown(on: timeDisplay).dayLine) · \(show.venue)")
+                        .scalingFont(size: 12, weight: .semibold)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(Color.brandTint)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: CodesText.name(of: next, among: groups))
+                    .scalingFont(size: 13, weight: .semibold)
+                    .foregroundStyle(.secondary)
+                Text(verbatim: next.code)
+                    .kerning(1)
+                    .scalingFont(size: 24, weight: .semibold, design: .monospaced)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .textSelection(.enabled)
+            }
+            HStack(spacing: 8) {
+                Button { copy(next.code, of: next.codeID) } label: {
+                    Label(isCopied ? "Copied" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc")
+                        .foregroundStyle(Color.brandTint)
+                        .modifier(NextButtonLook(fill: TicketForm.controlFill))
+                }
+                if let link = entry.link {
+                    Button { copyAndOpen(next, at: link) } label: {
+                        Label("Copy & Open", systemImage: "arrow.up.right.square")
+                            .foregroundStyle(.white)
+                            .modifier(NextButtonLook(fill: .brandTint))
+                    }
+                } else {
+                    // With no page to come back from, said here.
+                    Button { setEntered(true, next) } label: {
+                        Label("Mark Entered", systemImage: "checkmark")
+                            .foregroundStyle(.white)
+                            .modifier(NextButtonLook(fill: .trackAttended))
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(16)
+        .background {
+            shape.fill(LinearGradient(colors: [.brandTint.opacity(0.14), .brandTint.opacity(0.06)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+            shape.strokeBorder(Color.brandTint.opacity(0.25), lineWidth: 0.5)
+        }
+    }
+
+    private func doneCard(_ count: Int) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let applications = entry.everyDraw.reduce(0) { $0 + $1.applications }
+        return HStack(spacing: 12) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 15, weight: .heavy))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(Color.trackAttended, in: .circle)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Every entry is in")
+                    .scalingFont(size: 15, weight: .bold)
+                Text("\(Text("^[\(count) entry](inflect: true)")) · \(Text("Entries on the round set to \(applications)"))")
+                    .scalingFont(size: 12.5)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background {
+            shape.fill(Color.trackAttended.opacity(0.1))
+            shape.strokeBorder(Color.trackAttended.opacity(0.25), lineWidth: 0.5)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: - What every code goes in for
+
+    /// The round's groups, each put on every code or taken off them in one tap
+    /// (``LotteryEntry/putCodes(in:)``, ``LotteryEntry/leaveCodesOut(of:)``);
+    /// one code's own are in its menu.
+    private func groupsPanel(_ groups: [PassShows.Group]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            SectionLabel(label: "Each Code Enters")
+            FlowLayout(spacing: 8) {
+                ForEach(groups) { group in
+                    let count = entry.codes.count { $0.groups.contains(group.id) }
+                    let isEvery = count == entry.codes.count
+                    CodeTargetChip(name: group.name, coverage: isEvery ? .every : count > 0 ? .some : .none) {
+                        copied = nil
+                        answer {
+                            if isEvery { $0.leaveCodesOut(of: group.id) } else { $0.putCodes(in: group.id) }
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .panel(cornerRadius: 24)
+        }
+        .padding(.top, 4)
+    }
+
+    // MARK: - Every code
+
+    private func progress(made: Int, of count: Int) -> some View {
+        VStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                SectionLabel(text: CodesText.count(of: entry))
+                Spacer(minLength: 8)
+                Text("\(made) of \(count) entered")
+                    .scalingFont(size: 12, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 6)
+            }
+            ProgressView(value: Double(made), total: Double(max(count, 1)))
+                .linearProgressAsOnPad()
+                .tint(Color.trackAttended)
+                .padding(.horizontal, 4)
+                .accessibilityHidden(true)
+        }
+        .padding(.top, 4)
+    }
+
+    private func codeList(_ entries: [CodeEntry], next: CodeEntry?, among groups: [PassShows.Group]) -> some View {
+        let ofCode = Dictionary(grouping: entries, by: \.codeID)
+        return LazyVStack(spacing: 0) {
+            ForEach(Array(entry.codes.enumerated()), id: \.element.id) { index, code in
+                codeRow(code, number: index + 1, entries: ofCode[code.id] ?? [], next: next, among: groups)
+                    .overlay(alignment: .top) {
+                        if index > 0 { Divider() }
+                    }
+            }
+        }
+        .clipShape(.rect(cornerRadius: 24, style: .continuous))
+        .panel(cornerRadius: 24)
+    }
+
+    private func codeRow(_ code: SerialCode, number: Int, entries: [CodeEntry], next: CodeEntry?,
+                         among groups: [PassShows.Group]) -> some View {
+        let isNext = next?.codeID == code.id
+        let isDone = code.isFinished
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                Text(verbatim: "\(number)")
+                    .font(.system(size: 11.5, weight: .bold))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.7)
+                    .foregroundStyle(isDone || isNext ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                    .frame(width: 22, height: 22)
+                    .background(isDone ? AnyShapeStyle(Color.trackAttended)
+                                : isNext ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(TicketForm.fieldFill),
+                                in: .circle)
+                Text(verbatim: code.code)
+                    .kerning(0.6)
+                    .scalingFont(size: 16, weight: .semibold, design: .monospaced)
+                    .foregroundStyle(isDone ? .secondary : .primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                copyButton(code)
+            }
+            FlowLayout(spacing: 7) {
+                ForEach(entries) { made in
+                    groupChip(made, isNext: made.id == next?.id, among: groups)
+                }
+            }
+            .padding(.leading, 32)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .background(isNext ? Color.brandTint.opacity(0.06) : .clear)
+        .contentShape(.rect)
+        .contextMenu { menu(for: code, among: groups) }
+    }
+
+    private func copyButton(_ code: SerialCode) -> some View {
+        let isCopied = copied == code.id
+        let tint: Color = isCopied ? .trackAttended : .brandTint
+        return Button { copy(code.code, of: code.id) } label: {
+            HStack(spacing: 5) {
+                Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 12, weight: .semibold))
+                Text(isCopied ? "Copied" : "Copy")
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 11)
+            .frame(height: 32)
+            .background(tint.opacity(isCopied ? 0.12 : 0.1), in: .capsule)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .fixedSize()
+        .accessibilityLabel(isCopied ? Text("Copied") : Text("Copy Code"))
+    }
+
+    /// One group a code goes in for: ticked once it has, ringed where it is
+    /// what comes next. A tap marks it, or takes the mark back.
+    private func groupChip(_ made: CodeEntry, isNext: Bool, among groups: [PassShows.Group]) -> some View {
+        let name = CodesText.group(made.group, among: groups)
+        let ink: Color = made.isEntered ? .trackAttended : isNext ? .brandTint : .secondary
+        let fill: Color = made.isEntered ? .trackAttended.opacity(0.13)
+            : isNext ? TicketForm.controlFill : TicketForm.fieldFill
+        return Button { setEntered(!made.isEntered, made) } label: {
+            HStack(spacing: 5) {
+                if made.isEntered {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .heavy))
+                        .accessibilityHidden(true)
+                }
+                if isNext { Text("\(name) · Next") } else { Text(verbatim: name) }
+            }
+            .font(.system(size: 12.5, weight: .semibold))
+            .foregroundStyle(ink)
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(fill, in: .capsule)
+            .overlay {
+                if isNext { Capsule().strokeBorder(Color.brandTint, lineWidth: 1.5) }
+            }
+            .widerTapArea()
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(made.isEntered ? .isSelected : [])
+        .accessibilityHint(made.isEntered ? Text("Entered") : Text("Not entered yet"))
+    }
+
+    @ViewBuilder
+    private func menu(for code: SerialCode, among groups: [PassShows.Group]) -> some View {
+        Button("Edit Code", systemImage: "pencil") {
+            edited = code.id
+            typed = code.code
+            isEditing = true
+        }
+        if groups.count > 1 {
+            Section("Each Code Enters") {
+                ForEach(groups) { group in
+                    let isOn = code.groups.contains(group.id)
+                    Toggle(group.name, isOn: Binding {
+                        isOn
+                    } set: { isOn in
+                        // In the round's order, whichever was turned on last.
+                        let chosen = groups.map(\.id).filter { $0 == group.id ? isOn : code.groups.contains($0) }
+                        answer { $0.setCodeGroups(chosen, of: code.id) }
+                    })
+                    // One is always the answer.
+                    .disabled(isOn && code.groups.count == 1)
+                }
+            }
+        }
+        Button("Delete Code", systemImage: "trash", role: .destructive) {
+            answer { $0.removeCode(code.id) }
+        }
+    }
+}
+
+private struct NextButtonLook: ViewModifier {
+    let fill: Color
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: 15, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(fill, in: .capsule)
+            .contentShape(.capsule)
+    }
+}
+
+// MARK: - Back from the page
+
+/// Whether the entry the application page was opened for went in, asked over
+/// the codes on the way back from the browser, as `LotteryCodesBack.dc.html`
+/// draws it. Not Yet leaves it the next.
+private struct EnteredQuestion: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let made: CodeEntry
+    let name: String
+    let host: String
+    /// What comes after it, as a line names it; nil where it is the last.
+    let next: String?
+    let mark: () -> Void
+
+    @State private var height: CGFloat = 280
+
+    var body: some View {
+        VStack(spacing: 16) {
+            VStack(spacing: 6) {
+                Text("Back from \(host)")
+                    .scalingFont(size: 12, weight: .semibold)
+                    .foregroundStyle(.secondary)
+                Text("Did \(name) go in?")
+                    .scalingFont(size: 19, weight: .bold)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: made.code)
+                    .kerning(0.6)
+                    .scalingFont(size: 16, weight: .semibold, design: .monospaced)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(TicketForm.fieldFill, in: .rect(cornerRadius: 10, style: .continuous))
+                Group {
+                    if let next { Text("Next: \(next), on the same page.") } else { Text("That was the last entry.") }
+                }
+                .scalingFont(size: 12.5)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .multilineTextAlignment(.center)
+            HStack(spacing: 10) {
+                Button { dismiss() } label: {
+                    look(Text("Not Yet"), fill: TicketForm.fieldFill, ink: .primary)
+                }
+                .keyboardShortcut(.cancelAction)
+                Button {
+                    mark()
+                    dismiss()
+                } label: {
+                    look(Label("Mark Entered", systemImage: "checkmark"), fill: .trackAttended, ink: .white)
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 24)
+        .padding(.bottom, 18)
+        .frame(idealWidth: 420)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
+        .presentationDetents([.height(height)])
+        .presentationSizing(.fitted)
+        .opensFromOutside()
+    }
+
+    private func look(_ label: some View, fill: Color, ink: Color) -> some View {
+        label
+            .font(.system(size: 16, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(ink)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .background(fill, in: .capsule)
+            .contentShape(.capsule)
+    }
+}
+
+// MARK: - Words
+
+/// How a round's codes are named, on its page and on theirs.
+enum CodesText {
+    /// "6 codes · 18 entries", or the codes alone on a round of one group,
+    /// where each is one.
+    static func count(of entry: LotteryEntry) -> Text {
+        let codes = Text("^[\(entry.codes.count) code](inflect: true)")
+        guard entry.groups.count > 1 else { return codes }
+        return Text("\(codes) · \(Text("^[\(entry.codeEntries.count) entry](inflect: true)"))")
+    }
+
+    /// "Code 3 for DAY2 S席", or "Code 3" on a round of one group.
+    static func name(of made: CodeEntry, among groups: [PassShows.Group]) -> String {
+        guard groups.count > 1 else { return String(localized: "Code \(made.number)") }
+        return String(localized: "Code \(made.number) for \(group(made.group, among: groups))")
+    }
+
+    /// A group as the round's page names it among the others
+    /// (``PassShows/groups(of:from:in:)``).
+    static func group(_ id: LotteryGroup.ID, among groups: [PassShows.Group]) -> String {
+        groups.first { $0.id == id }?.name ?? "—"
+    }
+}
+
+#Preview {
+    @Previewable @State var entry: LotteryEntry = {
+        var entry = LotteryEntry(round: LotteryRound.earliest.rawValue)
+        entry.link = URL(string: "https://eplus.jp/")
+        entry.addCodes(["A3F9-K27Q-PX4M", "H8WD-2LZR-6C9T"], for: [PreviewData.events[0].id])
+        return entry
+    }()
+    NavigationStack {
+        SerialCodesView(entry: $entry, event: PreviewData.events[0]) { _, _ in }
+    }
+    .library(EventStore.preview)
+}

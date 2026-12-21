@@ -274,17 +274,6 @@ nonisolated extension LotteryEntry {
     }
 }
 
-nonisolated extension Tracking {
-    /// This, with the round `id` changed by `change` — and nothing, where no
-    /// such round is here.
-    func updatingLottery(_ id: LotteryEntry.ID, _ change: (inout LotteryEntry) -> Void) -> Tracking {
-        var record = self
-        guard let index = record.lotteries.firstIndex(where: { $0.id == id }) else { return record }
-        change(&record.lotteries[index])
-        return record
-    }
-}
-
 // MARK: - The list
 
 /// Every to-do across the library: what the Me tab's badge counts, and what
@@ -323,7 +312,7 @@ nonisolated struct TicketTodoList {
     /// nothing to ask; what it holds stays, should it be won again. A pass
     /// costs its own price, which is none of its events'.
     static func todos(for event: Event, tracking: Tracking) -> [TicketTodo] {
-        tracking.lotteriesInOrder
+        tracking.drawsInOrder
             .filter { $0.isWon && ($0.payment != nil || $0.pickup != nil) }
             .map { TicketTodo(event: event, entry: $0, cost: $0.isPass ? $0.price : tracking.price) }
     }

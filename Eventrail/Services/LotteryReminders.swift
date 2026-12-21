@@ -430,7 +430,7 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
     /// The reminders owed (``owed(_:asOf:calendar:)``) for the rounds in
     /// `list`, the soonest first, up to ``limit``.
     static func due(in list: LotteryList, asOf now: Date = .now, calendar: Calendar = .current) -> [LotteryReminder] {
-        let dated = list.rows.compactMap { row -> (fires: Date, row: LotteryRow, reminder: LotteryReminder)? in
+        let dated = LotteryRow.oncePerRound(list.rows) { row -> (fires: Date, row: LotteryRow, reminder: LotteryReminder)? in
             owed(row, asOf: now, calendar: calendar).map { ($0.fires, row, $0.reminder) }
         }
         return dated
@@ -556,7 +556,7 @@ nonisolated struct LotteryDeadlineAlert: MomentAlert, Hashable {
     /// deadline, the soonest first.
     static func due(in list: LotteryList, lead: Int, clock: TimeDisplay = .venue,
                     at now: Date = .now) -> [LotteryDeadlineAlert] {
-        list.rows.compactMap { LotteryDeadlineAlert($0, lead: lead, clock: clock, at: now) }
+        LotteryRow.oncePerRound(list.rows) { LotteryDeadlineAlert($0, lead: lead, clock: clock, at: now) }
             .sorted { $0.date != $1.date ? $0.date < $1.date : $0.identifier < $1.identifier }
     }
 
@@ -662,7 +662,7 @@ nonisolated struct LotteryOpeningAlert: MomentAlert, Hashable {
     /// opening, the soonest first.
     static func due(in rows: [LotteryRow], lead: Int, clock: TimeDisplay = .venue,
                     at now: Date = .now) -> [LotteryOpeningAlert] {
-        rows.compactMap { LotteryOpeningAlert($0, lead: lead, clock: clock, at: now) }
+        LotteryRow.oncePerRound(rows) { LotteryOpeningAlert($0, lead: lead, clock: clock, at: now) }
             .sorted { $0.date != $1.date ? $0.date < $1.date : $0.identifier < $1.identifier }
     }
 

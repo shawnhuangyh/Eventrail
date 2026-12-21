@@ -1010,7 +1010,7 @@ final class EventStore {
         var uses: [String: Int] = [:]
         for id in Set(entries.keys).union(lotteryRows.keys) {
             let record = tracking(of: id)
-            let named = Set(record.lotteries.flatMap { $0.choices.map(\.seatClass) } + [record.seatClass])
+            let named = Set(record.lotteries.flatMap { $0.everyDraw.flatMap(\.choices).map(\.seatClass) } + [record.seatClass])
             for seatClass in named where !seatClass.isEmpty && SeatClass(rawValue: seatClass) == nil {
                 uses[seatClass, default: 0] += 1
             }

@@ -231,13 +231,13 @@ struct TicketsView: View {
                     TicketDoneRow(round: round, clock: timeDisplay) { open(round) }
                         .cardRow()
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                            if !round.isOver {
+                            if canStepBack(round) {
                                 Button("Back a Step", systemImage: "arrow.uturn.backward") { stepBack(round) }
                                     .tint(Color.brandTint)
                             }
                         }
                         .contextMenuOnMac {
-                            if !round.isOver {
+                            if canStepBack(round) {
                                 Button("Back a Step", systemImage: "arrow.uturn.backward") { stepBack(round) }
                             }
                         }
@@ -248,6 +248,12 @@ struct TicketsView: View {
                     .listRowInsets(GroupHeader.insets)
             }
         }
+    }
+
+    /// Not a round that lost to another group's win for the same show: that is
+    /// taken back on the other (``LotteryEntry/isShutOut(_:)``).
+    private func canStepBack(_ round: TicketRound) -> Bool {
+        !round.isOver && round.entry.part?.isShutOut != true
     }
 
     private func stepBack(_ round: TicketRound) {
@@ -415,9 +421,8 @@ struct TicketRoundCard: View {
                                 .scalingFont(size: 14.5, weight: .semibold)
                                 .foregroundStyle(Color.primary)
                                 .lineLimit(1)
-                            // A round for several shows names them rather
-                            // than the one day, until it is won for one.
-                            if round.entry.spansShows, round.entry.showWon == nil {
+                            // A pass names its shows rather than the one day.
+                            if round.entry.isPass {
                                 Text("\(PassShows.caption(of: round.entry, from: round.event, in: store)) · \(round.event.venue)")
                                     .lineLimit(1)
                             } else {
@@ -661,11 +666,6 @@ struct RoundResultControl: View {
 
     private var entry: LotteryEntry { round.entry }
 
-    /// " · Tokyo" for a choice for one of the round's shows.
-    private func showName(of choice: LotteryChoice) -> String {
-        PassShows.choiceSuffix(choice, in: entry, from: round.event, store: store)
-    }
-
     var body: some View {
         Group {
             switch style {
@@ -682,7 +682,7 @@ struct RoundResultControl: View {
                 Button {
                     give(.won(choice.id))
                 } label: {
-                    Text("\(Text("\(LotteryChoice.ordinal(index)) Choice")) · \(LotteryText.seatClass(choice.seatClass)) × \(choice.quantity)\(showName(of: choice))")
+                    Text("\(Text("\(LotteryChoice.ordinal(index)) Choice")) · \(LotteryText.seatClass(choice.seatClass)) × \(choice.quantity)")
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -740,7 +740,7 @@ struct RoundResultControl: View {
                             } else {
                                 Text("Won")
                             }
-                            Text("\(LotteryText.won(choice))\(showName(of: choice))")
+                            Text("\(LotteryText.won(choice))")
                         }
                     }
                 }
@@ -1457,7 +1457,7 @@ extension EventStore {
     @discardableResult
     func payByCard(_ round: TicketRound) -> TicketTodoUndo? {
         let before = tracking(for: round.event)
-        guard let was = before.lotteries.first(where: { $0.id == round.entry.id }),
+        guard let was = before.draws.first(where: { $0.id == round.entry.id }),
               let paid = was.paidByCard(in: round.event.timeZone)
         else { return nil }
         setTracking(before.updatingLottery(was.id) { $0 = paid }, for: round.event)
@@ -1489,8 +1489,8 @@ extension EventStore {
         let before = tracking(for: event)
         let after = before.givingResult(result, toLottery: id)
         guard after != before,
-              let was = before.lotteries.first(where: { $0.id == id }),
-              let given = after.lotteries.first(where: { $0.id == id })
+              let was = before.draws.first(where: { $0.id == id }),
+              let given = after.draws.first(where: { $0.id == id })
         else { return nil }
         setTracking(after, for: event)
         return TicketTodoUndo(event: event, before: was, after: given, mark: result == .lost ? .lost : .won, stopped: 0)
@@ -1516,7 +1516,7 @@ extension EventStore {
         else { return nil }
         let after = change(standing, before)
         guard after != before,
-              let markedRound = after.lotteries.first(where: { $0.id == standing.entry.id })
+              let markedRound = after.draws.first(where: { $0.id == standing.entry.id })
         else { return nil }
         setTracking(after, for: todo.event)
         let moved = TicketTodoList.todos(for: todo.event, tracking: after).first { $0.id == todo.id }

@@ -271,7 +271,7 @@ struct RootView: View {
                 // ``RoundLink`` — opens the round's own page, where its
                 // result is written down; one gone since opens the event.
                 if let round = RoundLink.entry(in: url),
-                   let entry = store.tracking(for: event).lotteries.first(where: { $0.id == round }) {
+                   let entry = store.tracking(for: event).round(holding: round) {
                     opens.open(.round(LotteryRow(event: event, entry: entry)))
                 } else {
                     opens.open(.event(event))
@@ -401,7 +401,7 @@ struct RootView: View {
         guard scenePhase == .active, let opened = reminders.opened else { return }
         reminders.opened = nil
         guard let event = store.event(id: opened.eventID) else { return }
-        if let entry = store.tracking(for: event).lotteries.first(where: { $0.id == opened.entryID }) {
+        if let entry = store.tracking(for: event).round(holding: opened.entryID) {
             opens.open(.round(LotteryRow(event: event, entry: entry)))
         } else {
             opens.open(.event(event))

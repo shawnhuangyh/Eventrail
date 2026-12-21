@@ -21,7 +21,7 @@ Eventrail is a native SwiftUI app for browsing [Eventernote](https://www.eventer
 
 | Field | Values |
 | --- | --- |
-| Lottery entries | Each round of the sale you tried for: which round (最速先行抽選, プレイガイド先行, プレイガイド二次先行, or 一般発売 and 見切れ席, which are first come, first served), how many times you applied, the day results come out, up to three seat choices in order of preference, and whether you won |
+| Lottery entries | Each round of the sale you tried for: which round (最速先行抽選, プレイガイド先行, プレイガイド二次先行, or 一般発売 and 見切れ席, which are first come, first served), how many times you applied, the day results come out, up to three seat choices in order of preference, and whether you won. A round can be for several shows, and is applied for in as many groups as you add — DAY1 S席, DAY1 一般席, DAY2 S席, a pass covering them all — each with its own choices, result and payment; of the groups for one show, one can win. A round applied for with serial codes keeps them: read off photos of the slips or pasted, each marked for the groups it has gone in for, with the next one to put in copied and its application page opened in one tap |
 | Ticket | Not asked on its own: you hold one once you win a lottery or get a seat in a first-come round |
 | Seat | One free line, as the ticket prints it. Its class (S, A, General) comes from the round you won |
 | Price | What it cost, in any currency. Blank means "not written down", which is not the same as free |

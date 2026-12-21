@@ -124,7 +124,7 @@ final class WidgetLink {
     func give(_ answer: WidgetAnswer, in store: EventStore) {
         guard let event = store.event(id: answer.eventID), store.isInLibrary(event) else { return }
         let before = store.tracking(for: event)
-        guard let entry = before.lotteries.first(where: { $0.id == answer.entryID }),
+        guard let entry = before.draws.first(where: { $0.id == answer.entryID }),
               entry.isLottery, entry.isPending, entry.canBeDrawn(in: event.timeZone)
         else { return }
         let result: LotteryResult

@@ -1,44 +1,34 @@
 import Foundation
 
-/// Rounds for several events — a pass, 2DAYS通しチケット, or choices for
-/// different shows, 第1希望 東京 / 第2希望 大阪 — read once where things are
-/// added up across events.
+/// Passes — 2DAYS通しチケット, one ticket for several events — read once where
+/// things are added up across events.
 ///
-/// Such a round is one (``LotteryEntry/shows``), and every event it is for
-/// reads it in its record (``LibraryLottery/sharedEventID``), so each show
-/// the win is for holds the ticket it gives. What is added up over many
-/// events — the Passport, the Tickets list, the notifications, the widgets —
-/// counts it on one of them (``owners(in:at:tracking:)``): the show its
-/// choice won, once it is won for one; otherwise the first still to come,
-/// or with every one over, the first. So a pass waiting on its DAY2 pickup
-/// once DAY1 is over is still in progress, and the Passport counts it on
-/// DAY1.
+/// A pass is a group of a round for several shows (``LotteryEntry/groups``),
+/// and every event it is for reads it in its record beside its own draw, so
+/// each holds the ticket it gives. What is added up over many events — the
+/// Passport, the Tickets list, the notifications, the widgets — counts it on
+/// one of them (``owners(in:at:tracking:)``): the first still to come, or
+/// with every one over, the first. So a pass waiting on its DAY2 pickup once
+/// DAY1 is over is still in progress, and the Passport counts it on DAY1. A
+/// draw for one show is that event's alone, and needs no counting once.
 nonisolated enum SharedRounds {
-    /// The event each round of several events in `events`' records is
-    /// counted on, by the round: the show its choice won (``LotteryEntry/showWon``)
-    /// — where that is not among `events`, none of them, so a win for a
-    /// show over is not counted on one still to come — and otherwise, of the
-    /// events among `events` it is for, the first still to come at `now`,
-    /// else the first.
+    /// The event each pass in `events`' records is counted on, by the draw:
+    /// of the events among `events` it is for, the first still to come at
+    /// `now`, else the first.
     static func owners(in events: some Sequence<Event>, at now: Date = .now,
                        tracking: (Event) -> Tracking) -> [LotteryEntry.ID: Event.ID] {
         var owners: [LotteryEntry.ID: Event] = [:]
-        var won: [LotteryEntry.ID: Event.ID] = [:]
         for event in events {
-            for entry in tracking(event).lotteries where entry.spansShows {
-                if let show = entry.showWon {
-                    won[entry.id] = show
-                    continue
-                }
-                if let held = owners[entry.id], !comesFirst(event, before: held, at: now) { continue }
-                owners[entry.id] = event
+            for pass in tracking(event).draws where pass.isPass {
+                if let held = owners[pass.id], !comesFirst(event, before: held, at: now) { continue }
+                owners[pass.id] = event
             }
         }
-        return owners.mapValues(\.id).merging(won) { _, show in show }
+        return owners.mapValues(\.id)
     }
 
     /// Every event of `events` beside its record as a list over all of them
-    /// counts it: each round of several events on one alone (``owners(in:at:tracking:)``).
+    /// counts it: each pass on one alone (``owners(in:at:tracking:)``).
     static func counted(in events: some Sequence<Event>, at now: Date = .now,
                         tracking: (Event) -> Tracking) -> [(event: Event, record: Tracking)] {
         let events = Array(events)
@@ -86,40 +76,96 @@ nonisolated enum SharedRounds {
 }
 
 nonisolated extension Tracking {
-    /// The record with each pass counted on another of `owners`' events
-    /// left out (``SharedRounds/owners(in:at:tracking:)``): what a list or a
-    /// figure over many events reads, so a pass is in it once.
+    /// The record's ``draws``, each pass counted on another of `owners`'
+    /// events left out (``SharedRounds/owners(in:at:tracking:)``): what a
+    /// list or a figure over many events reads, so a pass is in it once. To
+    /// be read, not written: its rounds are taken apart.
     func counted(on eventID: Event.ID, owners: [LotteryEntry.ID: Event.ID]) -> Tracking {
+        reading { pass in owners[pass.id].map { $0 == eventID } ?? true }
+    }
+
+    /// The record with no pass in it (``LotteryEntry/isPass``): the draws
+    /// whose ticket is the event's own. To be read, not written.
+    var withoutPasses: Tracking { reading { _ in false } }
+
+    /// The record's draws alone, of the passes those `keeping` takes.
+    private func reading(keeping: (LotteryEntry) -> Bool) -> Tracking {
         guard lotteries.contains(where: \.spansShows) else { return self }
         var record = self
-        record.lotteries.removeAll { entry in
-            guard entry.spansShows, let owner = owners[entry.id] else { return false }
-            return owner != eventID
-        }
+        record.lotteries = draws.filter { !$0.isPass || keeping($0) }
         return record
     }
 
-    /// The record with no pass in it (``LotteryEntry/isPass``): the rounds
-    /// whose ticket is the event's own — a choice for this show among them.
-    var withoutPasses: Tracking {
-        guard lotteries.contains(where: \.isPass) else { return self }
-        var record = self
-        record.lotteries.removeAll(where: \.isPass)
-        return record
-    }
-
-    /// Whether the event holds a ticket of its own — from a round of this
-    /// event alone, a choice won for this show, or as an older record said
-    /// it — rather than only through a pass it shares with other events.
+    /// Whether the event holds a ticket of its own — from a draw for this
+    /// event alone, or as an older record said it — rather than only through
+    /// a pass it shares with other events.
     var holdsTicketOfItsOwn: Bool {
-        ticket == .purchased || lotteries.contains { $0.holdsTicket && !$0.isPass }
+        ticket == .purchased || draws.contains { $0.holdsTicket && !$0.isPass }
     }
 
     /// The pass that is the event's ticket, where it holds none of its own:
     /// the first in the order the sale ran, that gives a ticket.
     var passHeld: LotteryEntry? {
         guard !holdsTicketOfItsOwn else { return nil }
-        return lotteriesInOrder.first { $0.isPass && $0.holdsTicket }
+        return drawsInOrder.first { $0.isPass && $0.holdsTicket }
+    }
+
+    /// Writes `entry`, as its page has it, into the record of `event` — in its
+    /// place where it is already in the list, at the end where it is new.
+    ///
+    /// A lottery with its count left empty was applied for once: a round
+    /// written down was tried for at least that, and so was each of its
+    /// draws. A first-come round asks no count, so it keeps what it had. And
+    /// it is read on this event again, as the store reads it
+    /// (``LotteryEntry/readOn``), so the record holds no ticket another
+    /// show's draw won.
+    ///
+    /// The round as it was written comes back, for a page that stays on it.
+    @discardableResult
+    mutating func put(_ entry: LotteryEntry, on event: Event.ID) -> LotteryEntry {
+        var entry = entry
+        if !entry.isFirstCome {
+            if entry.applications == 0 { entry.applications = 1 }
+            for index in entry.groups.indices where entry.groups[index].applications == 0 {
+                entry.groups[index].applications = 1
+            }
+        }
+        entry.readOn = event
+        movePrice(of: &entry)
+        write(entry)
+        return entry
+    }
+
+    private mutating func write(_ entry: LotteryEntry) {
+        if let index = lotteries.firstIndex(where: { $0.id == entry.id }) {
+            lotteries[index] = entry
+        } else {
+            lotteries.append(entry)
+        }
+    }
+
+    /// A pass has one price, kept on the round, so a cost moves with the
+    /// ticket as a pass is added to a round or taken off it: the event's own
+    /// cost onto one given a pass, where no other round or draw is the
+    /// event's ticket — one written on DAY1 as DAY1's, before the pass was
+    /// named — and a pass's price back onto the event, where the event has
+    /// none of its own, as the round is left with none.
+    private mutating func movePrice(of entry: inout LotteryEntry) {
+        let hadPass = lotteries.first { $0.id == entry.id }?.hasPass ?? false
+        if entry.hasPass, !hadPass, entry.price == nil, let own = price {
+            var after = self
+            after.write(entry)
+            guard !after.holdsTicketOfItsOwn else { return }
+            entry.price = own
+            cost = nil
+            currency = ""
+        } else if !entry.hasPass, let price = entry.price {
+            entry.price = nil
+            if cost == nil {
+                cost = price.amount
+                currency = price.currency
+            }
+        }
     }
 
     /// What the event's ticket cost: its own cost (``price``), or where its

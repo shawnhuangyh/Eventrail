@@ -70,3 +70,19 @@ enum Fixtures {
         return date(fields.year!, fields.month!, fields.day!)
     }
 }
+
+/// The groups of a round by what they are for, as the tests name them.
+extension LotteryEntry {
+    /// The first group for `show`, or for a pass, as a round of its own.
+    func draw(for show: String) -> LotteryEntry? {
+        groups.first { $0.show == show }.flatMap { draw(of: $0.id) }
+    }
+
+    /// Adds a group for a pass.
+    mutating func addPass() { addGroup(for: LotteryGroup.pass, on: shows.first ?? "1") }
+
+    /// Takes out every group for `show`, or for a pass, that can be.
+    mutating func removeGroups(for show: String) {
+        for group in groups where group.show == show { removeGroup(group.id) }
+    }
+}

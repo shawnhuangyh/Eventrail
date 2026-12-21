@@ -124,7 +124,7 @@ struct TicketDeadlineView: View {
         store.setTracking(record, for: event)
         // The moment to ask whether the reader wants to hear about it — on
         // the checkmark, since a sheet put away with its X undoes it.
-        LotteryReminders.shared.askIfNeeded(for: record.lotteries.filter { $0.id == entryID }, of: event)
+        LotteryReminders.shared.askIfNeeded(for: record.draws.filter { $0.id == entryID }, of: event)
         dismiss()
     }
 

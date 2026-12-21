@@ -676,7 +676,7 @@ nonisolated struct PassportStats {
             if let paid = record.price, record.passHeld == nil {
                 bought.append((paid, record.withoutPasses.ticketClass, nil))
             }
-            for pass in record.lotteriesInOrder
+            for pass in record.drawsInOrder
             where pass.isPass && pass.holdsTicket && owners[pass.id] == event.id {
                 guard let paid = pass.price else { continue }
                 bought.append((paid, pass.wonChoice?.seatClass ?? "", pass))

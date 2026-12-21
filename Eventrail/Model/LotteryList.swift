@@ -21,7 +21,7 @@ nonisolated struct LotteryList {
     init(events: some Sequence<Event>, tracking: (Event) -> Tracking) {
         // A pass once, on the first of its events still to come.
         rows = SharedRounds.counted(in: events.filter(\.isUpcoming), tracking: tracking).flatMap { event, record in
-            record.lotteriesInOrder.enumerated()
+            record.drawsInOrder.enumerated()
                 .filter(\.element.isLottery)
                 .map { LotteryRow(event: event, entry: $0.element, order: $0.offset) }
         }
@@ -51,7 +51,19 @@ nonisolated struct LotteryRow: Identifiable, Hashable {
     static func rows(in events: some Sequence<Event>, where isWanted: (LotteryEntry) -> Bool,
                      tracking: (Event) -> Tracking) -> [LotteryRow] {
         SharedRounds.counted(in: events, tracking: tracking).flatMap { event, record in
-            record.lotteries.filter(isWanted).map { LotteryRow(event: event, entry: $0) }
+            record.draws.filter(isWanted).map { LotteryRow(event: event, entry: $0) }
+        }
+    }
+
+    /// What `alert` makes of each of `rows`, the first alone of each round:
+    /// the draws of a round for several shows share its days, and its
+    /// opening, its deadline and its results are one moment to hear of.
+    static func oncePerRound<Alert>(_ rows: [LotteryRow], _ alert: (LotteryRow) -> Alert?) -> [Alert] {
+        var heard = Set<LotteryEntry.ID>()
+        return rows.compactMap { row in
+            guard !heard.contains(row.entry.roundID), let alert = alert(row) else { return nil }
+            heard.insert(row.entry.roundID)
+            return alert
         }
     }
 
@@ -132,9 +144,8 @@ nonisolated extension Tracking {
     /// saving (``settleSeatClass(since:)``). The same record where there is no
     /// such lottery.
     func givingResult(_ result: LotteryResult, toLottery id: LotteryEntry.ID) -> Tracking {
-        guard let index = lotteries.firstIndex(where: { $0.id == id }) else { return self }
-        var record = self
-        record.lotteries[index].result = result
+        var record = updatingLottery(id) { $0.result = result }
+        guard record != self else { return self }
         record.settleSeatClass(since: self)
         return record
     }

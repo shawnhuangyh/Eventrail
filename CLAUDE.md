@@ -61,7 +61,7 @@ xcodebuild test -scheme Eventrail -destination 'platform=iOS Simulator,name=iPho
 - **Interest and attendance are not fields.** Attended is a ticket held once the day is over (`EventStore.hasAttended`).
 - A ticket is a round won, and paid where a payment is written (`holdsTicket`). Read `outcome`, never `result`; `ticketClass`, never `seatClass`.
 - To-dos (`TicketTodo`, `TicketRound`) are read off the rounds, never stored.
-- A round can cover several events: count it once (`SharedRounds.owners`, `Tracking.counted(on:owners:)`).
+- A round is applied for in **groups, each drawn apart** (`LotteryGroup`): one show's or a pass's, with its own choices, result and payment; of one show's groups, one is won. `Tracking.lotteries` is the rounds as written; read how they went off `Tracking.draws`, and write through `updatingLottery`. A serial code goes in for groups. Only a pass is counted once (`SharedRounds.owners`, `Tracking.counted(on:owners:)`).
 - Rounds, classes and places are stored as printed; show them through `label`, `badge`, `TicketNames` and `PlaceNames`.
 - **Count performers through `PerformerGroups`** (`names(on:counting:)`), never the bill alone: a group and the members the reader named are counted once, by group or by member (`PerformerCounting`).
 - Every way out of the library asks first, through `confirmingRemoval`.

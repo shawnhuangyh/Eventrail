@@ -66,7 +66,7 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
         if event.dayEnds <= now {
             stamp = tracking.hasTicket ? .used : nil
         } else {
-            stamp = tracking.lotteries.contains { $0.isLottery && $0.holdsTicket } ? .won : nil
+            stamp = tracking.draws.contains { $0.isLottery && $0.holdsTicket } ? .won : nil
         }
     }
 

@@ -163,29 +163,6 @@
         }
       }
     },
-    "%@ · %@ × %lld%@" : {
-      "comment" : "A button asking which lottery choice was won: the choice's rank, its seat class, how many tickets and, where it names one, its show — “1st Choice · S Seat × 2 · Tokyo”.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ × %3$lld%4$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ × %3$lld%4$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · %2$@ × %3$lld%4$@"
-          }
-        }
-      }
-    },
     "%@ · %lld unread" : {
       "localizations" : {
         "ja" : {
@@ -272,6 +249,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 預設"
+          }
+        }
+      }
+    },
+    "%@ · Next" : {
+      "comment" : "On a day's chip under a serial code: the show it goes in for next.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@・次"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 下一个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 下一個"
           }
         }
       }
@@ -851,29 +851,6 @@
         }
       }
     },
-    "%@%@" : {
-      "comment" : "A seat class followed by the show its choice is for, “ · Tokyo”, where it names one.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@%2$@"
-          }
-        }
-      }
-    },
     "%@, %@" : {
       "localizations" : {
         "ja" : {
@@ -1318,6 +1295,29 @@
         }
       }
     },
+    "%lld of %lld entered" : {
+      "comment" : "How many of a round's entries have been put in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld/%lld 入力済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已填 %lld / %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已填 %lld / %lld"
+          }
+        }
+      }
+    },
     "%lld of %lld event pages could not be read. Those events keep what was read before." : {
       "localizations" : {
         "ja" : {
@@ -1487,6 +1487,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 位藝人"
+          }
+        }
+      }
+    },
+    "%lld picked" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件選択中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选 %lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已選 %lld 個"
           }
         }
       }
@@ -1737,6 +1759,50 @@
         }
       }
     },
+    "^[%lld code](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード%lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個碼"
+          }
+        }
+      }
+    },
+    "^[%lld code](inflect: true) found" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード%lld件を検出"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 %lld 个码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找到 %lld 個碼"
+          }
+        }
+      }
+    },
     "^[%lld date](inflect: true) here" : {
       "localizations" : {
         "ja" : {
@@ -1800,6 +1866,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽選 %lld 次"
+          }
+        }
+      }
+    },
+    "^[%lld entry](inflect: true) per code · %lld in all, entered one at a time" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードごとに%lld回、合計%lld回。1回ずつ申し込みます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个码填 %lld 次 · 共 %lld 次，逐次填写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個碼填 %lld 次 · 共 %lld 次，逐次填寫"
           }
         }
       }
@@ -2201,6 +2289,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已選擇 %lld 位藝人"
+          }
+        }
+      }
+    },
+    "^[%lld photo](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真%lld枚"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 张照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 張照片"
           }
         }
       }
@@ -3303,6 +3413,29 @@
         }
       }
     },
+    "Add %lld" : {
+      "comment" : "The button that adds the serial codes picked.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加 %lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增 %lld 個"
+          }
+        }
+      }
+    },
     "Add another lottery entry?" : {
       "localizations" : {
         "ja" : {
@@ -3344,6 +3477,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增 Apple Music 播放列表"
+          }
+        }
+      }
+    },
+    "Add Codes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增抽選碼"
           }
         }
       }
@@ -3482,6 +3637,29 @@
         }
       }
     },
+    "Add Lottery Group" : {
+      "comment" : "A button on a lottery round's page, under its groups: adds one more thing applied for in the round, such as DAY1 S seats.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選グループを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加抽选组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增抽選組"
+          }
+        }
+      }
+    },
     "Add Number…" : {
       "comment" : "A menu item on a queue ticket: write down the number printed on it, 整理番号.",
       "localizations" : {
@@ -3546,6 +3724,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增付款截止"
+          }
+        }
+      }
+    },
+    "Add Photos" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增照片"
           }
         }
       }
@@ -3657,6 +3857,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增場次"
+          }
+        }
+      }
+    },
+    "Add the codes from photos of their slips, or paste them." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "券面の写真から読み取るか、ペーストして追加できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从抽选券的照片中识别，或直接粘贴。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從抽選券的照片中辨識，或直接貼上。"
           }
         }
       }
@@ -4018,6 +4240,28 @@
         }
       }
     },
+    "Already on this round" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この受付に追加済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一轮已有"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一輪已有"
+          }
+        }
+      }
+    },
     "Also Billed With" : {
       "comment" : "A section header on a group's member picker: the other names billed beside the group.",
       "localizations" : {
@@ -4171,6 +4415,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "App 語言"
+          }
+        }
+      }
+    },
+    "Another group for this show won." : {
+      "comment" : "Under a lottery group's result: it is lost because another group of the round for the same show won.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ公演の別のグループが当選しています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一场次的另一个抽选组已当选。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一場次的另一個抽選組已當選。"
           }
         }
       }
@@ -4538,6 +4805,28 @@
         }
       }
     },
+    "As it is printed, hyphens included." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハイフンも含めて、印刷どおりに入力してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请按印刷的样子填写，包括连字符。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請照印刷的樣子填寫，包括連字號。"
+          }
+        }
+      }
+    },
     "As the sale names it, such as FC先行 or 当日券. Is it drawn by lottery, or sold first come?" : {
       "comment" : "The message of the alert naming a ticket sale round of the reader's own; its two buttons are Lottery and First Come. FC先行 and 当日券 are examples left in Japanese.",
       "localizations" : {
@@ -4869,6 +5158,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退回一步"
+          }
+        }
+      }
+    },
+    "Back from %@" : {
+      "comment" : "The argument is a web host, such as eplus.jp.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@から戻りました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 %@ 返回"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "從 %@ 返回"
           }
         }
       }
@@ -5415,6 +5727,75 @@
         }
       }
     },
+    "Check it: %@" : {
+      "comment" : "Under a serial code read off a photo: the characters it may be misread for, such as q/g, 0/O.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要確認: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请核对：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請核對：%@"
+          }
+        }
+      }
+    },
+    "Check it: 0 or O?" : {
+      "comment" : "Under a serial code read off a photo: a zero and a letter O look alike.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要確認: 0とO"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请核对：0 还是 O？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請核對：0 還是 O？"
+          }
+        }
+      }
+    },
+    "Check it: 1, I or l?" : {
+      "comment" : "Under a serial code read off a photo: a one, a capital I and a small L look alike.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要確認: 1とIとl"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请核对：1、I 还是 l？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請核對：1、I 還是 l？"
+          }
+        }
+      }
+    },
     "Choices" : {
       "localizations" : {
         "ja" : {
@@ -5725,6 +6106,98 @@
         }
       }
     },
+    "Code" : {
+      "comment" : "The placeholder of the field a serial code is typed in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選碼"
+          }
+        }
+      }
+    },
+    "Code %lld" : {
+      "comment" : "One of a round's serial codes, by its number.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 个码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 個碼"
+          }
+        }
+      }
+    },
+    "Code %lld for %@" : {
+      "comment" : "One entry to make: the code's number, and the show, such as Code 3 for DAY2.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード%1$lld（%2$@）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 个码（%2$@）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %1$lld 個碼（%2$@）"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "comment" : "VoiceOver: a lottery group on a round's page is folded down to its heading.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折りたたみ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已折叠"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收合"
+          }
+        }
+      }
+    },
     "Continue" : {
       "localizations" : {
         "ja" : {
@@ -5765,6 +6238,95 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以 @%@ 繼續"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーしました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷贝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已拷貝"
+          }
+        }
+      }
+    },
+    "Copy" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝"
+          }
+        }
+      }
+    },
+    "Copy & Open" : {
+      "comment" : "Copies the next serial code and opens the application page.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーして開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝并打开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝並打開"
+          }
+        }
+      }
+    },
+    "Copy Code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝抽選碼"
           }
         }
       }
@@ -6481,6 +7043,28 @@
         }
       }
     },
+    "Delete Code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除抽選碼"
+          }
+        }
+      }
+    },
     "Delete Deadline" : {
       "localizations" : {
         "ja" : {
@@ -6654,6 +7238,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消全選"
+          }
+        }
+      }
+    },
+    "Did %@ go in?" : {
+      "comment" : "Asked back from the application page. The argument is such as Code 4 for DAY2.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@の申込は完了しましたか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@填好了吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@填好了嗎？"
           }
         }
       }
@@ -7161,6 +7768,29 @@
         }
       }
     },
+    "Each Code Enters" : {
+      "comment" : "Above the shows each serial code is put in for.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各コードで申し込む公演"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每个码用于"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每個碼用於"
+          }
+        }
+      }
+    },
     "Each event lands on the right day at its venue, with an alert when the doors open." : {
       "localizations" : {
         "ja" : {
@@ -7225,6 +7855,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯"
+          }
+        }
+      }
+    },
+    "Edit Code" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを編集"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯抽選碼"
           }
         }
       }
@@ -7566,6 +8218,28 @@
         }
       }
     },
+    "Entered" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已填写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已填寫"
+          }
+        }
+      }
+    },
     "entity.event" : {
       "comment" : "What Siri, Shortcuts and Spotlight call one event.",
       "localizations" : {
@@ -7717,6 +8391,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "申請截止 %@"
+          }
+        }
+      }
+    },
+    "Entries on the round set to %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応募回数を%lld回に設定"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一轮的抽选次数已设为 %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一輪的抽選次數已設為 %lld"
           }
         }
       }
@@ -8497,6 +9193,29 @@
         }
       }
     },
+    "Every entry is in" : {
+      "comment" : "Every serial code has been put in for every show.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて申込済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部填好了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部填好了"
+          }
+        }
+      }
+    },
     "Every Event Has a Playlist" : {
       "comment" : "My Events' Past held to the events with no playlist, where none is left.",
       "localizations" : {
@@ -8649,6 +9368,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料庫中的活動均已收錄於你的 Eventernote 帳號。"
+          }
+        }
+      }
+    },
+    "Expanded" : {
+      "comment" : "VoiceOver: a lottery group on a round's page is open.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展開中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展開"
           }
         }
       }
@@ -9343,6 +10085,50 @@
         }
       }
     },
+    "Found in ^[%lld photo](inflect: true)" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真%lld枚から"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %lld 张照片中找到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 %lld 張照片中找到"
+          }
+        }
+      }
+    },
+    "Found in What You Copied" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーした内容から"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在拷贝的内容中找到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在拷貝的內容中找到"
+          }
+        }
+      }
+    },
     "From" : {
       "localizations" : {
         "ja" : {
@@ -9766,6 +10552,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "組合成員"
+          }
+        }
+      }
+    },
+    "Group %lld" : {
+      "comment" : "A lottery group on a round with no show or seat class to name it by, by its place: Group 2.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループ%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选组%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選組%lld"
           }
         }
       }
@@ -11422,6 +12231,29 @@
         }
       }
     },
+    "Lottery Groups" : {
+      "comment" : "A heading on a lottery round's page: the things applied for in the round, each its own entry — DAY1 S seats, DAY1 General seats, a two-day pass.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選グループ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选组"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選組"
+          }
+        }
+      }
+    },
     "Lottery Reminders" : {
       "localizations" : {
         "ja" : {
@@ -11692,6 +12524,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標示為未讀"
+          }
+        }
+      }
+    },
+    "Mark Entered" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力済みにする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标为已填写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標為已填寫"
           }
         }
       }
@@ -12567,6 +13421,29 @@
         }
       }
     },
+    "Next Up" : {
+      "comment" : "Over the serial code to put in next.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次に入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来填"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來填"
+          }
+        }
+      }
+    },
     "Next: %@" : {
       "comment" : "On a paid ticket: what comes next. The argument is such as Pickup opens Thu, Nov 19 · 12:00.",
       "localizations" : {
@@ -12586,6 +13463,51 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一步：%@"
+          }
+        }
+      }
+    },
+    "Next: %@ · %@" : {
+      "comment" : "The entry to make next, such as Code 3 for DAY2, and its code.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次: %@・%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一个：%@ · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一個：%@ · %@"
+          }
+        }
+      }
+    },
+    "Next: %@, on the same page." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次は%@。同じページから入力します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下来是%@，在同一个页面填写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接下來是%@，在同一個頁面填寫。"
           }
         }
       }
@@ -12677,6 +13599,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有 Apple Music 播放列表，歌曲未計入統計"
+          }
+        }
+      }
+    },
+    "No Codes Found" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードが見つかりません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到抽選碼"
           }
         }
       }
@@ -13239,6 +14183,28 @@
         }
       }
     },
+    "No Serial Codes" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シリアルコードなし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有抽選碼"
+          }
+        }
+      }
+    },
     "No Shows Nearby" : {
       "localizations" : {
         "ja" : {
@@ -13689,6 +14655,28 @@
         }
       }
     },
+    "Not entered yet" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未填写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未填寫"
+          }
+        }
+      }
+    },
     "Not Issued" : {
       "comment" : "A ticket to-do's step.",
       "localizations" : {
@@ -13912,6 +14900,50 @@
         }
       }
     },
+    "Not set. Add it on the round’s page to open it from here." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未設定。受付のページで追加すると、ここから開けます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未设置。在这一轮的页面添加后，即可从这里打开。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未設定。在這一輪的頁面新增後，即可從這裡打開。"
+          }
+        }
+      }
+    },
+    "Not shaped like the others" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ほかのコードと形式が違います"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与其他码的格式不同"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與其他碼的格式不同"
+          }
+        }
+      }
+    },
     "Not won" : {
       "localizations" : {
         "ja" : {
@@ -13930,6 +14962,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "落選"
+          }
+        }
+      }
+    },
+    "Not Yet" : {
+      "comment" : "The answer that an entry has not gone in yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还没有"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還沒有"
           }
         }
       }
@@ -14397,6 +15452,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "關閉"
+          }
+        }
+      }
+    },
+    "Of the groups for one show, only one can win." : {
+      "comment" : "A note under a round's lottery groups where more than one is for the same show.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同じ公演のグループは、当選するのは1つだけです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一场次的抽选组中，只会当选一个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一場次的抽選組中，只會當選一個。"
           }
         }
       }
@@ -15639,29 +16717,6 @@
         }
       }
     },
-    "Other Show" : {
-      "comment" : "A round's result on one of its shows when it was won with a choice for another of them.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別公演"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他场次"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他場次"
-          }
-        }
-      }
-    },
     "Others" : {
       "localizations" : {
         "ja" : {
@@ -16199,6 +17254,28 @@
         }
       }
     },
+    "Paste" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ペースト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "貼上"
+          }
+        }
+      }
+    },
     "Paste a web link, such as one copied from a post on X." : {
       "comment" : "The message of the alert saying what was typed is not a link.",
       "localizations" : {
@@ -16602,6 +17679,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "電話"
+          }
+        }
+      }
+    },
+    "Photo %lld" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "写真%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片 %lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "照片 %lld"
           }
         }
       }
@@ -17274,6 +18373,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在讀取你的歷史記錄——%lld / %lld 場活動"
+          }
+        }
+      }
+    },
+    "Reading…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み取り中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在识别…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在辨識…"
           }
         }
       }
@@ -18621,6 +19742,28 @@
         }
       }
     },
+    "Same as code %lld, left out" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コード%lldと同じため除外"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与第 %lld 个相同，已略过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "與第 %lld 個相同，已略過"
+          }
+        }
+      }
+    },
     "Same Day" : {
       "localizations" : {
         "ja" : {
@@ -18754,6 +19897,28 @@
         }
       }
     },
+    "Scan or Choose Photos" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スキャンまたは写真を選択"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描或选取照片"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掃描或選取照片"
+          }
+        }
+      }
+    },
     "Scan Paper Ticket" : {
       "localizations" : {
         "ja" : {
@@ -18816,6 +19981,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "掃描門票"
+          }
+        }
+      }
+    },
+    "Scan with Camera" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "カメラでスキャン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用相机扫描"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用相機掃描"
           }
         }
       }
@@ -19236,6 +20423,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "選擇要取消關注的藝人"
+          }
+        }
+      }
+    },
+    "Serial Codes" : {
+      "comment" : "The codes a lottery round is applied for with, printed on a slip in a CD.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "シリアルコード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選碼"
           }
         }
       }
@@ -19864,7 +21074,7 @@
       }
     },
     "Shows · %@" : {
-      "comment" : "A round's card: the shows its choices are for — “Shows · Tokyo / Osaka”.",
+      "comment" : "A round's card: the shows it is for, not as a pass — “Shows · Tokyo / Osaka”.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -20847,6 +22057,28 @@
         }
       }
     },
+    "That was the last entry." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これが最後の1件です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是最后一个。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這是最後一個。"
+          }
+        }
+      }
+    },
     "That's a wrap" : {
       "localizations" : {
         "ja" : {
@@ -21156,6 +22388,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料庫中沒有即將到來的活動。"
+          }
+        }
+      }
+    },
+    "There is no serial code in what you copied." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーした内容にシリアルコードがありません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝的内容中没有抽选码。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝的內容中沒有抽選碼。"
           }
         }
       }
@@ -22096,6 +23350,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重試"
+          }
+        }
+      }
+    },
+    "Try again with a photo that shows the codes clearly." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードがはっきり写った写真でもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请换一张能看清抽选码的照片再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請換一張能看清抽選碼的照片再試。"
           }
         }
       }

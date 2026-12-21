@@ -1336,7 +1336,7 @@ struct EventDetailView: View {
             if let day = tracking.nextResults()?.day {
                 return Text("Results \(Text(verbatim: LotteryText.short(day)))")
             }
-            if let opens = tracking.lotteries.first(where: \.isPlannedSale)?.opens {
+            if let opens = tracking.draws.first(where: \.isPlannedSale)?.opens {
                 return Text("On sale \(Text(verbatim: LotteryText.short(opens.day)))")
             }
             return Text("In the lottery")
