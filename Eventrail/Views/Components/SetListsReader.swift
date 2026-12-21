@@ -70,6 +70,21 @@ struct KeptSetLists {
     }
 }
 
+extension EventStore {
+    /// Whether one of the event's set lists is a playlist in Apple Music, whose
+    /// songs can be counted.
+    func keepsPlaylist(for event: Event) -> Bool {
+        tracking(for: event).setLists.contains { ApplePlaylistLink($0.link) != nil }
+    }
+
+    /// Whether the reader went to the event and keeps no playlist for it, so
+    /// its songs are left out of what they have heard: no set list at all, or
+    /// only a page — what My Events' Past marks, and can be held to.
+    func lacksPlaylist(_ event: Event) -> Bool {
+        hasAttended(event) && !keepsPlaylist(for: event)
+    }
+}
+
 /// The songs as last counted, kept while nothing they are counted from moves —
 /// for the reason ``PassportStatsMemo`` keeps its figures.
 private final class HeardSongsMemo {

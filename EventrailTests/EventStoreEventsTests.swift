@@ -415,6 +415,34 @@ struct EventStoreEventsTests {
         #expect(store.status(for: past) == .unticketed)
     }
 
+    /// Its songs are counted from a playlist in Apple Music alone, and only
+    /// where the reader went: a page kept as its set list leaves it lacking.
+    @Test func anEventAttendedLacksAPlaylistUntilOneIsKept() {
+        let store = store()
+        let went = Fixtures.event(id: "1", date: Fixtures.date(2025, 6, 1))
+        let missed = Fixtures.event(id: "2", date: Fixtures.date(2025, 6, 2))
+        let ahead = Fixtures.event(id: "3", date: Fixtures.date(2099, 6, 1))
+        for event in [went, missed, ahead] { store.toggleLibraryMembership(event) }
+        let won = Tracking(lotteries: [LotteryEntry(applications: 2, result: .won(nil))])
+        store.setTracking(won, for: went)
+        store.setTracking(won, for: ahead)
+        #expect(store.lacksPlaylist(went))
+        #expect(!store.lacksPlaylist(missed))
+        #expect(!store.lacksPlaylist(ahead))
+
+        var kept = won
+        kept.setLists = [SetList(link: URL(string: "https://example.com/setlist")!, added: .now)]
+        store.setTracking(kept, for: went)
+        #expect(!store.keepsPlaylist(for: went))
+        #expect(store.lacksPlaylist(went))
+
+        kept.setLists.append(SetList(link: URL(string: "https://music.apple.com/jp/playlist/live/pl.u-8aAVZ3ACv3dkQX")!,
+                                     added: .now))
+        store.setTracking(kept, for: went)
+        #expect(store.keepsPlaylist(for: went))
+        #expect(!store.lacksPlaylist(went))
+    }
+
     /// Nobody kept it and nobody holds a ticket: nothing to say, however its
     /// date reads.
     @Test func aPastEventNobodyKeptIsUntracked() {

@@ -8260,6 +8260,52 @@
         }
       }
     },
+    "Every Event Has a Playlist" : {
+      "comment" : "My Events' Past held to the events with no playlist, where none is left.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのイベントにプレイリストがあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有活动都已添加歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有活動都已加入播放列表"
+          }
+        }
+      }
+    },
+    "Every event you went to has an Apple Music playlist, so all of their songs are counted." : {
+      "comment" : "Under Every Event Has a Playlist.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参加したすべてのイベントにApple Musicのプレイリストがあり、すべての曲が数えられています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你参加过的每场活动都有 Apple Music 歌单，所有歌曲都已计入统计。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你參加過的每場活動都有 Apple Music 播放列表，所有歌曲都已計入統計。"
+          }
+        }
+      }
+    },
     "Every event, favorite and followed performer goes from all your devices, along with the notes you wrote on them, and your Eventernote account is unlinked. Your settings are kept." : {
       "localizations" : {
         "ja" : {
@@ -10507,7 +10553,8 @@
             "value" : "連結"
           }
         }
-      }
+      },
+      "comment" : "A card's title on an event's sheet, and on its Set List card the pages a QR code held, apart from the Apple Music playlists."
     },
     "List" : {
       "localizations" : {
@@ -12213,6 +12260,29 @@
         }
       }
     },
+    "No Apple Music playlist: its songs aren't counted" : {
+      "comment" : "VoiceOver, for the No Playlist tag on a past event in My Events.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicのプレイリストがないため、曲は数えられていません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有 Apple Music 歌单，歌曲未计入统计"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒有 Apple Music 播放列表，歌曲未計入統計"
+          }
+        }
+      }
+    },
     "No Dates Published" : {
       "localizations" : {
         "ja" : {
@@ -12632,6 +12702,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "資料庫中沒有相符的藝人。"
+          }
+        }
+      }
+    },
+    "No Playlist" : {
+      "comment" : "On a past event in My Events the reader went to, and a filter choice: no Apple Music playlist is kept as its set list, so its songs aren't counted. Short: it is a small tag.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プレイリストなし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無播放列表"
           }
         }
       }
@@ -14290,6 +14383,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "那年今日"
+          }
+        }
+      }
+    },
+    "Only Apple Music playlists are counted in Songs Heard." : {
+      "comment" : "On an event's Set List card, under Add Apple Music Playlist, where the event keeps none: a page kept from a QR code is not counted.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「聴いた曲」に数えられるのはApple Musicのプレイリストだけです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有 Apple Music 歌单会计入“听过的歌曲”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只有 Apple Music 播放列表會計入「聽過的歌曲」。"
           }
         }
       }

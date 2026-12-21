@@ -17,6 +17,10 @@ struct EventsView: View {
     /// Where in the country the list is held to — see ``AreaFilter``. Not
     /// remembered, as Following's is not.
     @State private var area = AreaFilter()
+    /// Whether Past is held to the events the reader went to with no playlist
+    /// kept, so their set lists can be added one after another — see
+    /// ``EventStore/lacksPlaylist(_:)``. Past's alone: let go on Upcoming.
+    @State private var lackingPlaylist = false
     /// Whether the filter sheet is open — see ``FilterSheet``.
     @State private var isFiltering = false
     /// What the search field holds — see ``LibrarySearch``. Not remembered.
@@ -61,20 +65,23 @@ struct EventsView: View {
         let counts: [LibraryFilter: Int]?
 
         /// `library` is the whole of it whatever is searched for: a clash or
-        /// a ticket awaited is the library's, not the search's.
+        /// a ticket awaited is the library's, not the search's. `lacksPlaylist`
+        /// holds the past to the events it is true of, while it is given.
         init(library: [Event], filter: LibraryFilter, grouping: Grouping,
              search: LibrarySearch, note: (Event) -> String,
-             area: AreaFilter, prefecture: (Event) -> String?) {
+             area: AreaFilter, prefecture: (Event) -> String?,
+             lacksPlaylist: ((Event) -> Bool)?) {
             self.library = library
             let searched = search.isEmpty ? library : library.filter { search.matches($0, note: note($0)) }
             half = filter.rows(of: searched)
-            let found = area.isNarrowing
+            var found = area.isNarrowing
                 ? searched.filter { area.matches(prefecture: prefecture($0)) }
                 : searched
+            if let lacksPlaylist { found = found.filter { $0.isUpcoming || lacksPlaylist($0) } }
             groups = EventGroup.groups(of: found, filter: filter, grouping: grouping)
-            count = area.isNarrowing ? half.count { area.matches(prefecture: prefecture($0)) } : half.count
+            count = filter == .upcoming ? found.count(where: \.isUpcoming) : found.count { !$0.isUpcoming }
             ids = Set(groups.flatMap { $0.events.map(\.id) })
-            if search.isEmpty, !area.isNarrowing {
+            if search.isEmpty, !area.isNarrowing, lacksPlaylist == nil {
                 counts = nil
             } else {
                 let upcoming = found.count(where: \.isUpcoming)
@@ -107,9 +114,11 @@ struct EventsView: View {
     }
 
     var body: some View {
+        let lacksPlaylist: ((Event) -> Bool)? = lackingPlaylist ? { store.lacksPlaylist($0) } : nil
         let shown = Shown(library: store.library, filter: filter, grouping: grouping,
                           search: search, note: { store.tracking(for: $0).note },
-                          area: area, prefecture: venues.prefecture(of:))
+                          area: area, prefecture: venues.prefecture(of:),
+                          lacksPlaylist: lacksPlaylist)
         let subtitle = subtitle(shown)
         NavigationStack {
             list(shown)
@@ -175,8 +184,10 @@ struct EventsView: View {
             .sheet(isPresented: $isFiltering) {
                 FilterSheet(scope: Text("\(Text("My Events")) · \(Text(filter.label))"),
                             counts: (shown.count, shown.half.count),
-                            isPristine: !area.isNarrowing, reset: { area = AreaFilter() }) {
-                    AreaFilterSection(filter: $area, events: shown.half)
+                            isPristine: tokens.isEmpty, reset: clearFilter) {
+                    AreaFilterSection(filter: $area,
+                                      events: lackingPlaylist ? shown.half.filter(store.lacksPlaylist) : shown.half)
+                    if filter == .past { playlistSection(shown) }
                     SortSection(selection: $grouping, options: Grouping.allCases, label: \.label)
                 }
                 .macSheetSize(.form)
@@ -188,7 +199,10 @@ struct EventsView: View {
             }
             // Nothing is left selected behind a filter or a search that no
             // longer shows it.
-            .onChange(of: filter) { selection.removeAll() }
+            .onChange(of: filter) {
+                selection.removeAll()
+                if filter != .past { lackingPlaylist = false }
+            }
             .onChange(of: query) { selection.removeAll() }
             // Nothing stays picked behind an area that no longer shows it, or
             // once it has left the half by itself.
@@ -210,6 +224,9 @@ struct EventsView: View {
     private func list(_ shown: Shown) -> some View {
         let clashes = clashes(in: shown.library)
         let groups = shown.groups
+        // Said only to a reader who counts songs at all: one who keeps no
+        // playlist has nothing missing from a count they never began.
+        let marksLacking = filter == .past && shown.library.contains(where: store.keepsPlaylist)
         return List(selection: $selection.listSelection()) {
             // A section of its own with no gap after it, as Following's tokens
             // have: the gap a month opens with is for the month before it.
@@ -218,14 +235,14 @@ struct EventsView: View {
                 LibraryHalfPicker(filter: $filter, counts: shown.counts)
                     .disabled(isSelecting)
                     .padding(.horizontal, 20)
-                    .headRow(EdgeInsets(top: 8, leading: 0, bottom: area.isNarrowing ? 10 : 14, trailing: 0))
+                    .headRow(EdgeInsets(top: 8, leading: 0, bottom: tokens.isEmpty ? 14 : 10, trailing: 0))
                 // What the half is held to, a tap from gone — and how it is
                 // broken up, where that is not by date.
-                if area.isNarrowing {
+                if !tokens.isEmpty {
                     FilterTokens(tokens: tokens,
                                  note: grouping == .date ? nil : Text("Sorted by \(Text(grouping.label))"),
                                  open: { isFiltering = true }) {
-                        area = AreaFilter()
+                        clearFilter()
                     }
                     .disabled(isSelecting)
                     .headRow(EdgeInsets(top: 0, leading: 0, bottom: 14, trailing: 0))
@@ -262,8 +279,9 @@ struct EventsView: View {
                         // Following: a past one is history rather than news, and
                         // its record has been pruned with the event anyway.
                         let unread = event.isUpcoming ? store.unread(event) : nil
-                        LibraryRow(event: event, unread: unread, clash: clashes[event.id],
-                                   firsts: firstHeard(at: event)) {
+                        let firsts = firstHeard(at: event)
+                        LibraryRow(event: event, unread: unread, clash: clashes[event.id], firsts: firsts,
+                                   lacksPlaylist: firsts == nil && marksLacking && store.lacksPlaylist(event)) {
                             if event.isUpcoming { mark(event, read: true) }
                             openEvent = event
                         }
@@ -348,7 +366,7 @@ struct EventsView: View {
             selection.isEmpty
                 ? Text("Select events to mark or remove")
                 : Text("^[\(selection.count) event](inflect: true) selected")
-        } else if area.isNarrowing {
+        } else if !tokens.isEmpty {
             Text("\(shown.count) of \(Text("^[\(shown.half.count) event](inflect: true)"))")
         } else {
             Text("^[\(shown.count) event](inflect: true)")
@@ -416,11 +434,11 @@ struct EventsView: View {
         if !search.isEmpty, shown.half.isEmpty {
             ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespacesAndNewlines))
                 .padding(.top, 40)
-        } else if area.isNarrowing {
-            FilterNoMatches(active: 1, ways: [
-                FilterLoosening(id: "area", symbol: "map", title: Text("Remove \(area.summary(in: places))"),
-                                count: shown.half.count) { area = AreaFilter() }
-            ])
+        } else if lackingPlaylist, !area.isNarrowing, search.isEmpty {
+            allPlaylisted
+                .padding(.top, 40)
+        } else if !tokens.isEmpty {
+            FilterNoMatches(active: tokens.count, ways: loosenings(shown))
             .padding(.horizontal, 16)
         } else {
             nothingKept
@@ -428,10 +446,84 @@ struct EventsView: View {
         }
     }
 
-    /// The area, while the half is held to one, as a token under the title.
+    /// What the half is held to — an area, the events with no playlist — as
+    /// tokens under the title.
     private var tokens: [FilterToken] {
-        guard area.isNarrowing else { return [] }
-        return [FilterToken(id: "area", symbol: "map", label: area.summary(in: places)) { area = AreaFilter() }]
+        var tokens: [FilterToken] = []
+        if area.isNarrowing {
+            tokens.append(FilterToken(id: "area", symbol: "map", label: area.summary(in: places)) { area = AreaFilter() })
+        }
+        if lackingPlaylist {
+            tokens.append(FilterToken(id: "playlist", symbol: "music.note.list", label: Text("No Playlist")) {
+                lackingPlaylist = false
+            })
+        }
+        return tokens
+    }
+
+    private func clearFilter() {
+        area = AreaFilter()
+        lackingPlaylist = false
+    }
+
+    /// Each part of the filter let go, with what that brings back.
+    private func loosenings(_ shown: Shown) -> [FilterLoosening] {
+        let inArea = { (event: Event) in area.matches(prefecture: venues.prefecture(of: event)) }
+        var ways: [FilterLoosening] = []
+        if area.isNarrowing {
+            ways.append(FilterLoosening(id: "area", symbol: "map", title: Text("Remove \(area.summary(in: places))"),
+                                        count: lackingPlaylist ? shown.half.count(where: store.lacksPlaylist)
+                                                               : shown.half.count) { area = AreaFilter() })
+        }
+        if lackingPlaylist {
+            ways.append(FilterLoosening(id: "playlist", symbol: "music.note.list",
+                                        title: Text("Remove \(Text("No Playlist"))"),
+                                        count: area.isNarrowing ? shown.half.count(where: inArea) : shown.half.count) {
+                lackingPlaylist = false
+            })
+        }
+        if ways.count > 1 {
+            ways.append(FilterLoosening(id: "all", symbol: "xmark", title: Text("Clear All Filters"),
+                                        count: shown.half.count) { clearFilter() })
+        }
+        return ways
+    }
+
+    /// Past held to the events the reader went to with no playlist kept — what
+    /// is left to add, one after another, for every song to be counted.
+    private func playlistSection(_ shown: Shown) -> some View {
+        let inArea = area.isNarrowing
+            ? shown.half.filter { area.matches(prefecture: venues.prefecture(of: $0)) }
+            : shown.half
+        return FilterSection(title: "Set List", summary: lackingPlaylist ? Text("No Playlist") : nil) {
+            FlowLayout(spacing: 7) {
+                FilterChip(label: Text("All"), count: inArea.count, isOn: !lackingPlaylist) {
+                    lackingPlaylist = false
+                }
+                FilterChip(label: Text("No Playlist"), count: inArea.count(where: store.lacksPlaylist),
+                           isOn: lackingPlaylist) {
+                    lackingPlaylist = true
+                }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .panel(cornerRadius: 22)
+        }
+    }
+
+    /// Where every event the reader went to has its playlist: nothing left to
+    /// add.
+    private var allPlaylisted: some View {
+        ContentUnavailableView {
+            Label("Every Event Has a Playlist", systemImage: "music.note.list")
+        } description: {
+            Text("Every event you went to has an Apple Music playlist, so all of their songs are counted.")
+        } actions: {
+            Button("Show All Events") {
+                withAnimation(.snappy) { lackingPlaylist = false }
+            }
+            .buttonStyle(.bordered)
+        }
     }
 
     private var nothingKept: some View {

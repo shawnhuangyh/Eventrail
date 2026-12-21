@@ -5,10 +5,10 @@ import SwiftUI
 /// sale at the hall (会場物販) — where it is told of (``GoodsNotice``), when
 /// its queue tickets are handed out (``EventReminder``), and the queue tickets
 /// they took (``QueueTicket``), all under the one heading — and, from the
-/// event's day, its set list (``SetList``): the page a QR code holds, and a
-/// playlist in Apple Music, whose songs open in the app (``ApplePlaylistView``)
-/// — several of them in the order the reader puts them in
-/// (``ArrangeSetListsView``).
+/// event's day, its set list (``SetList``): a playlist in Apple Music, whose
+/// songs open in the app (``ApplePlaylistView``), and apart from those the
+/// page a QR code holds — several of each in the order the reader puts them
+/// in (``ArrangeSetListsView``).
 /// On an event gone by it stays, for what is written down afterwards, and
 /// nothing on it comes as a notification.
 ///
@@ -120,23 +120,7 @@ struct EventPlanCard: View {
                         }
                     }
                 }
-                if !tracking.setLists.isEmpty {
-                    // A playlist goes by its name, so only the rest are numbered.
-                    let pages = tracking.setLists.filter { ApplePlaylistLink($0.link) == nil }
-                    let details = QRCodeLink.details(of: tracking.setLists.map(\.link))
-                    let canArrange = tracking.setLists.count > 1
-                    VStack(spacing: 0) {
-                        ForEach(Array(zip(tracking.setLists, details)), id: \.0.id) { setList, detail in
-                            if let playlist = ApplePlaylistLink(setList.link) {
-                                row(setList, playlist: playlist, detail: detail, canArrange: canArrange)
-                            } else {
-                                row(setList, position: pages.count > 1
-                                        ? (pages.firstIndex(of: setList) ?? 0) + 1 : nil,
-                                    detail: detail, canArrange: canArrange)
-                            }
-                        }
-                    }
-                }
+                setListRows(tracking.setLists)
             }
         }
         .padding(18)
@@ -484,6 +468,73 @@ struct EventPlanCard: View {
         }
     }
 
+    // MARK: - The set list
+
+    /// The playlists in Apple Music, and apart from them the pages a QR code
+    /// held: only a playlist's songs are counted (``HeardSongs``), so where
+    /// none is kept the way to add one stands in their place, saying so.
+    private func setListRows(_ setLists: [SetList]) -> some View {
+        let details = Dictionary(zip(setLists.map(\.id), QRCodeLink.details(of: setLists.map(\.link))),
+                                 uniquingKeysWith: { first, _ in first })
+        let playlists = setLists.compactMap { setList in ApplePlaylistLink(setList.link).map { (setList, $0) } }
+        let pages = setLists.filter { ApplePlaylistLink($0.link) == nil }
+        // Each kind in its own order: one is never put before the other.
+        let canArrange = playlists.count > 1 || pages.count > 1
+        return VStack(alignment: .leading, spacing: 0) {
+            SetListKind(title: Text(verbatim: "Apple Music"))
+            if playlists.isEmpty {
+                addPlaylistRow
+            } else {
+                ForEach(playlists, id: \.0.id) { setList, link in
+                    row(setList, playlist: link, detail: details[setList.id] ?? "", canArrange: canArrange)
+                }
+            }
+            if !pages.isEmpty {
+                SetListKind(title: Text("Links"))
+                    .padding(.top, 10)
+                // A playlist goes by its name, so only the pages are numbered.
+                ForEach(pages, id: \.id) { setList in
+                    row(setList, position: pages.count > 1 ? (pages.firstIndex(of: setList) ?? 0) + 1 : nil,
+                        detail: details[setList.id] ?? "", canArrange: canArrange)
+                }
+            }
+        }
+    }
+
+    /// Where the event keeps no playlist: adding one, and why it is wanted.
+    private var addPlaylistRow: some View {
+        Button {
+            typedPlaylist = ""
+            isAddingPlaylist = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "plus")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.brandTint)
+                    .frame(width: 40, height: 40)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                            .foregroundStyle(Color.brandTint.opacity(0.5))
+                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Add Apple Music Playlist")
+                        .scalingFont(size: 14.5, weight: .semibold)
+                        .foregroundStyle(Color.brandTint)
+                    Text("Only Apple Music playlists are counted in Songs Heard.")
+                        .scalingFont(size: 12)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.vertical, 8)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+
     private var arrangeButton: some View {
         Button("Arrange Set Lists", systemImage: "arrow.up.arrow.down") { setListSheet = .order }
     }
@@ -613,5 +664,20 @@ struct EventPlanCard: View {
         case .setLists:
             store.addSetList(link, to: event)
         }
+    }
+}
+
+/// Which kind of set list the rows under it are, inside the card.
+private struct SetListKind: View {
+    let title: Text
+
+    var body: some View {
+        title
+            .kerning(0.35)
+            .scalingFont(size: 11, weight: .semibold)
+            .textCase(.uppercase)
+            .foregroundStyle(.tertiary)
+            .padding(.bottom, 2)
+            .accessibilityAddTraits(.isHeader)
     }
 }

@@ -1,10 +1,11 @@
 import SwiftUI
 
 /// The order an event's set lists stand in, dragged into by hand (Shawn): from
-/// the menu on any of their rows, once there are two (``EventPlanCard``) — the
-/// first night's before the second's, or the playlist before the page. Written
-/// down as each is dropped (``EventStore/arrangeSetLists(_:on:)``); one added
-/// since stands last.
+/// the menu on any of their rows, once there are two of a kind
+/// (``EventPlanCard``) — the first night's before the second's. The playlists
+/// and the pages are listed apart, as on the card, each in its own order.
+/// Written down as each is dropped (``EventStore/arrangeSetLists(_:on:)``),
+/// the playlists first; one added since stands last.
 struct ArrangeSetListsView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
@@ -16,17 +17,23 @@ struct ArrangeSetListsView: View {
         // next drag has to start from where the last one left them.
         _ = store.revision
         let setLists = store.tracking(for: event).setLists
-        let details = QRCodeLink.details(of: setLists.map(\.link))
+        let details = Dictionary(zip(setLists.map(\.id), QRCodeLink.details(of: setLists.map(\.link))),
+                                 uniquingKeysWith: { first, _ in first })
+        let playlists = setLists.filter { ApplePlaylistLink($0.link) != nil }
+        let pages = setLists.filter { ApplePlaylistLink($0.link) == nil }
         return NavigationStack {
             List {
-                ForEach(Array(zip(setLists, details)), id: \.0.id) { setList, detail in
-                    row(setList, detail: detail)
-                        .listRowBackground(Color.panelFill)
+                if !playlists.isEmpty {
+                    Section {
+                        rows(playlists, details: details) { store.arrangeSetLists($0 + pages.map(\.id), on: event) }
+                    } header: {
+                        Text(verbatim: "Apple Music")
+                    }
                 }
-                .onMove { offsets, destination in
-                    var ids = setLists.map(\.id)
-                    ids.move(fromOffsets: offsets, toOffset: destination)
-                    store.arrangeSetLists(ids, on: event)
+                if !pages.isEmpty {
+                    Section("Links") {
+                        rows(pages, details: details) { store.arrangeSetLists(playlists.map(\.id) + $0, on: event) }
+                    }
                 }
             }
             .listStyle(.insetGrouped)
@@ -46,6 +53,21 @@ struct ArrangeSetListsView: View {
         }
         .presentationDetents([.medium, .large])
         .opensFromOutside()
+    }
+
+    /// One kind's rows, dragged among themselves: `arrange` is handed their
+    /// new order.
+    private func rows(_ setLists: [SetList], details: [SetList.ID: String],
+                      arrange: @escaping ([SetList.ID]) -> Void) -> some View {
+        ForEach(setLists, id: \.id) { setList in
+            row(setList, detail: details[setList.id] ?? "")
+                .listRowBackground(Color.panelFill)
+        }
+        .onMove { offsets, destination in
+            var ids = setLists.map(\.id)
+            ids.move(fromOffsets: offsets, toOffset: destination)
+            arrange(ids)
+        }
     }
 
     /// A playlist by its own name, where that has been read. A page has none,

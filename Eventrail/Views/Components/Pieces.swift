@@ -197,6 +197,31 @@ struct FirstHeardTag: View {
     }
 }
 
+/// An event the reader went to whose songs are not counted, since no playlist
+/// is kept as its set list (``EventStore/lacksPlaylist(_:)``): drawn as a place
+/// still to fill, where ``FirstHeardTag`` stands on the rest.
+struct NoPlaylistTag: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "music.note.list")
+                .font(.system(size: 9.5, weight: .bold))
+            Text("No Playlist")
+                .font(.system(size: 10.5, weight: .bold))
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .overlay {
+            Capsule()
+                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                .foregroundStyle(.tertiary)
+        }
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("No Apple Music playlist: its songs aren't counted"))
+    }
+}
+
 /// One cell of a three-up statistics row: a number with its caption under it.
 /// Three of these read as one row of counts, which is what the performer and
 /// venue screens show.

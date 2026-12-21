@@ -171,6 +171,9 @@ struct LibraryRow: View {
     /// set lists they keep say — nil where none, and on every list but My
     /// Events' Past. See ``FirstHeardReader``.
     var firsts: Int? = nil
+    /// Whether to say no playlist is kept for it, where the reader went — see
+    /// ``NoPlaylistTag``.
+    var lacksPlaylist = false
     let open: () -> Void
 
     /// The time, and a warning after it where the event clashes with another
@@ -203,6 +206,10 @@ struct LibraryRow: View {
                     if let firsts {
                         FirstHeardTag(label: Text("+\(firsts) new"))
                             .accessibilityLabel(Text("^[\(firsts) song](inflect: true) heard for the first time"))
+                            .transition(.opacity)
+                        Spacer(minLength: 7)
+                    } else if lacksPlaylist {
+                        NoPlaylistTag()
                             .transition(.opacity)
                         Spacer(minLength: 7)
                     }
