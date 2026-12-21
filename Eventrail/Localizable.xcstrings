@@ -4,98 +4,6 @@
     "%@" : {
       "shouldTranslate" : false
     },
-    "%@ chance of precipitation" : {
-      "comment" : "VoiceOver, on an event's weather card, for an umbrella and a percentage. Rain or snow. %@ is the percentage, sign included.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降水確率%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降水概率 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降雨機率 %@"
-          }
-        }
-      }
-    },
-    "%@ is a member of %@. Picking members for it takes it out." : {
-      "comment" : "On a performer's member picker, when the performer is already a member of a group: a group is never in another, so picking members takes them out of it. The first %@ is the performer, the second the list of their groups.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@は%2$@のメンバーです。メンバーを選ぶと、%2$@から外れます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 是 %2$@ 的成员。为其选择成员后，将不再属于 %2$@。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 是 %2$@ 的成員。為其選擇成員後，將不再屬於 %2$@。"
-          }
-        }
-      }
-    },
-    "%@ song" : {
-      "comment" : "On the Passport's Songs Heard card, the big figure: %@ is the number, drawn large. One song.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@曲"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 首歌"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 首歌"
-          }
-        }
-      }
-    },
-    "%@ songs" : {
-      "comment" : "On the Passport's Songs Heard card, the big figure: %@ is the number, drawn large. How many songs were heard, each counted at every event it was played at.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@曲"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 首歌"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 首歌"
-          }
-        }
-      }
-    },
     "%@ · %@" : {
       "localizations" : {
         "ja" : {
@@ -204,6 +112,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ · %2$lld 位歌手 · 共聽過 %3$lld 次"
+          }
+        }
+      }
+    },
+    "%@ · ^[%lld event](inflect: true) you went to" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · ^[%2$lld event](inflect: true) you went to"
           }
         }
       }
@@ -652,6 +570,29 @@
         }
       }
     },
+    "%@ chance of precipitation" : {
+      "comment" : "VoiceOver, on an event's weather card, for an umbrella and a percentage. Rain or snow. %@ is the percentage, sign included.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降水確率%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降水概率 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降雨機率 %@"
+          }
+        }
+      }
+    },
     "%@ Choice" : {
       "localizations" : {
         "ja" : {
@@ -714,6 +655,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 上 %@ 人參加"
+          }
+        }
+      }
+    },
+    "%@ is a member of %@. Picking members for it takes it out." : {
+      "comment" : "On a performer's member picker, when the performer is already a member of a group: a group is never in another, so picking members takes them out of it. The first %@ is the performer, the second the list of their groups.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@のメンバーです。メンバーを選ぶと、%2$@から外れます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 是 %2$@ 的成员。为其选择成员后，将不再属于 %2$@。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 是 %2$@ 的成員。為其選擇成員後，將不再屬於 %2$@。"
           }
         }
       }
@@ -825,6 +789,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "步行需 %@，中間沒有間隔"
+          }
+        }
+      }
+    },
+    "%@ song" : {
+      "comment" : "On the Passport's Songs Heard card, the big figure: %@ is the number, drawn large. One song.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
+          }
+        }
+      }
+    },
+    "%@ songs" : {
+      "comment" : "On the Passport's Songs Heard card, the big figure: %@ is the number, drawn large. How many songs were heard, each counted at every event it was played at.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 首歌"
           }
         }
       }
@@ -980,6 +990,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@：%2$@ → %3$@"
+          }
+        }
+      }
+    },
+    "%lld → ^[%lld line](inflect: true)" : {
+      "comment" : "Heading an overview's diff: how many lines it had, and how many it has.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld 行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld 行"
           }
         }
       }
@@ -1340,28 +1373,6 @@
         }
       }
     },
-    "%lld of 47 prefectures" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "47都道府県中%lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "47 个都道府县中的 %lld 个"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "47 個都道府縣中的 %lld 個"
-          }
-        }
-      }
-    },
     "%lld of ^[%lld venue](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -1380,6 +1391,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%2$lld 個場館中的 %1$lld 個"
+          }
+        }
+      }
+    },
+    "%lld of 47 prefectures" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "47都道府県中%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "47 个都道府县中的 %lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "47 個都道府縣中的 %lld 個"
           }
         }
       }
@@ -1598,29 +1631,6 @@
         }
       }
     },
-    "%lld → ^[%lld line](inflect: true)" : {
-      "comment" : "Heading an overview's diff: how many lines it had, and how many it has.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld → %2$lld行"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld → %2$lld 行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld → %2$lld 行"
-          }
-        }
-      }
-    },
     "%lldnd time" : {
       "comment" : "On a set list's song: which time the reader heard it live, 2nd.",
       "localizations" : {
@@ -1709,29 +1719,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %lld 次"
-          }
-        }
-      }
-    },
-    "+%lld new" : {
-      "comment" : "On a past event in My Events: how many songs the reader heard live there for the first time. Short: it is a small tag.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "初 +%lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld 首次"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "+%lld 首次"
           }
         }
       }
@@ -2739,29 +2726,6 @@
         }
       }
     },
-    "^[%lld version](inflect: true) since %@" : {
-      "comment" : "Under the title of Edit History: how many versions of an event's page this device has read, and the day it first did, such as “4 versions since Oct 12”.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@から%1$lldバージョン"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自 %2$@起 %1$lld 个版本"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "自 %2$@起 %1$lld 個版本"
-          }
-        }
-      }
-    },
     "^[%lld version](inflect: true) · last %@" : {
       "comment" : "Under Edit History in an event's menu: how many versions of its page this device has read, and the day it read the latest, such as “4 versions · last Nov 26”.",
       "localizations" : {
@@ -2781,6 +2745,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$lld 個版本 · 最近 %2$@"
+          }
+        }
+      }
+    },
+    "^[%lld version](inflect: true) since %@" : {
+      "comment" : "Under the title of Edit History: how many versions of an event's page this device has read, and the day it first did, such as “4 versions since Oct 12”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@から%1$lldバージョン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %2$@起 %1$lld 个版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %2$@起 %1$lld 個版本"
           }
         }
       }
@@ -2870,6 +2857,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 天後"
+          }
+        }
+      }
+    },
+    "+%lld new" : {
+      "comment" : "On a past event in My Events: how many songs the reader heard live there for the first time. Short: it is a small tag.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初 +%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld 首次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld 首次"
+          }
+        }
+      }
+    },
+    "−^[%lld performer](inflect: true)" : {
+      "comment" : "On an Updated row: how many performers left the bill since the reader last looked, counted rather than named — “−1 performer”, beside “+Name” for those who joined.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者−%lld組"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人 −%lld 位"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人 −%lld 位"
           }
         }
       }
@@ -4530,29 +4563,6 @@
         }
       }
     },
-    "Apple Music Playlist" : {
-      "comment" : "The title of the alert asking for a playlist's link, and a set list's row where the playlist's own name is not known.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Musicのプレイリスト"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Music 歌单"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apple Music 播放列表"
-          }
-        }
-      }
-    },
     "Apple Music · ^[%lld song](inflect: true)" : {
       "comment" : "Under a playlist's name on an event's Set List card: how many songs it has.",
       "localizations" : {
@@ -4572,6 +4582,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple Music · %lld 首歌"
+          }
+        }
+      }
+    },
+    "Apple Music Playlist" : {
+      "comment" : "The title of the alert asking for a playlist's link, and a set list's row where the playlist's own name is not known.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Musicのプレイリスト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music 歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Music 播放列表"
           }
         }
       }
@@ -11718,6 +11751,7 @@
       }
     },
     "Links" : {
+      "comment" : "A card's title on an event's sheet, and on its Set List card the pages a QR code held, apart from the Apple Music playlists.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -11737,8 +11771,7 @@
             "value" : "連結"
           }
         }
-      },
-      "comment" : "A card's title on an event's sheet, and on its Set List card the pages a QR code held, apart from the Apple Music playlists."
+      }
     },
     "List" : {
       "localizations" : {
@@ -16717,28 +16750,6 @@
         }
       }
     },
-    "Others" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "その他"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他"
-          }
-        }
-      }
-    },
     "Other…" : {
       "localizations" : {
         "ja" : {
@@ -16757,6 +16768,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他…"
+          }
+        }
+      }
+    },
+    "Others" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "その他"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
           }
         }
       }
@@ -17122,6 +17155,28 @@
         }
       }
     },
+    "Pass · %@" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通し券・%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通票 · %@"
+          }
+        }
+      }
+    },
     "Pass Cost" : {
       "localizations" : {
         "ja" : {
@@ -17162,28 +17217,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 場通票"
-          }
-        }
-      }
-    },
-    "Pass · %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通し券・%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通票 · %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通票 · %@"
           }
         }
       }
@@ -20896,6 +20929,29 @@
         }
       }
     },
+    "Shows · %@" : {
+      "comment" : "A round's card: the shows it is for, not as a pass — “Shows · Tokyo / Osaka”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公演・%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "场次 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "場次 · %@"
+          }
+        }
+      }
+    },
     "Shows its prefectures" : {
       "localizations" : {
         "ja" : {
@@ -21069,29 +21125,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這裡列出行程和關注中三個月內、演出者或場館相同的場次。"
-          }
-        }
-      }
-    },
-    "Shows · %@" : {
-      "comment" : "A round's card: the shows it is for, not as a pass — “Shows · Tokyo / Osaka”.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公演・%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "场次 · %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "場次 · %@"
           }
         }
       }
@@ -23112,28 +23145,6 @@
         }
       }
     },
-    "Try again with a picture that shows the page's QR code clearly." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ページのQRコードがはっきり写った写真でもう一度お試しください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请用一张能清楚看到页面二维码的照片再试一次。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "請用一張能清楚看到頁面 QR Code 的照片再試一次。"
-          }
-        }
-      }
-    },
     "Tōkai" : {
       "localizations" : {
         "ja" : {
@@ -23372,6 +23383,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請換一張能看清抽選碼的照片再試。"
+          }
+        }
+      }
+    },
+    "Try again with a picture that shows the page's QR code clearly." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ページのQRコードがはっきり写った写真でもう一度お試しください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请用一张能清楚看到页面二维码的照片再试一次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請用一張能清楚看到頁面 QR Code 的照片再試一次。"
           }
         }
       }
@@ -23996,7 +24029,7 @@
         }
       }
     },
-    "Venue Map" : {
+    "Venue map" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -24018,7 +24051,7 @@
         }
       }
     },
-    "Venue map" : {
+    "Venue Map" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -25172,29 +25205,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法從 Apple Music 讀取你的歌單。此裝置可能處於離線狀態。"
-          }
-        }
-      }
-    },
-    "−^[%lld performer](inflect: true)" : {
-      "comment" : "On an Updated row: how many performers left the bill since the reader last looked, counted rather than named — “−1 performer”, beside “+Name” for those who joined.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "出演者−%lld組"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "艺人 −%lld 位"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "藝人 −%lld 位"
           }
         }
       }

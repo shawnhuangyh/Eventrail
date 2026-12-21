@@ -8,7 +8,8 @@ import SwiftUI
 /// (``LotteryGroup``) — at a time, all on one page, so the same page is opened
 /// once for each entry. Copy & Open copies the next code and opens it, and
 /// coming back asks whether that entry went in; a group's chip under a code
-/// marks it too, or takes that back.
+/// marks it too, or takes that back. A code swiped either way is written again
+/// or deleted (Shawn).
 ///
 /// **Written as answered**, unlike the two pages it is pushed over: an
 /// application made in the browser is made, whatever becomes of the sheet, and
@@ -38,6 +39,10 @@ struct SerialCodesView: View {
     @State private var isEditing = false
     @State private var edited: SerialCode.ID?
     @State private var typed = ""
+
+    /// What sets the page's parts apart, and one code from the next.
+    private static let gap: CGFloat = 14
+    private static let codeGap: CGFloat = 8
 
     /// Makes one change to the round and writes it down.
     private func answer(isLeaving: Bool = false, _ edit: (inout LotteryEntry) -> Void = { _ in }) {
@@ -73,26 +78,31 @@ struct SerialCodesView: View {
         let entries = entry.codeEntries
         let made = entries.count(where: \.isEntered)
         let next = entry.nextCodeEntry
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Apart { pageRow }
-                if let next {
-                    Apart { nextCard(next, among: groups) }
-                } else if !entries.isEmpty {
-                    Apart { doneCard(entries.count) }
-                }
-                if !entries.isEmpty, groups.count > 1 {
-                    Apart { groupsPanel(groups) }
-                }
-                if !entries.isEmpty {
-                    Apart { progress(made: made, of: entries.count) }
-                    Apart { codeList(entries, next: next, among: groups) }
-                }
+        // A list, for the swipes on its codes.
+        List {
+            Apart { pageRow }
+                .codesRow(top: 8)
+            if let next {
+                Apart { nextCard(next, among: groups) }
+                    .codesRow(top: Self.gap)
+            } else if !entries.isEmpty {
+                Apart { doneCard(entries.count) }
+                    .codesRow(top: Self.gap)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 40)
+            if !entries.isEmpty {
+                if groups.count > 1 {
+                    Apart { groupsPanel(groups) }
+                        .codesRow(top: Self.gap)
+                }
+                Apart { progress(made: made, of: entries.count) }
+                    .codesRow(top: Self.gap)
+                codeRows(entries, next: next, among: groups)
+            }
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .environment(\.defaultMinListRowHeight, 0)
+        .contentMargins(.bottom, 40, for: .scrollContent)
         .overlay {
             if entries.isEmpty {
                 ContentUnavailableView("No Serial Codes", systemImage: "barcode.viewfinder",
@@ -341,18 +351,35 @@ struct SerialCodesView: View {
         .padding(.top, 4)
     }
 
-    private func codeList(_ entries: [CodeEntry], next: CodeEntry?, among groups: [PassShows.Group]) -> some View {
+    /// Every code, a panel each, as a swiped row leaves its place on its own.
+    private func codeRows(_ entries: [CodeEntry], next: CodeEntry?, among groups: [PassShows.Group]) -> some View {
         let ofCode = Dictionary(grouping: entries, by: \.codeID)
-        return LazyVStack(spacing: 0) {
-            ForEach(Array(entry.codes.enumerated()), id: \.element.id) { index, code in
-                codeRow(code, number: index + 1, entries: ofCode[code.id] ?? [], next: next, among: groups)
-                    .overlay(alignment: .top) {
-                        if index > 0 { Divider() }
-                    }
-            }
+        return ForEach(Array(entry.codes.enumerated()), id: \.element.id) { index, code in
+            codeRow(code, number: index + 1, entries: ofCode[code.id] ?? [], next: next, among: groups)
+                // Either way, and never by the swipe alone: a code gone takes
+                // with it what it was marked as having gone in for.
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) { swipeButtons(for: code) }
+                .swipeActions(edge: .leading, allowsFullSwipe: false) { swipeButtons(for: code) }
+                .codesRow(top: Self.codeGap)
         }
-        .clipShape(.rect(cornerRadius: 24, style: .continuous))
-        .panel(cornerRadius: 24)
+    }
+
+    @ViewBuilder
+    private func swipeButtons(for code: SerialCode) -> some View {
+        Button("Delete", systemImage: "trash", role: .destructive) { delete(code) }
+            .tint(.red)
+        Button("Edit", systemImage: "pencil") { edit(code) }
+            .tint(Color.brandTint)
+    }
+
+    private func edit(_ code: SerialCode) {
+        edited = code.id
+        typed = code.code
+        isEditing = true
+    }
+
+    private func delete(_ code: SerialCode) {
+        answer { $0.removeCode(code.id) }
     }
 
     private func codeRow(_ code: SerialCode, number: Int, entries: [CodeEntry], next: CodeEntry?,
@@ -388,8 +415,8 @@ struct SerialCodesView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .background(isNext ? Color.brandTint.opacity(0.06) : .clear)
-        .contentShape(.rect)
+        .panel(cornerRadius: 22, tint: isNext ? Color.brandTint.opacity(0.06) : nil)
+        .contentShape([.interaction, .contextMenuPreview], .rect(cornerRadius: 22, style: .continuous))
         .contextMenu { menu(for: code, among: groups) }
     }
 
@@ -445,13 +472,11 @@ struct SerialCodesView: View {
         .accessibilityHint(made.isEntered ? Text("Entered") : Text("Not entered yet"))
     }
 
+    /// What a swipe does and what the code goes in for, from a long press, or a
+    /// right-click on a Mac.
     @ViewBuilder
     private func menu(for code: SerialCode, among groups: [PassShows.Group]) -> some View {
-        Button("Edit Code", systemImage: "pencil") {
-            edited = code.id
-            typed = code.code
-            isEditing = true
-        }
+        Button("Edit Code", systemImage: "pencil") { edit(code) }
         if groups.count > 1 {
             Section("Each Code Enters") {
                 ForEach(groups) { group in
@@ -468,9 +493,14 @@ struct SerialCodesView: View {
                 }
             }
         }
-        Button("Delete Code", systemImage: "trash", role: .destructive) {
-            answer { $0.removeCode(code.id) }
-        }
+        Button("Delete Code", systemImage: "trash", role: .destructive) { delete(code) }
+    }
+}
+
+private extension View {
+    /// A row of the page, set `top` under the one before it.
+    func codesRow(top: CGFloat) -> some View {
+        bareRow(EdgeInsets(top: top, leading: 16, bottom: 0, trailing: 16))
     }
 }
 
