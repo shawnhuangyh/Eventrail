@@ -52,6 +52,23 @@ struct ApplePlaylistTests {
         #expect(pasted.flatMap(ApplePlaylistLink.init)?.id == "pl.abc")
     }
 
+    /// What On This Day opens and Songs Heard counts: the playlists alone, in
+    /// the reader's order, and one kept from two countries once.
+    @Test func anEventsPlaylistsAreItsSetListsInAppleMusic() throws {
+        let pages = [
+            "https://example.lnk.to/setlist",
+            "https://music.apple.com/jp/playlist/day-1/pl.one",
+            "https://music.apple.com/jp/playlist/day-2/pl.two",
+            "https://music.apple.com/hk/playlist/day-1/pl.one",
+        ]
+        let setLists = try pages.enumerated().map { index, page in
+            SetList(link: try #require(URL(string: page)), added: Date(timeIntervalSinceReferenceDate: Double(index)))
+        }
+        #expect(Tracking(setLists: setLists).playlists.map(\.page.absoluteString) == [pages[1], pages[2]])
+        #expect(Tracking(setLists: [setLists[0]]).playlists.isEmpty)
+        #expect(Tracking().playlists.isEmpty)
+    }
+
     // MARK: - What Apple Music answers
 
     /// Cut down from the answer in Apple's documentation of Get a Catalog

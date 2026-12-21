@@ -46,6 +46,17 @@ nonisolated struct ApplePlaylistLink: Hashable, Identifiable, Sendable {
     }
 }
 
+nonisolated extension Tracking {
+    /// The set lists that are playlists in Apple Music, in the reader's order.
+    /// One pasted twice, in two countries say, is one playlist.
+    var playlists: [ApplePlaylistLink] {
+        var held: Set<String> = []
+        return setLists
+            .compactMap { ApplePlaylistLink($0.link) }
+            .filter { held.insert($0.id).inserted }
+    }
+}
+
 /// A playlist as Apple Music has it: what ``ApplePlaylistView`` shows, and what
 /// the Passport counts songs over (``HeardSongs``).
 nonisolated struct ApplePlaylist: Sendable {

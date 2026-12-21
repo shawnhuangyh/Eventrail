@@ -5,9 +5,9 @@ import os
 
 /// The playlists in Apple Music that events' set lists link to.
 ///
-/// Read as the reader opens an event that has one, or the Passport or My
-/// Events' Past, which count the songs on all of them (``HeardSongs``) — and
-/// only once they have allowed it: the system asks as they add a playlist,
+/// Read as the reader opens an event that has one, On This Day on a day one
+/// comes round, or the Passport or My Events' Past, which count the songs on
+/// all of them (``HeardSongs``) — and only once they have allowed it: the system asks as they add a playlist,
 /// first open one or tap Allow Access on the Passport, never before. What
 /// comes back is held in memory and never written down — the record keeps the
 /// link alone (``SetList``).

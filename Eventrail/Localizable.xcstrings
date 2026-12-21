@@ -334,13 +334,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · 点按记录是否中选。"
+            "value" : "%@ · 点按记录是否当选。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ · 點按記錄是否中選。"
+            "value" : "%@ · 點按記錄是否當選。"
           }
         }
       }
@@ -1441,13 +1441,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选其他票种 %lld 次"
+            "value" : "当选其他票种 %lld 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選其他票種 %lld 次"
+            "value" : "當選其他票種 %lld 次"
           }
         }
       }
@@ -1570,13 +1570,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选 %lld 次"
+            "value" : "当选 %lld 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選 %lld 次"
+            "value" : "當選 %lld 次"
           }
         }
       }
@@ -4594,13 +4594,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选 %2$lld 次，平均 %1$@ 次"
+            "value" : "当选 %2$lld 次，平均 %1$@ 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選 %2$lld 次，平均 %1$@ 次"
+            "value" : "當選 %2$lld 次，平均 %1$@ 次"
           }
         }
       }
@@ -7541,13 +7541,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选所需抽选次数"
+            "value" : "当选所需抽选次数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選所需抽選次數"
+            "value" : "當選所需抽選次數"
           }
         }
       }
@@ -8781,13 +8781,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选 %2$lld 次，其中第一志愿 %1$lld 次"
+            "value" : "当选 %2$lld 次，其中第一志愿 %1$lld 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選 %2$lld 次，其中第一志願 %1$lld 次"
+            "value" : "當選 %2$lld 次，其中第一志願 %1$lld 次"
           }
         }
       }
@@ -9407,13 +9407,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "抢到了"
+            "value" : "当选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "搶到了"
+            "value" : "當選"
           }
         }
       }
@@ -9430,13 +9430,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“抢到了”和“没抢到”在开售后才能选择。"
+            "value" : "“当选”和“落选”在开售后才能选择。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「搶到了」和「沒搶到」在開賣後才能選擇。"
+            "value" : "「當選」和「落選」在開賣後才能選擇。"
           }
         }
       }
@@ -11421,13 +11421,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已标记为中选"
+            "value" : "已标记为当选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已標記為中選"
+            "value" : "已標記為當選"
           }
         }
       }
@@ -12942,13 +12942,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没抢到"
+            "value" : "落选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒搶到"
+            "value" : "落選"
           }
         }
       }
@@ -12965,13 +12965,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没抢到 %@"
+            "value" : "%@ 落选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "沒搶到 %@"
+            "value" : "%@ 落選"
           }
         }
       }
@@ -16958,13 +16958,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在每场要去的活动的“门票详情”里记下你的票——中选的抽选或抢到的座位。活动日期过后，它会被计入这里。"
+            "value" : "在每场要去的活动的“门票详情”里记下你的票——当选的抽选或抢到的座位。活动日期过后，它会被计入这里。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在每場要去的活動的「門票詳情」裡記下你的票——中選的抽選或搶到的座位。活動日期過後，它會被計入這裡。"
+            "value" : "在每場要去的活動的「門票詳情」裡記下你的票——當選的抽選或搶到的座位。活動日期過後，它會被計入這裡。"
           }
         }
       }
@@ -17141,6 +17141,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在重新整理"
+          }
+        }
+      }
+    },
+    "Relive the Show" : {
+      "comment" : "On This Day: a row on an event the reader went to that opens its set list's playlist in Apple Music.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブを振り返る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回顾 Live"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回顧 Live"
           }
         }
       }
@@ -17984,13 +18007,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选所需轮数"
+            "value" : "当选所需轮数"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選所需輪數"
+            "value" : "當選所需輪數"
           }
         }
       }
@@ -20144,13 +20167,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "点按记录是否中选。"
+            "value" : "点按记录是否当选。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "點按記錄是否中選。"
+            "value" : "點按記錄是否當選。"
           }
         }
       }
@@ -22550,13 +22573,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选的是哪个志愿？"
+            "value" : "当选的是哪个志愿？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選的是哪個志願？"
+            "value" : "當選的是哪個志願？"
           }
         }
       }
@@ -22773,13 +22796,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选"
+            "value" : "当选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選"
+            "value" : "當選"
           }
         }
       }
@@ -22796,13 +22819,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选 · 付款"
+            "value" : "当选 · 付款"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選 · 付款"
+            "value" : "當選 · 付款"
           }
         }
       }
@@ -22818,13 +22841,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选 %@"
+            "value" : "当选 %@"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選 %@"
+            "value" : "當選 %@"
           }
         }
       }
@@ -22840,13 +22863,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@志愿中选"
+            "value" : "%@志愿当选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@志願中選"
+            "value" : "%@志願當選"
           }
         }
       }
@@ -22862,13 +22885,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结果公布后才能选择“中选”或“落选”。"
+            "value" : "结果公布后才能选择“当选”或“落选”。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結果公布後才能選擇「中選」或「落選」。"
+            "value" : "結果公布後才能選擇「當選」或「落選」。"
           }
         }
       }

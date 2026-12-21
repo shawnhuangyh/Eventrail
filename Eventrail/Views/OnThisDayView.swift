@@ -4,7 +4,8 @@ import SwiftUI
 /// (``OnThisDay``), as `Eventrail.dc.html`'s On This Day board draws it: each
 /// under how long ago it was and the day it fell on, with the flyer, the
 /// times, the ticket, the seat and the note the reader wrote — and the way to
-/// its ticket stub and its sheet.
+/// its ticket stub, its sheet and, where its set list is kept as a playlist,
+/// the show again in Apple Music (``ReliveRow``).
 ///
 /// Reached from the Me tab's card (``OnThisDayCard``). Read off the library
 /// alone, as the Passport is: nothing here asks Eventernote anything, so it
@@ -136,6 +137,11 @@ struct OnThisDayView: View {
 
             if !tracking.note.isEmpty {
                 OnThisDayNote(note: tracking.note)
+            }
+
+            let playlists = tracking.playlists
+            ForEach(Array(playlists.enumerated()), id: \.element) { index, link in
+                ReliveRow(link: link, position: playlists.count > 1 ? index + 1 : nil)
             }
 
             HStack(spacing: 8) {
@@ -337,6 +343,59 @@ private struct OnThisDayNote: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(Text("Notes"))
             .accessibilityValue(Text(note))
+    }
+}
+
+/// A playlist the reader keeps as one of the event's set lists, opened
+/// straight in Music to hear the show again: its songs are listed on the
+/// event's sheet (``ApplePlaylistView``), and here they are for playing.
+///
+/// By its cover and name where Apple Music may be read, and a way in all the
+/// same where it may not: access is never asked for from here.
+private struct ReliveRow: View {
+    let link: ApplePlaylistLink
+    /// Which of the event's playlists it is, to tell it by until its name has
+    /// been read. Nil for an only one.
+    let position: Int?
+
+    private var playlists: ApplePlaylists { .shared }
+
+    var body: some View {
+        let playlist = playlists.playlist(at: link)
+        Link(destination: link.page) {
+            HStack(spacing: 12) {
+                PlaylistCover(artwork: playlist?.artwork, width: 44, cornerRadius: 10)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Relive the Show")
+                        .scalingFont(size: 14, weight: .bold)
+                    detail(of: playlist)
+                        .scalingFont(size: 11.5)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "play.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white)
+                    .frame(width: 34, height: 34)
+                    .background(Color.appleMusic, in: .circle)
+                    .accessibilityHidden(true)
+            }
+            .padding(12)
+            .contentShape(.rect(cornerRadius: 18, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .background(OnThisDayNote.fill, in: .rect(cornerRadius: 18, style: .continuous))
+        .accessibilityHint("Opens the playlist in Apple Music")
+        // Again once the reader has allowed it, on the event's sheet. Asks
+        // nothing until they have, nor while the last answer stands.
+        .task(id: playlists.access) { await playlists.read(link) }
+    }
+
+    private func detail(of playlist: ApplePlaylist?) -> Text {
+        if let playlist { return Text(verbatim: playlist.name) }
+        if let position { return Text("Set List \(position)") }
+        return Text(verbatim: "Apple Music")
     }
 }
 

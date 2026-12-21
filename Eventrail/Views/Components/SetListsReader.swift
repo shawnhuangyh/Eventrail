@@ -22,11 +22,7 @@ struct KeptSetLists {
 
     init(events: [Event], store: EventStore) {
         shows = events.compactMap { event in
-            // One playlist pasted twice, in two countries say, is one set list.
-            var held: Set<String> = []
-            let links = store.tracking(for: event).setLists
-                .compactMap { ApplePlaylistLink($0.link) }
-                .filter { held.insert($0.id).inserted }
+            let links = store.tracking(for: event).playlists
             return links.isEmpty ? nil : Show(event: event, links: links)
         }
         key = Key(library: store.revision, playlists: ApplePlaylists.shared.revision,

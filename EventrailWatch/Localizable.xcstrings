@@ -1146,13 +1146,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选"
+            "value" : "当选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選"
+            "value" : "當選"
           }
         }
       }

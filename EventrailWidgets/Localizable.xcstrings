@@ -1496,13 +1496,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待结果的抽选和待付款的中选——公布后可直接记录中选或落选。"
+            "value" : "等待结果的抽选和待付款的当选——公布后可直接记录当选或落选。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "等待結果的抽選和待付款的中選——公布後可直接記錄中選或落選。"
+            "value" : "等待結果的抽選和待付款的當選——公布後可直接記錄當選或落選。"
           }
         }
       }
@@ -1562,13 +1562,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中选"
+            "value" : "当选"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中選"
+            "value" : "當選"
           }
         }
       }
