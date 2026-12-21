@@ -20,7 +20,7 @@ struct PassTests {
 
     func store() -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+                   calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
     }
 
     let day1 = Fixtures.event(id: "1", title: "MyGO!!!!! 10th LIVE【DAY1】", venue: "Kアリーナ横浜",

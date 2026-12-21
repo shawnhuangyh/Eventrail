@@ -83,6 +83,7 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 - It is read a moment after it ends: an `EventStore` write calls `database.takeImport()` before it looks at a row.
 - Restore backups with `restoring(_:)`, not `merging(_:)`. The backup type conforms to `public.data`, not `public.archive`.
 - Device-only findings go in a `KeptFile`; `UserDefaults` holds settings only.
+- An event's Edit History (`EditHistories`) is recorded only in `EventStore.apply`, never synced, and left alone by Clear Cache: the site can't be asked for an old version again.
 
 ## Performance
 
@@ -114,6 +115,7 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 ## SwiftUI traps
 
 - No control in `ToolbarItemPlacement.largeTitle`: it takes no taps.
+- From a page pushed by `navigationDestination(item:)`, push the next one the same way: a value link there opened nothing where the stack has a `path`.
 - Prefer `sheet(item:)`: `sheet(isPresented:)` opened on stale content.
 - In a `List`, push through the stack's `path`, not a `NavigationLink`.
 - Put `.refreshable` on the `List`, inside the sheet modifiers, with the read in its own `Task`.

@@ -13,7 +13,7 @@ struct WatchFeedTests {
 
     func store() -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+                   calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
     }
 
     @Test func aShowStaysOnTheWatchAsLongAsItRuns() {

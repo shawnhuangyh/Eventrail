@@ -201,7 +201,7 @@ struct LibraryImportTests {
     @Test func iCloudIsSaidToHaveAnsweredOnlyOnceWhatCameIsRead() async throws {
         try await keepingLastFetched {
             let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
-                                   pageReads: nil, readCopies: nil)
+                                   pageReads: nil, editHistories: nil, readCopies: nil)
             #expect(store.library.isEmpty)
             try land("1")
             let ended = Date.now
@@ -265,7 +265,7 @@ struct LibraryImportTests {
     @Test func anEditMadeBeforeAnImportIsReadIsKept() async throws {
         try await keepingLastFetched {
             let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
-                                   pageReads: nil, readCopies: nil)
+                                   pageReads: nil, editHistories: nil, readCopies: nil)
             let event = Fixtures.event(id: "1")
             store.toggleLibraryMembership(event)
             store.saveNow()
@@ -289,7 +289,7 @@ struct LibraryImportTests {
     @Test func anEditTakesOutNothingThatLandedMeanwhile() async throws {
         try await keepingLastFetched {
             let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
-                                   pageReads: nil, readCopies: nil)
+                                   pageReads: nil, editHistories: nil, readCopies: nil)
             let event = Fixtures.event(id: "1")
             let first = LotteryEntry(round: "最速先行抽選", applications: 1)
             store.toggleLibraryMembership(event)
@@ -323,7 +323,7 @@ struct LibraryImportTests {
     @Test func aRoundAddedKeepsTheOneThatLandedMeanwhile() async throws {
         try await keepingLastFetched {
             let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
-                                   pageReads: nil, readCopies: nil)
+                                   pageReads: nil, editHistories: nil, readCopies: nil)
             store.addSaleRound(named: "FC先行", isFirstCome: false)
             store.saveNow()
             let settings = try #require(try mirror.fetch(FetchDescriptor<LibrarySettings>()).first)

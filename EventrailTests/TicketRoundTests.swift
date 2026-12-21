@@ -214,7 +214,7 @@ struct TicketRoundTests {
 
     func kept(_ record: Tracking) -> EventStore {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, accountEvents: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, accountEvents: nil)
         store.toggleLibraryMembership(show)
         store.setTracking(record, for: show)
         return store

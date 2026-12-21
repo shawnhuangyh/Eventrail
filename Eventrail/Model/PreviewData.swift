@@ -139,12 +139,40 @@ extension EventStore {
     /// A store holding the preview fixtures in memory, with no file behind it.
     @MainActor static var preview: EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: nil, accountEvents: nil,
+                   calendar: nil, venues: nil, pageReads: nil, editHistories: EditHistories(persists: false),
+                   accountEvents: nil,
                    readCopies: ReadCopies(persists: false),
                    library: PreviewData.events, tracking: PreviewData.tracking,
                    follows: PreviewData.performers)
     }
 }
+
+#if DEBUG
+extension EventStore {
+    /// ``preview`` with the first fixture's page read four times, edited each
+    /// time, for a preview of its Edit History.
+    @MainActor static var previewWithEdits: EventStore {
+        let store = preview
+        let event = PreviewData.events[0]
+        let day = event.date
+        func read(_ daysAgo: Double, doors: Double?, start: Double?, _ summary: (String) -> String) {
+            var page = event
+            page.doorsOpen = doors.map { day.addingTimeInterval($0 * 3600) }
+            page.startsAt = start.map { day.addingTimeInterval($0 * 3600) }
+            page.summary = summary(event.summary ?? "")
+            page.readAt = .now.addingTimeInterval(-daysAgo * 86_400)
+            store.apply(page, asked: .now)
+        }
+        read(45, doors: nil, start: nil) { $0 }
+        read(23, doors: 17, start: 18) { $0 }
+        read(8, doors: 17, start: 18) { $0.replacing("8,800円(税込)", with: "9,900円(税込)") }
+        read(0.2, doors: 16, start: 17) {
+            $0.replacing("8,800円(税込)", with: "11,000円(税込)\n注釈付き指定席 9,900円(税込)")
+        }
+        return store
+    }
+}
+#endif
 
 extension FollowedDates {
     /// The dates a preview pretends to have read, so Following and the Me card

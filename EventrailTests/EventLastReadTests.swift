@@ -8,7 +8,7 @@ import Testing
 struct EventLastReadTests {
     func store(reads: PageReads) -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: reads)
+                   calendar: nil, venues: nil, pageReads: reads, editHistories: nil)
     }
 
     /// A read that found the page unchanged writes nothing to the copy, so the

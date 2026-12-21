@@ -453,6 +453,9 @@ final class EventStore {
     /// Which event pages this device has already read, so a refresh does not
     /// ask for them all again — see ``PageReads``.
     private let pageReads: PageReads?
+    /// Every version of each event's page this device has read — see
+    /// ``EditHistories``.
+    private let editHistories: EditHistories?
     /// What the linked account listed at its last whole read — see
     /// ``AccountEvents``.
     private let accountEvents: AccountEvents?
@@ -506,6 +509,7 @@ final class EventStore {
         calendar: CalendarSync? = .shared,
         venues: VenuePlaces? = .shared,
         pageReads: PageReads? = .shared,
+        editHistories: EditHistories? = .shared,
         accountEvents: AccountEvents? = .shared,
         readCopies: ReadCopies? = .shared,
         client: EventernoteClient = .shared,
@@ -523,6 +527,7 @@ final class EventStore {
         self.calendar = calendar
         self.venues = venues
         self.pageReads = pageReads
+        self.editHistories = editHistories
         self.accountEvents = accountEvents
         self.readCopies = readCopies
         self.client = client
@@ -1383,6 +1388,7 @@ final class EventStore {
         }
         // And what was read, which no mark speaks for now.
         readCopies?.clear()
+        editHistories?.clear()
         readBefore = [:]
         summaryBefore = [:]
         // Everyone followed goes too, as tombstones so the other device's
@@ -1479,6 +1485,12 @@ final class EventStore {
         guard seen != now else { return }
         if let seen, SummaryEdits(from: seen, to: now) != nil { summaryBefore[event.id] = seen }
         readCopies.keep(summary: now, of: event)
+    }
+
+    /// Every version of `event`'s page this device has read, or nil where it
+    /// has read none: what the Edit History in its sheet's menu lists.
+    func editHistory(of event: Event) -> EditHistory? {
+        editHistories?.history(of: event.id)
     }
 
     /// Marks these rows read as the listing prints them now, or unread again.
@@ -1721,7 +1733,9 @@ final class EventStore {
     /// Folds a freshly imported copy of an event back in, wherever it is held.
     ///
     /// Every read of an event's own page arrives here, so this is also where
-    /// the read is written down — see ``isStale(_:)`` for what that decides.
+    /// the read is written down — see ``isStale(_:)`` for what that decides —
+    /// and where a page that says something new is a version of its Edit
+    /// History (``editHistory(of:)``).
     /// `asked` is when the page was asked for, so a read the cache was
     /// cleared under is not stamped fresh on its way in.
     ///
@@ -1738,6 +1752,7 @@ final class EventStore {
     func apply(_ imported: Event, asked: Date, announcing: Bool = false) {
         database.takeImport()
         pageReads?.record(imported.id, asked: asked)
+        editHistories?.record(imported)
         if let row = rows[imported.id], let held = row.facts {
             let read = held.merging(imported)
             guard !read.isSameRead(as: held) else { return }

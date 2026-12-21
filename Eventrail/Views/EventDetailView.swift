@@ -57,6 +57,9 @@ struct EventDetailView: View {
     /// refresh notices are drawn above the action bar while nothing is, and
     /// over the whole stack once something is; see ``body``.
     @State private var path = NavigationPath()
+    /// The Edit History open from the pane's menu. The sheet's goes on its own
+    /// ``path``; the pane is in the list's stack, whose path is not its own.
+    @State private var editHistory: EditHistoryLink?
 
     /// The description in the app's own language, the text it was made from
     /// and the target it was made for — so a page read again with a different
@@ -297,6 +300,7 @@ struct EventDetailView: View {
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                 }
             }
+            .navigationDestination(item: $editHistory) { EditHistoryView(link: $0) }
             // Beneath any sheet over the list: an event opened over it from
             // outside the app is the one in front.
             .advertisesHandoff(of: event, beneathSheets: true)
@@ -1538,6 +1542,7 @@ struct EventDetailView: View {
             EventernotePageItems(page: event.sourceURL, isRefreshing: isImporting) {
                 Task { await refreshPage() }
             }
+            editHistoryItem
 
             #if DEBUG
             Divider()
@@ -1578,6 +1583,28 @@ struct EventDetailView: View {
             Label("More", systemImage: "ellipsis")
         }
         .menuOrder(.fixed)
+    }
+
+    /// Every version of the page this device has read, beside Refresh, which
+    /// reads the next: how many, and when the last was found. From the first
+    /// read there is, which says what the history starts from.
+    ///
+    /// A button, not a `NavigationLink`: a menu prints only a link's title.
+    @ViewBuilder
+    private var editHistoryItem: some View {
+        if let versions = store.editHistory(of: event)?.versions, let last = versions.last {
+            Button {
+                let link = EditHistoryLink(event: event, clock: clock)
+                switch presentation {
+                case .sheet: path.append(link)
+                case .pane: editHistory = link
+                }
+            } label: {
+                Text("Edit History")
+                Text("^[\(versions.count) version](inflect: true) · last \(VersionText.day(last.readAt))")
+                Image(systemName: "clock.arrow.circlepath")
+            }
+        }
     }
 
     /// What the event's Live Activity is doing, if it has one.

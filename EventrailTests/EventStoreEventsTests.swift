@@ -9,7 +9,7 @@ import Testing
 struct EventStoreEventsTests {
     func store() -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+                   calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
     }
 
     func entries(in store: EventStore) throws -> [LibraryEntry] {
@@ -806,7 +806,7 @@ struct EventStoreEventsTests {
         context.insert(row)
         row.entry = #"{"applications":2,"day":"2026-10-12T09:00","id":"5A0B8C1E-7C11-4B7B-9D51-2F0E3C8A1B22","result":"pending","round":"最速先行抽選"}"#
         try context.save()
-        let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil, pageReads: nil)
+        let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil, pageReads: nil, editHistories: nil)
         let event = Fixtures.event(id: "1")
 
         store.setTracking(Tracking(lotteries: [LotteryEntry(round: "プレイガイド先行")]), for: event)

@@ -83,6 +83,40 @@ struct SummaryEditsTests {
         #expect(stretches.count == 1)
     }
 
+    // MARK: - Line numbers and the two side by side
+
+    @Test func linesAreNumberedInEachVersion() throws {
+        let edits = try #require(SummaryEdits(from: "A\n\n開場 17:00\nZ", to: "A\n\n開場 16:00\n終演 20:00\nZ"))
+        #expect(edits.lines.map(\.oldNumber) == [1, 2, 3, nil, nil, 4])
+        #expect(edits.lines.map(\.newNumber) == [1, 2, nil, 3, 4, 5])
+        #expect(edits.oldCount == 4)
+        #expect(edits.newCount == 5)
+        // The doors rewritten; the end put in whole.
+        #expect(edits.rewritten == 1)
+    }
+
+    @Test func aLineOnlyAddedToIsRewritten() throws {
+        // Nothing marked on the line it was, whose characters all stand.
+        let edits = try #require(SummaryEdits(from: "全席指定 9,900円", to: "全席指定 9,900円(税込)"))
+        #expect(edits.lines.first?.marked.isEmpty == true)
+        #expect(edits.rewritten == 1)
+    }
+
+    @Test func aLineRewrittenStandsBesideTheOneItReplaced() throws {
+        let edits = try #require(SummaryEdits(from: "A\nB1\nC", to: "A\nB2\nNEW\nC"))
+        let rows = SummaryEdits.rows(of: edits.lines)
+        #expect(rows.map(\.was?.text) == ["A", "B1", nil, "C"])
+        #expect(rows.map(\.now?.text) == ["A", "B2", "NEW", "C"])
+        #expect(Set(rows.map(\.id)).count == rows.count)
+    }
+
+    @Test func linesTakenOutStandAlone() throws {
+        let edits = try #require(SummaryEdits(from: "A\nB\nC", to: "A"))
+        let rows = SummaryEdits.rows(of: edits.lines)
+        #expect(rows.map(\.was?.text) == ["A", "B", "C"])
+        #expect(rows.map(\.now?.text) == ["A", nil, nil])
+    }
+
     // MARK: - Through the store
 
     private static let ahead = Date.now.addingTimeInterval(30 * 24 * 60 * 60)
@@ -94,7 +128,7 @@ struct SummaryEditsTests {
 
     @MainActor private func store() -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil, calendar: nil,
-                   venues: nil, pageReads: nil, readCopies: ReadCopies(persists: false))
+                   venues: nil, pageReads: nil, editHistories: nil, readCopies: ReadCopies(persists: false))
     }
 
     @MainActor @Test func aSummarySeenOnceIsNoEdit() {

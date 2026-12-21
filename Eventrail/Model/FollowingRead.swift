@@ -191,6 +191,25 @@ nonisolated struct ListingCopy: Codable, Hashable, Sendable {
         return self == other
     }
 
+    /// `event` with this copy's day and times, as the page would have printed
+    /// them on `zone`'s clock: its day's midnight, and each time on that day,
+    /// read in running order. Only ever printed, for the day and times alone:
+    /// the rest is `event`'s own.
+    func dated(_ event: Event, in zone: TimeZone) -> Event {
+        let calendar = Calendar.gregorian(in: zone)
+        func on(_ clock: Clock?) -> Date? {
+            clock.flatMap { clock in
+                calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day,
+                                                   hour: clock.hour, minute: clock.minute))
+            }
+        }
+        var event = event
+        event.timeZone = zone
+        event.date = day.date(in: calendar)
+        (event.doorsOpen, event.startsAt, event.endsAt) = Event.inOrder(on(doorsOpen), on(startsAt), on(endsAt))
+        return event
+    }
+
     /// See ``Event/listingFingerprint``. Spelled as it always was — the day
     /// and the clocks unpadded — or every mark already written would stop
     /// matching its copy, and every date read so far would come back Updated.
@@ -236,7 +255,25 @@ nonisolated struct ListingChanges: Hashable, Sendable {
     /// Nil where `read` is the copy `event` prints — which an Updated date
     /// never is.
     init?(from read: ListingCopy, to event: Event) {
-        let now = ListingCopy(event)
+        self.init(from: read, to: ListingCopy(event), printed: event)
+    }
+
+    /// What changed between two copies of `event`, neither of which need be
+    /// what it prints now: two versions of its page (``EditHistory``). Nil
+    /// where they print the same.
+    ///
+    /// A copy at the hall the event is in now is on the event's clock, which
+    /// may know the hall's better than the copy did; one at another hall keeps
+    /// the clock it was read on.
+    init?(from read: ListingCopy, to now: ListingCopy, of event: Event) {
+        var read = read
+        if read.venue == event.venue { read.zone = event.timeZone }
+        let zone = now.venue == event.venue ? event.timeZone : now.zone ?? event.timeZone
+        self.init(from: read, to: now, printed: now.dated(event, in: zone))
+    }
+
+    /// `event` prints the day and times of `now`.
+    private init?(from read: ListingCopy, to now: ListingCopy, printed event: Event) {
         var changes: [Change] = []
         if read.day != now.day { changes.append(.day) }
         if read.doorsOpen != now.doorsOpen { changes.append(.time(.doorsOpen)) }
@@ -254,27 +291,14 @@ nonisolated struct ListingChanges: Hashable, Sendable {
         guard !changes.isEmpty else { return nil }
         self.changes = changes
 
-        // The copy read, put back on its hall's clock as the page would have
-        // printed it: its day's midnight, and each time on that day, read in
-        // running order. The same hall's is the clock the event is on now,
-        // which may know it better than the copy did — a Following row is on
-        // Tokyo time until the hall is placed. A hall since replaced keeps
-        // the clock it was read on, or a Tokyo 18:00 replaced by a Taipei
-        // 19:00 would read 18:00 in Taipei, an hour late on the reader's.
+        // The copy read, put back on its hall's clock. The same hall's is the
+        // clock the event is on now, which may know it better than the copy
+        // did — a Following row is on Tokyo time until the hall is placed. A
+        // hall since replaced keeps the clock it was read on, or a Tokyo 18:00
+        // replaced by a Taipei 19:00 would read 18:00 in Taipei, an hour late
+        // on the reader's.
         let zone = read.venue == now.venue ? event.timeZone : read.zone ?? event.timeZone
-        let calendar = Calendar.gregorian(in: zone)
-        func on(_ clock: ListingCopy.Clock?) -> Date? {
-            clock.flatMap { clock in
-                calendar.date(from: DateComponents(year: read.day.year, month: read.day.month, day: read.day.day,
-                                                   hour: clock.hour, minute: clock.minute))
-            }
-        }
-        var before = event
-        before.timeZone = zone
-        if read.day != now.day || zone != event.timeZone { before.date = read.day.date(in: calendar) }
-        (before.doorsOpen, before.startsAt, before.endsAt) = Event.inOrder(
-            on(read.doorsOpen), on(read.startsAt), on(read.endsAt))
-        self.before = before
+        before = read.dated(event, in: zone)
         after = event
     }
 
@@ -283,6 +307,17 @@ nonisolated struct ListingChanges: Hashable, Sendable {
     /// (those are in ``changes``).
     func shown(on clock: TimeDisplay) -> (was: Event, now: Event) {
         (before.shown(on: clock), after.shown(on: clock))
+    }
+
+    /// How many lines the changes are listed on: names billed and names
+    /// dropped are one each (``ListingChangeRows``).
+    var count: Int {
+        changes.reduce(0) { count, change in
+            if case let .performers(added, removed) = change, !added.isEmpty, !removed.isEmpty {
+                return count + 2
+            }
+            return count + 1
+        }
     }
 
     /// Whether the day, or one of the times, is among ``changes``.

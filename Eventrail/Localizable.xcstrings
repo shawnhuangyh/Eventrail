@@ -1576,6 +1576,29 @@
         }
       }
     },
+    "%lld → ^[%lld line](inflect: true)" : {
+      "comment" : "Heading an overview's diff: how many lines it had, and how many it has.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld 行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld → %2$lld 行"
+          }
+        }
+      }
+    },
     "%lldnd time" : {
       "comment" : "On a set list's song: which time the reader heard it live, 2nd.",
       "localizations" : {
@@ -1687,6 +1710,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "+%lld 首次"
+          }
+        }
+      }
+    },
+    "^[%lld change](inflect: true)" : {
+      "comment" : "Edit History: how many things one version of an event's page changed from the version before it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更%lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 项变更"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 項變更"
           }
         }
       }
@@ -1953,6 +1999,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增 %lld 行，刪除 %lld 行"
+          }
+        }
+      }
+    },
+    "^[%lld line](inflect: true) changed" : {
+      "comment" : "After “+3 −1 · ” over an overview's diff: how many of those lines are one line rewritten rather than a line added or removed.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld行を変更"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改 %lld 行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改 %lld 行"
           }
         }
       }
@@ -2494,29 +2563,6 @@
         }
       }
     },
-    "^[%lld unchanged line](inflect: true)" : {
-      "comment" : "A run of lines an event's overview kept, folded away between changes; a tap shows them.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "変更のない%lld行"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 行未变"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 行未變"
-          }
-        }
-      }
-    },
     "^[%lld upcoming event](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -2579,6 +2625,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Eventernote 上有 %lld 個場館"
+          }
+        }
+      }
+    },
+    "^[%lld version](inflect: true) since %@" : {
+      "comment" : "Under the title of Edit History: how many versions of an event's page this device has read, and the day it first did, such as “4 versions since Oct 12”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@から%1$lldバージョン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %2$@起 %1$lld 个版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自 %2$@起 %1$lld 個版本"
+          }
+        }
+      }
+    },
+    "^[%lld version](inflect: true) · last %@" : {
+      "comment" : "Under Edit History in an event's menu: how many versions of its page this device has read, and the day it read the latest, such as “4 versions · last Nov 26”.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lldバージョン・最終%2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 个版本 · 最近 %2$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld 個版本 · 最近 %2$@"
           }
         }
       }
@@ -6589,6 +6681,64 @@
         }
       }
     },
+    "diff.from" : {
+      "comment" : "Over the earlier of the two versions an overview's diff compares. Not the From of a date range.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更前"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊版本"
+          }
+        }
+      }
+    },
+    "diff.to" : {
+      "comment" : "Over the later of the two versions an overview's diff compares. Not the To of a date range.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更後"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本"
+          }
+        }
+      }
+    },
     "Directions" : {
       "localizations" : {
         "ja" : {
@@ -6805,6 +6955,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要捨棄所做的變更嗎？"
+          }
+        }
+      }
+    },
+    "Display Options" : {
+      "comment" : "The menu over an overview's diff: all lines or only those around a change, and line numbers.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "表示オプション"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示选项"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示選項"
           }
         }
       }
@@ -7074,6 +7247,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "編輯截止時間"
+          }
+        }
+      }
+    },
+    "Edit History" : {
+      "comment" : "In an event's menu, and the title of the page it opens: the versions of the event's Eventernote page this device has read.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編集履歴"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑历史"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "編輯歷史"
           }
         }
       }
@@ -8924,6 +9120,52 @@
         }
       }
     },
+    "First read" : {
+      "comment" : "Edit History: on the oldest version, the first this device read, in place of how many changes it made.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初回読み込み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次读取"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次讀取"
+          }
+        }
+      }
+    },
+    "First read on this device. Earlier edits weren't seen." : {
+      "comment" : "Edit History: on the oldest version, why nothing is listed as changed.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このデバイスで最初に読み込んだ内容です。それより前の編集はわかりません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设备首次读取到的内容，更早的修改无从得知。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此裝置首次讀取到的內容，更早的修改無從得知。"
+          }
+        }
+      }
+    },
     "First Time" : {
       "localizations" : {
         "ja" : {
@@ -9185,6 +9427,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "來自 Eventernote 連結"
+          }
+        }
+      }
+    },
+    "From Version" : {
+      "comment" : "VoiceOver: the menu picking the earlier of the two versions an overview's diff compares.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更前のバージョン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "舊版本"
           }
         }
       }
@@ -10463,6 +10728,29 @@
         }
       }
     },
+    "Latest" : {
+      "comment" : "Edit History: marks the newest version of an event's page this device has read.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新"
+          }
+        }
+      }
+    },
     "Latest Event" : {
       "comment" : "The newest event the reader went to in the year still running, on the year in review picture.",
       "localizations" : {
@@ -10486,6 +10774,29 @@
         }
       }
     },
+    "Layout" : {
+      "comment" : "How an overview's diff is laid out: Unified or Split.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "レイアウト"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "布局"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版面配置"
+          }
+        }
+      }
+    },
     "Light" : {
       "localizations" : {
         "ja" : {
@@ -10504,6 +10815,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "淺色"
+          }
+        }
+      }
+    },
+    "Line Numbers" : {
+      "comment" : "A switch in the display options of an overview's diff.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行番号"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行号"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行號"
           }
         }
       }
@@ -10659,6 +10993,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "列出的活動"
+          }
+        }
+      }
+    },
+    "Listing" : {
+      "comment" : "Edit History: over the line on the oldest version saying it is the first this device read. The event as Eventernote lists it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "掲載内容"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页面内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "頁面內容"
           }
         }
       }
@@ -19039,6 +19396,29 @@
         }
       }
     },
+    "Show ^[%lld unchanged line](inflect: true)" : {
+      "comment" : "A run of lines an event's overview kept, folded away between changes; a tap shows them.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更のない%lld行を表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 %lld 行未变内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示 %lld 行未變內容"
+          }
+        }
+      }
+    },
     "Show All Events" : {
       "localizations" : {
         "ja" : {
@@ -19057,6 +19437,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示所有活動"
+          }
+        }
+      }
+    },
+    "Show All Lines" : {
+      "comment" : "A switch in the display options of an overview's diff: opens every run of unchanged lines folded away.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての行を表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示所有行"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "顯示所有行"
           }
         }
       }
@@ -19746,6 +20149,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GitHub 源代碼"
+          }
+        }
+      }
+    },
+    "Split" : {
+      "comment" : "A layout of an overview's diff: the two versions side by side.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左右"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "并排"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "並排"
           }
         }
       }
@@ -20576,6 +21002,29 @@
         }
       }
     },
+    "The overview is the same in both versions." : {
+      "comment" : "On an overview's diff, where neither of the two versions picked changed it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概要はどちらのバージョンも同じです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "两个版本的概览相同。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兩個版本的概覽相同。"
+          }
+        }
+      }
+    },
     "The page was last edited %@." : {
       "comment" : "At the foot of an event's sheet, after when it was read. %@ is how long ago, such as \"2 years ago\".",
       "localizations" : {
@@ -21364,6 +21813,29 @@
         }
       }
     },
+    "To Version" : {
+      "comment" : "VoiceOver: the menu picking the later of the two versions an overview's diff compares.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更後のバージョン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新版本"
+          }
+        }
+      }
+    },
     "Today" : {
       "localizations" : {
         "ja" : {
@@ -21778,6 +22250,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消關注"
+          }
+        }
+      }
+    },
+    "Unified" : {
+      "comment" : "A layout of an overview's diff: one column, each line removed above the one added in its place.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一列"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合併"
           }
         }
       }

@@ -323,7 +323,7 @@ struct FollowingReadTests {
         database: LibraryDatabase = LibraryDatabase(at: .memory, syncing: false),
         copies: ReadCopies = ReadCopies(persists: false)
     ) -> EventStore {
-        EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil, pageReads: nil,
+        EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil, pageReads: nil, editHistories: nil,
                    readCopies: copies)
     }
 

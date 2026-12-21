@@ -1,15 +1,17 @@
 import Foundation
 
-/// What was rewritten in an event's 概要 since the reader last read it on its
-/// sheet, line by line as a diff prints it: each line kept, taken out or put
-/// in, and within a line rewritten rather than replaced, the characters that
-/// changed.
+/// What was rewritten in an event's 概要 from one reading of its page to a
+/// later one, line by line as a diff prints it: each line kept, taken out or
+/// put in, and within a line rewritten rather than replaced, the characters
+/// that changed.
 ///
 /// The 概要 is in no listing row, so it is in no fingerprint and makes no date
-/// Updated (``ListingCopy``): it is only ever known from the event's own page,
-/// and only said on the sheet that read it — the What Changed card, and the
-/// page it opens (``SummaryEditsView``). What it is compared against is this
-/// device's own copy of what the sheet last showed (``ReadCopies``).
+/// Updated (``ListingCopy``): it is only ever known from the event's own page.
+/// Two places say it changed. The What Changed card on the event's sheet, and
+/// the page it opens (``SummaryEditsView``), compare it with this device's own
+/// copy of what the sheet last showed (``ReadCopies``). Edit History compares
+/// any two versions of the page this device read (``EditHistory``,
+/// ``SummaryVersionsView``).
 nonisolated struct SummaryEdits: Hashable, Sendable {
     /// One line of the diff.
     struct Line: Hashable, Sendable, Identifiable {
@@ -21,6 +23,10 @@ nonisolated struct SummaryEdits: Hashable, Sendable {
         let id: Int
         let kind: Kind
         let text: String
+        /// Its number among the lines before and among those now, from 1. Nil
+        /// where that side does not have it.
+        let oldNumber: Int?
+        let newNumber: Int?
         /// The characters — counted as `Character`s — this line changed
         /// against the one it took the place of, or that took its place.
         /// Empty for a line kept, and for one put in or taken out whole.
@@ -40,15 +46,31 @@ nonisolated struct SummaryEdits: Hashable, Sendable {
         }
     }
 
-    /// The 概要 as the sheet last showed it — empty where the page had none.
+    /// The two side by side on one row: a line kept on both, the line taken
+    /// out beside the one put in its place, or either alone.
+    struct Row: Hashable, Sendable, Identifiable {
+        let was: Line?
+        let now: Line?
+
+        var id: Int { (was ?? now)?.id ?? 0 }
+    }
+
+    /// The 概要 as it was — empty where the page had none.
     let was: String
-    /// The 概要 as it is now — empty where the page has none.
+    /// The 概要 as it became — empty where the page has none.
     let now: String
     let lines: [Line]
+    /// How many lines were rewritten rather than replaced: each a line gone
+    /// and one new, counted among both.
+    let rewritten: Int
 
     /// How many lines are new, and how many are gone.
     var added: Int { lines.count { $0.kind == .added } }
     var removed: Int { lines.count { $0.kind == .removed } }
+
+    /// How many lines there were, and how many there are.
+    var oldCount: Int { lines.count { $0.kind != .added } }
+    var newCount: Int { lines.count { $0.kind != .removed } }
 
     /// Nil where the two say the same, line for line: spaces at the end of a
     /// line and blank lines are how the page's markup was written out, not
@@ -59,7 +81,7 @@ nonisolated struct SummaryEdits: Hashable, Sendable {
         guard old.filter({ !$0.isEmpty }) != new.filter({ !$0.isEmpty }) else { return nil }
         self.was = was
         self.now = now
-        lines = Self.diff(old, new)
+        (lines, rewritten) = Self.diff(old, new)
     }
 
     /// The lines as compared and printed: split at every line break, each
@@ -73,8 +95,9 @@ nonisolated struct SummaryEdits: Hashable, Sendable {
     }
 
     /// Every line of both, in order: where lines were replaced, those taken
-    /// out before those put in, as a diff prints them.
-    private static func diff(_ old: [String], _ new: [String]) -> [Line] {
+    /// out before those put in, as a diff prints them. And how many of them
+    /// were rewritten.
+    private static func diff(_ old: [String], _ new: [String]) -> (lines: [Line], rewritten: Int) {
         var removedAt = Set<Int>()
         var insertedAt = Set<Int>()
         for change in new.difference(from: old) {
@@ -85,8 +108,16 @@ nonisolated struct SummaryEdits: Hashable, Sendable {
         }
 
         var lines: [Line] = []
+        var rewritten = 0
+        var oldCount = 0
+        var newCount = 0
         func append(_ kind: Line.Kind, _ text: String, marked: [Range<Int>] = []) {
-            lines.append(Line(id: lines.count, kind: kind, text: text, marked: marked))
+            if kind != .added { oldCount += 1 }
+            if kind != .removed { newCount += 1 }
+            lines.append(Line(id: lines.count, kind: kind, text: text,
+                              oldNumber: kind == .added ? nil : oldCount,
+                              newNumber: kind == .removed ? nil : newCount,
+                              marked: marked))
         }
         var i = 0
         var j = 0
@@ -108,10 +139,11 @@ nonisolated struct SummaryEdits: Hashable, Sendable {
             let marks = (0..<max(gone.count, came.count)).map { k in
                 k < gone.count && k < came.count ? Self.marks(from: gone[k], to: came[k]) : nil
             }
+            rewritten += marks.count { $0 != nil }
             for (k, line) in gone.enumerated() { append(.removed, line, marked: marks[k]?.was ?? []) }
             for (k, line) in came.enumerated() { append(.added, line, marked: marks[k]?.now ?? []) }
         }
-        return lines
+        return (lines, rewritten)
     }
 
     /// The characters a line rewritten took out and put in, or nil where it
@@ -178,5 +210,32 @@ nonisolated struct SummaryEdits: Hashable, Sendable {
                 merged.append(stretch)
             }
         }
+    }
+
+    /// `lines` — a stretch of the diff — with the two versions side by side:
+    /// where lines were replaced, the first taken out beside the first put in,
+    /// and so on down, and what is left over alone on its side.
+    static func rows(of lines: [Line]) -> [Row] {
+        var rows: [Row] = []
+        var gone: [Line] = []
+        var came: [Line] = []
+        func settle() {
+            for k in 0..<max(gone.count, came.count) {
+                rows.append(Row(was: k < gone.count ? gone[k] : nil, now: k < came.count ? came[k] : nil))
+            }
+            gone = []
+            came = []
+        }
+        for line in lines {
+            switch line.kind {
+            case .removed: gone.append(line)
+            case .added: came.append(line)
+            case .kept:
+                settle()
+                rows.append(Row(was: line, now: line))
+            }
+        }
+        settle()
+        return rows
     }
 }

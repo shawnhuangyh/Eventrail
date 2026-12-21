@@ -8,7 +8,7 @@ import Testing
 struct AccountEventsTests {
     func store(_ listings: AccountEvents) -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: nil, accountEvents: listings)
+                   calendar: nil, venues: nil, pageReads: nil, editHistories: nil, accountEvents: listings)
     }
 
     func link(_ handle: String, in store: EventStore) {

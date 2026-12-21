@@ -350,7 +350,7 @@ struct TicketTodoTests {
     /// A store holding the show with `record`, and the to-do it reads.
     func kept(_ record: Tracking) throws -> (EventStore, TicketTodo) {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, accountEvents: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, accountEvents: nil)
         store.toggleLibraryMembership(show)
         store.setTracking(record, for: show)
         return (store, try #require(todos(store.tracking(for: show)).first))
@@ -457,7 +457,7 @@ struct TicketTodoTests {
     /// it wrote goes — and only the mark where the payment was changed since.
     @Test func undoingPaidByCardTakesThePaymentOut() throws {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, accountEvents: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, accountEvents: nil)
         store.toggleLibraryMembership(show)
         var entry = Self.wonRound
         entry.payment = nil

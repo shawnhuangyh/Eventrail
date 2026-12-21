@@ -109,7 +109,7 @@ struct SpotlightTests {
 
     @Test func aResultOpensWhatItsIdentifierNames() {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil)
         #expect(SpotlightIndex.opening("event/123", in: store) == .event("123"))
         // Nobody followed under that id any more.
         #expect(SpotlightIndex.opening("performer/9", in: store) == nil)

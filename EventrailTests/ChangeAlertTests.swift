@@ -103,7 +103,7 @@ struct ChangeAlertTests {
 
     func store(hearing moves: @escaping (EventMove) -> Void) -> EventStore {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, accountEvents: nil, readCopies: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, accountEvents: nil, readCopies: nil)
         store.onMoved = moves
         return store
     }

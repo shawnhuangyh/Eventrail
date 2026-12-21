@@ -8,7 +8,7 @@ import Testing
 struct WidgetLibraryTests {
     func store() -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: nil)
+                   calendar: nil, venues: nil, pageReads: nil, editHistories: nil)
     }
 
     /// A results day `offset` days from the reader's today.

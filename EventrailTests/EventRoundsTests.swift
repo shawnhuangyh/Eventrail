@@ -45,7 +45,7 @@ struct EventRoundsTests {
     /// Kept on the event's entry, through the store, and read back.
     @Test func anEventsOrderIsKept() {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
         let event = Fixtures.event(id: "1", date: Fixtures.day(fromToday: 30))
         store.toggleLibraryMembership(event)
         store.setTracking(Tracking(saleOrder: ["FC先行", "一般発売"]), for: event)

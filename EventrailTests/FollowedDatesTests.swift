@@ -315,7 +315,7 @@ extension FollowedDatesTests {
     /// The unread are kept with the dates, until a mark or a listing moves.
     @Test func theUnreadFollowTheMarksAndTheListings() {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
         let ahead = Date.now.addingTimeInterval(7 * 86400)
         let one = Fixtures.event(id: "one", date: ahead)
         let two = Fixtures.event(id: "two", date: ahead)

@@ -39,7 +39,7 @@ struct SeatClassTests {
     /// The classes typed before, most used first, the chips' own left out.
     @Test func theClassesTypedBeforeAreOfferedMostUsedFirst() {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, accountEvents: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, accountEvents: nil)
         func keep(_ id: String, choices: [String], ticketClass: String = "") {
             let event = Fixtures.event(id: id)
             store.toggleLibraryMembership(event)

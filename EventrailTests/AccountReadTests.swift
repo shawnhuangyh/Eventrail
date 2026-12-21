@@ -9,7 +9,7 @@ import Testing
 struct AccountReadTests {
     func store() -> EventStore {
         EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                   calendar: nil, venues: nil, pageReads: nil)
+                   calendar: nil, venues: nil, pageReads: nil, editHistories: nil)
     }
 
     /// A store holding one event the reader added and then took out.

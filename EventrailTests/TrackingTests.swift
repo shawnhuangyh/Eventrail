@@ -694,7 +694,7 @@ struct SaleRoundTests {
                 == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
 
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
         store.setSaleRounds([fc] + SaleRounds.builtIn + [onTheDay])
         #expect(store.saleRounds.map(\.name)
                 == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
@@ -764,7 +764,7 @@ struct SaleRoundTests {
     /// without touching a round already written in it.
     @Test func theReadersRoundsAreKeptInTheLibrary() throws {
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
-                               calendar: nil, venues: nil, pageReads: nil, readCopies: nil)
+                               calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
         #expect(store.saleRounds == SaleRounds.builtIn)
         let added = try #require(store.addSaleRound(named: " 当日券 ", isFirstCome: true))
         #expect(added == onTheDay)
