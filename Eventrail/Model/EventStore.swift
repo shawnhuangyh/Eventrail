@@ -581,6 +581,8 @@ final class EventStore {
                 row.profile = performer
             }
         }
+        // The lists were made as the empty store was read, before any of this.
+        if !library.isEmpty || !follows.isEmpty { save() }
         commit()
     }
 

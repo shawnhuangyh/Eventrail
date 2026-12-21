@@ -16,6 +16,17 @@ struct EventStoreEventsTests {
         try store.database.context.fetch(FetchDescriptor<LibraryEntry>())
     }
 
+    /// What a preview is handed is listed from the start: the lists are made
+    /// as the empty store is read, before any of it is written.
+    @Test func aStoreHandedALibraryListsIt() {
+        let store = EventStore.preview
+        #expect(Set(store.library.map(\.id)) == Set(PreviewData.events.map(\.id)))
+        #expect(Set(store.followedProfiles.map(\.id)) == Set(PreviewData.performers.map(\.id)))
+        for event in PreviewData.events {
+            #expect(store.tracking(for: event).note == PreviewData.tracking[event.id]?.note ?? "")
+        }
+    }
+
     @Test func aWriteToAnEventIsReadOnTheNextAsk() {
         let store = store()
         // Read from its own page, so a later copy's answers are taken over it.
