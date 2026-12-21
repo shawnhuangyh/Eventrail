@@ -3,22 +3,23 @@ import WidgetKit
 
 /// The events the reader went to on today's date in earlier years, as the
 /// design's On This Day board draws them: the flyer first on the small
-/// widget, the flyer beside the year, the hall and the reader's note on the
-/// medium — taking a turn each hour where the day has several — and on a day
-/// with none, when the next one comes.
+/// widget, the flyer beside the day, the hall and the reader's note on the
+/// medium — taking a turn each hour where the day has several. On a day with
+/// none, the ones in the days around it, and where they have none either, when
+/// the next one comes.
 ///
 /// Read as the app's On This Day reads them (`OnThisDay`): an event in the
-/// library with a ticket held, whose day on its hall's clock has today's
-/// month and day in an earlier year, the most recent first. The widget picks
-/// the day's from every event gone to, so it turns over at midnight without
-/// the app.
+/// library with a ticket held, whose day on its hall's clock comes round
+/// within a few days of today. The widget picks the day's from every event
+/// gone to (`WidgetMemory.shown(on:of:)`), so it turns over at midnight
+/// without the app.
 struct OnThisDayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: WidgetKind.onThisDay, provider: OnThisDayProvider()) { entry in
             OnThisDayWidgetView(entry: entry)
         }
         .configurationDisplayName("On This Day")
-        .description("The events you went to on today's date in earlier years.")
+        .description("The events you went to around today's date in earlier years.")
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
         // The small widget is its flyer, edge to edge; the rest pad
         // themselves by the margins they would have had.
@@ -30,7 +31,8 @@ nonisolated struct OnThisDayEntry: TimelineEntry, Sendable {
     let date: Date
     /// Today on the reader's calendar, as of ``date``.
     let day: CalendarDay
-    /// The day's memories, the most recent year first.
+    /// The day's memories, or those of the days around it, in the order they
+    /// take their turns.
     let memories: [WidgetMemory]
     /// Which of them is shown.
     let index: Int
@@ -92,7 +94,7 @@ nonisolated struct OnThisDayProvider: TimelineProvider {
         var plans: [(time: Date, day: CalendarDay, memories: [WidgetMemory], index: Int, next: CalendarDay?)] = []
         for (start, end) in zip(starts, starts.dropFirst()) {
             let day = CalendarDay(start, in: calendar)
-            let memories = Self.memories(on: day, in: all)
+            let memories = WidgetMemory.shown(on: day, of: all)
             let next = memories.isEmpty ? Self.nextDay(after: day, in: all, calendar: calendar) : nil
             var time = start
             repeat {
@@ -106,13 +108,6 @@ nonisolated struct OnThisDayProvider: TimelineProvider {
             } while time < end
         }
         return plans
-    }
-
-    /// The events gone to on `day`'s date in an earlier year, the most recent
-    /// year first — as `OnThisDay` reads them.
-    static func memories(on day: CalendarDay, in all: [WidgetMemory]) -> [WidgetMemory] {
-        all.filter { $0.day.year < day.year && $0.day.comesRound(on: day) }
-            .sorted { (day.year - $0.day.year, $0.sortDate) < (day.year - $1.day.year, $1.sortDate) }
     }
 
     /// The first day after `day`, within the year, that has a memory.
@@ -200,14 +195,29 @@ struct OnThisDayFace: View {
 
     private func flyer(of memory: WidgetMemory) -> URL? { entry.flyers[memory.id] }
 
+    /// How many years ago: at New Year not always this year less its own.
+    private func years(since memory: WidgetMemory) -> Int {
+        memory.day.comesRound(near: entry.day)?.years ?? entry.day.year - memory.day.year
+    }
+
     /// "2 years ago".
     private func ago(_ memory: WidgetMemory) -> Text {
-        Text("^[\(entry.day.year - memory.day.year) year](inflect: true) ago")
+        Text("^[\(years(since: memory)) year](inflect: true) ago")
+    }
+
+    /// "Oct 12", the day it fell on, which need not be today's.
+    private func date(_ memory: WidgetMemory) -> String {
+        memory.day.date().formatted(.gregorian().month(.abbreviated).day())
     }
 
     /// "2024", as the event's own day names its year.
     private func year(_ memory: WidgetMemory) -> String {
         memory.day.date().formatted(.gregorian().year())
+    }
+
+    /// "Oct 12, 2024".
+    private func day(_ memory: WidgetMemory) -> String {
+        memory.day.date().formatted(.gregorian().year().month(.abbreviated).day())
     }
 
     /// Today — "Oct 14".
@@ -217,7 +227,7 @@ struct OnThisDayFace: View {
 
     // MARK: Small
 
-    /// The flyer, edge to edge, today's date over it and the memory on a
+    /// The flyer, edge to edge, the memory's date over it and the memory on a
     /// panel along its foot.
     private func small(_ memory: WidgetMemory) -> some View {
         ZStack(alignment: .topLeading) {
@@ -240,7 +250,7 @@ struct OnThisDayFace: View {
                 }
                 .clipped()
 
-            Text(verbatim: today)
+            Text(verbatim: date(memory))
                 .font(.system(size: 10.5, weight: .bold))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
@@ -273,7 +283,7 @@ struct OnThisDayFace: View {
 
     // MARK: Medium
 
-    /// The flyer, and beside it how long ago and the year, the event, its
+    /// The flyer, and beside it how long ago and the day, the event, its
     /// hall and the reader's note.
     private func medium(_ memory: WidgetMemory) -> some View {
         HStack(spacing: 13) {
@@ -297,7 +307,7 @@ struct OnThisDayFace: View {
                 }
                 .foregroundStyle(.tertiary)
                 .lineLimit(1)
-                DotLabel(text: Text("\(ago(memory)) · \(year(memory))"), tint: .trackAttended)
+                DotLabel(text: Text("\(ago(memory)) · \(day(memory))"), tint: .trackAttended)
                     .font(.system(size: 15, weight: .bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -323,7 +333,7 @@ struct OnThisDayFace: View {
 
     // MARK: Nothing today
 
-    /// Today's date, that nothing happened on it, and when the next memory
+    /// Today's date, that nothing happened around it, and when the next memory
     /// comes.
     private var nothingToday: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -332,7 +342,7 @@ struct OnThisDayFace: View {
                 .font(.system(size: 22, weight: .bold))
                 .kerning(-0.4)
                 .padding(.top, 10)
-            Text("No events on this date in earlier years.")
+            Text("No events around this date in earlier years.")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .lineSpacing(1)
@@ -364,7 +374,7 @@ struct OnThisDayFace: View {
                     .kerning(0.4)
                     .opacity(0.8)
             } else {
-                Text("\(entry.day.year - memory.day.year)y")
+                Text("\(years(since: memory))y")
                     .font(.system(size: 17, weight: .bold))
                 Text("AGO")
                     .font(.system(size: 9, weight: .bold))
@@ -388,12 +398,20 @@ struct OnThisDayFace: View {
         }
     }
 
-    /// "On this day · 2024", the event and its hall.
+    /// "On this day · 2024" — or, for one in the days around it, "2 years ago ·
+    /// Oct 12" — the event and its hall.
     private func rectangular(_ memory: WidgetMemory) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text("On this day · \(year(memory))")
-                .font(.system(size: 15, weight: .bold))
-                .widgetAccentable()
+            Group {
+                if memory.day.comesRound(on: entry.day) {
+                    Text("On this day · \(year(memory))")
+                } else {
+                    Text("\(ago(memory)) · \(date(memory))")
+                }
+            }
+            .font(.system(size: 15, weight: .bold))
+            .minimumScaleFactor(0.8)
+            .widgetAccentable()
             Text(verbatim: memory.title)
                 .font(.system(size: 13.5, weight: .medium))
             Text(verbatim: memory.venue)

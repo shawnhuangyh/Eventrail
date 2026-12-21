@@ -516,11 +516,11 @@ struct MeView: View {
 
     // MARK: - On this day
 
-    /// What the reader went to on today's date in earlier years (``OnThisDay``)
+    /// What the reader went to around today's date in earlier years (``OnThisDay``)
     /// — the most recent drawn large, the rest a line each — and the way into
     /// all of them (``OnThisDayView``).
     ///
-    /// Left out on a day with nothing to show, which is most days, rather than
+    /// Left out on a day with nothing to show, as many are, rather than
     /// standing there empty: the other cards' empty notes say how to fill them,
     /// and there is nothing the reader could do to fill this one today.
     @ViewBuilder

@@ -191,6 +191,23 @@ nonisolated struct WidgetMemory: Codable, Hashable, Identifiable, Sendable {
     let note: String
 }
 
+nonisolated extension WidgetMemory {
+    /// What On This Day shows on `day`, one at a time: the events gone to on
+    /// its date in earlier years, the most recent first — and only where it
+    /// has none, the ones in the days around it, the nearest first. The app's
+    /// screen lists the two together (`OnThisDay`).
+    static func shown(on day: CalendarDay, of all: [WidgetMemory]) -> [WidgetMemory] {
+        let near = all.compactMap { memory in memory.day.comesRound(near: day).map { (memory: memory, round: $0) } }
+        let today = near.filter { $0.round.days == 0 }
+        return (today.isEmpty ? near : today)
+            .sorted {
+                (abs($0.round.days), $0.round.years, $0.memory.sortDate)
+                    < (abs($1.round.days), $1.round.years, $1.memory.sortDate)
+            }
+            .map(\.memory)
+    }
+}
+
 nonisolated extension WidgetLibrary {
     /// `Widgets` in the App Group's container, which the app writes and the
     /// extension reads.

@@ -105,15 +105,50 @@ nonisolated extension CalendarDay: Codable {
 }
 
 nonisolated extension CalendarDay {
-    /// Whether this day, in an earlier year, comes round on `today`: the same
-    /// month and the same day — and the 29th of February on the 28th in a
-    /// year without one, so an event on a leap day comes round every year
-    /// rather than every fourth. What On This Day reads its memories by, in
-    /// the app and on its widget.
-    func comesRound(on today: CalendarDay) -> Bool {
-        if month == today.month, day == today.day { return true }
-        return month == 2 && day == 29
-            && today.month == 2 && today.day == 28 && !Self.isLeapYear(today.year)
+    /// How many days either side of today On This Day looks, so a show is
+    /// brought back in the days around it rather than on its one day a year.
+    static let memoryReach = 3
+
+    /// A day coming round again in a later year.
+    struct Round: Equatable, Sendable {
+        /// How many years on it is — one at the least.
+        let years: Int
+        /// How many days from today: 0 today, negative once it is past.
+        let days: Int
+    }
+
+    /// This day's coming round nearest `today`, where that is within
+    /// ``memoryReach`` of it. What On This Day reads its memories by, in the
+    /// app and on its widget.
+    ///
+    /// Looked for in the years either side as well: at New Year, a 30th of
+    /// December comes round in the year before. The day itself is never one,
+    /// so what was gone to the day before yesterday is no memory yet.
+    ///
+    /// The 29th of February comes round on the 28th in a year without one, so
+    /// an event on a leap day comes round every year rather than every fourth.
+    func comesRound(near today: CalendarDay) -> Round? {
+        (today.year - 1 ... today.year + 1).lazy
+            .filter { $0 > year }
+            .map { Round(years: $0 - year, days: held(to: $0).serial - today.serial) }
+            .first { abs($0.days) <= Self.memoryReach }
+    }
+
+    /// Whether this day comes round on `today` itself.
+    func comesRound(on today: CalendarDay) -> Bool { comesRound(near: today)?.days == 0 }
+
+    /// The same month and day of another year, or its month's last.
+    private func held(to year: Int) -> CalendarDay {
+        CalendarDay(year: year, month: month, day: min(day, Self.days(inMonth: month, of: year)))
+    }
+
+    /// Days counted from one far-off day, to tell how far apart two are
+    /// without a calendar: every event of the library is asked as the Me tab
+    /// is drawn. Counted in years starting in March, whose leap day is last.
+    private var serial: Int {
+        let year = month > 2 ? year : year - 1
+        let month = month > 2 ? month - 3 : month + 9
+        return year * 365 + year / 4 - year / 100 + year / 400 + (month * 153 + 2) / 5 + day
     }
 
     private static func isLeapYear(_ year: Int) -> Bool {

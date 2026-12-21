@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Every event the reader went to on today's date in an earlier year
+/// Every event the reader went to around today's date in an earlier year
 /// (``OnThisDay``), as `Eventrail.dc.html`'s On This Day board draws it: each
 /// under how long ago it was and the day it fell on, with the flyer, the
 /// times, the ticket, the seat and the note the reader wrote — and the way to
@@ -32,7 +32,7 @@ struct OnThisDayView: View {
                 if today.memories.isEmpty {
                     // Reachable by staying on the screen past midnight, or by
                     // taking the last of them out of the library from its sheet.
-                    Text("Nothing you went to fell on this day in an earlier year.")
+                    Text("Nothing you went to fell around this day in an earlier year.")
                         .scalingFont(size: 12)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -62,10 +62,9 @@ struct OnThisDayView: View {
         .sheet(item: $stubEvent) { TicketStubView(event: $0).macSheetSize(.form) }
     }
 
-    /// Today, and how much there is under it.
+    /// Around today, and how much there is under it.
     private func subtitle(of today: OnThisDay) -> Text {
-        let day = today.date.formatted(.dateTime.weekday(.wide).month(.wide).day())
-        return Text("\(day) · ^[\(today.memories.count) event](inflect: true) across ^[\(today.years) year](inflect: true)")
+        Text("Around \(today.dayText) · ^[\(today.memories.count) event](inflect: true) across ^[\(today.years) year](inflect: true)")
     }
 
     // MARK: - One event
@@ -296,9 +295,9 @@ struct OnThisDayCard: View {
         .panel()
     }
 
-    /// "October 10 · 2 events you went to".
+    /// "Around October 10 · 2 events you went to".
     private var caption: Text {
-        Text("\(onThisDay.dayText) · ^[\(onThisDay.memories.count) event](inflect: true) you went to")
+        Text("Around \(onThisDay.dayText) · ^[\(onThisDay.memories.count) event](inflect: true) you went to")
     }
 
     /// One memory: how long ago, then what and where.
@@ -432,9 +431,10 @@ extension OnThisDay.Memory {
         Text("^[\(yearsAgo) year](inflect: true) ago")
     }
 
-    /// "1 year ago · 2025" — the year as the event's own day names it.
+    /// "1 year ago · Oct 12, 2025" — the day it fell on, which need not be
+    /// today's.
     var whenText: Text {
-        Text("\(agoText) · \(event.localDay.formatted(.gregorian().year()))")
+        Text("\(agoText) · \(event.localDay.formatted(.gregorian().year().month(.abbreviated).day()))")
     }
 }
 

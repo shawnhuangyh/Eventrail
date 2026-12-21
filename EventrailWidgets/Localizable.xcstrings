@@ -815,24 +815,24 @@
         }
       }
     },
-    "No events on this date in earlier years." : {
+    "No events around this date in earlier years." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "過去のこの日に参加したイベントはありません。"
+            "value" : "過去のこの日の前後に参加したイベントはありません。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "往年的这一天没有参加过的活动。"
+            "value" : "往年的这几天没有参加过的活动。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "往年的這一天沒有參加過的活動。"
+            "value" : "往年的這幾天沒有參加過的活動。"
           }
         }
       }
@@ -1461,25 +1461,25 @@
         }
       }
     },
-    "The events you went to on today's date in earlier years." : {
+    "The events you went to around today's date in earlier years." : {
       "comment" : "The On This Day widget's description, in the widget gallery.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "過去の同じ日に参加したイベント。"
+            "value" : "過去の同じ時期に参加したイベント。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "往年今天你参加过的活动。"
+            "value" : "往年这几天你参加过的活动。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "往年今天你參加過的活動。"
+            "value" : "往年這幾天你參加過的活動。"
           }
         }
       }
