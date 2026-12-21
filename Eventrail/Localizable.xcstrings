@@ -1581,6 +1581,121 @@
         }
       }
     },
+    "%lldnd time" : {
+      "comment" : "On a set list's song: which time the reader heard it live, 2nd.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld回目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        }
+      }
+    },
+    "%lldrd time" : {
+      "comment" : "On a set list's song: which time the reader heard it live, 3rd.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld回目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        }
+      }
+    },
+    "%lldst time" : {
+      "comment" : "On a set list's song: which time the reader heard it live, 21st.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld回目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        }
+      }
+    },
+    "%lldth time" : {
+      "comment" : "On a set list's song: which time the reader heard it live, 4th.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld回目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 次"
+          }
+        }
+      }
+    },
+    "+%lld new" : {
+      "comment" : "On a past event in My Events: how many songs the reader heard live there for the first time. Short: it is a small tag.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初 +%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld 首次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld 首次"
+          }
+        }
+      }
+    },
     "^[%lld date](inflect: true) here" : {
       "localizations" : {
         "ja" : {
@@ -2160,7 +2275,7 @@
       }
     },
     "^[%lld set list](inflect: true) couldn't be read" : {
-      "comment" : "On the Passport's Songs Heard card: the set lists left out of the count.",
+      "comment" : "On the Passport's Songs Heard card and a set list's page: the set lists left out of the count.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -2223,6 +2338,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 首歌"
+          }
+        }
+      }
+    },
+    "^[%lld song](inflect: true) heard for the first time" : {
+      "comment" : "VoiceOver, for the +5 new tag on a past event in My Events.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初めて聴いた曲 %lld曲"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次听到 %lld 首歌"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次聽到 %lld 首歌"
           }
         }
       }
@@ -8563,6 +8701,29 @@
         }
       }
     },
+    "First" : {
+      "comment" : "On a set list's song: the first time the reader heard it live.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初めて"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次"
+          }
+        }
+      }
+    },
     "First choice won %lld of ^[%lld win](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -8626,6 +8787,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第一場活動"
+          }
+        }
+      }
+    },
+    "First heard here" : {
+      "comment" : "On a set list's page, under how many of its songs the reader had never heard live before.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この公演で初めて"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本场首次听到"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本場首次聽到"
           }
         }
       }

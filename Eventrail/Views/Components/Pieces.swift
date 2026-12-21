@@ -172,6 +172,31 @@ struct UnreadTag: View {
     }
 }
 
+/// What was heard live for the first time: a song on a set list's page, or how
+/// many of them an event in My Events was the first to play — see
+/// ``HeardSongs/times``.
+struct FirstHeardTag: View {
+    let label: Text
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sparkles")
+                .font(.system(size: 9.5, weight: .bold))
+            label
+                .font(.system(size: 10.5, weight: .bold))
+                .monospacedDigit()
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        // Not the tint, whose light blue in the dark leaves white this small
+        // hard to read.
+        .background(Color.firstHeard, in: .capsule)
+        .fixedSize()
+        .accessibilityElement(children: .combine)
+    }
+}
+
 /// One cell of a three-up statistics row: a number with its caption under it.
 /// Three of these read as one row of counts, which is what the performer and
 /// venue screens show.

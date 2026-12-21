@@ -11,6 +11,10 @@ import MusicKit
 /// song more often is believed, rather than both added up. A live take, a
 /// remaster or an anniversary version is the song it is a version of; another
 /// band's cover is a song of its own (``SongName``).
+///
+/// It also says which time each song on a set list was (``times``), for the
+/// set list's own page, and how many an event was the first to play
+/// (``firsts``), for My Events.
 nonisolated struct HeardSongs {
     nonisolated struct Song: Identifiable {
         /// Told apart by this: see ``SongName/key(title:artist:)``.
@@ -53,6 +57,12 @@ nonisolated struct HeardSongs {
     let heard: Int
     /// How many set lists they were counted on.
     let setLists: Int
+    /// For each event, which time it was that each song on each of its set
+    /// lists was heard, counting on from the events before: 1 is the first. In
+    /// the set lists' own order, a song on two of them numbered on each.
+    let times: [Event.ID: [[Int]]]
+    /// How many songs were heard for the first time at each event.
+    let firsts: [Event.ID: Int]
 
     init(_ shows: [Show]) {
         let shows = shows.filter { !$0.playlists.isEmpty }.sortedIndirectly { $0.event.sortDate > $1.event.sortDate }
@@ -70,7 +80,11 @@ nonisolated struct HeardSongs {
             return index
         }
 
+        // The tally of each song on each set list, as first found.
+        var found: [[[Int]]] = []
+
         for (place, show) in shows.enumerated() {
+            found.append(show.playlists.map { _ in [] })
             for (setList, playlist) in show.playlists.enumerated() {
                 for song in playlist.songs {
                     let named = standing(byName[song.key])
@@ -88,6 +102,7 @@ nonisolated struct HeardSongs {
                         tallies.append(Tally(song))
                     }
                     tallies[index].hear(song, at: place, on: setList)
+                    found[place][setList].append(index)
                     byName[song.key] = index
                     if let recording = song.recording { byRecording[recording] = index }
                 }
@@ -108,6 +123,31 @@ nonisolated struct HeardSongs {
         artists = Self.artists(of: songs)
         heard = songs.reduce(0) { $0 + $1.count }
         setLists = shows.reduce(0) { $0 + $1.playlists.count }
+
+        // From the first event on, once every version has been joined.
+        var before: [Int: Int] = [:]
+        var times: [Event.ID: [[Int]]] = [:]
+        var firsts: [Event.ID: Int] = [:]
+        for place in shows.indices.reversed() {
+            let event = shows[place].event.id
+            var here: [Int: Int] = [:]
+            times[event] = found[place].map { songs in
+                var plays: [Int: Int] = [:]
+                let times = songs.map { index in
+                    let song = standing(index) ?? index
+                    plays[song, default: 0] += 1
+                    return before[song, default: 0] + plays[song, default: 0]
+                }
+                // As ``Tally/places`` has it: an event's set lists are not
+                // added up.
+                here.merge(plays, uniquingKeysWith: max)
+                return times
+            }
+            firsts[event] = here.keys.count { before[$0] == nil }
+            before.merge(here, uniquingKeysWith: +)
+        }
+        self.times = times
+        self.firsts = firsts
     }
 
     /// One song while it is counted.

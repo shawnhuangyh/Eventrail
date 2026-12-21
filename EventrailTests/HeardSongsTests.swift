@@ -88,6 +88,47 @@ struct HeardSongsTests {
         #expect(heard.setLists == 1)
     }
 
+    // MARK: - Which time it was
+
+    /// Counted on from the events before, whatever order they come in, and at
+    /// an encore from the same show.
+    @Test func aSongIsNumberedByTheTimesItWasHeard() {
+        let heard = HeardSongs([
+            show(3, [song("A"), song("C"), song("C (Acoustic)"), song("B")]),
+            show(1, [song("A"), song("B")]),
+            show(2, [song("A"), song("A")]),
+        ])
+        #expect(heard.times["1"] == [[1, 1]])
+        #expect(heard.times["2"] == [[2, 3]])
+        #expect(heard.times["3"] == [[4, 1, 2, 2]])
+        #expect(heard.firsts == ["1": 2, "2": 0, "3": 1])
+        // A song's last time is its count.
+        #expect(heard.songs.map(\.count) == [4, 2, 2])
+    }
+
+    /// Each is numbered on its own, and the event after goes on from the one
+    /// that had the song more often.
+    @Test func twoSetListsOfOneEventAreNumberedApart() {
+        let heard = HeardSongs([
+            show(1, [song("A"), song("A")], [song("A"), song("B")]),
+            show(2, [song("A"), song("B")]),
+        ])
+        #expect(heard.times["1"] == [[1, 2], [1, 1]])
+        #expect(heard.times["2"] == [[3, 2]])
+        #expect(heard.firsts == ["1": 2, "2": 0])
+    }
+
+    /// Joined by an event that comes after both, so neither is new there.
+    @Test func versionsJoinedLaterAreNumberedAsOneSong() {
+        let heard = HeardSongs([
+            show(1, [song("夢", "いのり", recording: "JP1")]),
+            show(2, [song("Yume", "Inori", recording: "JP2")]),
+            show(3, [song("夢", "いのり", recording: "JP2")]),
+        ])
+        #expect(heard.times == ["1": [[1]], "2": [[2]], "3": [[3]]])
+        #expect(heard.firsts == ["1": 1, "2": 0, "3": 0])
+    }
+
     // MARK: - Which songs are one
 
     /// By the plainest of its titles, and the page of the one heard last.

@@ -405,7 +405,7 @@ struct EventDetailView: View {
         .sheet(item: $setListSheet, onDismiss: releaseHold) { opened in
             Group {
                 switch opened {
-                case .songs(let playlist): ApplePlaylistView(link: playlist)
+                case .songs(let playlist): ApplePlaylistView(event: event, link: playlist)
                 case .order: ArrangeSetListsView(event: event)
                 }
             }

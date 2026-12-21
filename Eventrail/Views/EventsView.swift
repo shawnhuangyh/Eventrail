@@ -33,6 +33,9 @@ struct EventsView: View {
     @State private var isConfirmingRemoval = false
     /// The row a swipe asked to take out, while its question is open.
     @State private var swipedAway: Event.ID?
+    /// How many songs each past event was the first to play the reader — see
+    /// ``FirstHeardReader``.
+    @State private var firsts: [Event.ID: Int] = [:]
     /// What ``TicketReviewView`` is going through, while it is open.
     @State private var reviewing: TicketReviewList?
     @AppStorage(TicketReviewView.reviewedKey) private var ticketsReviewed: Double = 0
@@ -110,6 +113,7 @@ struct EventsView: View {
         let subtitle = subtitle(shown)
         NavigationStack {
             list(shown)
+            .background { if filter == .past { FirstHeardReader(firsts: $firsts) } }
             .washBackground()
             .navigationTitle("My Events")
             .navigationSubtitle(subtitle)
@@ -258,7 +262,8 @@ struct EventsView: View {
                         // Following: a past one is history rather than news, and
                         // its record has been pruned with the event anyway.
                         let unread = event.isUpcoming ? store.unread(event) : nil
-                        LibraryRow(event: event, unread: unread, clash: clashes[event.id]) {
+                        LibraryRow(event: event, unread: unread, clash: clashes[event.id],
+                                   firsts: firstHeard(at: event)) {
                             if event.isUpcoming { mark(event, read: true) }
                             openEvent = event
                         }
@@ -387,6 +392,13 @@ struct EventsView: View {
                 store.recordTickets(for: picked)
             }
         }
+    }
+
+    /// What a row says was new: nothing where nothing was, or where the ticket
+    /// has since gone and the list has not been counted again.
+    private func firstHeard(at event: Event) -> Int? {
+        guard let count = firsts[event.id], count > 0, store.hasAttended(event) else { return nil }
+        return count
     }
 
     private func mark(_ event: Event, read: Bool) {

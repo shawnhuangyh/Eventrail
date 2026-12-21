@@ -7,130 +7,6 @@ nonisolated struct PassportSongsLink: Hashable {
     let scope: PassportScope
 }
 
-// MARK: - Reading the set lists
-
-/// The events of a Passport slice that keep a set list as a playlist in Apple
-/// Music, and those playlists.
-struct PassportSetLists {
-    private struct Show {
-        let event: Event
-        let links: [ApplePlaylistLink]
-    }
-
-    private let shows: [Show]
-    /// The library and the playlists as they stood — see ``HeardSongsMemo``.
-    let key: Key
-
-    struct Key: Equatable {
-        let library: Int
-        let playlists: Int
-        let events: [Event.ID]
-        let links: [[ApplePlaylistLink]]
-    }
-
-    init(events: [Event], store: EventStore) {
-        shows = events.compactMap { event in
-            // One playlist pasted twice, in two countries say, is one set list.
-            var held: Set<String> = []
-            let links = store.tracking(for: event).setLists
-                .compactMap { ApplePlaylistLink($0.link) }
-                .filter { held.insert($0.id).inserted }
-            return links.isEmpty ? nil : Show(event: event, links: links)
-        }
-        key = Key(library: store.revision, playlists: ApplePlaylists.shared.revision,
-                  events: shows.map(\.event.id), links: shows.map(\.links))
-    }
-
-    /// Every playlist, each once: a tour's may stand on all of its dates.
-    var links: [ApplePlaylistLink] {
-        var seen: Set<ApplePlaylistLink> = []
-        return shows.flatMap(\.links).filter { seen.insert($0).inserted }
-    }
-
-    var count: Int { shows.reduce(0) { $0 + $1.links.count } }
-
-    /// The songs on the playlists read so far.
-    var heard: HeardSongs {
-        HeardSongs(shows.map { show in
-            HeardSongs.Show(event: show.event,
-                            playlists: show.links.compactMap { ApplePlaylists.shared.playlist(at: $0) })
-        })
-    }
-}
-
-/// The songs as last counted, kept while nothing they are counted from moves —
-/// for the reason ``PassportStatsMemo`` keeps its figures.
-private final class HeardSongsMemo {
-    private var kept: (key: PassportSetLists.Key, heard: HeardSongs)?
-
-    func heard(on setLists: PassportSetLists) -> HeardSongs {
-        if let kept, kept.key == setLists.key { return kept.heard }
-        let heard = setLists.heard
-        kept = (setLists.key, heard)
-        return heard
-    }
-}
-
-/// What ``PassportSongsReader`` has to show for itself.
-private struct PassportSongsReading {
-    let heard: HeardSongs
-    /// How many set lists there are to count songs on, read or not.
-    let setLists: Int
-    let isReading: Bool
-    let access: MusicAuthorization.Status
-    let readAgain: () -> Void
-
-    var unread: Int { setLists - heard.setLists }
-}
-
-/// Reads the playlists of a slice's set lists, and hands on the songs as they
-/// come in. Asks Apple Music only where the reader has allowed it, and never
-/// has them asked by itself.
-private struct PassportSongsReader<Content: View>: View {
-    @Environment(EventStore.self) private var store
-    @Environment(\.scenePhase) private var scenePhase
-
-    let events: [Event]
-    @ViewBuilder let content: (PassportSongsReading) -> Content
-
-    /// Counted up as the reader asks again.
-    @State private var attempt = 0
-    /// What was last read to the end.
-    @State private var finished: Run?
-    @State private var memo = HeardSongsMemo()
-
-    private struct Run: Equatable {
-        let links: [ApplePlaylistLink]
-        let access: MusicAuthorization.Status
-        let attempt: Int
-    }
-
-    private struct Turn: Equatable {
-        let run: Run
-        let isActive: Bool
-    }
-
-    var body: some View {
-        let playlists = ApplePlaylists.shared
-        let setLists = PassportSetLists(events: events, store: store)
-        let heard = memo.heard(on: setLists)
-        let run = Run(links: setLists.links, access: playlists.access, attempt: attempt)
-        let isActive = scenePhase == .active
-        content(PassportSongsReading(
-            heard: heard, setLists: setLists.count,
-            isReading: run.access == .authorized && heard.setLists < setLists.count && finished != run,
-            access: run.access,
-            readAgain: { attempt += 1 }))
-            // Another year, or an event's set list changed, is read afresh:
-            // what is held already is not asked for again.
-            .task(id: Turn(run: run, isActive: isActive)) {
-                guard isActive else { return }
-                await playlists.read(all: run.links)
-                if !Task.isCancelled { finished = run }
-            }
-    }
-}
-
 // MARK: - The card
 
 /// Songs Heard: how many songs the reader heard live, and the ones they heard
@@ -143,8 +19,8 @@ struct PassportSongsCard: View {
     let share: () -> Void
 
     var body: some View {
-        PassportSongsReader(events: events) { reading in
-            if reading.setLists > 0 {
+        SetListsReader(events: events) { reading in
+            if reading.setLists.count > 0 {
                 PassportSongsPanel(heard: reading.heard, scope: scope, limit: limit,
                                    reading: reading, share: share)
             }
@@ -159,7 +35,7 @@ struct PassportSongsPanel: View {
     let scope: PassportScope
     let limit: Int
     /// Nil in a picture, which has nothing more to wait for.
-    fileprivate var reading: PassportSongsReading?
+    fileprivate var reading: SetListsReading?
     var share: () -> Void = {}
 
     init(heard: HeardSongs, scope: PassportScope, limit: Int) {
@@ -169,7 +45,7 @@ struct PassportSongsPanel: View {
     }
 
     fileprivate init(heard: HeardSongs, scope: PassportScope, limit: Int,
-                     reading: PassportSongsReading, share: @escaping () -> Void) {
+                     reading: SetListsReading, share: @escaping () -> Void) {
         self.init(heard: heard, scope: scope, limit: limit)
         self.reading = reading
         self.share = share
@@ -338,7 +214,7 @@ private struct PassportSongCount: View {
 /// going, or what keeps it from happening and the way past that.
 private struct PassportSongsMissing: View {
     @Environment(\.openURL) private var openURL
-    let reading: PassportSongsReading
+    let reading: SetListsReading
 
     var body: some View {
         Group {
@@ -416,7 +292,7 @@ struct PassportSongsView: View {
 
     var body: some View {
         let events = PassportStats.events(store.library.past.filter(store.hasAttended), in: link.scope)
-        PassportSongsReader(events: events) { reading in
+        SetListsReader(events: events) { reading in
             let rows = PassportSongsRow.Item.all(of: reading.heard, by: ranking, scope: link.scope)
             let subtitle = subtitle(of: reading.heard)
             ScrollView {
@@ -465,7 +341,7 @@ struct PassportSongsView: View {
     }
 
     @ViewBuilder
-    private func list(of rows: [PassportSongsRow.Item], reading: PassportSongsReading) -> some View {
+    private func list(of rows: [PassportSongsRow.Item], reading: SetListsReading) -> some View {
         if rows.isEmpty {
             PassportSongsMissing(reading: reading)
                 .padding(16)

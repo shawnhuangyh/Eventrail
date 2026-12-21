@@ -556,7 +556,7 @@ struct EventPassportView: View {
         case .time:
             timeCard(stats)
         case .songs:
-            PassportSongsPanel(heard: PassportSetLists(events: stats.events, store: store).heard,
+            PassportSongsPanel(heard: KeptSetLists(events: stats.events, store: store).heard,
                                scope: scope, limit: Self.cardLimit)
         case .performers:
             performersCard(stats)

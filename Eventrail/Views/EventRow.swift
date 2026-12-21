@@ -167,6 +167,10 @@ struct LibraryRow: View {
     /// for the mark after its time — see ``SameDay``. Nil where it can, as
     /// far as is known, and on every list but My Events' Upcoming.
     var clash: SameDay.Clash? = nil
+    /// How many songs the reader first heard live at this event, as far as the
+    /// set lists they keep say — nil where none, and on every list but My
+    /// Events' Past. See ``FirstHeardReader``.
+    var firsts: Int? = nil
     let open: () -> Void
 
     /// The time, and a warning after it where the event clashes with another
@@ -196,6 +200,12 @@ struct LibraryRow: View {
                 VStack(alignment: .trailing, spacing: 0) {
                     StatusBadge(status: store.status(for: event))
                     Spacer(minLength: 7)
+                    if let firsts {
+                        FirstHeardTag(label: Text("+\(firsts) new"))
+                            .accessibilityLabel(Text("^[\(firsts) song](inflect: true) heard for the first time"))
+                            .transition(.opacity)
+                        Spacer(minLength: 7)
+                    }
                     HStack(spacing: 7) {
                         // Only on the events still ahead, and so only in this
                         // row: the library is the one list the reader keeps
