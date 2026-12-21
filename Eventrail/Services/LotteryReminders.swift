@@ -746,8 +746,9 @@ nonisolated enum LotteryAlert: Hashable {
 /// in its `userInfo` as a results-day reminder's.
 ///
 /// Owed while the round is won, the step not yet reached, and its moment
-/// ahead. **Time Sensitive only for a payment under a day's lead**
-/// (``ReminderAlert/calmLead``): a pickup only opens.
+/// ahead. **A payment is Time Sensitive however long ahead it comes**, unlike
+/// the rest (``ReminderAlert/calmLead``): missed, the ticket won is lost, and
+/// a Focus can outlast a day. A pickup never is: it only opens.
 nonisolated struct TicketStageAlert: MomentAlert, Hashable {
     let eventID: Event.ID
     let entryID: LotteryEntry.ID
@@ -756,8 +757,9 @@ nonisolated struct TicketStageAlert: MomentAlert, Hashable {
     let body: String
     /// When it comes: the moment less the lead.
     let date: Date
-    let isTimeSensitive: Bool
     let link: URL?
+
+    var isTimeSensitive: Bool { stage == .payment }
 
     static let prefix = "lottery-ticket/"
     static let stageKey = "stage"
@@ -836,7 +838,6 @@ nonisolated struct TicketStageAlert: MomentAlert, Hashable {
         if let place = moment?.payAt { words.append(place) }
         body = words.joined(separator: " · ")
         self.date = date
-        isTimeSensitive = stage == .payment && lead < ReminderAlert.calmLead
         link = moment?.link
     }
 

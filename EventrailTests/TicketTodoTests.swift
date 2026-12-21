@@ -224,15 +224,15 @@ struct TicketTodoTests {
         #expect(both.map(\.stage) == [.payment, .pickup])
     }
 
-    /// A payment as long ahead as Settings says, or not at all; a pickup as
-    /// it opens.
+    /// A payment as long ahead as Settings says, or not at all, and Time
+    /// Sensitive either way; a pickup as it opens, and never.
     @Test func aPaymentComesAsFarAheadAsSettingsSays() throws {
         let rows = [row(Self.wonRound)]
         let payment = try #require(TicketStageAlert.due(in: rows, paymentLead: 24 * 60, at: now).first)
         #expect(payment.date == Fixtures.date(2026, 11, 12, 23, 59))
-        #expect(payment.request.content.interruptionLevel == .active)
-        let urgent = try #require(TicketStageAlert.due(in: rows, paymentLead: 60, at: now).first)
-        #expect(urgent.request.content.interruptionLevel == .timeSensitive)
+        #expect(payment.request.content.interruptionLevel == .timeSensitive)
+        let hourAhead = try #require(TicketStageAlert.due(in: rows, paymentLead: 60, at: now).first)
+        #expect(hourAhead.request.content.interruptionLevel == .timeSensitive)
         let none = TicketStageAlert.due(in: rows, paymentLead: nil, at: now)
         #expect(none.map(\.stage) == [.pickup])
         #expect(none.first?.date == Fixtures.date(2026, 11, 19, 12))
