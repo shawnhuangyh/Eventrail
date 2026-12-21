@@ -52,6 +52,9 @@ struct RootView: View {
     private let newDateAlerts = NewDateAlerts.shared
     /// A kept event a read found moved — see ``ChangeAlerts``.
     private let changeAlerts = ChangeAlerts.shared
+    /// A day the reader went to something in an earlier year — see
+    /// ``OnThisDayReminders``.
+    private let onThisDayReminders = OnThisDayReminders.shared
     /// What Siri, Shortcuts or a Spotlight result asked for through an
     /// intent — see ``IntentOpens``.
     private let intentOpens = IntentOpens.shared
@@ -99,6 +102,7 @@ struct RootView: View {
                 openEventReminder()
                 openNewDates()
                 openChangeAlert()
+                openOnThisDay()
                 takeIntentOpen()
                 if wasInBackground || Self.owesCatchUp { catchUp() }
                 wasInBackground = false
@@ -229,6 +233,7 @@ struct RootView: View {
         eventReminders.schedule(from: store)
         newDateAlerts.tidy(from: store, followed: followed)
         changeAlerts.tidy(from: store)
+        onThisDayReminders.schedule(from: store)
     }
 
     /// The four tabs, and what opens over them from outside the app — split
@@ -308,6 +313,8 @@ struct RootView: View {
         .onChange(of: newDateAlerts.opened, initial: true) { openNewDates() }
         // The event that moved, on what it was and what it is now.
         .onChange(of: changeAlerts.opened, initial: true) { openChangeAlert() }
+        // What the reader went to on this day.
+        .onChange(of: onThisDayReminders.isOpened, initial: true) { openOnThisDay() }
     }
 
     /// When the app last caught up on coming back (``catchUp()``) — once for
@@ -453,6 +460,15 @@ struct RootView: View {
         guard let event = store.event(id: opened.eventID) else { return }
         if event.isUpcoming { store.markRead(event, changedFrom: opened.before) }
         opens.open(.event(event))
+    }
+
+    /// Opens On This Day, as its reminder was tapped — in this window, only
+    /// while it is the one in front, for the reason a results-day reminder
+    /// waits for it (``openReminder()``).
+    private func openOnThisDay() {
+        guard scenePhase == .active, onThisDayReminders.isOpened else { return }
+        onThisDayReminders.isOpened = false
+        opens.open(.onThisDay)
     }
 
     /// Opens what an intent asked for, in this window — only while it is the

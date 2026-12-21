@@ -122,7 +122,8 @@ struct ActivityReminder: MomentAlert, Hashable {
     let date: Date
 
     /// How many are scheduled at once, the soonest first: what iOS's 64
-    /// leaves beside ``LotteryReminder/limit`` and ``ReminderAlert/limit``.
+    /// leaves beside ``LotteryReminder/limit``, ``ReminderAlert/limit`` and
+    /// ``OnThisDayReminder/limit``.
     static let limit = 4
     /// The hour before which a reminder waits, on the reader's clock.
     static let morning = 8

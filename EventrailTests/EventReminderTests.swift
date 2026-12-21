@@ -202,7 +202,7 @@ struct EventReminderTests {
 
     /// iOS keeps an app's 64 soonest and drops the rest without a word.
     @Test func theKindsTogetherFitWhatIOSKeeps() {
-        #expect(LotteryReminder.limit + ActivityReminder.limit + ReminderAlert.limit <= 64)
+        #expect(LotteryReminder.limit + ActivityReminder.limit + ReminderAlert.limit + OnThisDayReminder.limit <= 64)
     }
 
     /// The queue once: the three queue times an older build wrote come as

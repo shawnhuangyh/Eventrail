@@ -134,6 +134,11 @@ nonisolated extension CalendarDay {
             .first { abs($0.days) <= Self.memoryReach }
     }
 
+    /// The first day, `first` or after it, this one comes round on.
+    func comingRound(from first: CalendarDay) -> CalendarDay? {
+        (first.year ... first.year + 1).lazy.filter { $0 > year }.map(held(to:)).first { $0 >= first }
+    }
+
     /// Whether this day comes round on `today` itself.
     func comesRound(on today: CalendarDay) -> Bool { comesRound(near: today)?.days == 0 }
 

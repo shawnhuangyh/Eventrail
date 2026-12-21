@@ -7,7 +7,8 @@ import SwiftUI
 /// its ticket stub, its sheet and, where its set list is kept as a playlist,
 /// the show again in Apple Music (``ReliveRow``).
 ///
-/// Reached from the Me tab's card (``OnThisDayCard``). Read off the library
+/// Reached from the Me tab's card (``OnThisDayCard``), and from the day's
+/// reminder (``OnThisDayReminders``) as a sheet. Read off the library
 /// alone, as the Passport is: nothing here asks Eventernote anything, so it
 /// has no refresh.
 struct OnThisDayView: View {

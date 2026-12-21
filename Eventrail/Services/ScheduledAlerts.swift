@@ -7,7 +7,8 @@ import UserNotifications
 ///
 /// One account of it for all of them — the results days, the openings, the
 /// deadlines, the payments and pickups (``LotteryAlert``), the goods sale
-/// (``ReminderAlert``) and the Live Activity (``ActivityReminder``) — so a
+/// (``ReminderAlert``), the Live Activity (``ActivityReminder``) and the days
+/// gone to something in earlier years (``OnThisDayReminder``) — so a
 /// reminder cannot be built one way and compared another. Each says only what
 /// is its own.
 nonisolated protocol ScheduledAlert {
@@ -99,6 +100,39 @@ nonisolated extension UNNotificationTrigger {
     /// Comes at `date`, or a second from now where that has been.
     static func at(_ date: Date) -> UNNotificationTrigger {
         UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
+    }
+}
+
+nonisolated extension CalendarDay {
+    /// `hour` on this day, on `calendar`'s clock. The day is a Gregorian one
+    /// whatever `calendar` counts in.
+    func oclock(_ hour: Int, in calendar: Calendar = .current) -> Date? {
+        calendar.asGregorian
+            .date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: 0))
+    }
+
+    /// The same as a trigger's date, with no zone: it comes at `hour` wherever
+    /// the phone is that day.
+    ///
+    /// Written in `calendar`'s own terms — the phone's, which is what the
+    /// system matches a trigger with no calendar against — era and all. The
+    /// Gregorian year handed over as it stands was the year 2026 of Reiwa on
+    /// a phone set to the Japanese calendar, which no day ever reaches.
+    func components(atHour hour: Int, in calendar: Calendar = .current) -> DateComponents {
+        guard let moment = oclock(hour, in: calendar) else {
+            return DateComponents(year: year, month: month, day: day, hour: hour, minute: 0)
+        }
+        return calendar.dateComponents([.era, .year, .month, .day, .hour, .minute], from: moment)
+    }
+}
+
+nonisolated extension UNNotificationTrigger {
+    /// Whether it comes at the day and hour of `wanted`, on whatever clock the
+    /// phone keeps (``CalendarDay/components(atHour:in:)``).
+    func comes(on wanted: DateComponents) -> Bool {
+        guard let when = (self as? UNCalendarNotificationTrigger)?.dateComponents else { return false }
+        return when.era == wanted.era && when.year == wanted.year && when.month == wanted.month
+            && when.day == wanted.day && when.hour == wanted.hour
     }
 }
 

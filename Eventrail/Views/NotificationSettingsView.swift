@@ -6,7 +6,7 @@ import SwiftUI
 /// A card for each thing heard about: the tickets (a results day, a round's
 /// deadline, a payment and a pickup), the goods sale at the hall, the
 /// reader's own events (a Live Activity ready to start, on an iPhone; an
-/// event moved), and on all but a Mac the dates of the performers followed.
+/// event moved; a day one was gone to in an earlier year), and on all but a Mac the dates of the performers followed.
 /// Each switch with how long before to hear under it, where it has one.
 ///
 /// Every row is an icon, a name and a control, as on the screen behind; one
@@ -18,6 +18,7 @@ struct NotificationSettingsView: View {
     private let eventReminders = EventReminders.shared
     private let newDateAlerts = NewDateAlerts.shared
     private let changeAlerts = ChangeAlerts.shared
+    private let onThisDayReminders = OnThisDayReminders.shared
 
     var body: some View {
         ScrollView {
@@ -42,6 +43,8 @@ struct NotificationSettingsView: View {
                         SettingRowDivider()
                     }
                     changeAlertsRow
+                    SettingRowDivider()
+                    onThisDayRow
                 }
                 // Not a Mac's, which runs no background refresh.
                 if NewDateAlerts.isOffered {
@@ -67,6 +70,7 @@ struct NotificationSettingsView: View {
         return LotteryReminders.shared.isEnabled
             || EventReminders.shared.isEnabled
             || ChangeAlerts.shared.isEnabled
+            || OnThisDayReminders.shared.isEnabled
             || (ActivityReminders.isOffered && ActivityReminders.shared.isEnabled)
             || (NewDateAlerts.isOffered && NewDateAlerts.shared.isEnabled)
     }
@@ -196,6 +200,13 @@ struct NotificationSettingsView: View {
     private var changeAlertsRow: some View {
         @Bindable var changeAlerts = changeAlerts
         return alertSwitch("calendar.badge.exclamationmark", "Change Alerts", isOn: $changeAlerts.isEnabled,
+                           refusal: refusal)
+    }
+
+    /// On until the reader turns it off — see ``OnThisDayReminders``.
+    private var onThisDayRow: some View {
+        @Bindable var onThisDayReminders = onThisDayReminders
+        return alertSwitch("memories", "On This Day Reminders", isOn: $onThisDayReminders.isEnabled,
                            refusal: refusal)
     }
 

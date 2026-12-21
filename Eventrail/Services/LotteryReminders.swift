@@ -248,8 +248,8 @@ extension LotteryReminders: UNUserNotificationCenterDelegate {
 
     /// The app's one delegate, so a Live Activity reminder tapped is handed
     /// to ``ActivityReminders`` from here, an event's own to
-    /// ``EventReminders``, a new date's to ``NewDateAlerts``, and a moved
-    /// event's to ``ChangeAlerts``.
+    /// ``EventReminders``, a new date's to ``NewDateAlerts``, a moved event's to
+    /// ``ChangeAlerts``, and On This Day's to ``OnThisDayReminders``.
     ///
     /// **The completion handler, called on the main thread, and not this
     /// method's `async` form**: where a tap brings the app back, the system's
@@ -275,6 +275,8 @@ extension LotteryReminders: UNUserNotificationCenterDelegate {
         } else if identifier.hasPrefix(ActivityReminder.prefix) {
             let event = info[ActivityReminder.eventKey] as? String
             take = { ActivityReminders.shared.opened = event }
+        } else if identifier.hasPrefix(OnThisDayReminder.prefix) {
+            take = { OnThisDayReminders.shared.isOpened = true }
         } else if identifier.hasPrefix(ReminderAlert.prefix) {
             let event = info[ReminderAlert.eventKey] as? String
             take = { EventReminders.shared.opened = event }
@@ -361,11 +363,12 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
     static let hour = 20
     /// How many are scheduled at once, the soonest first — these and the
     /// deadlines' together (``LotteryAlert``). iOS keeps an app's 64 soonest
-    /// and drops the rest without a word, and the Live Activity reminders and
-    /// an event's own take the others (``ActivityReminder/limit``,
-    /// ``ReminderAlert/limit``); the ones past these are scheduled as the
+    /// and drops the rest without a word, and the Live Activity reminders, an
+    /// event's own and On This Day's take the others
+    /// (``ActivityReminder/limit``, ``ReminderAlert/limit``,
+    /// ``OnThisDayReminder/limit``); the ones past these are scheduled as the
     /// earlier ones are delivered and the app next opens.
-    static let limit = 40
+    static let limit = 36
 
     /// Shared with the Lotteries widget, which takes back the reminder for a
     /// round it was given a result from — see ``ResultsReminderID``.
@@ -386,25 +389,15 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
 
     var identifier: String { ResultsReminderID.of(event: eventID, entry: entryID) }
 
-    /// Eight in the evening of `day`, on `calendar`'s clock. The day is a
-    /// Gregorian one whatever `calendar` counts in — see ``CalendarDay``.
+    /// Eight in the evening of `day`, on `calendar`'s clock.
     static func evening(of day: CalendarDay, in calendar: Calendar = .current) -> Date? {
-        calendar.asGregorian
-            .date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: 0))
+        day.oclock(hour, in: calendar)
     }
 
     /// The trigger's date, with no zone: it comes at eight wherever the
     /// phone is that evening.
-    ///
-    /// Written in `calendar`'s own terms — the phone's, which is what the
-    /// system matches a trigger with no calendar against — era and all. The
-    /// Gregorian year handed over as it stands was the year 2026 of Reiwa on
-    /// a phone set to the Japanese calendar, which no evening ever reaches.
     static func components(of day: CalendarDay, in calendar: Calendar = .current) -> DateComponents {
-        guard let evening = evening(of: day, in: calendar) else {
-            return DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: 0)
-        }
-        return calendar.dateComponents([.era, .year, .month, .day, .hour, .minute], from: evening)
+        day.components(atHour: hour, in: calendar)
     }
 
     /// When it comes: as the results come out, or at eight that evening on
@@ -467,10 +460,7 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
 
     func comes(with trigger: UNNotificationTrigger?) -> Bool {
         if announced != nil { return trigger is UNTimeIntervalNotificationTrigger }
-        guard let when = (trigger as? UNCalendarNotificationTrigger)?.dateComponents else { return false }
-        let wanted = Self.components(of: day)
-        return when.era == wanted.era && when.year == wanted.year && when.month == wanted.month
-            && when.day == wanted.day && when.hour == wanted.hour
+        return trigger?.comes(on: Self.components(of: day)) ?? false
     }
 
     var title: String {

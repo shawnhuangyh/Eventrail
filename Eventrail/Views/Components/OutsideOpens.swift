@@ -2,7 +2,8 @@ import SwiftUI
 
 /// What the app has been asked to open from outside it — an event, from its
 /// Live Activity tapped or handed off from another device (``EventHandoff``);
-/// a lottery round, from its results-day reminder; an event, a performer or a
+/// a lottery round, from its results-day reminder; On This Day, from its own
+/// (``OnThisDayReminders``); an event, a performer or a
 /// hall found in Spotlight or asked for through Siri or Shortcuts
 /// (``SpotlightIndex``, ``IntentOpens``); Settings, from the menu bar
 /// (``AppCommands``) — and where it is opened: over whatever the reader has
@@ -78,6 +79,8 @@ enum OutsideOpen: Identifiable {
     case performer(PerformerLink)
     /// A hall's page, the same way.
     case venue(VenueLink)
+    /// On This Day, from its reminder, in a sheet of its own.
+    case onThisDay
     /// Settings, from the menu bar.
     case settings
 
@@ -87,6 +90,7 @@ enum OutsideOpen: Identifiable {
         case .round(let row): "round/\(row.id)"
         case .performer(let link): "performer/\(link)"
         case .venue(let link): "venue/\(link)"
+        case .onThisDay: "onThisDay"
         case .settings: "settings"
         }
     }
@@ -177,6 +181,9 @@ private struct OutsideOpenPresenter: ViewModifier {
                     case .venue(let link):
                         OutsidePage { VenueView(link: link) }
                             .macSheetSize(.form)
+                    case .onThisDay:
+                        OutsidePage { OnThisDayView() }
+                            .macSheetSize(.form)
                     case .settings:
                         SettingsView()
                             .macSheetSize(.form)
@@ -222,8 +229,8 @@ private struct OutsideOpenPresenter: ViewModifier {
     }
 }
 
-/// A performer's or a hall's page opened from outside the app, as a sheet with
-/// a stack of its own — as an event's sheet holds one for a performer billed
+/// A performer's or a hall's page, or On This Day, opened from outside the app,
+/// as a sheet with a stack of its own — as an event's sheet holds one for a performer billed
 /// on it, so a name or an event on the page opens inside it.
 ///
 /// The pages draw their own notices above their bars; the See All behind

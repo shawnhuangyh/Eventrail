@@ -1535,6 +1535,47 @@
         }
       }
     },
+    "%lld years ago today" : {
+      "comment" : "A notification's title, on the day of the year the reader went to an event in an earlier year. The event's title is under it.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld year ago today"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld years ago today"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld年前の今日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 年前的今天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 年前的今天"
+          }
+        }
+      }
+    },
     "%lldnd time" : {
       "comment" : "On a set list's song: which time the reader heard it live, 2nd.",
       "localizations" : {
@@ -14387,6 +14428,29 @@
         }
       }
     },
+    "On This Day Reminders" : {
+      "comment" : "A Settings switch: a notification on a day the reader went to an event in an earlier year.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この日の通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "那年今日提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "那年今日提醒"
+          }
+        }
+      }
+    },
     "Only Apple Music playlists are counted in Songs Heard." : {
       "comment" : "On an event's Set List card, under Add Apple Music Playlist, where the event keeps none: a page kept from a QR code is not counted.",
       "localizations" : {
@@ -20155,6 +20219,29 @@
         }
       }
     },
+    "Tap to look back." : {
+      "comment" : "A notification's text, under the title of an event the reader went to on this day in an earlier year.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "タップして振り返りましょう。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "轻点回顾当天的活动。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "輕點回顧當天的活動。"
+          }
+        }
+      }
+    },
     "Tap to record whether you won." : {
       "comment" : "A results-day notification's text, for a lottery round with no round name.",
       "localizations" : {
@@ -23047,6 +23134,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這場活動已經沒有門票了，座位和票價將不再顯示。"
+          }
+        }
+      }
+    },
+    "You went to %lld events on this day. Tap to look back." : {
+      "comment" : "A notification's text, where the reader went to several events on this day in earlier years. Always two or more.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この日に参加したイベントは%lld件あります。タップして振り返りましょう。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往年的今天你参加过 %lld 场活动，轻点回顾。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往年的今天你參加過 %lld 場活動，輕點回顧。"
           }
         }
       }

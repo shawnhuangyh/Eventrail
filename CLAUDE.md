@@ -102,7 +102,7 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 
 ## Notifications, Live Activity, widgets, watch, calendar
 
-- iOS keeps 64 pending notifications, shared out by the `limit`s of `LotteryReminder`, `ReminderAlert` and `ActivityReminder`. Build new ones through `ScheduledAlerts`, with the switch in `NotificationSettingsView`.
+- iOS keeps 64 pending notifications, shared out by the `limit`s of `LotteryReminder`, `ReminderAlert`, `ActivityReminder` and `OnThisDayReminder`. Build new ones through `ScheduledAlerts`, with the switch in `NotificationSettingsView`.
 - An interval trigger's `nextTriggerDate()` counts from when it is asked: compare `ScheduledAlert.moment`.
 - Nothing can push to the Live Activity: the extension draws every stage and masks each with a `Gate`. Use system timers, since other relative date formats don't update on iOS 27. Keep it under 160 pt tall, and check it on a real iPhone.
 - Extensions never open the store: widgets read `WidgetLink`'s copy, the watch `WatchLink`'s (64 KB at most). Decode both key by key.

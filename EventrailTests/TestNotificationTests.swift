@@ -41,12 +41,14 @@ struct TestNotificationTests {
                                           comingAt: .now, clock: .venue).request,
                      TicketStageAlert(event: show, entry: entry, stage: .payment, lead: 60,
                                       comingAt: .now, clock: .venue).request,
-                     ActivityReminder(testing: show).request]
+                     ActivityReminder(testing: show).request,
+                     OnThisDayReminder(testing: show).request]
         for real in reals {
             let test = TestNotification.request(standingInFor: real, in: 10).identifier
             #expect(!test.hasPrefix(ReminderAlert.prefix))
             #expect(!LotteryAlert.isOwn(test))
             #expect(!test.hasPrefix(ActivityReminder.prefix))
+            #expect(!test.hasPrefix(OnThisDayReminder.prefix))
         }
     }
 

@@ -132,7 +132,8 @@ nonisolated struct ReminderAlert: MomentAlert, Hashable {
     let isTimeSensitive: Bool
 
     /// How many are scheduled at once, the soonest first: what iOS's 64
-    /// leaves beside ``LotteryReminder/limit`` and ``ActivityReminder/limit``.
+    /// leaves beside ``LotteryReminder/limit``, ``ActivityReminder/limit`` and
+    /// ``OnThisDayReminder/limit``.
     /// The ones past these are scheduled as the earlier ones are delivered
     /// and the app next opens.
     static let limit = 20

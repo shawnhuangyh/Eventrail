@@ -28,7 +28,7 @@ nonisolated enum TestNotification {
 }
 
 /// A bench for the app's notifications, in debug builds only, opened from the
-/// event sheet's menu as ``LiveActivityTestView`` is: sends one of the eight
+/// event sheet's menu as ``LiveActivityTestView`` is: sends one of the nine
 /// about the event in front of it within seconds, so the banner, the Lock
 /// Screen, a Focus and a tap can be looked at without waiting for somebody's
 /// goods sale. Beside that, what the app has scheduled and what the system
@@ -220,6 +220,8 @@ struct NotificationTestView: View {
                 was.date = event.date.addingTimeInterval(-24 * 60 * 60)
             }
             return ChangeAlert(from: ListingCopy(was), to: event, clock: .stored)?.request
+        case .onThisDay:
+            return OnThisDayReminder(testing: event).request
         }
     }
 
@@ -262,7 +264,8 @@ struct NotificationTestView: View {
     }
 
     /// What the app itself has scheduled for this event, and against the
-    /// limits of ``LotteryReminder``, ``ReminderAlert`` and ``ActivityReminder``.
+    /// limits of ``LotteryReminder``, ``ReminderAlert``, ``ActivityReminder`` and
+    /// ``OnThisDayReminder``.
     private var scheduledSection: some View {
         let own = scheduled.filter { !$0.isTest }
         let forEvent = own.filter { $0.eventID == event.id }
@@ -276,6 +279,7 @@ struct NotificationTestView: View {
             line("Lotteries", "\(count(LotteryReminder.prefix) + count(LotteryDeadlineAlert.prefix) + count(TicketStageAlert.prefix) + count(LotteryOpeningAlert.prefix)) of \(LotteryReminder.limit)")
             line("Goods Sale", "\(count(ReminderAlert.prefix)) of \(ReminderAlert.limit)")
             line("Live Activity", "\(count(ActivityReminder.prefix)) of \(ActivityReminder.limit)")
+            line("On This Day", "\(count(OnThisDayReminder.prefix)) of \(OnThisDayReminder.limit)")
             line("All Pending", "\(scheduled.count) of 64")
         } header: {
             Text(verbatim: "Scheduled by the App")
@@ -372,6 +376,7 @@ private extension NotificationTestView {
         case liveActivity = "Live Activity"
         case newDate = "New Date"
         case change = "Change"
+        case onThisDay = "On This Day"
 
         var id: String { rawValue }
 
@@ -437,6 +442,13 @@ extension LotteryReminder {
         round = entry?.round ?? LotteryRound.earliest.rawValue
         day = CalendarDay(.now, in: .gregorian())
         announced = nil
+    }
+}
+
+extension OnThisDayReminder {
+    /// Today's reminder as though `event` had been a year ago.
+    init(testing event: Event) {
+        self.init(day: CalendarDay(.now), eventTitle: event.title, years: 1, count: 1)
     }
 }
 
