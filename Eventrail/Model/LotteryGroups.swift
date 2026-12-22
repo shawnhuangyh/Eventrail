@@ -222,6 +222,17 @@ nonisolated extension LotteryEntry {
         keepOneWin(of: id)
     }
 
+    /// The day of the show this is for, as `event`, the one it is read on,
+    /// has it (``Event/localDay``), past which nothing of it is set: a group's
+    /// own show's, and the last of them for a pass and for what the round's
+    /// groups share. Nil where one of them is a show `named` can't give, whose
+    /// day nobody here knows.
+    func lastDay(on event: Event, named: (Event.ID) -> Event?) -> Date? {
+        let ids = part.flatMap { $0.show == LotteryGroup.pass ? nil : [$0.show] } ?? (spansShows ? shows : [event.id])
+        let days = ids.map { $0 == event.id ? event.localDay : named($0)?.localDay }
+        return days.contains(nil) ? nil : days.compactMap(\.self).max()
+    }
+
     /// Whether `show` is one of the round's shows, or a pass for several.
     private func canApply(for show: String) -> Bool {
         spansShows ? show == LotteryGroup.pass || shows.contains(show) : show != LotteryGroup.pass

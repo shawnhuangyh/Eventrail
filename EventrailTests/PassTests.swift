@@ -471,6 +471,24 @@ struct PassTests {
         #expect(!read(entry, on: "2").hasTicket)
     }
 
+    /// A group's payment falls by its own show, whichever show's sheet the
+    /// round is opened from; what the groups share, and a pass's, by the last.
+    @Test func aRoundsDaysGoUpToTheShowTheyAreFor() throws {
+        let entry = bothDays(withPass: true)
+        let held = [day1.id: day1, day2.id: day2]
+        func last(_ draw: LotteryEntry, on event: Event) -> Date? { draw.lastDay(on: event) { held[$0] } }
+        for event in [day1, day2] {
+            #expect(last(entry, on: event) == day2.localDay)
+            #expect(last(try #require(entry.draw(for: "1")), on: event) == day1.localDay)
+            #expect(last(try #require(entry.draw(for: "2")), on: event) == day2.localDay)
+            #expect(last(try #require(entry.draw(for: LotteryGroup.pass)), on: event) == day2.localDay)
+        }
+        #expect(last(LotteryEntry(), on: day1) == day1.localDay)
+        // A show this device can't name has no day to stop at.
+        #expect(entry.lastDay(on: day1) { _ in nil } == nil)
+        #expect(entry.draw(for: "1")?.lastDay(on: day1) { _ in nil } == day1.localDay)
+    }
+
     /// Two groups for one event's round, with no other show: written and read
     /// as they are, and one left is the round itself again.
     @Test func aRoundOfOneEventHasGroupsToo() throws {

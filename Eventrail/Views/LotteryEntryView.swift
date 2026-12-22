@@ -868,12 +868,15 @@ struct LotteryEntryView: View {
     }
 
     /// A calendar, with Clear and a checkmark under it. A day tapped is taken
-    /// at once; the checkmark takes the one shown, so a day already selected
-    /// — today, on an entry with none yet — can be given too, which a tap on
-    /// it would not.
+    /// at once; the checkmark takes the one shown where none is written yet,
+    /// so a day already selected — today — can be given too, which a tap on it
+    /// would not. One written already it leaves alone: the calendar shows the
+    /// nearest it offers, which nobody picked.
     private func dayPicker(_ moment: Moment, of entry: LotteryEntry) -> some View {
         DayPickerPopover {
-            setDay(CalendarDay(pickedDay), of: moment, in: entry.part)
+            if writtenDay(moment, in: entry) == nil {
+                setDay(CalendarDay(pickedDay), of: moment, in: entry.part)
+            }
             pickingDay = nil
         } calendar: {
             DatePicker(moment.title, selection: Binding(
@@ -895,16 +898,19 @@ struct LotteryEntryView: View {
 
     /// The days the calendar offers. A deadline falls before the results
     /// day — applications close before anything is drawn — and no later than
-    /// the event's own day, since nothing is scheduled past it, and nor does a
-    /// payment or a pickup; the results
-    /// fall after the deadline's day (``LotteryEntry/lastDeadlineDay``,
-    /// ``LotteryEntry/firstResultsDay``). A lottery already won or lost — any
+    /// the last of the round's shows, since nothing is scheduled past it, and
+    /// nor does a payment or a pickup past the show its group is for
+    /// (``LotteryEntry/lastDay(on:named:)``), whichever show the page was
+    /// opened from; the results fall after the deadline's day
+    /// (``LotteryEntry/lastDeadlineDay``, ``LotteryEntry/firstResultsDay``). A
+    /// lottery already won or lost — any
     /// of its groups, which come out together — was drawn by today, so its
     /// results day falls no later than that: the other half of a day ahead
     /// leaving only Pending to pick.
     private func selectableDays(_ moment: Moment, of entry: LotteryEntry) -> ClosedRange<Date> {
         let calendar = Calendar.gregorian()
         let isWaiting = entry.everyDraw.allSatisfy(\.isPending)
+        let showDay = entry.lastDay(on: event, named: store.event(id:)) ?? .distantFuture
         /// The last moment of `day`, on this device's clock, as the
         /// calendar counts it.
         func end(of day: Date) -> Date {
@@ -914,20 +920,20 @@ struct LotteryEntryView: View {
         case .opens:
             // Applications open before they close, and before anything is
             // drawn.
-            var last = event.localDay
+            var last = showDay
             if let closes = entry.deadline?.day.date(in: calendar) { last = min(last, closes) }
             if let beforeResults = entry.lastDeadlineDay?.date(in: calendar) { last = min(last, beforeResults) }
             return Date.distantPast...end(of: last)
         case .onSale:
             // A sale already said of opened by today.
-            let last = isWaiting ? event.localDay : min(event.localDay, calendar.startOfDay(for: .now))
+            let last = isWaiting ? showDay : min(showDay, calendar.startOfDay(for: .now))
             return Date.distantPast...end(of: last)
         case .deadline:
-            var last = event.localDay
+            var last = showDay
             if let beforeResults = entry.lastDeadlineDay?.date(in: calendar) { last = min(last, beforeResults) }
             return Date.distantPast...end(of: last)
         case .payment, .pickup:
-            return Date.distantPast...end(of: event.localDay)
+            return Date.distantPast...end(of: showDay)
         case .results:
             let first = entry.firstResultsDay?.date(in: calendar) ?? .distantPast
             let last = isWaiting ? Date.distantFuture : end(of: calendar.startOfDay(for: .now))

@@ -226,7 +226,7 @@ struct TicketDeadlineView: View {
         } content: {
             TicketForm.field(symbol: "calendar", trailingInset: draft.minute == nil ? 14 : 6) {
                 Button {
-                    pickedDay = draft.day.date()
+                    pickedDay = min(draft.day.date(), lastDay)
                     isPickingDay = true
                 } label: {
                     Text(verbatim: LotteryText.long(draft.day))
@@ -248,13 +248,20 @@ struct TicketDeadlineView: View {
         }
     }
 
-    /// A calendar up to the event's own day — nothing is scheduled past it —
-    /// with a checkmark under it.
+    /// The last moment of the day the calendar goes up to: the show's own, or
+    /// for a pass the last of its shows', since nothing is scheduled past it
+    /// (``LotteryEntry/lastDay(on:named:)``).
+    private var lastDay: Date {
+        let entry = tracking.draws.first { $0.id == entryID }
+        guard let day = entry.map({ $0.lastDay(on: event, named: store.event(id:)) }) ?? event.localDay
+        else { return .distantFuture }
+        return Calendar.gregorian().date(byAdding: .day, value: 1, to: day)?.addingTimeInterval(-1) ?? .distantFuture
+    }
+
+    /// A calendar up to ``lastDay``, with a checkmark under it that only
+    /// closes it: there is always a day, and one tapped is taken at once.
     private var dayPicker: some View {
-        let calendar = Calendar.gregorian()
-        let last = calendar.date(byAdding: .day, value: 1, to: event.localDay)?.addingTimeInterval(-1) ?? .distantFuture
-        return DayPickerPopover {
-            draft.day = CalendarDay(min(pickedDay, last))
+        DayPickerPopover {
             isPickingDay = false
         } calendar: {
             DatePicker("Date", selection: Binding(
@@ -263,7 +270,7 @@ struct TicketDeadlineView: View {
                     pickedDay = date
                     draft.day = CalendarDay(date)
                 }
-            ), in: Date.distantPast...last, displayedComponents: .date)
+            ), in: Date.distantPast...lastDay, displayedComponents: .date)
         }
     }
 
