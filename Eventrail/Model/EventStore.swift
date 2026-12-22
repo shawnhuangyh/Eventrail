@@ -2529,16 +2529,22 @@ final class EventStore {
     }
 
     /// Whether the account's lists are owed a read the app makes by itself:
-    /// never read, or read more than ``Freshness/window`` ago — unless one was
+    /// never read, or not within ``Freshness/window`` — unless one was
     /// tried less than ``accountRetryPatience`` ago, or this device has yet to
     /// hear from iCloud.
+    ///
+    /// A read dated at a time still to come, by a clock that ran ahead, is
+    /// owed another, and that one's own date may not take its place: the later
+    /// of two rows' is kept. So this device's last try stands in for it, or
+    /// the account would be read all day.
     nonisolated static func owesAccountRead(
         lastImported: Date?, lastTried: Date?, waitsOnCloud: Bool, at now: Date = .now
     ) -> Bool {
         guard !waitsOnCloud else { return false }
-        if let lastTried, now.timeIntervalSince(lastTried) < accountRetryPatience { return false }
+        if let lastTried, Freshness.holds(lastTried, within: accountRetryPatience, at: now) { return false }
         guard let lastImported else { return true }
-        return now.timeIntervalSince(lastImported) >= Freshness.window
+        guard let read = lastImported > now ? lastTried : lastImported else { return true }
+        return !Freshness.holds(read, at: now)
     }
 
     /// Whether this device is still to hear from iCloud for the first time:

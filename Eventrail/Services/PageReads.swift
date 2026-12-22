@@ -64,7 +64,7 @@ final class PageReads {
     /// Whether this event's page was read recently enough to be left alone.
     func isFresh(_ id: Event.ID) -> Bool {
         guard let read = reads[id] else { return false }
-        return read.timeIntervalSinceNow > -Self.freshness
+        return Freshness.holds(read, within: Self.freshness)
     }
 
     /// When this device last read this event's page, if within the week a

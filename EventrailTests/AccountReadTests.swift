@@ -94,6 +94,22 @@ struct AccountReadTests {
         #expect(EventStore.owesAccountRead(lastImported: read, lastTried: nil, waitsOnCloud: false, at: now))
     }
 
+    /// The date syncs, and one device's clock running ahead held off every
+    /// device's reads until its time had come.
+    @Test func anAccountReadAtATimeStillToComeIsReadAgain() {
+        let read = now.addingTimeInterval(24 * 60 * 60)
+        #expect(EventStore.owesAccountRead(lastImported: read, lastTried: nil, waitsOnCloud: false, at: now))
+        // The date can outlive that read, so the read itself starts the window.
+        let tried = now.addingTimeInterval(-(EventStore.accountRetryPatience + 60))
+        #expect(!EventStore.owesAccountRead(lastImported: read, lastTried: tried, waitsOnCloud: false, at: now))
+        let longAgo = now.addingTimeInterval(-(Freshness.window + 60))
+        #expect(EventStore.owesAccountRead(lastImported: read, lastTried: longAgo, waitsOnCloud: false, at: now))
+        #expect(EventStore.owesAccountRead(lastImported: nil, lastTried: read, waitsOnCloud: false, at: now))
+        #expect(!Freshness.holds(read, at: now))
+        #expect(Freshness.holds(now, at: now))
+        #expect(!Freshness.holds(now.addingTimeInterval(-Freshness.window), at: now))
+    }
+
     /// A read that did not get through is not tried again at once, so a phone
     /// offline is not told so on every return to the app.
     @Test func aReadTriedJustNowIsNotTriedAgainUntilThePatienceIsOut() {

@@ -17,6 +17,14 @@ import SwiftUI
 /// got this app throttled into placing nothing at all.
 nonisolated enum Freshness {
     static let window: TimeInterval = 6 * 60 * 60
+
+    /// Whether something read at `read` still stands at `now`: read within
+    /// `window`, and not at a time still to come. A clock that ran ahead dates
+    /// a read so, and taken for a recent one it held off every read until that
+    /// time had come — on every device, where the date syncs.
+    static func holds(_ read: Date, within window: TimeInterval = window, at now: Date = .now) -> Bool {
+        (0 ..< window).contains(now.timeIntervalSince(read))
+    }
 }
 
 extension EnvironmentValues {

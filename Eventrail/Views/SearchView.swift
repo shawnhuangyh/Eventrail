@@ -102,7 +102,7 @@ struct SearchView: View {
 
     private var isAnswered: Bool {
         guard let answered, answered.request == asked else { return false }
-        return answered.at.timeIntervalSinceNow > -Freshness.window
+        return Freshness.holds(answered.at)
     }
 
     /// How many pages are read for a filter that turns up nothing new in them

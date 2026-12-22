@@ -70,9 +70,9 @@ final class ExchangeRates {
     /// there is none. Joins a read already running rather than starting a
     /// second.
     func refreshIfStale() async {
-        if let rates, Date.now.timeIntervalSince(rates.readAt) < Self.window { return }
+        if let rates, Freshness.holds(rates.readAt, within: Self.window) { return }
         if let running { return await running.value }
-        if let failedAt, Date.now.timeIntervalSince(failedAt) < Self.patience { return }
+        if let failedAt, Freshness.holds(failedAt, within: Self.patience) { return }
         let task = Task { await read() }
         running = task
         await task.value

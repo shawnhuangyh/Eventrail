@@ -198,7 +198,7 @@ actor ImageCache {
     /// rows — and one asked since is drawn as it is.
     func image(for url: URL, checkedSince: Date? = nil, fit: Fit = .whole) async -> UIImage? {
         if let image = cache(fit).object(forKey: url as NSURL), let checked = validated[url],
-           checked > Self.deadline(checkedSince) {
+           Self.stands(checked, since: checkedSince) {
             return image
         }
         guard let copy = await copy(of: url, checkedSince: checkedSince) else { return nil }
@@ -280,8 +280,8 @@ actor ImageCache {
 
     /// Asked about within the window, and since any refresh by hand: drawn
     /// as it is.
-    private static func deadline(_ checkedSince: Date?) -> Date {
-        max(Date.now.addingTimeInterval(-Freshness.window), checkedSince ?? .distantPast)
+    private static func stands(_ checked: Date, since checkedSince: Date?) -> Bool {
+        Freshness.holds(checked) && checked > checkedSince ?? .distantPast
     }
 
     private func load(_ url: URL, checkedSince: Date?) async -> Copy? {
@@ -294,7 +294,7 @@ actor ImageCache {
         if let stored {
             // Drawn now, so it is the last to go when room is short.
             try? FileManager.default.setAttributes([.modificationDate: Date.now], ofItemAtPath: file.path)
-            if let validation, validation.checked > Self.deadline(checkedSince) {
+            if let validation, Self.stands(validation.checked, since: checkedSince) {
                 validated[url] = validation.checked
                 return Copy(data: stored, isKept: true)
             }

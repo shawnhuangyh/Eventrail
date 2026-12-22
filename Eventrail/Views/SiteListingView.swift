@@ -204,7 +204,7 @@ struct SiteListingView: View {
             let today = Event.siteDay(of: .now)
             if listing == .today, !isPickedDay, today != day {
                 day = today
-            } else if let readAt, readAt.timeIntervalSinceNow < -Freshness.window {
+            } else if let readAt, !Freshness.holds(readAt) {
                 Task { await refresh(byHand: false) }
             }
         }

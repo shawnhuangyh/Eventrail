@@ -96,7 +96,7 @@ final class ListingRead<Subject: Codable & Sendable> {
     /// A page left open while the reader was away is owed the check it made
     /// as it opened: past the window, it reads again.
     func readAgainIfStale(store: EventStore, notices: RefreshNotices?) async {
-        guard let readAt, readAt.timeIntervalSinceNow < -Freshness.window else { return }
+        guard let readAt, !Freshness.holds(readAt) else { return }
         await refresh(byHand: false, store: store, notices: notices)
     }
 

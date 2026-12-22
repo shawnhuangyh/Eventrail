@@ -22,7 +22,7 @@ nonisolated struct CachedListing<Subject: Codable & Sendable>: Codable, Sendable
     var readAt: Date
 
     /// Whether opening the page may show this and ask nothing.
-    var isFresh: Bool { readAt.timeIntervalSinceNow > -ListingCache.freshness }
+    var isFresh: Bool { Freshness.holds(readAt, within: ListingCache.freshness) }
 }
 
 /// One page of the site's directories as this device last read it: of
@@ -39,7 +39,7 @@ nonisolated struct CachedDirectory: Codable, Sendable {
     var prefectures: [PrefectureListing] = []
     var readAt = Date.now
 
-    var isFresh: Bool { readAt.timeIntervalSinceNow > -ListingCache.freshness }
+    var isFresh: Bool { Freshness.holds(readAt, within: ListingCache.freshness) }
 }
 
 /// What this device last read of each performer's and each hall's page.

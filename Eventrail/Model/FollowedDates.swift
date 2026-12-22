@@ -311,7 +311,7 @@ final class FollowedDates {
     /// Whether this performer's dates are in hand and recent enough to stand.
     private func isFresh(_ id: PerformerProfile.ID) -> Bool {
         guard dates[id] != nil, let read = readAt[id] else { return false }
-        return read.timeIntervalSinceNow > -Self.freshness
+        return Freshness.holds(read, within: Self.freshness)
     }
 
     /// Takes out of the cache every date that is over — its day gone, or its
