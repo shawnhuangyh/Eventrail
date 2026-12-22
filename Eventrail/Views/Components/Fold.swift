@@ -165,13 +165,15 @@ extension View {
         default: nil
         }
         return background {
+            // Read inside what reaches under the keyboard: from outside it,
+            // the view is still as tall as the keyboard leaves it.
             Color.clear
-                .ignoresSafeArea(.keyboard)
                 .onGeometryChange(for: Fold?.self) {
                     Fold.crossing($0, parting: parting)
                 } action: { new in
                     withTransaction(\.disablesAnimations, true) { fold.wrappedValue = new }
                 }
+                .ignoresSafeArea(.keyboard)
         }
     }
 }
