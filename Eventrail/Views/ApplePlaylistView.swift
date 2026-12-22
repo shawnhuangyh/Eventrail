@@ -2,8 +2,8 @@ import MusicKit
 import SwiftUI
 
 /// The songs of a set list kept as a playlist in Apple Music, on a sheet over
-/// the event's (``SetListPage``). Playing them is Music's, which the button at
-/// its foot opens.
+/// the event's (``SetListPage``), each opening the events it was heard at.
+/// Playing them is Music's, which the button at its foot opens.
 ///
 /// Opened before the reader has said whether Eventrail may read Apple Music —
 /// on a second device, or for a playlist out of a QR code — it has them asked.
@@ -44,6 +44,7 @@ struct ApplePlaylistView: View {
                             .keyboardShortcut(.cancelAction)
                     }
                 }
+                .venueDestination()
         }
         .opensFromOutside()
         .task(id: attempt) {
@@ -75,12 +76,13 @@ struct ApplePlaylistView: View {
         }
     }
 
-    /// The events whose set lists say which of these songs the reader had
-    /// heard before: every one they went to, up to this one. None where they
-    /// did not go to this one, and its songs are only listed.
+    /// The events whose set lists say where else the reader heard these songs:
+    /// every one they went to, those since this one too, so that a song opens
+    /// the same history here as on the Passport. None where they did not go to
+    /// this one, and its songs are only listed.
     private var heardBy: [Event] {
         guard store.hasAttended(event) else { return [] }
-        return store.library.past.filter { $0.sortDate <= event.sortDate && store.hasAttended($0) }
+        return store.library.past.filter(store.hasAttended)
     }
 
     // MARK: - Nothing to show
@@ -117,6 +119,7 @@ struct ApplePlaylistView: View {
 ///
 /// Numbered as Songs Heard counts (``HeardSongs``): one played again at the
 /// encore is the next time, and an event with no set list kept says nothing.
+/// A song counted opens what its row there does (``AttendedHistoryView``).
 private struct SetListPage: View {
     /// Which clock the day is printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
@@ -128,19 +131,20 @@ private struct SetListPage: View {
 
     @State private var showsFirstsOnly = false
 
-    /// Which time each song was heard here, once every set list it is counted
-    /// over has been read: with an earlier one still to come, a song the
-    /// reader knows would pass for a new one.
-    private var times: [Int]? {
+    /// Each song as it was counted, once every set list it is counted over has
+    /// been read: with an earlier one still to come, a song the reader knows
+    /// would pass for a new one.
+    private var hearings: [KeptSetLists.Hearing]? {
         guard !reading.isReading,
-              let times = reading.setLists.times(on: link, at: event, in: reading.heard),
-              times.count == playlist.songs.count
+              let hearings = reading.setLists.hearings(on: link, at: event, in: reading.heard),
+              hearings.count == playlist.songs.count
         else { return nil }
-        return times
+        return hearings
     }
 
     var body: some View {
-        let times = self.times
+        let hearings = self.hearings
+        let times = hearings?.map(\.time)
         let firsts = times?.count { $0 == 1 } ?? 0
         // Nothing to pick between where they were all new, or none was.
         let offersFirsts = firsts > 0 && firsts < playlist.songs.count
@@ -150,7 +154,7 @@ private struct SetListPage: View {
                 if times != nil || reading.isReading {
                     tally(firsts: times == nil ? nil : firsts, picks: offersFirsts)
                 }
-                songs(times, firstsOnly: showsFirstsOnly && offersFirsts)
+                songs(hearings, firstsOnly: showsFirstsOnly && offersFirsts)
                 OpenInAppleMusic(page: link.page)
             }
             .padding(.horizontal, 16)
@@ -220,14 +224,14 @@ private struct SetListPage: View {
 
     // MARK: - The songs
 
-    private func songs(_ times: [Int]?, firstsOnly: Bool) -> some View {
-        let rows = Array(playlist.songs.enumerated()).filter { !firstsOnly || times?[$0.offset] == 1 }
+    private func songs(_ hearings: [KeptSetLists.Hearing]?, firstsOnly: Bool) -> some View {
+        let rows = Array(playlist.songs.enumerated()).filter { !firstsOnly || hearings?[$0.offset].time == 1 }
         return LazyVStack(spacing: 0) {
             ForEach(rows, id: \.offset) { index, song in
                 let isTop = index == rows.first?.offset
-                row(song, number: index + 1, time: times?[index],
-                    inset: EdgeInsets(top: isTop ? 13 : 9, leading: 14,
-                                      bottom: index == rows.last?.offset ? 13 : 9, trailing: 14))
+                link(song, number: index + 1, hearing: hearings?[index],
+                     inset: EdgeInsets(top: isTop ? 13 : 9, leading: 14,
+                                       bottom: index == rows.last?.offset ? 13 : 9, trailing: 14))
                     .overlay(alignment: .top) {
                         // From the cover on, under the numbers' column.
                         if !isTop { Divider().padding(.leading, 49) }
@@ -237,6 +241,22 @@ private struct SetListPage: View {
         // A new song's wash runs to the card's edge, and round its corners.
         .clipShape(.rect(cornerRadius: 22, style: .continuous))
         .panel(cornerRadius: 22)
+    }
+
+    /// A song's row, opening the events it was heard at once it has been
+    /// counted: until then, and where the reader did not go, there are none.
+    @ViewBuilder
+    private func link(_ song: ApplePlaylist.Song, number: Int, hearing: KeptSetLists.Hearing?,
+                      inset: EdgeInsets) -> some View {
+        if let hearing {
+            NavigationLink(value: AttendedLink(hearing.song, scope: .allTime)) {
+                row(song, number: number, time: hearing.time, inset: inset)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows the events you went to")
+        } else {
+            row(song, number: number, time: nil, inset: inset)
+        }
     }
 
     private func row(_ song: ApplePlaylist.Song, number: Int, time: Int?, inset: EdgeInsets) -> some View {
@@ -269,9 +289,11 @@ private struct SetListPage: View {
                     .foregroundStyle(.secondary)
                     .fixedSize()
             }
+            if time != nil { RowChevron() }
         }
         .padding(inset)
         .background(isFirst ? Color.brandTint.opacity(0.07) : .clear)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 

@@ -12,9 +12,9 @@ import MusicKit
 /// remaster or an anniversary version is the song it is a version of; another
 /// band's cover is a song of its own (``SongName``).
 ///
-/// It also says which time each song on a set list was (``times``), for the
-/// set list's own page, and how many an event was the first to play
-/// (``firsts``), for My Events.
+/// It also says which time each song on a set list was (``times``) and which
+/// of the songs it is (``played``), for the set list's own page, and how many
+/// an event was the first to play (``firsts``), for My Events.
 nonisolated struct HeardSongs {
     nonisolated struct Song: Identifiable {
         /// Told apart by this: see ``SongName/key(title:artist:)``.
@@ -61,6 +61,8 @@ nonisolated struct HeardSongs {
     /// lists was heard, counting on from the events before: 1 is the first. In
     /// the set lists' own order, a song on two of them numbered on each.
     let times: [Event.ID: [[Int]]]
+    /// Which of ``songs`` each of those is, by its place there.
+    let played: [Event.ID: [[Int]]]
     /// How many songs were heard for the first time at each event.
     let firsts: [Event.ID: Int]
 
@@ -111,30 +113,39 @@ nonisolated struct HeardSongs {
 
         // In the order they were first come upon, which is latest heard first
         // and then as they were played, so that is how equals stand.
-        songs = tallies.enumerated().filter { joined[$0.offset] == nil }.map(\.element)
-            .map { (tally: $0, places: $0.places) }
-            .map { tally, places in
-                Song(id: tally.latest.key, title: tally.title, artist: tally.latest.artist,
-                     count: places.values.reduce(0, +),
-                     events: places.keys.sorted().map { shows[$0].event },
-                     artwork: tally.latest.artwork, page: tally.latest.page)
+        let ranked = tallies.indices.filter { joined[$0] == nil }
+            .map { index in
+                let tally = tallies[index]
+                let places = tally.places
+                return (index: index,
+                        song: Song(id: tally.latest.key, title: tally.title, artist: tally.latest.artist,
+                                   count: places.values.reduce(0, +),
+                                   events: places.keys.sorted().map { shows[$0].event },
+                                   artwork: tally.latest.artwork, page: tally.latest.page))
             }
-            .sortedIndirectly { $0.count > $1.count }
+            .sortedIndirectly { $0.song.count > $1.song.count }
+        songs = ranked.map(\.song)
         artists = Self.artists(of: songs)
         heard = songs.reduce(0) { $0 + $1.count }
         setLists = shows.reduce(0) { $0 + $1.playlists.count }
 
+        // Where each tally's song stands in `songs`.
+        var ranks = Array(repeating: 0, count: tallies.count)
+        for (rank, entry) in ranked.enumerated() { ranks[entry.index] = rank }
+
         // From the first event on, once every version has been joined.
         var before: [Int: Int] = [:]
         var times: [Event.ID: [[Int]]] = [:]
+        var played: [Event.ID: [[Int]]] = [:]
         var firsts: [Event.ID: Int] = [:]
         for place in shows.indices.reversed() {
             let event = shows[place].event.id
+            let setLists = found[place].map { $0.map { ranks[standing($0) ?? $0] } }
+            played[event] = setLists
             var here: [Int: Int] = [:]
-            times[event] = found[place].map { songs in
+            times[event] = setLists.map { songs in
                 var plays: [Int: Int] = [:]
-                let times = songs.map { index in
-                    let song = standing(index) ?? index
+                let times = songs.map { song in
                     plays[song, default: 0] += 1
                     return before[song, default: 0] + plays[song, default: 0]
                 }
@@ -147,6 +158,7 @@ nonisolated struct HeardSongs {
             before.merge(here, uniquingKeysWith: +)
         }
         self.times = times
+        self.played = played
         self.firsts = firsts
     }
 

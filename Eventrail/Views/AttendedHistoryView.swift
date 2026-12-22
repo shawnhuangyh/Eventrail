@@ -3,13 +3,14 @@ import SwiftUI
 /// The way onto the reader's own history with a performer or a hall — from
 /// the Passport's rankings, in the slice the Passport was showing, and from
 /// the "You attended" count on the performer's or the hall's page — or with a
-/// song heard live, from the Passport's count of those.
+/// song heard live, from the Passport's count of those and from a set list
+/// it is on.
 nonisolated struct AttendedLink: Hashable {
     nonisolated enum Subject: Hashable {
         case listing(ListingSubject)
         /// A song, or an artist by their songs, heard at these events: their
-        /// set lists say so, which only the Passport reads (``HeardSongs``).
-        /// `page` is the song's own in Apple Music.
+        /// set lists say so, which the page it was opened from had read
+        /// (``HeardSongs``). `page` is the song's own in Apple Music.
         case heard(String, at: Set<Event.ID>, page: URL?)
 
         var name: String {

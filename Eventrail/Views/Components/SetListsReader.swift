@@ -52,13 +52,21 @@ struct KeptSetLists {
         })
     }
 
-    /// Which time each song on one of an event's set lists was heard — out of
+    /// A song on a set list as it was counted: which time it was heard there,
+    /// and the song over all the events.
+    struct Hearing {
+        let time: Int
+        let song: HeardSongs.Song
+    }
+
+    /// Each song on one of an event's set lists as it was counted — out of
     /// ``heard``, which numbers the set lists by those read.
-    func times(on link: ApplePlaylistLink, at event: Event, in heard: HeardSongs) -> [Int]? {
+    func hearings(on link: ApplePlaylistLink, at event: Event, in heard: HeardSongs) -> [Hearing]? {
         guard let show = shows.first(where: { $0.event.id == event.id }),
-              let place = Self.read(show).firstIndex(where: { $0.id == link.id })
+              let place = Self.read(show).firstIndex(where: { $0.id == link.id }),
+              let times = heard.times[event.id]?[place], let played = heard.played[event.id]?[place]
         else { return nil }
-        return heard.times[event.id]?[place]
+        return zip(times, played).map { Hearing(time: $0, song: heard.songs[$1]) }
     }
 
     private static func read(_ show: Show) -> [ApplePlaylistLink] {

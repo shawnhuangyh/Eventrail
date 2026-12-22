@@ -129,6 +129,31 @@ struct HeardSongsTests {
         #expect(heard.firsts == ["1": 1, "2": 0, "3": 0])
     }
 
+    /// Each song on a set list is found among those counted, at an encore and
+    /// on a second set list too, with the events since.
+    @Test func aSongOnASetListIsFoundAmongThoseCounted() {
+        let heard = HeardSongs([
+            show(1, [song("A"), song("B"), song("A (Acoustic)")], [song("B"), song("C")]),
+            show(2, [song("B")]),
+            show(3, [song("B"), song("D")]),
+        ])
+        #expect(heard.played["1"]?.map { $0.map { heard.songs[$0].title } } == [["A", "B", "A"], ["B", "C"]])
+        #expect(heard.played["3"]?.map { $0.map { heard.songs[$0].title } } == [["B", "D"]])
+        #expect(heard.played["1"]?[0][1] == heard.played["2"]?[0][0])
+        #expect(heard.songs.first { $0.title == "B" }?.events.map(\.id) == ["3", "2", "1"])
+    }
+
+    /// Found under the one song they turned out to be.
+    @Test func versionsJoinedLaterAreFoundAsOneSong() {
+        let heard = HeardSongs([
+            show(1, [song("夢", "いのり", recording: "JP1")]),
+            show(2, [song("X"), song("Yume", "Inori", recording: "JP2")]),
+            show(3, [song("夢", "いのり", recording: "JP2")]),
+        ])
+        #expect(heard.songs.map(\.count) == [3, 1])
+        #expect(heard.played == ["1": [[0]], "2": [[1, 0]], "3": [[0]]])
+    }
+
     // MARK: - Which songs are one
 
     /// By the plainest of its titles, and the page of the one heard last.
