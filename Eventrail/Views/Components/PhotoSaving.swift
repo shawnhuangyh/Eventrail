@@ -63,6 +63,44 @@ nonisolated struct PictureFolder: Sendable {
     }
 }
 
+/// One thing a picture can print or leave off — the ticket stub's flyer, a
+/// year's songs: its symbol over its name, filled and tinted in the app's blue
+/// while it is on, outlined and grey while it is off. VoiceOver is handed the
+/// switch it stands for.
+struct PictureOptionTile: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button {
+            isOn.toggle()
+        } label: {
+            VStack(spacing: 5) {
+                Image(systemName: systemImage)
+                    .symbolVariant(isOn ? .fill : .none)
+                    .font(.system(size: 17, weight: .medium))
+                    .frame(height: 22)
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(isOn ? Color.brandTint : Color.secondary)
+            .padding(.horizontal, 2)
+            .frame(maxWidth: .infinity)
+            .frame(height: 58)
+            .background(isOn ? Color.brandTint.opacity(0.14) : Color.primary.opacity(0.06),
+                        in: .rect(cornerRadius: 14, style: .continuous))
+            .contentShape(.rect(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityRepresentation {
+            Toggle(title, isOn: $isOn)
+        }
+    }
+}
+
 /// Save Image and Share, side by side, for a picture written to `file` — the
 /// ticket stub's and a Passport card's. Both are greyed until there is a
 /// file; each save that lands counts `saves` up, for

@@ -146,11 +146,24 @@ struct PassportMapPicture {
 
 /// A Passport card as a picture: the card at a phone's width on the wash,
 /// with the app and the slice it was read over under it, since a card says
-/// neither. In the reader's own appearance, as the card stood on screen.
+/// neither.
 enum PassportCardImage {
     /// The card's width in points — a phone's.
     static let cardWidth: CGFloat = 360
     static let scale: CGFloat = 3
+    /// The most pixels a picture is drawn down: past 8,192, the Simulator's
+    /// limit, a year's with every part in it came out black. A device takes
+    /// more, but how many is not said.
+    private static let mostPixels: CGFloat = 8000
+
+    /// How a picture of `size`, in whole points, is drawn: at ``scale``, or as
+    /// near it as ``mostPixels`` allows — with the size filled out to whole
+    /// pixels, for the reason it is measured to whole points.
+    static func fitting(_ size: CGSize) -> (size: CGSize, scale: CGFloat) {
+        guard size.height * scale > mostPixels else { return (size, scale) }
+        let fitted = (mostPixels / size.height * size.width).rounded(.down) / size.width
+        return (CGSize(width: size.width, height: (size.height * fitted).rounded(.up) / fitted), fitted)
+    }
 
     static func render(_ card: some View, scope: PassportScope, scheme: ColorScheme) -> UIImage? {
         let content = VStack(alignment: .leading, spacing: 12) {
@@ -164,12 +177,13 @@ enum PassportCardImage {
         var size = CGSize.zero
         ImageRenderer(content: drawn(content, in: scheme)).render { measured, _ in size = measured }
         guard size.height > 0 else { return nil }
+        let fitted = fitting(CGSize(width: size.width.rounded(.up), height: size.height.rounded(.up)))
         let renderer = ImageRenderer(content: drawn(
             content
-                .frame(width: size.width.rounded(.up), height: size.height.rounded(.up), alignment: .top)
+                .frame(width: fitted.size.width, height: fitted.size.height, alignment: .top)
                 .background { WashBackground() },
             in: scheme))
-        renderer.scale = scale
+        renderer.scale = fitted.scale
         renderer.isOpaque = true
         return renderer.uiImage
     }
@@ -207,8 +221,9 @@ enum PassportCardImage {
 ///
 /// The preview is the picture itself, so what is saved is what was seen. It
 /// is drawn as the sheet opens and again whenever `drawing` changes — a sync
-/// landing, the exchange rates arriving — and Save Image and Share stay off
-/// until the file matches, as the ticket stub's do.
+/// landing, the exchange rates arriving — or the reader turns it light or
+/// dark or, for a year's, leaves a part of it off; and Save Image and Share
+/// stay off until the file matches, as the ticket stub's do.
 struct PassportShareSheet<Card: View>: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -220,26 +235,32 @@ struct PassportShareSheet<Card: View>: View {
     let drawing: AnyHashable
     /// The card's map, where it has one.
     let map: PassportMapPicture.Request?
-    /// Whether the picture leaves what the tickets cost to the reader to put
-    /// in (``includesSpending``).
-    var offersSpending = false
-    /// The card, handed its map as a picture where it has one, and whether
-    /// what the tickets cost goes in.
-    @ViewBuilder let content: (PassportMapPicture?, _ spending: Bool) -> Card
+    /// The parts a year's picture can print, which the reader picks among: the
+    /// ones the year has something for.
+    var parts: [PassportReviewPart] = []
+    /// The card, handed its map as a picture where it has one, and those of
+    /// ``parts`` that go in.
+    @ViewBuilder let content: (PassportMapPicture?, Set<PassportReviewPart>) -> Card
 
     @State private var drawn: Drawn?
-    /// Off each time the sheet opens: a year's picture is made to be shown to
-    /// others. Held here rather than by the Passport, which the sheet opened
-    /// on as it had been before — the switch one way and the picture the
-    /// other.
-    @State private var includesSpending = false
+    /// The map as last taken: a part left off, or a playlist come in, draws
+    /// the picture again but not the map.
+    @State private var taken: (picture: PassportMapPicture, rect: MKMapRect, scheme: ColorScheme)?
+    /// Light or dark, once the reader has picked: the phone's own until then,
+    /// as the card stood on screen.
+    @State private var pickedScheme: ColorScheme?
+    /// What the tickets cost is left off each time the sheet opens: a year's
+    /// picture is made to be shown to others. Held here rather than by the
+    /// Passport, which the sheet opened on as it had been before — the switch
+    /// one way and the picture the other.
+    @State private var leftOff: Set<PassportReviewPart> = [.spending]
     /// Counted up as each save lands, for the tap and the word that say so.
     @State private var saves = 0
 
     private struct Key: Hashable {
         let drawing: AnyHashable
         let scheme: ColorScheme
-        let spending: Bool
+        let parts: Set<PassportReviewPart>
     }
 
     private struct Drawn {
@@ -251,34 +272,53 @@ struct PassportShareSheet<Card: View>: View {
     private static var files: PictureFolder { PictureFolder(name: "Passport Cards") }
 
     var body: some View {
-        let key = Key(drawing: drawing, scheme: colorScheme, spending: offersSpending && includesSpending)
+        let scheme = pickedScheme ?? colorScheme
+        let key = Key(drawing: drawing, scheme: scheme, parts: Set(parts).subtracting(leftOff))
         VStack(spacing: 0) {
             header
             preview
                 .savedToPhotosNote(saves: saves)
-            if offersSpending {
-                Toggle(isOn: $includesSpending) {
-                    Text("Include ticket spending")
-                        .font(.system(size: 15, weight: .medium))
+            VStack(spacing: 16) {
+                Picker("Style", selection: Binding { scheme } set: { pickedScheme = $0 }) {
+                    Text("Light").tag(ColorScheme.light)
+                    Text("Night").tag(ColorScheme.dark)
                 }
-                .tint(Color.brandTint)
-                .padding(.horizontal, 24)
-                .padding(.top, 12)
-                .padding(.bottom, 4)
+                .pickerStyle(.segmented)
+                if !parts.isEmpty {
+                    HStack(spacing: 6) {
+                        ForEach(parts) { part in
+                            PictureOptionTile(title: part.title, systemImage: part.systemImage, isOn: isOn(part))
+                        }
+                    }
+                }
+                PictureFileButtons(file: drawn?.key == key ? drawn?.file : nil, saves: $saves)
             }
-            PictureFileButtons(file: drawn?.key == key ? drawn?.file : nil, saves: $saves)
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-                .padding(.bottom, 18)
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 18)
         }
         .washBackground()
-        .task(id: key) { await draw(key) }
+        .task(id: key) {
+            // The first at once; then a moment after the last change, so a run
+            // of taps draws once.
+            if drawn != nil { try? await Task.sleep(for: .milliseconds(250)) }
+            guard !Task.isCancelled else { return }
+            await draw(key)
+        }
+        .sensoryFeedback(.selection, trigger: scheme)
+        .sensoryFeedback(.selection, trigger: leftOff)
         // Before the first picture is written, so only this sheet's is kept.
         .onAppear { Self.files.discardAll() }
         .onDisappear {
             if let drawn { Self.files.discard(drawn.file) }
         }
         .opensFromOutside()
+    }
+
+    private func isOn(_ part: PassportReviewPart) -> Binding<Bool> {
+        Binding { !leftOff.contains(part) } set: { isOn in
+            if isOn { leftOff.remove(part) } else { leftOff.insert(part) }
+        }
     }
 
     private var header: some View {
@@ -334,12 +374,9 @@ struct PassportShareSheet<Card: View>: View {
     /// Draws the picture for `key` and writes it to a file, throwing away the
     /// one it replaces.
     private func draw(_ key: Key) async {
-        var picture: PassportMapPicture?
-        if let map {
-            picture = await PassportMapPicture.take(map, scheme: key.scheme, displayScale: displayScale)
-            guard !Task.isCancelled else { return }
-        }
-        guard let image = PassportCardImage.render(content(picture, key.spending), scope: scope, scheme: key.scheme),
+        let picture = await mapPicture(in: key.scheme)
+        guard !Task.isCancelled else { return }
+        guard let image = PassportCardImage.render(content(picture, key.parts), scope: scope, scheme: key.scheme),
               let file = try? await Self.files.write(image, named: fileName)
         else { return }
         guard !Task.isCancelled else {
@@ -348,6 +385,14 @@ struct PassportShareSheet<Card: View>: View {
         }
         if let drawn { Self.files.discard(drawn.file) }
         drawn = Drawn(key: key, image: image, file: file)
+    }
+
+    private func mapPicture(in scheme: ColorScheme) async -> PassportMapPicture? {
+        guard let map else { return nil }
+        if let taken, taken.scheme == scheme, MKMapRectEqualToRect(taken.rect, map.rect) { return taken.picture }
+        let picture = await PassportMapPicture.take(map, scheme: scheme, displayScale: displayScale)
+        if let picture { taken = (picture, map.rect, scheme) }
+        return picture
     }
 
     /// "Lottery Entries 2025", "Events All Time".

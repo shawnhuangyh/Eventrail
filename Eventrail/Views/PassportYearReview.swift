@@ -42,6 +42,62 @@ struct PassportReviewRow: View {
     }
 }
 
+/// What a year's picture can print or leave off, in the order it stands there.
+/// The year, the map and its figures, who and where most, and the first event
+/// and the last are always in it.
+nonisolated enum PassportReviewPart: CaseIterable, Identifiable {
+    case months, firsts, songs, winRate, spending
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .months: "By Month"
+        case .firsts: "Firsts"
+        case .songs: "Songs"
+        case .winRate: "Win Rate"
+        case .spending: "Spending"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .months: "chart.bar"
+        case .firsts: "sparkles"
+        case .songs: "music.note"
+        case .winRate: "ticket"
+        case .spending: "banknote"
+        }
+    }
+}
+
+/// What the year was the first to bring (``PassportFirsts``), each only where
+/// it brought some.
+struct PassportFirstsCard: View {
+    let firsts: PassportFirsts
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: "New in \(String(firsts.year))")
+            HStack(spacing: 14) {
+                figure(firsts.venues, "Venues")
+                figure(firsts.prefectures, "Prefectures")
+                figure(firsts.songs, "Songs")
+            }
+        }
+        .padding(16)
+        .panel(cornerRadius: 28)
+    }
+
+    @ViewBuilder
+    private func figure(_ count: Int, _ label: LocalizedStringKey) -> some View {
+        if count > 0 {
+            passportReading(Text(count.formatted()).font(.system(size: 28, weight: .bold)), label: label, spacing: 2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
 /// What heads the year's picture: the year, as large as the picture allows.
 struct PassportReviewHeading: View {
     let year: Int

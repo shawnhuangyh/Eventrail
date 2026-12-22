@@ -696,48 +696,16 @@ struct TicketStubView: View {
     @ViewBuilder
     private func optionTiles(_ face: TicketStubFace) -> some View {
         if face.hasSeat {
-            optionTile("Mask Seat", systemImage: "eye.slash", isOn: $options.masksSeat)
+            PictureOptionTile(title: "Mask Seat", systemImage: "eye.slash", isOn: $options.masksSeat)
         }
         if flyer != nil {
-            optionTile("Flyer", systemImage: "photo", isOn: $options.showsFlyer)
+            PictureOptionTile(title: "Flyer", systemImage: "photo", isOn: $options.showsFlyer)
         }
         if face.hasTimes {
-            optionTile("Times", systemImage: "clock", isOn: $options.showsTimes)
+            PictureOptionTile(title: "Times", systemImage: "clock", isOn: $options.showsTimes)
         }
         if face.price != nil {
-            optionTile("Price", systemImage: "banknote", isOn: $options.showsPrice)
-        }
-    }
-
-    /// One option: its symbol over its name, filled and tinted in the app's
-    /// blue while it is on, outlined and grey while it is off. VoiceOver is
-    /// handed the switch it stands for.
-    private func optionTile(_ title: LocalizedStringKey, systemImage: String, isOn: Binding<Bool>) -> some View {
-        let on = isOn.wrappedValue
-        return Button {
-            isOn.wrappedValue.toggle()
-        } label: {
-            VStack(spacing: 5) {
-                Image(systemName: systemImage)
-                    .symbolVariant(on ? .fill : .none)
-                    .font(.system(size: 17, weight: .medium))
-                    .frame(height: 22)
-                Text(title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .foregroundStyle(on ? Color.brandTint : Color.secondary)
-            .padding(.horizontal, 2)
-            .frame(maxWidth: .infinity)
-            .frame(height: 58)
-            .background(on ? Color.brandTint.opacity(0.14) : Color.primary.opacity(0.06),
-                        in: .rect(cornerRadius: 14, style: .continuous))
-            .contentShape(.rect(cornerRadius: 14, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Toggle(title, isOn: isOn)
+            PictureOptionTile(title: "Price", systemImage: "banknote", isOn: $options.showsPrice)
         }
     }
 }

@@ -40,6 +40,11 @@ struct KeptSetLists {
     /// How many of them have been read.
     var read: Int { shows.reduce(0) { $0 + Self.read($1).count } }
 
+    /// Whether any of those read has a song on it.
+    var hasSongs: Bool {
+        links.contains { ApplePlaylists.shared.playlist(at: $0)?.songs.isEmpty == false }
+    }
+
     /// How many songs were heard, where every one of them has been read — a
     /// count that can be held against another.
     func whole(_ heard: @autoclosure () -> HeardSongs) -> Int? {

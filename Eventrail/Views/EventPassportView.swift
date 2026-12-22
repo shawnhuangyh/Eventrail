@@ -372,18 +372,19 @@ struct EventPassportView: View {
         // A card as a picture, drawn from the card as it stands; drawn again
         // as anything it is read from moves.
         .sheet(item: $sharing) { card in
-            PassportShareSheet(
-                card: card, scope: shareScope(of: card),
-                drawing: ShareDrawing(revision: store.revision, placed: placings.count,
-                                      playlists: ApplePlaylists.shared.revision,
-                                      rates: ExchangeRates.shared.rates?.published),
-                map: card == .summary || card.isReview
-                    ? PassportMapPicture.Request(rect: PassportMapFrame.japan(for: venues(on: stats)),
-                                                 aspect: Self.mapAspect)
-                    : nil,
-                offersSpending: card.isReview && !stats.tickets.isEmpty
-            ) { picture, spending in
-                sharedCard(card, stats: stats, picture: picture, spending: spending)
+            Group {
+                if case .review(let year) = card {
+                    // Which of the year's songs were new takes every set list
+                    // before it too.
+                    let attended = self.attended
+                    SetListsReader(events: attended.filter { PassportStats.year(of: $0) <= year }) { reading in
+                        shareSheet(of: card, stats: stats, firsts: PassportFirsts(
+                            in: year, attended: attended,
+                            songs: reading.setLists.isSettled ? reading.heard.firsts : nil))
+                    }
+                } else {
+                    shareSheet(of: card, stats: stats)
+                }
             }
             .macSheetSize(.form)
         }
@@ -548,13 +549,45 @@ struct EventPassportView: View {
 
     // MARK: - A card as a picture
 
+    /// The sheet `card` is shared from — a year's with what was new in it,
+    /// `firsts`.
+    private func shareSheet(of card: PassportCard, stats: PassportStats,
+                            firsts: PassportFirsts? = nil) -> some View {
+        PassportShareSheet(
+            card: card, scope: shareScope(of: card),
+            drawing: ShareDrawing(revision: store.revision, placed: placings.count,
+                                  playlists: ApplePlaylists.shared.revision,
+                                  rates: ExchangeRates.shared.rates?.published, firsts: firsts),
+            map: card == .summary || card.isReview
+                ? PassportMapPicture.Request(rect: PassportMapFrame.japan(for: venues(on: stats)),
+                                             aspect: Self.mapAspect)
+                : nil,
+            parts: card.isReview ? reviewParts(of: stats, firsts: firsts) : []
+        ) { picture, parts in
+            sharedCard(card, stats: stats, picture: picture, parts: parts, firsts: firsts)
+        }
+    }
+
+    /// The parts of a year's picture the year has something for.
+    private func reviewParts(of stats: PassportStats, firsts: PassportFirsts?) -> [PassportReviewPart] {
+        PassportReviewPart.allCases.filter { part in
+            switch part {
+            case .months: true
+            case .firsts: firsts != nil
+            case .songs: KeptSetLists(events: stats.events, store: store).hasSongs
+            case .winRate: stats.lotteryTally.drawn > 0
+            case .spending: !stats.tickets.isEmpty
+            }
+        }
+    }
+
     /// `card` as ``PassportShareSheet`` draws it: as it stands on screen,
     /// read over the same slice, cut the same way and in the same currency,
-    /// with the map as `picture` — and a year's with what the tickets cost
-    /// where `spending`.
+    /// with the map as `picture` — and a year's with those of its `parts` the
+    /// reader left in.
     @ViewBuilder
-    private func sharedCard(_ card: PassportCard, stats: PassportStats,
-                            picture: PassportMapPicture?, spending: Bool) -> some View {
+    private func sharedCard(_ card: PassportCard, stats: PassportStats, picture: PassportMapPicture?,
+                            parts: Set<PassportReviewPart>, firsts: PassportFirsts?) -> some View {
         switch card {
         case .summary:
             summaryCard(stats, asPicture: true, map: picture)
@@ -563,12 +596,7 @@ struct EventPassportView: View {
         case .time:
             timeCard(stats)
         case .songs:
-            let kept = KeptSetLists(events: stats.events, store: store)
-            let before = KeptSetLists(events: stats.comparison?.attended ?? [], store: store)
-            let heard = kept.heard
-            PassportSongsPanel(heard: heard,
-                               change: stats.comparison?.songs(kept.whole(heard), before: before.whole(before.heard)),
-                               scope: scope, limit: Self.cardLimit)
+            songsPicture(stats)
         case .performers:
             performersCard(stats)
         case .venues:
@@ -586,25 +614,43 @@ struct EventPassportView: View {
                 share: {}
             ) { _ in }
         case .review(let year):
-            Apart { reviewCards(of: year, stats: stats, picture: picture, spending: spending) }
+            Apart { reviewCards(of: year, stats: stats, picture: picture, parts: parts, firsts: firsts) }
         }
     }
 
-    /// A year as one picture: the Passport's own cards under the year, how
-    /// the lotteries went kept to the rate, and what the tickets cost only
-    /// where the reader asked for it.
+    private func songsPicture(_ stats: PassportStats) -> some View {
+        let kept = KeptSetLists(events: stats.events, store: store)
+        let before = KeptSetLists(events: stats.comparison?.attended ?? [], store: store)
+        let heard = kept.heard
+        return PassportSongsPanel(
+            heard: heard,
+            change: stats.comparison?.songs(kept.whole(heard), before: before.whole(before.heard)),
+            scope: scope, limit: Self.cardLimit)
+    }
+
+    /// A year as one picture: the Passport's own cards under the year, the
+    /// events kept to their months and the lotteries to their rate, with what
+    /// was new in it — and of `parts`, only those the reader left in.
     private func reviewCards(of year: Int, stats: PassportStats, picture: PassportMapPicture?,
-                             spending: Bool) -> some View {
+                             parts: Set<PassportReviewPart>, firsts: PassportFirsts?) -> some View {
         VStack(spacing: 14) {
             PassportReviewHeading(year: year)
             Apart { summaryCard(stats, asPicture: true, map: picture) }
+            if parts.contains(.months) {
+                PassportEventsCard(stats: stats, isBrief: true, cadence: .constant(.month)) {}
+            }
+            // Without the songs, nothing says how many of them were new.
+            if parts.contains(.firsts), let firsts = parts.contains(.songs) ? firsts : firsts?.withoutSongs {
+                PassportFirstsCard(firsts: firsts)
+            }
             rankings(stats)
-            if stats.lotteryTally.drawn > 0 {
+            if parts.contains(.songs) { Apart { songsPicture(stats) } }
+            if parts.contains(.winRate) {
                 PassportLotteryCard(stats: stats, limit: Self.cardLimit, isBrief: true,
                                     openList: .constant(nil), share: {}) { _ in }
             }
             Apart { PassportReviewEndsCard(stats: stats, isOver: PassportStats.isOver(year)) }
-            if spending, !stats.tickets.isEmpty {
+            if parts.contains(.spending) {
                 PassportSpendingCard(
                     stats: stats,
                     currency: .constant(stats.currency),
@@ -626,12 +672,14 @@ struct EventPassportView: View {
 
     /// What a card drawn as a picture is read from, besides what cannot move
     /// while the sheet is up: the library, the halls placed on the map, the
-    /// set lists' playlists and the exchange rates.
+    /// set lists' playlists and the exchange rates — and what was new in a
+    /// year, which the last playlist to be found missing settles.
     private struct ShareDrawing: Hashable {
         let revision: Int
         let placed: Int
         let playlists: Int
         let rates: Date?
+        let firsts: PassportFirsts?
     }
 
     // MARK: - The year the screen is read over
@@ -1184,6 +1232,9 @@ private struct DurationLabel: View {
 /// is on screen.
 private struct PassportEventsCard: View {
     let stats: PassportStats
+    /// Whether the card is the chart alone, as a year's picture draws it under
+    /// the map, which has the total already.
+    var isBrief = false
     @Binding var cadence: PassportCadence
     /// Opens the card as a picture (``PassportShareSheet``).
     let share: () -> Void
@@ -1203,22 +1254,24 @@ private struct PassportEventsCard: View {
         // event, and asked for by the bar it was some forty of them.
         let tallies = stats.tally(by: shown)
         VStack(alignment: .leading, spacing: 14) {
-            CardHeader(title: "Events") {
+            CardHeader(title: isBrief ? "Events per Month" : "Events") {
                 PassportShareButton(action: share)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(stats.totalEvents.formatted())
-                    .font(.system(size: 40, weight: .bold))
-                    .kerning(-1.4)
-                    .monospacedDigit()
-                if let change = stats.comparison?.events { PassportChangeLabel(change: change) }
-            }
-            .accessibilityElement(children: .combine)
+            if !isBrief {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(stats.totalEvents.formatted())
+                        .font(.system(size: 40, weight: .bold))
+                        .kerning(-1.4)
+                        .monospacedDigit()
+                    if let change = stats.comparison?.events { PassportChangeLabel(change: change) }
+                }
+                .accessibilityElement(children: .combine)
 
-            picker(of: cadences, shown: shown)
+                picker(of: cadences, shown: shown)
+            }
             chart(of: tallies, by: shown)
-                .frame(height: 148)
+                .frame(height: isBrief ? 112 : 148)
                 .accessibilityLabel(Text("Events per \(Text(shown.label))"))
         }
         .padding(16)

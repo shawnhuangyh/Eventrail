@@ -5513,6 +5513,29 @@
         }
       }
     },
+    "By Month" : {
+      "comment" : "A tile under the year in review picture: print how many events each month had.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月別"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月度"
+          }
+        }
+      }
+    },
     "By prefecture" : {
       "localizations" : {
         "ja" : {
@@ -9274,6 +9297,29 @@
         }
       }
     },
+    "Events per Month" : {
+      "comment" : "Over the chart of a year's events on the year in review picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "月別のイベント数"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月活动数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每月活動數"
+          }
+        }
+      }
+    },
     "Events per week over the next six months" : {
       "localizations" : {
         "ja" : {
@@ -10051,6 +10097,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "首次"
+          }
+        }
+      }
+    },
+    "Firsts" : {
+      "comment" : "A tile under the year in review picture: print what was new that year, as \"New in %@\" heads it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初めて"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次解锁"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首次解鎖"
           }
         }
       }
@@ -11122,29 +11191,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽選中"
-          }
-        }
-      }
-    },
-    "Include ticket spending" : {
-      "comment" : "A switch under the year in review picture: whether it also shows what the year's tickets cost.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "チケット代を含める"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包含门票花费"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "包含門票花費"
           }
         }
       }
@@ -13363,6 +13409,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新組合"
+          }
+        }
+      }
+    },
+    "New in %@" : {
+      "comment" : "On the year in review picture, over how many venues, prefectures and songs were new to the reader that year. %@ is the year.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@年に初めて"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 年首次解锁"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 年首次解鎖"
           }
         }
       }
@@ -18143,6 +18212,29 @@
         }
       }
     },
+    "Prefectures" : {
+      "comment" : "Under a count of prefectures, on the year in review picture.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都道府県"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都道府县"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "都道府縣"
+          }
+        }
+      }
+    },
     "Price" : {
       "localizations" : {
         "ja" : {
@@ -21488,6 +21580,29 @@
         }
       }
     },
+    "Spending" : {
+      "comment" : "A tile under the year in review picture: print what the year's tickets cost.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケット代"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "花费"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "花費"
+          }
+        }
+      }
+    },
     "Split" : {
       "comment" : "A layout of an overview's diff: the two versions side by side.",
       "localizations" : {
@@ -21847,7 +21962,7 @@
       }
     },
     "Style" : {
-      "comment" : "VoiceOver: the ticket stub's look, Light or Night.",
+      "comment" : "VoiceOver: a picture's look, Light or Night — the ticket stub's, a Passport card's.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
