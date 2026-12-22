@@ -550,7 +550,8 @@ nonisolated struct PassportStats {
             // ``Tracking/lotteryApplications``. So these are the events every
             // figure below is counted over; a first-come round alone is not
             // one of them.
-            let entries = tracking(event).counted(on: event.id, owners: triedOwners).lotteryRounds
+            let entries = CountedRound.rounds(
+                of: tracking(event).counted(on: event.id, owners: triedOwners).lotteryRounds)
             guard !entries.isEmpty else { return nil }
             // What this event adds to each row's list, by the round and by
             // the class: the applications and each round's outcome.
@@ -562,11 +563,11 @@ nonisolated struct PassportStats {
                 byRound[entry.round, default: (0, [], [])].entries += entry.applications
                 byRound[entry.round, default: (0, [], [])].outcomes.append(RoundOutcome(entry.outcome))
                 byRound[entry.round, default: (0, [], [])].choices.append(Self.choiceMarks(of: entry))
-                hasRankedChoices = hasRankedChoices || entry.choices.count > 1
+                hasRankedChoices = hasRankedChoices || entry.draws.contains { $0.choices.count > 1 }
                 let won = entry.wonChoice
                 if let won {
                     namedWins += 1
-                    if won.id == entry.choices.first?.id { firstChoiceWins += 1 }
+                    if won.id == entry.won?.choices.first?.id { firstChoiceWins += 1 }
                 }
                 if entry.isWon && won == nil { continue }
                 // Once per class however many choices named it: a round that
@@ -586,7 +587,7 @@ nonisolated struct PassportStats {
                     case .pending: outcome = .noResult
                     }
                     seats[seatClass, default: SeatTally(seatClass: seatClass)].count(outcome)
-                    bySeat[seatClass, default: (0, [], [])].entries += entry.applications
+                    bySeat[seatClass, default: (0, [], [])].entries += entry.applications(for: seatClass)
                     bySeat[seatClass, default: (0, [], [])].outcomes.append(outcome)
                     bySeat[seatClass, default: (0, [], [])].choices.append(
                         Self.seatMarks(of: entry, outcome: outcome))
@@ -708,6 +709,56 @@ nonisolated struct PassportStats {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// One lottery round as an event counts it. The groups it was applied for
+    /// one show in (``LotteryGroup``) are drawn together and at most one of
+    /// them is won, so they are **one round** (Shawn) — three groups with the
+    /// third won took one round, not three — its applications all of theirs.
+    /// Another show's groups are that event's to count, and a pass is a round
+    /// beside the show's own.
+    private struct CountedRound {
+        /// The groups' draws in the round's order; the one entry for a round
+        /// with no groups.
+        let draws: [LotteryEntry]
+
+        static func rounds(of draws: [LotteryEntry]) -> [CountedRound] {
+            var order: [[String]] = []
+            var held: [[String]: [LotteryEntry]] = [:]
+            for draw in draws {
+                let key = draw.part.map { [$0.round.uuidString, $0.show] } ?? [draw.id.uuidString]
+                if held[key] == nil { order.append(key) }
+                held[key, default: []].append(draw)
+            }
+            return order.map { CountedRound(draws: held[$0] ?? []) }
+        }
+
+        var round: String { draws[0].round }
+        var applications: Int { draws.reduce(0) { $0 + $1.applications } }
+        /// The groups' choices, one group's after another's.
+        var choices: [LotteryChoice] { draws.flatMap(\.choices) }
+        /// The group won.
+        var won: LotteryEntry? { draws.first(where: \.isWon) }
+        var isWon: Bool { won != nil }
+        var wonChoice: LotteryChoice? { won?.wonChoice }
+        /// Won where a group was, and lost only where every one was: one with
+        /// no result written may have been the one won.
+        var outcome: LotteryResult {
+            won?.outcome ?? (draws.contains(where: \.isPending) ? .pending : .lost)
+        }
+
+        /// The applications that asked for a class: those of the groups whose
+        /// choices name it.
+        func applications(for seatClass: String) -> Int {
+            draws.filter { $0.choices.contains { PassportStats.trimmed($0.seatClass) == seatClass } }
+                .reduce(0) { $0 + $1.applications }
+        }
+    }
+
+    /// How a round went choice by choice (``choiceMarks(of:)``), one group's
+    /// after another's.
+    private static func choiceMarks(of round: CountedRound) -> [RoundOutcome] {
+        round.draws.flatMap { choiceMarks(of: $0) }
+    }
+
     /// How one lottery round went choice by choice, in the order the reader
     /// ranked them: every choice lost where the round was, each choice before
     /// the one won lost and that one won — nothing after it, so a round won
@@ -732,10 +783,10 @@ nonisolated struct PassportStats {
     /// choice that asked for the class, as it once was, a round of S and
     /// General won in General was one dot in S's list, and a round lost
     /// before it read as that round's own S choice.
-    static func seatMarks(of entry: LotteryEntry, outcome: RoundOutcome) -> [RoundOutcome] {
-        let marks = choiceMarks(of: entry)
+    private static func seatMarks(of round: CountedRound, outcome: RoundOutcome) -> [RoundOutcome] {
+        let marks = choiceMarks(of: round)
         guard outcome == .otherSeat else { return marks }
-        return marks.dropLast() + [.otherSeat]
+        return marks.map { $0 == .won ? .otherSeat : $0 }
     }
 
     /// Whether the choice a round was won with stands above `asked`, another

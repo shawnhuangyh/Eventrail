@@ -731,4 +731,57 @@ struct PassTests {
         #expect(Set(stats.tickets.map(\.event.id)) == ["1", "2"])
         #expect(stats.ticketSpending == 23100)
     }
+
+    /// S席, A席 and 一般席 of DAY1, drawn together with A席 won, are one round
+    /// won (Shawn), all their applications spent on it, whichever is listed
+    /// first — and DAY2's groups are a round of its own, lost.
+    @Test(arguments: [["S席", "A席", "一般席"], ["A席", "一般席", "S席"]])
+    func thePassportCountsAShowsGroupsAsOneRound(classes: [String]) {
+        let first = Fixtures.event(id: "1", date: Fixtures.date(2025, 4, 29))
+        let second = Fixtures.event(id: "2", date: Fixtures.date(2025, 4, 30))
+        var entry = LotteryEntry(round: "最速先行抽選")
+        entry.setShows(["1", "2"])
+        entry.groups = ["1", "2"].flatMap { show in
+            classes.map { seatClass in
+                let choice = LotteryChoice(seatClass: seatClass)
+                let isWon = show == "1" && seatClass == "A席"
+                return LotteryGroup(id: "\(show)\(seatClass)", show: show, applications: seatClass == "A席" ? 5 : 2,
+                                    choices: [choice], result: isWon ? .won(choice.id) : show == "1" ? .pending : .lost)
+            }
+        }
+        let stats = PassportStats(events: [first, second]) { self.read(entry, on: $0.id) }
+
+        #expect(stats.lotteryTally == PassportStats.LotteryTally(won: 1, lost: 1))
+        #expect(stats.lotteryRounds.map(\.tally.rounds) == [2])
+        #expect(stats.roundsToWin == 1)
+        #expect(stats.lotteryEntries == 18)
+        #expect(stats.entriesToWin == 9)
+        #expect(stats.namedWins == 1 && stats.firstChoiceWins == 1 && !stats.hasRankedChoices)
+        #expect(stats.topLotteries.first { $0.event.id == "1" }?.choices.map { $0.count { $0 == .won } } == [1])
+
+        // By class as in any round won: A席 won, S席 won lower, and 一般席, won
+        // higher, lost only on DAY2 — each with its own applications.
+        func seat(_ name: String) -> PassportStats.SeatTally? { stats.lotterySeats.first { $0.seatClass == name } }
+        #expect(seat("A席") == PassportStats.SeatTally(seatClass: "A席", won: 1, lost: 1))
+        #expect(seat("S席") == PassportStats.SeatTally(seatClass: "S席", otherSeat: 1, lost: 1))
+        #expect(seat("一般席") == PassportStats.SeatTally(seatClass: "一般席", lost: 1))
+        let upper = stats.seatEvents["S席"]?.first { $0.event.id == "1" }
+        #expect(upper?.entries == 2)
+        #expect(upper?.choices.first?.contains(.otherSeat) == true && upper?.choices.first?.contains(.won) == false)
+    }
+
+    /// With none won, a group left without a result may have been: the round
+    /// is not said to be lost.
+    @Test func aRoundIsLostOnlyWhereEveryGroupWas() {
+        let event = Fixtures.event(id: "1", date: Fixtures.date(2025, 4, 29))
+        var entry = LotteryEntry(round: "最速先行抽選", choices: [LotteryChoice(seatClass: "S席")])
+        entry.addGroup(on: "1")
+        entry.groups[0].result = .lost
+        func tally() -> PassportStats.LotteryTally {
+            PassportStats(events: [event]) { self.read(entry, on: $0.id) }.lotteryTally
+        }
+        #expect(tally() == PassportStats.LotteryTally(unknown: 1))
+        entry.groups[1].result = .lost
+        #expect(tally() == PassportStats.LotteryTally(lost: 1))
+    }
 }
