@@ -385,6 +385,10 @@ nonisolated struct PassportStats {
     let firstEvent: Date?
     let lastEvent: Date?
 
+    /// How a year's totals stand against the year before, where the Passport
+    /// asked for it. Nil on every other slice.
+    var comparison: PassportComparison?
+
     // MARK: - Reading the lotteries back
 
     /// How many events the reader wrote a lottery entry on.

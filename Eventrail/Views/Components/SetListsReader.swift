@@ -40,6 +40,12 @@ struct KeptSetLists {
     /// How many of them have been read.
     var read: Int { shows.reduce(0) { $0 + Self.read($1).count } }
 
+    /// How many songs were heard, where every one of them has been read — a
+    /// count that can be held against another.
+    func whole(_ heard: @autoclosure () -> HeardSongs) -> Int? {
+        read == count ? heard().heard : nil
+    }
+
     /// Whether Apple Music has said of every one what it holds, or that it is
     /// not there — so that nothing counted on them will move as more come in.
     var isSettled: Bool { links.allSatisfy(ApplePlaylists.shared.hasAnswer) }
@@ -105,14 +111,18 @@ private final class HeardSongsMemo {
 /// What ``SetListsReader`` has to show for itself.
 struct SetListsReading {
     let setLists: KeptSetLists
+    /// Those of the events it is held against (``SetListsReader/before``).
+    let setListsBefore: KeptSetLists
     let isReading: Bool
     let access: MusicAuthorization.Status
     let readAgain: () -> Void
     fileprivate let memo: HeardSongsMemo
+    fileprivate let memoBefore: HeardSongsMemo
 
     /// The songs on what has been read. Counted as it is first asked for, so a
     /// screen that waits for the last of them counts once.
     var heard: HeardSongs { memo.heard(on: setLists) }
+    var heardBefore: HeardSongs { memoBefore.heard(on: setListsBefore) }
 
     /// The set lists left out of the count.
     var unread: Int { setLists.count - setLists.read }
@@ -126,6 +136,9 @@ struct SetListsReader<Content: View>: View {
     @Environment(\.scenePhase) private var scenePhase
 
     let events: [Event]
+    /// Earlier events whose songs these are held against, their playlists read
+    /// after the events' own — and not at all where those have none.
+    var before: [Event] = []
     @ViewBuilder let content: (SetListsReading) -> Content
 
     /// Counted up as the reader asks again.
@@ -133,6 +146,7 @@ struct SetListsReader<Content: View>: View {
     /// What was last read to the end.
     @State private var finished: Run?
     @State private var memo = HeardSongsMemo()
+    @State private var memoBefore = HeardSongsMemo()
 
     private struct Run: Equatable {
         let links: [ApplePlaylistLink]
@@ -148,14 +162,17 @@ struct SetListsReader<Content: View>: View {
     var body: some View {
         let playlists = ApplePlaylists.shared
         let setLists = KeptSetLists(events: events, store: store)
-        let run = Run(links: setLists.links, access: playlists.access, attempt: attempt)
+        let setListsBefore = KeptSetLists(events: setLists.count > 0 ? before : [], store: store)
+        let run = Run(links: setLists.links + setListsBefore.links, access: playlists.access, attempt: attempt)
         let isActive = scenePhase == .active
         content(SetListsReading(
             setLists: setLists,
+            setListsBefore: setListsBefore,
             isReading: run.access == .authorized && setLists.read < setLists.count && finished != run,
             access: run.access,
             readAgain: { attempt += 1 },
-            memo: memo))
+            memo: memo,
+            memoBefore: memoBefore))
             // Another year, or an event's set list changed, is read afresh:
             // what is held already is not asked for again.
             .task(id: Turn(run: run, isActive: isActive)) {

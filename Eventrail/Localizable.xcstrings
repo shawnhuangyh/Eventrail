@@ -793,6 +793,52 @@
         }
       }
     },
+    "%@ pt" : {
+      "comment" : "On the Passport, how far a year's win rate moved from the year before, in percentage points, with its sign: \"+1 pt\". One point.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ポイント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 个百分点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 個百分點"
+          }
+        }
+      }
+    },
+    "%@ pts" : {
+      "comment" : "On the Passport, how far a year's win rate moved from the year before, in percentage points, with its sign: \"+8 pts\".",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ポイント"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 个百分点"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 個百分點"
+          }
+        }
+      }
+    },
     "%@ song" : {
       "comment" : "On the Passport's Songs Heard card, the big figure: %@ is the number, drawn large. One song.",
       "localizations" : {
@@ -835,6 +881,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 首歌"
+          }
+        }
+      }
+    },
+    "%@ vs %@" : {
+      "comment" : "Under a year's total on the Passport: how it stands against the year before. The first %@ is the change with its sign (+5, -12%, +8 pts), the second the year.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@年比 %1$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较 %2$@ 年 %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "較 %2$@ 年 %1$@"
+          }
+        }
+      }
+    },
+    "%@ vs same period %@" : {
+      "comment" : "As \"%@ vs %@\", while the year is still running: the year before is counted only up to the same day.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$@年同期比 %1$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较 %2$@ 年同期 %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "較 %2$@ 年同期 %1$@"
           }
         }
       }

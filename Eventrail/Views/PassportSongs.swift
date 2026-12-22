@@ -14,14 +14,20 @@ nonisolated struct PassportSongsLink: Hashable {
 /// not there at all in a slice that has none.
 struct PassportSongsCard: View {
     let events: [Event]
+    /// The year before, whose set lists are read too.
+    let comparison: PassportComparison?
     let scope: PassportScope
     let limit: Int
     let share: () -> Void
 
     var body: some View {
-        SetListsReader(events: events) { reading in
+        SetListsReader(events: events, before: comparison?.attended ?? []) { reading in
             if reading.setLists.count > 0 {
-                PassportSongsPanel(heard: reading.heard, scope: scope, limit: limit,
+                PassportSongsPanel(heard: reading.heard,
+                                   change: comparison?.songs(
+                                       reading.setLists.whole(reading.heard),
+                                       before: reading.setListsBefore.whole(reading.heardBefore)),
+                                   scope: scope, limit: limit,
                                    reading: reading, share: share)
             }
         }
@@ -32,21 +38,23 @@ struct PassportSongsCard: View {
 /// to share.
 struct PassportSongsPanel: View {
     let heard: HeardSongs
+    let change: PassportChange?
     let scope: PassportScope
     let limit: Int
     /// Nil in a picture, which has nothing more to wait for.
     fileprivate var reading: SetListsReading?
     var share: () -> Void = {}
 
-    init(heard: HeardSongs, scope: PassportScope, limit: Int) {
+    init(heard: HeardSongs, change: PassportChange?, scope: PassportScope, limit: Int) {
         self.heard = heard
+        self.change = change
         self.scope = scope
         self.limit = limit
     }
 
-    fileprivate init(heard: HeardSongs, scope: PassportScope, limit: Int,
+    fileprivate init(heard: HeardSongs, change: PassportChange?, scope: PassportScope, limit: Int,
                      reading: SetListsReading, share: @escaping () -> Void) {
-        self.init(heard: heard, scope: scope, limit: limit)
+        self.init(heard: heard, change: change, scope: scope, limit: limit)
         self.reading = reading
         self.share = share
     }
@@ -69,7 +77,10 @@ struct PassportSongsPanel: View {
             if heard.songs.isEmpty {
                 if let reading { PassportSongsMissing(reading: reading) }
             } else {
-                figures
+                VStack(alignment: .leading, spacing: 2) {
+                    figures
+                    if let change { PassportChangeLabel(change: change) }
+                }
                 mostHeard
                 if heard.songs.count > limit {
                     NavigationLink(value: PassportSongsLink(scope: scope)) { SeeAllLabel() }

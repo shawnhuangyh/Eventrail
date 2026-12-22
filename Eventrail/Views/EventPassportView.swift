@@ -85,6 +85,8 @@ nonisolated enum PassportExtreme: Identifiable, Hashable {
 /// reader looking at 2019's numbers with nothing on screen saying so.
 struct EventPassportView: View {
     @Environment(EventStore.self) private var store
+    /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
+    @Environment(\.today) private var today
 
     @State private var scope: PassportScope = .allTime
     /// Where each hall stands, as far as anything has looked up.
@@ -207,13 +209,17 @@ struct EventPassportView: View {
         let counting = counting
         let key = PassportStatsMemo.Key(revision: store.revision, scope: scope, currency: currency, rates: rates,
                                         groups: groups, counting: counting,
+                                        day: CalendarDay(.now, in: .gregorian(in: Event.publishedZone)),
                                         past: past.map(\.id), attended: attended.map(\.id))
         return statsMemo.stats(for: key) {
-            PassportStats(events: PassportStats.events(attended, in: scope),
-                          lotteriesOf: PassportStats.events(past, in: scope),
-                          currency: currency, rates: rates, groups: groups, counting: counting) {
+            var stats = PassportStats(events: PassportStats.events(attended, in: scope),
+                                      lotteriesOf: PassportStats.events(past, in: scope),
+                                      currency: currency, rates: rates, groups: groups, counting: counting) {
                 store.tracking(for: $0)
             }
+            stats.comparison = PassportComparison(of: stats, in: scope, attended: attended, past: past,
+                                                  rates: rates) { store.tracking(for: $0) }
+            return stats
         }
     }
 
@@ -495,7 +501,8 @@ struct EventPassportView: View {
             PassportEventsCard(stats: stats, cadence: $cadence) { sharing = .events }
             Apart { timeCard(stats) }
             Apart {
-                PassportSongsCard(events: stats.events, scope: scope, limit: Self.cardLimit) { sharing = .songs }
+                PassportSongsCard(events: stats.events, comparison: stats.comparison, scope: scope,
+                                  limit: Self.cardLimit) { sharing = .songs }
             }
         }
     }
@@ -556,7 +563,11 @@ struct EventPassportView: View {
         case .time:
             timeCard(stats)
         case .songs:
-            PassportSongsPanel(heard: KeptSetLists(events: stats.events, store: store).heard,
+            let kept = KeptSetLists(events: stats.events, store: store)
+            let before = KeptSetLists(events: stats.comparison?.attended ?? [], store: store)
+            let heard = kept.heard
+            PassportSongsPanel(heard: heard,
+                               change: stats.comparison?.songs(kept.whole(heard), before: before.whole(before.heard)),
                                scope: scope, limit: Self.cardLimit)
         case .performers:
             performersCard(stats)
@@ -744,13 +755,16 @@ struct EventPassportView: View {
     /// round from the row of four in the card below. Those four are one number
     /// said four ways, so the figure leads;
     /// these five are five different facts, so the name does.
+    ///
+    /// A year's first two say how they stand against the year before. Hung
+    /// from the top, so the figures stay level where only one of them can.
     private func figures(_ stats: PassportStats) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .bottom, spacing: 14) {
-                figure("Events", size: 30) {
+            HStack(alignment: .top, spacing: 14) {
+                figure("Events", size: 30, change: stats.comparison?.events) {
                     Text(stats.totalEvents.formatted())
                 }
-                figure("Total Time", size: 30) {
+                figure("Total Time", size: 30, change: stats.comparison?.time) {
                     DurationLabel(seconds: stats.totalDuration, size: 30)
                 }
             }
@@ -774,7 +788,8 @@ struct EventPassportView: View {
     /// below are, because it is the same kind of thing: two rows of small
     /// labelled figures a panel apart should not be set two different ways.
     private func figure(
-        _ label: LocalizedStringKey, size: CGFloat, @ViewBuilder value: () -> some View
+        _ label: LocalizedStringKey, size: CGFloat, change: PassportChange? = nil,
+        @ViewBuilder value: () -> some View
     ) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label)
@@ -787,6 +802,7 @@ struct EventPassportView: View {
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+            if let change { PassportChangeLabel(change: change) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -812,9 +828,12 @@ struct EventPassportView: View {
                 PassportShareButton { sharing = .time }
             }
 
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                unit(minutes / 60, suffix: "h")
-                unit(minutes % 60, suffix: "m").padding(.leading, 8)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    unit(minutes / 60, suffix: "h")
+                    unit(minutes % 60, suffix: "m").padding(.leading, 8)
+                }
+                if let change = stats.comparison?.time { PassportChangeLabel(change: change) }
             }
             .accessibilityElement(children: .combine)
 
@@ -1053,11 +1072,37 @@ func passportReading(_ value: some View, label: LocalizedStringKey, spacing: CGF
     .accessibilityElement(children: .combine)
 }
 
+/// How a total stands against the year before, under it: "+5 vs 2025". Small
+/// and grey whichever way it went — the total is the reading, and more spent
+/// or fewer events is neither good news nor bad.
+struct PassportChangeLabel: View {
+    let change: PassportChange
+
+    var body: some View {
+        let amount = self.amount.fontWeight(.semibold)
+        let year = String(change.year)
+        (change.isToDate ? Text("\(amount) vs same period \(year)") : Text("\(amount) vs \(year)"))
+            .font(.system(size: 11.5))
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private var amount: Text {
+        switch change.amount {
+        case .count, .percent: Text(verbatim: change.figure)
+        case .points(1), .points(-1): Text("\(change.figure) pt")
+        case .points: Text("\(change.figure) pts")
+        }
+    }
+}
+
 /// The Passport's figures as last worked out, and what they were worked out
 /// from: the library's ``EventStore/revision`` — every write to a record or
-/// to an event's facts moves it — the year, the currency and its rates, and
-/// which events were past and attended, since an event's day ending moves
-/// it across with nothing written.
+/// to an event's facts moves it — the year, the currency and its rates, the
+/// day, and which events were past and attended, since an event's day ending
+/// moves it across with nothing written.
 ///
 /// A class held in `@State`, so keeping a new answer is not a change of
 /// state and draws nothing again.
@@ -1069,6 +1114,9 @@ private final class PassportStatsMemo {
         let rates: CurrencyRates?
         let groups: PerformerGroups
         let counting: PerformerCounting
+        /// Today in Japan, up to which the year before is counted
+        /// (``PassportComparison``).
+        let day: CalendarDay
         let past: [Event.ID]
         let attended: [Event.ID]
     }
@@ -1159,10 +1207,14 @@ private struct PassportEventsCard: View {
                 PassportShareButton(action: share)
             }
 
-            Text(stats.totalEvents.formatted())
-                .font(.system(size: 40, weight: .bold))
-                .kerning(-1.4)
-                .monospacedDigit()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(stats.totalEvents.formatted())
+                    .font(.system(size: 40, weight: .bold))
+                    .kerning(-1.4)
+                    .monospacedDigit()
+                if let change = stats.comparison?.events { PassportChangeLabel(change: change) }
+            }
+            .accessibilityElement(children: .combine)
 
             picker(of: cadences, shown: shown)
             chart(of: tallies, by: shown)
@@ -2137,6 +2189,7 @@ private struct PassportLotteryCard: View {
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                 LotteryRate(rate: tally.winRate, size: 36)
+                if let change = stats.comparison?.winRate { PassportChangeLabel(change: change) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .trailing, spacing: 3) {
@@ -2607,7 +2660,10 @@ private struct PassportSpendingCard: View {
             }
 
             if !stats.tickets.isEmpty {
-                headline
+                VStack(alignment: .leading, spacing: 2) {
+                    headline
+                    if let change = stats.comparison?.spending { PassportChangeLabel(change: change) }
+                }
 
                 // Each at its own width with equal gaps between, rather than
                 // in quarters: a count of tickets is a digit or two and a
