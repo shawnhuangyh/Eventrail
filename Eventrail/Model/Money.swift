@@ -205,7 +205,8 @@ nonisolated extension Decimal {
 /// Parsing reads the digits out of whatever is in the field and the locale's
 /// decimal point among them, and ignores the rest, so the separators the
 /// style itself wrote survive an edit, and a full-width １２３４ from a
-/// Japanese keyboard is the same number as 1234.
+/// Japanese keyboard is the same number as 1234. Yen has no decimals, so what
+/// follows the point there is dropped: a pasted 8,800.00 is 8,800.
 nonisolated struct MoneyAmount: ParseableFormatStyle {
     /// How many decimals the currency has — see ``Currencies/fractionDigits(of:)``.
     var fractionDigits: Int
@@ -228,15 +229,18 @@ nonisolated struct MoneyAmount: ParseableFormatStyle {
         func parse(_ value: String) -> Decimal? {
             let text = value.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? value
             var whole = "", fraction = "", pastPoint = false
-            for character in text {
+            for (index, character) in zip(text.indices, text) {
                 if let digit = character.wholeNumberValue, (0 ... 9).contains(digit) {
                     if pastPoint {
                         if fraction.count < fractionDigits { fraction.append(String(digit)) }
                     } else if whole.count < 9 {
                         whole.append(String(digit))
                     }
-                } else if String(character) == decimalSeparator, fractionDigits > 0, !pastPoint {
-                    pastPoint = true
+                } else if String(character) == decimalSeparator, !pastPoint {
+                    // ¥8,800 pasted where the decimal point is a comma: a
+                    // currency with no decimals has thousands after it.
+                    let following = text[text.index(after: index)...].prefix(while: \.isWholeNumber).count
+                    pastPoint = fractionDigits > 0 || following != 3
                 }
             }
             guard !whole.isEmpty || !fraction.isEmpty else { return nil }

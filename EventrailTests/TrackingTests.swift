@@ -622,8 +622,10 @@ struct TrackingTests {
         ("", nil),
         ("free", nil),
         ("1234567890123", 123_456_789),
-        // Yen has no decimals, so a point typed is not one.
-        ("12.5", 125),
+        // Yen has no decimals: what follows the point is dropped.
+        ("12.5", 12),
+        ("¥8,800.00", 8800),
+        ("8800.", 8800),
     ])
     func parsesYen(typed: String, expected: Int?) {
         let style = MoneyAmount(fractionDigits: 0, locale: Locale(identifier: "en_US"))
@@ -647,6 +649,14 @@ struct TrackingTests {
     @Test func parsesTheLocalesOwnDecimalPoint() {
         let style = MoneyAmount(fractionDigits: 2, locale: Locale(identifier: "de_DE"))
         #expect(style.parseStrategy.parse("1.234,50") == Decimal(string: "1234.5"))
+    }
+
+    /// Where the point is a comma, yen pasted with its thousands set off by
+    /// one, as a Japanese page prints it, is still the whole of it.
+    @Test(arguments: [("¥8,800", 8800), ("1,234,567", 1_234_567), ("8.800,00", 8800), ("8.80", 880)])
+    func parsesYenWhereThePointIsAComma(typed: String, expected: Int) {
+        let style = MoneyAmount(fractionDigits: 0, locale: Locale(identifier: "de_DE"))
+        #expect(style.parseStrategy.parse(typed) == Decimal(expected))
     }
 
     @Test func formatsNothingAsAnEmptyField() {
