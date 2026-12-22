@@ -218,7 +218,7 @@ final class VenueRegions {
     /// One hall at a time and each answer published as it arrives, the way
     /// ``FollowedDates`` reads its listings: the areas fill in rather than
     /// appearing all at once at the end, and the site is asked for one page at
-    /// a time.
+    /// a time, ``ListingCache/pace`` apart as those are.
     func place(_ events: [Event]) async {
         guard !isPlacing else { return }
         let waiting = Array(pending(in: events).prefix(Self.lookupsPerRun))
@@ -227,8 +227,11 @@ final class VenueRegions {
         isPlacing = true
         defer { isPlacing = false }
 
-        for venue in waiting {
+        for (index, venue) in waiting.enumerated() {
             guard !Task.isCancelled else { return }
+            if index > 0 {
+                guard (try? await Task.sleep(for: ListingCache.pace)) != nil else { return }
+            }
             do {
                 let address = try await client.address(forVenue: venue)
                 let region = address.flatMap(Region.containing(address:))

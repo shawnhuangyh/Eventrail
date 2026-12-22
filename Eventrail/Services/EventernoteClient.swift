@@ -336,6 +336,8 @@ nonisolated struct EventernoteClient: Sendable {
     /// failing.
     @concurrent func address(forVenue venue: String) async throws -> String? {
         guard let match = try await self.venue(named: venue) else { return nil }
+        // Two pages a hall, and halls are looked up in runs.
+        try await Task.sleep(for: ListingCache.pace)
         return EventernotePages.venueAddress(in: try await html(at: "/places/\(match.id)", query: [:]))
     }
 
