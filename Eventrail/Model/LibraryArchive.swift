@@ -271,6 +271,10 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     /// All — is taken from the backup and stamped as of now, so the merge stops
     /// answering with the removal.
     ///
+    /// The reader's own rounds and their groups are each one list under one
+    /// date, so what only the backup names is added to this device's — the
+    /// later list alone would drop what only the other holds.
+    ///
     /// Only a *no* is overruled. A note this device still holds keeps whichever
     /// copy was typed later, exactly as a sync would settle it, and nothing this
     /// device has that the backup does not is touched. So restoring the wrong
@@ -316,7 +320,29 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             raised.tracking[id] = record.restamped(at: now)
         }
 
+        raised.saleRounds = Self.adding(backup.saleRounds, to: saleRounds, at: now)
+        // A group kept with nobody in it is one deleted, which is a no.
+        raised.performerGroups = Self.adding(backup.performerGroups, to: performerGroups, at: now,
+                                             overruling: \.members.isEmpty)
+
         return merging(raised)
+    }
+
+    /// `backup`'s list added to `held`, this device's: what is on both as this
+    /// device has it, save where that is `overruled`, and what only the backup
+    /// names after it, stamped as of `now`. Where this device never had a list
+    /// the backup's keeps its own date, so a later one still on its way from
+    /// iCloud is not taken for older.
+    private static func adding<Item: Identifiable & Equatable>(
+        _ backup: Stamped<[Item]>?, to held: Stamped<[Item]>?, at now: Date,
+        overruling overruled: (Item) -> Bool = { _ in false }
+    ) -> Stamped<[Item]>? {
+        guard let backup, let held else { return backup }
+        let theirs = Dictionary(backup.value.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let mine = Set(held.value.map(\.id))
+        let list = held.value.map { overruled($0) ? theirs[$0.id] ?? $0 : $0 }
+            + backup.value.filter { !mine.contains($0.id) }
+        return list == held.value ? held : Stamped(list, at: now)
     }
 
     /// The name and picture belonging to the link that won.

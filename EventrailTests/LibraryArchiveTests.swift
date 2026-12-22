@@ -270,6 +270,49 @@ struct LibraryArchiveTests {
         #expect(device.restoring(backup).followOrder?.value == [10, 20])
     }
 
+    /// The reader's rounds are one list under one date: what only the backup
+    /// names comes back beside this device's, whichever was written later.
+    @Test func aRestoreAddsTheRoundsOnlyTheBackupNames() throws {
+        let fanClub = SaleRound(name: "FC先行", isFirstCome: false)
+        let onTheDay = SaleRound(name: "当日券", isFirstCome: true)
+        let official = SaleRound(name: "オフィシャル先行", isFirstCome: false)
+        for (mine, theirs) in [(later, earlier), (earlier, later)] {
+            var device = LibraryArchive()
+            device.saleRounds = Stamped([fanClub, onTheDay], at: mine)
+            var backup = LibraryArchive()
+            backup.saleRounds = Stamped([SaleRound(name: "当日券", isFirstCome: false), official], at: theirs)
+            let restored = try #require(device.restoring(backup).saleRounds)
+            #expect(restored.value == [fanClub, onTheDay, official])
+            // Later than either, or the store would keep its own.
+            #expect(restored.modified > later)
+        }
+    }
+
+    /// A group both name keeps this device's members; one deleted here, which
+    /// is kept with nobody in it, comes back.
+    @Test func aRestoreAddsTheGroupsOnlyTheBackupNames() {
+        func group(_ name: String, _ members: String...) -> PerformerGroup { PerformerGroup(name: name, members: members) }
+        var device = LibraryArchive()
+        device.performerGroups = Stamped([group("A", "a1"), group("B")], at: earlier)
+        var backup = LibraryArchive()
+        backup.performerGroups = Stamped([group("C", "c1"), group("B", "b1"), group("A", "a2")], at: later)
+        #expect(device.restoring(backup).performerGroups?.value == [group("A", "a1"), group("B", "b1"), group("C", "c1")])
+    }
+
+    /// Nothing new in the backup leaves this device's list as it was, its date
+    /// too; and with none here the backup's comes with its own date, so a
+    /// later one still to come from iCloud goes over it.
+    @Test func aRestoredListIsDatedOnlyWhereItChanged() {
+        let list = [SaleRound(name: "FC先行", isFirstCome: false)]
+        var device = LibraryArchive()
+        device.saleRounds = Stamped(list, at: earlier)
+        var backup = LibraryArchive()
+        backup.saleRounds = Stamped(list, at: later)
+        #expect(device.restoring(backup).saleRounds?.modified == earlier)
+        #expect(LibraryArchive().restoring(backup).saleRounds?.modified == later)
+        #expect(device.restoring(LibraryArchive()).saleRounds?.value == list)
+    }
+
     // MARK: - What the archive holds
 
     @Test func aFreshArchiveHoldsNothing() {
