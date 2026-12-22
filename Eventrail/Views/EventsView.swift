@@ -123,18 +123,16 @@ struct EventsView: View {
         NavigationStack {
             list(shown)
             .background { if filter == .past { FirstHeardReader(firsts: $firsts) } }
-            .washBackground()
-            .navigationTitle("My Events")
-            .navigationSubtitle(subtitle)
-            .largeTitleOnMac(Text("My Events"), subtitle: subtitle)
             // The reader's own events, read here alone: nothing goes to
             // Eventernote, which is the Search tab's. Under the title rather
             // than at the foot, where the tab bar is — and
             // tucked away until asked for, since a field always there took
             // the large title down to the bar's (iOS 26).
-            .searchable(text: $query, isPresented: $isSearching,
-                        placement: .navigationBarDrawer(displayMode: .automatic),
-                        prompt: Text("Title, performer, venue or note"))
+            .listSearch(text: $query, isPresented: $isSearching, prompt: "Title, performer, venue or note")
+            .washBackground()
+            .navigationTitle("My Events")
+            .navigationSubtitle(subtitle)
+            .largeTitleOnMac(Text("My Events"), subtitle: subtitle)
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar {
                 // As on Following: picking rows is a different act from

@@ -127,4 +127,5 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 - A new sheet needs `macSheetSize(_:)` (not `.presentationSizing(.page)`, which crashes), Escape on its close button and `padNavigationBarOnMac()`; one from the window's root also needs `rootEnvironment(_:)`.
 - A new swipe action also goes in `contextMenuOnMac(_:)`. A new picking list needs `listSelection()`, `pickingEditMode(_:)` and `pickedByClickOnMac`.
 - The fold is read through `Fold`, never assumed. Lists open events with `eventPane(_:)`, and every such stack registers `venueDestination()` at its root.
+- Search a list beside its event through `listSearch`, not `.searchable` in the bar's drawer: that field is as wide as the screen and covers the event.
 - Run Mac checks under a separate bundle id, never the reader's container.

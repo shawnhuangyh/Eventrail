@@ -246,15 +246,13 @@ struct FollowingView: View {
             .refreshNotices(aboveBar: true)
             .monthSections()
             .pickingEditMode(isSelecting)
+            // As on My Events: the dates already read, searched here alone,
+            // under the title and tucked away until asked for.
+            .listSearch(text: $query, isPresented: $isSearching, prompt: "Title, performer, venue or note")
             .washBackground()
             .navigationTitle("Following")
             .navigationSubtitle(subtitle)
             .largeTitleOnMac(Text("Following"), subtitle: subtitle)
-            // As on My Events: the dates already read, searched here alone,
-            // under the title and tucked away until asked for.
-            .searchable(text: $query, isPresented: $isSearching,
-                        placement: .navigationBarDrawer(displayMode: .automatic),
-                        prompt: Text("Title, performer, venue or note"))
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar { toolbar(listing) }
             .venueDestination()
