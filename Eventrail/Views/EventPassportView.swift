@@ -100,6 +100,8 @@ struct EventPassportView: View {
     @State private var openRanking: PassportRanking?
     /// Where the map is open in full, if it is.
     @State private var openMap: PassportMapOpening?
+    /// The 47 prefectures, while they are open.
+    @State private var openPrefectures: PassportPrefecturesOpening?
     /// The lottery card's list open, if one is, and the spending card's, and
     /// the class that card's chips read its dearest and cheapest over — held
     /// here rather than on the cards, which are made again as the Duo opens
@@ -362,6 +364,10 @@ struct EventPassportView: View {
         .passportDrawer(item: $openRanking) { PassportRankingSheet(ranking: $0) }
         .passportDrawer(item: $openMap) {
             PassportMapSheet(opening: $0, venues: venues(on: stats), total: stats.venues, scope: scope)
+        }
+        .passportDrawer(item: $openPrefectures) { _ in
+            PassportPrefecturesSheet(visited: stats.visitedPrefectures,
+                                     venuesElsewhere: stats.venuesInNoPrefecture, scope: scope)
         }
         .passportDrawer(item: $openLotteryList) { PassportLotteryCard.drawer($0, stats: stats) }
         .passportDrawer(item: $openTicketList) {
@@ -773,7 +779,9 @@ struct EventPassportView: View {
         VStack(alignment: .leading, spacing: 0) {
             if !asPicture || picture != nil {
                 PassportCountryMap(venues: venues(on: stats), prefectures: stats.prefectures, picture: picture,
-                                   open: { openMap = $0 }, share: { sharing = .summary })
+                                   open: { openMap = $0 },
+                                   openPrefectures: { openPrefectures = PassportPrefecturesOpening() },
+                                   share: { sharing = .summary })
                     // Wider over the Duo's first page, in the board's
                     // proportion: square there, the map alone filled the
                     // screen's height. The whole country still fits — with

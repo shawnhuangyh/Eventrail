@@ -2,12 +2,16 @@ import SwiftUI
 
 /// The way onto the reader's own history with a performer or a hall — from
 /// the Passport's rankings, in the slice the Passport was showing, and from
-/// the "You attended" count on the performer's or the hall's page — or with a
-/// song heard live, from the Passport's count of those and from a set list
-/// it is on.
+/// the "You attended" count on the performer's or the hall's page — or in a
+/// prefecture, from the Passport's list of the 47, or with a song heard live,
+/// from the Passport's count of those and from a set list it is on.
 nonisolated struct AttendedLink: Hashable {
     nonisolated enum Subject: Hashable {
         case listing(ListingSubject)
+        /// A prefecture, spelled as the site spells it, by the halls there the
+        /// Passport counted (``PassportStats/visitedPrefectures``): one event's
+        /// address places its hall, and so every event at it.
+        case prefecture(String, venues: Set<String>)
         /// A song, or an artist by their songs, heard at these events: their
         /// set lists say so, which the page it was opened from had read
         /// (``HeardSongs``). `page` is the song's own in Apple Music.
@@ -16,6 +20,7 @@ nonisolated struct AttendedLink: Hashable {
         var name: String {
             switch self {
             case .listing(let subject): subject.name
+            case .prefecture(let name, _): name
             case .heard(let name, _, _): name
             }
         }
@@ -42,6 +47,11 @@ nonisolated struct AttendedLink: Hashable {
         self.counting = counting
     }
 
+    init(_ prefecture: PassportStats.VisitedPrefecture, scope: PassportScope) {
+        subject = .prefecture(prefecture.name, venues: prefecture.venues)
+        self.scope = scope
+    }
+
     init(_ song: HeardSongs.Song, scope: PassportScope) {
         subject = .heard(song.title, at: Set(song.events.map(\.id)), page: song.page)
         self.scope = scope
@@ -55,13 +65,15 @@ nonisolated struct AttendedLink: Hashable {
     func counts(_ event: Event, groups: PerformerGroups) -> Bool {
         switch subject {
         case .listing(let subject): subject.counts(event, groups: groups, counting: counting)
+        case .prefecture(_, let venues): venues.contains(event.venue)
         case .heard(_, let events, _): events.contains(event.id)
         }
     }
 }
 
-/// What the reader went to with a performer or at a hall, or heard a song at:
-/// how many, the first and the latest, and each of them, latest first.
+/// What the reader went to with a performer, at a hall or in a prefecture, or
+/// heard a song at: how many, the first and the latest, and each of them,
+/// latest first.
 ///
 /// Read off the library alone, as the Passport is — attended is a ticket held
 /// once the day is over (``EventStore/hasAttended(_:)``), and a performer or
@@ -76,6 +88,7 @@ struct AttendedHistoryView: View {
     @Environment(\.today) private var today
     /// Which clock the days are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
+    @PlaceNaming private var places
 
     let link: AttendedLink
 
@@ -150,10 +163,19 @@ struct AttendedHistoryView: View {
         .washBackground()
         // Inline, as the performer's and the hall's own pages are: a name is
         // as long as the site printed it.
-        .navigationTitle(Text(verbatim: link.subject.name))
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationSubtitle(subtitle)
         .eventPane($openEvent)
+    }
+
+    /// As the site printed it, but for a prefecture, which goes by the
+    /// reader's choice of spelling.
+    private var title: Text {
+        switch link.subject {
+        case .prefecture(let name, _): places.name(ofPrefecture: name)
+        case .listing, .heard: Text(verbatim: link.subject.name)
+        }
     }
 
     // MARK: - The counts
@@ -207,7 +229,7 @@ struct AttendedHistoryView: View {
                         .foregroundStyle(.tertiary)
                 }
             }
-        case .heard:
+        case .prefecture, .heard:
             EmptyView()
         }
     }

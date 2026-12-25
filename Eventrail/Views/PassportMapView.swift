@@ -37,6 +37,8 @@ struct PassportCountryMap: View {
     /// out blank there.
     var picture: PassportMapPicture?
     let open: (PassportMapOpening) -> Void
+    /// Opens the 47, been to and not (``PassportPrefecturesSheet``).
+    let openPrefectures: () -> Void
     let share: () -> Void
 
     @Environment(\.drawsPassportImage) private var isImage
@@ -56,9 +58,7 @@ struct PassportCountryMap: View {
             // mainland-China provider's at the right, neither ours to cover.
             VStack(alignment: .trailing, spacing: 6) {
                 if !abroad.isEmpty { overseas(abroad) }
-                if prefectures > 0 {
-                    reading(Text("\(prefectures) of 47 prefectures"))
-                }
+                if prefectures > 0 { reached }
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 24)
@@ -142,15 +142,42 @@ struct PassportCountryMap: View {
         }
     }
 
-    private func reading(_ text: Text) -> some View {
-        text
-            .font(.system(size: 10.5, weight: .semibold))
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(.background.opacity(0.7), in: .capsule)
-            .capsulePanel()
+    /// How many of the 47, and the way to which: a chevron on it, since what
+    /// it opens is a list rather than more of the map.
+    @ViewBuilder
+    private var reached: some View {
+        let count = Text("\(prefectures) of 47 prefectures")
+        if isImage {
+            reading(count)
+        } else {
+            Button(action: openPrefectures) {
+                reading(count) {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 8, weight: .bold))
+                        .accessibilityHidden(true)
+                }
+                // Room for a finger round it, short of the capsule over it,
+                // and none of it taken up in the layout.
+                .padding(EdgeInsets(top: 3, leading: 12, bottom: 16, trailing: 12))
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .padding(EdgeInsets(top: -3, leading: -12, bottom: -16, trailing: -12))
+        }
+    }
+
+    private func reading(_ text: Text, @ViewBuilder accessory: () -> some View = { EmptyView() }) -> some View {
+        HStack(spacing: 4) {
+            text
+            accessory()
+        }
+        .font(.system(size: 10.5, weight: .semibold))
+        .monospacedDigit()
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(.background.opacity(0.7), in: .capsule)
+        .capsulePanel()
     }
 }
 

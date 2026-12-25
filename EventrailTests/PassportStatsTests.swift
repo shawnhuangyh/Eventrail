@@ -73,6 +73,29 @@ struct PassportStatsTests {
         #expect(stats.prefectures == 2)
     }
 
+    /// A hall's events all count for its prefecture, though the address was
+    /// read with only one of them — and the history behind the prefecture
+    /// lists just those the count took.
+    @Test func gathersAPrefecturesEventsByItsHalls() throws {
+        let events = Self.events + [
+            Fixtures.event(id: "e", venue: "日本武道館", date: Fixtures.date(2025, 7, 7)),
+            Fixtures.event(id: "f", venue: "東京ドーム", venueAddress: "東京都文京区後楽1-3-61",
+                           date: Fixtures.date(2025, 8, 8)),
+            Fixtures.event(id: "g", venue: "!_東京都内某所", venueAddress: "東京都"),
+        ]
+        let stats = PassportStats(events: events) { _ in Tracking() }
+        let visited = stats.visitedPrefectures
+        #expect(visited.count == stats.prefectures)
+        #expect(Set(visited.keys) == ["東京都", "大阪府"])
+        #expect(stats.venuesInNoPrefecture == 1)
+
+        let tokyo = try #require(visited["東京都"])
+        #expect(tokyo.venues == ["日本武道館", "東京ドーム"])
+        #expect(tokyo.count == 4)
+        let link = AttendedLink(tokyo, scope: .allTime)
+        #expect(Set(events.filter { link.counts($0, groups: .none) }.map(\.id)) == ["a", "b", "e", "f"])
+    }
+
     /// A postal code left at the head of an address is read past, as the Area
     /// filter reads it: the hall stands in Japan, not abroad.
     @Test func readsAPrefecturePastAPostalCode() {

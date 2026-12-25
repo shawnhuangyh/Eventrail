@@ -389,6 +389,37 @@ nonisolated struct PassportStats {
     /// asked for it. Nil on every other slice.
     var comparison: PassportComparison?
 
+    // MARK: - Reading the prefectures back
+
+    /// A prefecture the reader has been to: the halls they stood in there, and
+    /// how many events they went to at them.
+    struct VisitedPrefecture: Hashable {
+        /// Spelled as ``Region/prefectures`` spells it.
+        let name: String
+        let venues: Set<String>
+        let count: Int
+    }
+
+    /// The ``prefectures`` counted, by name.
+    ///
+    /// Read off ``topVenues`` rather than event by event: a hall's address may
+    /// have been read with one of its events and not with another, and every
+    /// event at it was in the one prefecture.
+    var visitedPrefectures: [String: VisitedPrefecture] {
+        var halls: [String: [Ranking]] = [:]
+        for venue in topVenues {
+            if let prefecture = venue.detail { halls[prefecture, default: []].append(venue) }
+        }
+        return halls.reduce(into: [:]) { visited, held in
+            visited[held.key] = VisitedPrefecture(name: held.key, venues: Set(held.value.map(\.name)),
+                                                  count: held.value.reduce(0) { $0 + $1.count })
+        }
+    }
+
+    /// How many of the halls are in none of them: abroad, or with no address
+    /// read yet, which nothing here can tell apart.
+    var venuesInNoPrefecture: Int { topVenues.count { $0.detail == nil } }
+
     // MARK: - Reading the lotteries back
 
     /// How many events the reader wrote a lottery entry on.

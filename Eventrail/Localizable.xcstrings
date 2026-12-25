@@ -14827,6 +14827,29 @@
         }
       }
     },
+    "Not counted: ^[%lld venue](inflect: true) abroad or with no address read yet." : {
+      "comment" : "Under the Passport's list of the 47 prefectures: how many venues the reader has been to are in none of them.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "海外の会場と、住所をまだ読み込んでいない会場（%lld件）は含まれていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未计入：%lld 个位于海外或尚未读取到地址的场馆。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未計入：%lld 個位於海外或尚未讀取到地址的場館。"
+          }
+        }
+      }
+    },
     "Not enough time to get there from another event that day" : {
       "localizations" : {
         "ja" : {
@@ -15134,6 +15157,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "與其他碼的格式不同"
+          }
+        }
+      }
+    },
+    "Not visited yet" : {
+      "comment" : "Read aloud by VoiceOver for a prefecture the reader has not been to, on the Passport's list of the 47.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未訪問"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未去过"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未去過"
           }
         }
       }
@@ -18213,7 +18259,7 @@
       }
     },
     "Prefectures" : {
-      "comment" : "Under a count of prefectures, on the year in review picture.",
+      "comment" : "Under a count of prefectures, on the year in review picture, and the title of the Passport's list of all 47.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
