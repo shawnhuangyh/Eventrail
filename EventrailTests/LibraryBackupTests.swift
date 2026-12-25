@@ -44,6 +44,55 @@ struct LibraryBackupTests {
         #expect(read.archive.tracking["300001"] == sampleArchive().tracking["300001"])
     }
 
+    /// The rounds a backup holds — deadline, serial codes, payment and all, a
+    /// round of two shows' among them — come back onto a library where the
+    /// events were only marked as gone to since, and once (Shawn).
+    @Test @MainActor func aRestoreBringsBackTheRoundsOfEventsMarkedAsGoneTo() async throws {
+        func store() -> EventStore {
+            EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
+                       calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
+        }
+        let events = ["1", "2", "3"].map { Fixtures.event(id: $0, date: Fixtures.date(2025, 6, Int($0)!)) }
+        let day = CalendarDay(year: 2025, month: 3, day: 1)
+        let choice = LotteryChoice(seatClass: "S席")
+        var round = LotteryEntry(round: "最速先行抽選", applications: 2, choices: [choice], result: .won(choice.id))
+        round.opens = SaleOpening(day: day)
+        round.deadline = LotteryDeadline(day: day, minute: 1439)
+        round.day = day
+        round.minute = 900
+        round.link = URL(string: "https://example.com/apply")
+        round.payment = TicketMoment(day: day)
+        round.payment?.done = Fixtures.date(2025, 3, 2)
+        round.codes = [SerialCode(code: "TEST-0001", groups: ["1"], entered: ["1"]),
+                       SerialCode(code: "TEST-0002", groups: ["1"])]
+        var pass = LotteryEntry(round: "プレイガイド先行")
+        pass.setShows(["2", "3"])
+        pass.addPass()
+        for show in ["2", "3"] { pass.removeGroups(for: show) }
+        pass.groups[0].result = .won(nil)
+        pass.deadline = LotteryDeadline(day: day)
+
+        let old = store()
+        for event in events { old.toggleLibraryMembership(event) }
+        old.setTracking(Tracking(seat: "A5", cost: 9900, lotteries: [round]), for: events[0])
+        old.setTracking(Tracking(lotteries: [pass]), for: events[1])
+        let written = events.map { old.tracking(for: $0).lotteries }
+        #expect(written[1] == written[2] && written[2].count == 1)
+        let url = try await old.backup().write()
+        let file = try scratchFile(Data(contentsOf: url))
+        defer { try? FileManager.default.removeItem(at: file) }
+
+        let new = store()
+        for event in events { new.toggleLibraryMembership(event) }
+        new.recordTickets(for: events)
+        #expect(events.allSatisfy { new.tracking(for: $0).lotteries == [.ticketHeld] })
+        #expect(try new.restore(from: file).records == 3)
+        #expect(events.map { new.tracking(for: $0).lotteries } == written)
+        #expect(new.tracking(for: events[0]).seat == "A5")
+        #expect(events.allSatisfy(new.hasAttended))
+        #expect(try new.restore(from: file).isEmpty)
+    }
+
     @Test func filenameCarriesTheDay() {
         let backup = LibraryBackup(archive: LibraryArchive(), created: Fixtures.date(2027, 5, 9, 12))
         #expect(backup.filename.hasPrefix("Eventrail Backup 2027-05-"))

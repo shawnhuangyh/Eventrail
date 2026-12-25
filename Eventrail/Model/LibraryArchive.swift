@@ -275,10 +275,13 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     /// date, so what only the backup names is added to this device's — the
     /// later list alone would drop what only the other holds.
     ///
-    /// Only a *no* is overruled. A note this device still holds keeps whichever
-    /// copy was typed later, exactly as a sync would settle it, and nothing this
-    /// device has that the backup does not is touched. So restoring the wrong
-    /// file adds; it never erases.
+    /// Only a *no* is overruled. A record is asked for answer by answer, and its
+    /// ticket rounds round by round (``Stamped/raising(_:on:at:)``): a price
+    /// blank here comes back beside a note typed since, and a round only the
+    /// backup holds beside one added since. A note this device still holds keeps
+    /// whichever copy was typed later, exactly as a sync would settle it, and
+    /// nothing this device has that the backup does not is touched. So restoring
+    /// the wrong file adds; it never erases.
     func restoring(_ backup: LibraryArchive) -> LibraryArchive {
         let now = Date.now
         var raised = backup
@@ -315,9 +318,8 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             reads[id] = Stamped(record.value, at: now)
         }
         if !reads.isEmpty { raised.followingReads = reads }
-        for (id, record) in backup.tracking
-        where !record.value.isEmpty && (tracking[id]?.value.isEmpty ?? true) {
-            raised.tracking[id] = record.restamped(at: now)
+        for (id, record) in backup.tracking where !record.value.isEmpty {
+            raised.tracking[id] = tracking[id]?.raising(record, on: id, at: now) ?? record.restamped(at: now)
         }
 
         raised.saleRounds = Self.adding(backup.saleRounds, to: saleRounds, at: now)

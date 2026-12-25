@@ -2980,7 +2980,8 @@ final class EventStore {
     struct RestoreSummary: Hashable {
         var events: Int
         var follows: Int
-        /// Notes and ticket statuses brought back.
+        /// Events with something the reader wrote brought back: a round, a
+        /// price, a note.
         var records: Int
 
         var isEmpty: Bool { events == 0 && follows == 0 && records == 0 }
@@ -3010,16 +3011,15 @@ final class EventStore {
         let was = Self.held(in: before)
         return RestoreSummary(events: held.events - was.events,
                               follows: held.follows - was.follows,
-                              records: held.records - was.records)
+                              records: after.tracking.count { id, record in
+                                  let old = before.tracking[id]?.value ?? Tracking()
+                                  return !Tracking.Field.allCases.allSatisfy { record.value.sameAnswer(for: $0, as: old) }
+                              })
     }
 
     /// How much of each kind an archive holds, for either side of a restore.
-    private static func held(in archive: LibraryArchive) -> RestoreSummary {
-        RestoreSummary(
-            events: archive.membership.values.count { $0.value },
-            follows: (archive.follows ?? [:]).values.count { $0.value },
-            records: archive.tracking.values.count { !$0.value.isEmpty }
-        )
+    private static func held(in archive: LibraryArchive) -> (events: Int, follows: Int) {
+        (archive.membership.values.count { $0.value }, (archive.follows ?? [:]).values.count { $0.value })
     }
 
     // MARK: - Followed performers

@@ -463,6 +463,47 @@ nonisolated extension Stamped where Value == Tracking {
         raised.edits = [:]
         return Stamped(raised, at: date)
     }
+
+    /// `backup`'s copy of this record on `event`, raised for ``merging(_:)``
+    /// to settle against it as a restore asks: what is blank here is a *no*,
+    /// and the backup's answer is as of `now`; what is written here is settled
+    /// by date, as ever. The rounds are one answer under one date, so they are
+    /// taken a round at a time (``restoredRounds(from:on:)``) — settled whole,
+    /// a ticket held with nothing else said, recorded since the backup, cost
+    /// every round, deadline and serial code in it.
+    func raising(_ backup: Stamped<Tracking>, on event: Event.ID, at now: Date) -> Stamped<Tracking> {
+        guard !value.isEmpty else { return backup.restamped(at: now) }
+        let blank = Tracking()
+        var raised = backup.value
+        for field in Tracking.Field.allCases {
+            let isBlankHere = value.sameAnswer(for: field, as: blank)
+                && !backup.value.sameAnswer(for: field, as: blank)
+            raised.edits[field] = isBlankHere ? now : backup.value.edits[field] ?? backup.modified
+        }
+        raised.lotteries = restoredRounds(from: backup, on: event)
+        if raised.lotteries != value.lotteries { raised.edits[.lotteries] = now }
+        return Stamped(raised, at: raised.edits.values.max() ?? backup.modified)
+    }
+
+    /// The rounds here, and after them those only `backup` holds; one on both
+    /// is as it was written later. A ticket held with nothing said of how
+    /// (``LotteryEntry/ticketHeld``) gives way to the round that says it, and
+    /// the backup's is not taken where the rounds here say how it went.
+    private func restoredRounds(from backup: Stamped<Tracking>, on event: Event.ID) -> [LotteryEntry] {
+        guard !value.lotteries.isEmpty else { return backup.value.lotteries }
+        let theirs = Dictionary(backup.value.lotteries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let mine = Set(value.lotteries.map(\.id))
+        let backupIsLater = (backup.value.edits[.lotteries] ?? backup.modified)
+            > (value.edits[.lotteries] ?? modified)
+        let rounds = value.lotteries.map { round in
+            guard let other = theirs[round.id], other != .ticketHeld else { return round }
+            return backupIsLater || round == .ticketHeld ? other : round
+        } + backup.value.lotteries.filter { !mine.contains($0.id) && $0 != .ticketHeld }
+        guard rounds != value.lotteries else { return rounds }
+        var told = Tracking(lotteries: rounds.filter { $0 != .ticketHeld })
+        for index in told.lotteries.indices { told.lotteries[index].readOn = event }
+        return told.hasTicket ? told.lotteries : rounds
+    }
 }
 
 nonisolated extension Tracking {

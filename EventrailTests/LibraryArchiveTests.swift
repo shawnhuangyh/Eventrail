@@ -220,6 +220,54 @@ struct LibraryArchiveTests {
         #expect(device.restoring(backup).tracking["1"]?.value.note == "restored")
     }
 
+    /// What is written on this device since does not cost what is blank on
+    /// it: a price comes back beside a later note.
+    @Test func aRestoreFillsWhatIsBlankBesideALaterNote() throws {
+        var backed = Tracking(seat: "1階 5列", note: "older")
+        backed.price = Money(amount: 9900, currency: "JPY")
+        var device = LibraryArchive(), backup = LibraryArchive()
+        device.tracking["1"] = Stamped(Tracking(note: "newer"), at: later)
+        backup.tracking["1"] = Stamped(backed, at: earlier)
+        let restored = try #require(device.restoring(backup).tracking["1"]?.value)
+        #expect(restored.note == "newer")
+        #expect(restored.seat == "1階 5列")
+        #expect(restored.price == Money(amount: 9900, currency: "JPY"))
+    }
+
+    private func rounds(_ mine: [LotteryEntry], at date: Date, restoring theirs: [LotteryEntry]) -> [LotteryEntry]? {
+        var device = LibraryArchive(), backup = LibraryArchive()
+        device.tracking["1"] = Stamped(Tracking(lotteries: mine), at: date)
+        backup.tracking["1"] = Stamped(Tracking(lotteries: theirs), at: later.addingTimeInterval(-600))
+        return device.restoring(backup).tracking["1"]?.value.lotteries
+    }
+
+    /// A ticket held with nothing said of how, recorded here since, gives way
+    /// to the round in the backup that won it (Shawn) — and stands beside
+    /// rounds that didn't.
+    @Test func aRestoreBringsBackTheRoundsBehindATicketHeld() {
+        let won = LotteryEntry(round: "最速先行抽選", applications: 3, result: .won(nil))
+        let lost = LotteryEntry(round: "プレイガイド先行", result: .lost)
+        #expect(rounds([.ticketHeld], at: later, restoring: [lost, won]) == [lost, won])
+        #expect(rounds([.ticketHeld], at: later, restoring: [lost]) == [.ticketHeld, lost])
+        #expect(rounds([.ticketHeld], at: later, restoring: [.ticketHeld]) == [.ticketHeld])
+        // The rounds here say how it went.
+        #expect(rounds([lost], at: later, restoring: [.ticketHeld]) == [lost])
+        #expect(rounds([won], at: later, restoring: [.ticketHeld]) == [won])
+    }
+
+    /// Round by round: one only the backup holds is added, one on both is as
+    /// written later, and one only here stays whichever list is later.
+    @Test func aRestoreTakesTheRoundsOneByOne() {
+        let shared = LotteryEntry(round: "最速先行抽選", applications: 1)
+        var sharedInBackup = shared
+        sharedInBackup.applications = 4
+        let here = LotteryEntry(round: "一般発売"), there = LotteryEntry(round: "プレイガイド先行")
+        #expect(rounds([shared, here], at: later, restoring: [there, sharedInBackup]) == [shared, here, there])
+        #expect(rounds([shared, here], at: earlier, restoring: [there, sharedInBackup])
+                == [sharedInBackup, here, there])
+        #expect(rounds([shared, here], at: earlier, restoring: [shared]) == [shared, here])
+    }
+
     @Test func aRestoreRefollowsAnUnfollowedPerformer() {
         let profile = PerformerProfile(id: 10, name: "A", reading: nil, fanCount: nil, slug: "a")
         var device = LibraryArchive()
