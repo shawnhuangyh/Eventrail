@@ -234,13 +234,15 @@ struct EventPassportView: View {
     /// than the one the card adds up in — the only time the rates are asked
     /// for. Over the whole library rather than the year, so a year chip does
     /// not set off a read. A pass is paid for on its round rather than on the
-    /// event (``LotteryEntry/price``), and is converted like any other.
+    /// event (``LotteryEntry/price``), and is converted like any other; so is
+    /// what a round cost beside its ticket (``LotteryEntry/extraCost``).
     private var needsRates: Bool {
         attended.contains { event in
             let record = store.tracking(for: event)
             let passes = record.draws.lazy.filter { $0.isPass && $0.holdsTicket }.compactMap(\.price)
             return record.price.map { $0.currency != currency } ?? false
                 || passes.contains { $0.currency != currency }
+                || record.lotteries.lazy.compactMap(\.extraCost).contains { $0.currency != currency }
         }
     }
 
@@ -3491,9 +3493,9 @@ private struct PassportTicketRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             // Exactly as paid where it was paid in the card's currency; else
-            // converted, with what was paid under it.
+            // converted, with what was paid under it where that was in one.
             VStack(alignment: .trailing, spacing: 2) {
-                Text(verbatim: isConverted
+                Text(verbatim: isConverted || ticket.isMixed
                      ? Currencies.format(whole: ticket.price, in: currency)
                      : ticket.paid.formatted)
                     .font(.system(size: 15, weight: .bold))

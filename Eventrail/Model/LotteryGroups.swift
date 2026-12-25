@@ -76,6 +76,9 @@ nonisolated extension LotteryEntry {
         draw.payment = group.payment
         draw.pickup = group.pickup
         draw.codes = codes.filter { $0.groups.contains(id) }
+        // The whole round's, which no one group is to say again.
+        draw.lotteryCost = nil
+        draw.markup = nil
         if !group.isPass {
             draw.shows = []
             draw.price = nil
@@ -107,6 +110,8 @@ nonisolated extension LotteryEntry {
         round.result = result
         round.payment = payment
         round.pickup = pickup
+        round.lotteryCost = lotteryCost
+        round.markup = markup
         if !groups[at].isPass { round.price = price }
         round.groups = groups
         round.groups[at].applications = draw.applications

@@ -157,14 +157,10 @@ nonisolated extension Tracking {
             after.write(entry)
             guard !after.holdsTicketOfItsOwn else { return }
             entry.price = own
-            cost = nil
-            currency = ""
-        } else if !entry.hasPass, let price = entry.price {
+            price = nil
+        } else if !entry.hasPass, let pass = entry.price {
             entry.price = nil
-            if cost == nil {
-                cost = price.amount
-                currency = price.currency
-            }
+            if cost == nil { price = pass }
         }
     }
 

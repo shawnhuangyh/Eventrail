@@ -163,7 +163,7 @@ struct SettingsView: View {
         SettingLink("globe", "Locale") { LocaleSettingsView() }
     }
 
-    /// The rounds a sale runs through, the reader's own among the five, on a
+    /// The rounds a sale runs through, the reader's own among the six, on a
     /// screen of their own — see ``TicketRoundsView``.
     private var ticketRoundsRow: some View {
         SettingLink("ticket", "Ticket Rounds") { TicketRoundsView() }

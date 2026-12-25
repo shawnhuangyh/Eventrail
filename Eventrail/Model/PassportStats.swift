@@ -250,7 +250,7 @@ nonisolated struct PassportStats {
         var average: Double { Double(wins.reduce(0) { $0 + $1.entries }) / Double(max(1, count)) }
     }
 
-    /// One event the reader wrote a price on, and the class of seat it bought
+    /// One event the reader wrote a cost on, and the class of seat it bought
     /// — or one pass (``LotteryEntry/shows``), paid for once for all its
     /// events and counted once, on the first of them (``SharedRounds``).
     struct Ticket: Identifiable, Hashable {
@@ -258,8 +258,14 @@ nonisolated struct PassportStats {
         /// What it cost in ``PassportStats/currency`` — exactly what was
         /// paid where it was paid in that, converted where it was not.
         let price: Double
-        /// What was paid, as the reader wrote it.
+        /// What was paid, all told, as the reader wrote it: the price, a
+        /// second-hand ticket's markup and its share of the lotteries
+        /// (``TicketSpending``). In ``PassportStats/currency`` where those
+        /// were written in several currencies.
         let paid: Money
+        /// Whether ``paid`` was put together from several currencies, and so
+        /// is no amount anybody paid.
+        var isMixed = false
         /// ``Tracking/seatClass`` as written, trimmed; empty where it was not.
         let seatClass: String
         /// The events a pass is for, by Eventernote's ids; empty for an
@@ -498,7 +504,7 @@ nonisolated struct PassportStats {
 
     /// Whether any figure here was converted — what the card says the day of
     /// the rates for.
-    var isConverted: Bool { tickets.contains { $0.paid.currency != currency } }
+    var isConverted: Bool { tickets.contains { $0.isMixed || $0.paid.currency != currency } }
 
     // MARK: - Reading the library
 
@@ -701,35 +707,23 @@ nonisolated struct PassportStats {
         var unconverted = 0
         // A pass is one ticket, paid for once: counted on the first of its
         // events here, at its whole price (Shawn) — never shared out among
-        // them as a price nobody paid.
-        let owners = SharedRounds.owners(in: events, tracking: tracking)
-        let tickets = events.flatMap { event -> [Ticket] in
-            // Zero is a price — a seat won or given — and is counted; only a
-            // price never written leaves the event out.
-            let record = tracking(event)
-            var bought: [(paid: Money, seatClass: String, pass: LotteryEntry?)] = []
-            // The event's own cost, unless its ticket is a pass alone.
-            if let paid = record.price, record.passHeld == nil {
-                bought.append((paid, record.withoutPasses.ticketClass, nil))
+        // them as a price nobody paid. Zero is a price — a seat won or given
+        // — and is counted; only a price never written, with no lottery's
+        // cost either, leaves the event out.
+        let tickets = TicketSpending.all(in: events, tracking: tracking).compactMap { spent -> Ticket? in
+            guard let paid = spent.paid(orIn: currency, at: rates),
+                  let price = paid.converted(to: currency, at: rates)
+            else {
+                unconverted += 1
+                return nil
             }
-            for pass in record.drawsInOrder
-            where pass.isPass && pass.holdsTicket && owners[pass.id] == event.id {
-                guard let paid = pass.price else { continue }
-                bought.append((paid, pass.wonChoice?.seatClass ?? "", pass))
-            }
-            return bought.compactMap { bought in
-                guard let price = bought.paid.converted(to: currency, at: rates) else {
-                    unconverted += 1
-                    return nil
-                }
-                return Ticket(event: event, price: price, paid: bought.paid,
-                              seatClass: bought.seatClass.trimmingCharacters(in: .whitespacesAndNewlines),
-                              shows: bought.pass?.shows ?? [], pass: bought.pass?.id)
-            }
+            let seatClass = spent.pass.map { $0.wonChoice?.seatClass ?? "" }
+                ?? tracking(spent.event).withoutPasses.ticketClass
+            return Ticket(event: spent.event, price: price, paid: paid, isMixed: spent.currency == nil,
+                          seatClass: Self.trimmed(seatClass), shows: spent.pass?.shows ?? [], pass: spent.pass?.id)
         }
         unconvertedTickets = unconverted
-        let paidCurrencies = Set(tickets.map(\.paid.currency))
-        paidCurrency = paidCurrencies.count == 1 ? paidCurrencies.first : nil
+        paidCurrency = Self.paidCurrency(of: tickets)
         // Equal prices fall back on the date, newest first, and then the id,
         // so the dearest and the cheapest stay put across a redraw.
         self.tickets = tickets.sortedIndirectly {
@@ -840,6 +834,13 @@ nonisolated struct PassportStats {
         return wonIndex < askedIndex
     }
 
+    /// The one currency `tickets` were all paid in, or nil where they were
+    /// paid in several.
+    private static func paidCurrency(of tickets: [Ticket]) -> String? {
+        let currencies = Set(tickets.map(\.paid.currency))
+        return currencies.count == 1 && !tickets.contains(where: \.isMixed) ? currencies.first : nil
+    }
+
     /// Tickets gathered by the class they bought.
     ///
     /// Most tickets first, the way every other ranking on the screen runs, and
@@ -852,10 +853,9 @@ nonisolated struct PassportStats {
                 // Already dearest first, so its two ends are the class's.
                 let sorted = tickets.sortedIndirectly { $0.price > $1.price }
                 let dearest = sorted[0], cheapest = sorted[sorted.count - 1]
-                let currencies = Set(tickets.map(\.paid.currency))
-                let paidSpent = currencies.count == 1
-                    ? Money(amount: tickets.reduce(0) { $0 + $1.paid.amount }, currency: dearest.paid.currency)
-                    : nil
+                let paidSpent = paidCurrency(of: tickets).map { code in
+                    Money(amount: tickets.reduce(0) { $0 + $1.paid.amount }, currency: code)
+                }
                 return TicketType(seatClass: seatClass, count: tickets.count,
                                   spent: tickets.reduce(0) { $0 + $1.price },
                                   lowest: cheapest.price, highest: dearest.price,

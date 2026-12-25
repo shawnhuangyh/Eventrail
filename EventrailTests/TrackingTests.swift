@@ -185,11 +185,11 @@ struct TrackingTests {
         #expect(try JSONDecoder().decode(LotteryEntry.self, from: Data("{}".utf8)).applications == 1)
     }
 
-    /// The two last rounds of a sale are first come, first served; the three
-    /// lotteries, an entry with no round and a round a later build names are
+    /// The two last rounds of a sale, and a ticket bought second-hand, are
+    /// first come, first served; the three lotteries, an entry with no round and a round a later build names are
     /// not.
     @Test func firstComeRoundsAreTheOnesSoldOverTheCounter() {
-        #expect(LotteryRound.allCases.filter(\.isFirstCome) == [.generalSale, .restrictedView])
+        #expect(LotteryRound.allCases.filter(\.isFirstCome) == [.generalSale, .restrictedView, .resale])
         #expect(LotteryEntry(round: "一般発売").isFirstCome)
         #expect(LotteryEntry(round: "見切れ席").isFirstCome)
         #expect(!LotteryEntry(round: "プレイガイド二次先行").isFirstCome)
@@ -679,38 +679,38 @@ struct SaleRoundTests {
     private let fc = SaleRound(name: "FC先行", isFirstCome: false)
     private let onTheDay = SaleRound(name: "当日券", isFirstCome: true)
 
-    /// A library that never changed its rounds holds none, which is the five;
-    /// a round named twice is kept once, and one of the five as it says
+    /// A library that never changed its rounds holds none, which is the six;
+    /// a round named twice is kept once, and one of the six as it says
     /// itself, whatever the list says of it.
     @Test func theRoundsAreMadeWhole() {
         #expect(SaleRounds.whole([]) == SaleRounds.builtIn)
         let kept = [fc, SaleRound(name: "最速先行抽選", isFirstCome: true), fc, onTheDay]
         #expect(SaleRounds.whole(kept).map(\.name)
-                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "リセール", "FC先行", "当日券"])
         #expect(SaleRounds.whole(kept)[0].isFirstCome == false)
         let missingTheMiddle = [SaleRound(.earliest), fc, SaleRound(.restrictedView)]
         #expect(SaleRounds.whole(missingTheMiddle).map(\.name)
-                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行"])
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "リセール", "FC先行"])
     }
 
-    /// The five come first in their own order, then the reader's own in the
+    /// The six come first in their own order, then the reader's own in the
     /// order the list puts them (Shawn) — a list an earlier build kept, with
-    /// the reader's own among the five, too — and moving one of the reader's
+    /// the reader's own among the six, too — and moving one of the reader's
     /// own moves only them.
-    @Test func theReadersOwnComeAfterTheFive() {
+    @Test func theReadersOwnComeAfterTheSix() {
         let shuffled = [SaleRound(.restrictedView), fc, SaleRound(.earliest), SaleRound(.generalSale),
                         onTheDay, SaleRound(.second), SaleRound(.first)]
         #expect(SaleRounds.whole(shuffled).map(\.name)
-                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "リセール", "FC先行", "当日券"])
 
         let store = EventStore(database: LibraryDatabase(at: .memory, syncing: false), libraryFile: nil,
                                calendar: nil, venues: nil, pageReads: nil, editHistories: nil, readCopies: nil)
         store.setSaleRounds([fc] + SaleRounds.builtIn + [onTheDay])
         #expect(store.saleRounds.map(\.name)
-                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "FC先行", "当日券"])
+                == ["最速先行抽選", "プレイガイド先行", "プレイガイド二次先行", "一般発売", "見切れ席", "リセール", "FC先行", "当日券"])
         store.setSaleRounds(SaleRounds.builtIn + [onTheDay, fc])
         #expect(store.saleRounds.suffix(2).map(\.name) == ["当日券", "FC先行"])
-        #expect(Array(store.saleRounds.prefix(5)) == SaleRounds.builtIn)
+        #expect(Array(store.saleRounds.prefix(6)) == SaleRounds.builtIn)
     }
 
     /// A round falls where the list puts it — the reader's own after the
@@ -718,9 +718,9 @@ struct SaleRoundTests {
     @Test func aRoundFallsWhereTheListPutsIt() {
         let order = SaleRounds.whole([fc] + SaleRounds.builtIn).map(\.name)
         #expect(SaleRounds.order(of: "最速先行抽選", in: order) == 0)
-        #expect(SaleRounds.order(of: "FC先行", in: order) == 5)
+        #expect(SaleRounds.order(of: "FC先行", in: order) == 6)
         #expect(SaleRounds.order(of: "", in: order) == order.count)
-        #expect(SaleRounds.order(of: "リセール", in: order) == order.count)
+        #expect(SaleRounds.order(of: "トレード", in: order) == order.count)
     }
 
     /// The rule is written on the entry as the round is chosen, and read from
@@ -743,6 +743,22 @@ struct SaleRoundTests {
         #expect(entry.isFirstCome)
     }
 
+    /// A ticket bought second-hand is got by being written down, and says so
+    /// on the entry, for a build from before リセール was built in. A round
+    /// the reader named that and drew by lottery stays a lottery.
+    @Test func aTicketBoughtSecondHandIsNoLottery() {
+        var entry = LotteryEntry(choices: [LotteryChoice()])
+        entry.choose(SaleRound(.resale))
+        #expect(entry.firstCome == true)
+        #expect(entry.isResale)
+        #expect(entry.isWon)
+        #expect(!entry.isLottery)
+        let drawn = LotteryEntry(round: "リセール")
+        #expect(drawn.isLottery)
+        #expect(!drawn.isResale)
+        #expect(!LotteryEntry(round: "一般発売").isResale)
+    }
+
     /// Written only where it says something, so a round from before it is
     /// the same text, and read back as it went in.
     @Test func theRuleRidesInTheRoundsText() throws {
@@ -755,7 +771,7 @@ struct SaleRoundTests {
         #expect(try #require(LotteryEntry.entry(inRow: text)) == got)
     }
 
-    /// A name already there — one of the reader's, or one of the five as the
+    /// A name already there — one of the reader's, or one of the six as the
     /// site prints it or as the reader reads it — is taken, width and case
     /// folded.
     @Test func aNameAlreadyThereIsTaken() {

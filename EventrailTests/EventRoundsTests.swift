@@ -25,7 +25,7 @@ struct EventRoundsTests {
     /// — one the list no longer holds left out — or the whole list where it
     /// names none.
     @Test func anEventsChipsAreTheRoundsItNames() {
-        let own = Tracking(saleOrder: ["FC先行", "最速先行抽選", "リセール"])
+        let own = Tracking(saleOrder: ["FC先行", "最速先行抽選", "トレード"])
         #expect(own.saleRounds(from: catalog).map(\.name) == ["FC先行", "最速先行抽選"])
         #expect(Tracking().saleRounds(from: catalog) == catalog)
     }

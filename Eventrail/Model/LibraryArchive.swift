@@ -97,7 +97,7 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
     var followingReads: [Event.ID: Stamped<FollowingRead>]?
     var recentSearches: Stamped<[String]> = Stamped([], at: .distantPast)
     /// The rounds a sale runs through as the reader keeps them, their own
-    /// among the five (``SaleRounds``). Optional for the reason
+    /// among the six (``SaleRounds``). Optional for the reason
     /// ``eventernoteAccount`` is.
     var saleRounds: Stamped<[SaleRound]>?
     /// Who is in each group the reader has said so of (``PerformerGroup``).

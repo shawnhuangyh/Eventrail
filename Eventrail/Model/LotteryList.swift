@@ -163,8 +163,7 @@ nonisolated extension Tracking {
     var clearingSeatAndCost: Tracking {
         var record = self
         record.seat = ""
-        record.cost = nil
-        record.currency = ""
+        record.price = nil
         return record
     }
 }

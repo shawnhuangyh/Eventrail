@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import Synchronization
 
-/// How the five rounds a sale runs (``LotteryRound``) and the three seat
+/// How the six rounds a sale runs (``LotteryRound``) and the three seat
 /// classes (``SeatClass``) are named on screen: as the ticket and the
 /// promoter's notice print them — 最速先行抽選, プレイガイド先行, S席, 一般席 —
 /// in every language but English (Shawn: a Chinese reader reads the

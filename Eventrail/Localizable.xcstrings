@@ -4,6 +4,35 @@
     "%@" : {
       "shouldTranslate" : false
     },
+    "%@ for each of %lld shows" : {
+      "comment" : "Under what a ticket round for several shows cost: one show's even share of it, and how many shows there are.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ for each of %2$lld shows"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld公演で均等割り、1公演あたり%1$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平摊到 %2$lld 场，每场 %1$@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平攤到 %2$lld 場，每場 %1$@"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "ja" : {
@@ -5372,6 +5401,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "備份已恢復"
+          }
+        }
+      }
+    },
+    "Below the Price" : {
+      "comment" : "VoiceOver: a switch saying a second-hand ticket was bought for less than its price.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定価より安い"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低于票价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低於票價"
           }
         }
       }
@@ -12358,6 +12410,29 @@
         }
       }
     },
+    "Lottery Cost" : {
+      "comment" : "A field on a ticket round's page: what applying in that lottery cost, such as the CDs the application slips came in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選にかかった費用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选成本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選成本"
+          }
+        }
+      }
+    },
     "Lottery Entries" : {
       "localizations" : {
         "ja" : {
@@ -19327,6 +19402,52 @@
         }
       }
     },
+    "Resale" : {
+      "comment" : "How a ticket was got, listed beside the rounds of its sale: bought second-hand, リセール.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リセール"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二手票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二手票"
+          }
+        }
+      }
+    },
+    "Resale Markup" : {
+      "comment" : "A field on the page of a ticket bought second-hand: what it cost over the price it prints, or under it where negative.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リセール差額"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二手加价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二手加價"
+          }
+        }
+      }
+    },
     "Reset" : {
       "localizations" : {
         "ja" : {
@@ -20510,6 +20631,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "二輪抽選"
+          }
+        }
+      }
+    },
+    "Second-Hand" : {
+      "comment" : "Beside Resale in the list of ticket rounds, where the others say Lottery or First Come: how the ticket is got.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二次流通"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二手"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "二手"
           }
         }
       }

@@ -29,8 +29,10 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// Whether a round the reader named themselves sells first come, first
     /// served (``SaleRound/isFirstCome``), written as the round is chosen so
     /// the entry says it wherever it is read — the Passport's figures
-    /// included — whatever the reader's list of rounds says later. Nil for
-    /// one of the five, which says it itself, and for a lottery.
+    /// included — whatever the reader's list of rounds says later. Written
+    /// for リセール too, which a build from before it takes for one of the
+    /// reader's own. Nil for the other built-in rounds, which say it
+    /// themselves, and for a lottery.
     var firstCome: Bool?
     /// How many times the reader applied in this round — one for every 申込券
     /// or serial code they put in — up to ``mostApplications``. Zero is "not
@@ -111,6 +113,15 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     var cost: String?
     /// ISO 4217, beside ``cost``.
     var currency: String?
+    /// What applying in the round cost, all told — the CDs and Blu-rays the
+    /// 申込券 came in, an entry's fee — whichever of its shows and groups they
+    /// went in for, won or lost. Read through ``extraCost``, and shared evenly
+    /// among its shows (``extraCostPerShow``).
+    var lotteryCost: Money?
+    /// What a ticket bought second-hand was over the price it prints —
+    /// negative for one that went under it — asked of a round that is
+    /// ``isResale`` alone. Read and shared as ``lotteryCost`` is.
+    var markup: Money?
     /// The event this copy of the round is read on, where it was read from
     /// the store (``LibraryDatabase/tracking(of:rows:plan:shared:on:)``):
     /// whose draw of a round for several shows it reads (``draws``). No
@@ -177,15 +188,25 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     static let mostApplications = 9999
 
     /// Whether the round sells first come, first served rather than by
-    /// lottery — as one of the five says it (``LotteryRound/isFirstCome``),
-    /// else as the entry was written (``firstCome``).
-    var isFirstCome: Bool { LotteryRound(rawValue: round)?.isFirstCome ?? (firstCome == true) }
+    /// lottery — as a built-in round says it (``LotteryRound/isFirstCome``),
+    /// else as the entry was written (``firstCome``): so a round the reader
+    /// named リセール and drew by lottery, before that was built in, stays one.
+    var isFirstCome: Bool {
+        guard let round = LotteryRound(rawValue: round), round != .resale else { return firstCome == true }
+        return round.isFirstCome
+    }
+
+    /// Whether the ticket was bought second-hand (``LotteryRound/resale``),
+    /// which alone can cost more or less than its price
+    /// (``markup``).
+    var isResale: Bool { round == LotteryRound.resale.rawValue && isFirstCome }
 
     /// The entry in `round`, with that round's rule written on it where the
     /// reader named the round (``firstCome``).
     mutating func choose(_ round: SaleRound) {
         self.round = round.name
-        firstCome = !round.isBuiltIn && round.isFirstCome ? true : nil
+        let saysItself = round.isBuiltIn && round.name != LotteryRound.resale.rawValue
+        firstCome = !saysItself && round.isFirstCome ? true : nil
     }
 
     /// How it went: as the reader gave it for a lottery, and got — with its
@@ -548,6 +569,9 @@ nonisolated enum LotteryRound: String, CaseIterable, Identifiable {
     /// The seats the stage or the rig hides part of, released last, first
     /// come, first served.
     case restrictedView = "見切れ席"
+    /// No round of the sale's own: a ticket bought from somebody who had one,
+    /// on an official リセール or second-hand (Shawn).
+    case resale = "リセール"
 
     var id: String { rawValue }
 
@@ -569,6 +593,8 @@ nonisolated enum LotteryRound: String, CaseIterable, Identifiable {
                                   comment: "A ticket sale round: the general sale, first come first served, 一般発売.")
         case .restrictedView: String(localized: "Restricted-View Sale",
                                      comment: "A ticket sale round: seats with part of the stage hidden, sold last, first come first served, 見切れ席.")
+        case .resale: String(localized: "Resale",
+                             comment: "How a ticket was got, listed beside the rounds of its sale: bought second-hand, リセール.")
         }
     }
 
@@ -576,7 +602,7 @@ nonisolated enum LotteryRound: String, CaseIterable, Identifiable {
     var isFirstCome: Bool {
         switch self {
         case .earliest, .first, .second: false
-        case .generalSale, .restrictedView: true
+        case .generalSale, .restrictedView, .resale: true
         }
     }
 
@@ -652,7 +678,7 @@ nonisolated extension Tracking {
     }
 
     /// Every entry in the order the sale runs its rounds — 最速先行抽選,
-    /// プレイガイド先行, プレイガイド二次先行, 一般発売, 見切れ席, with the
+    /// プレイガイド先行, プレイガイド二次先行, 一般発売, 見切れ席, リセール, with the
     /// reader's own among them (``LotteryRound/order(of:)``) — whatever order
     /// they were added in. An entry with no round, or one the library's list
     /// doesn't hold, comes after them, and
@@ -841,7 +867,7 @@ nonisolated extension Tracking {
 nonisolated extension LotteryEntry: Codable {
     private enum CodingKeys: String, CodingKey {
         case id, round, firstCome, applications, codes, day, minute, opens, deadline, link, payment, pickup, choices,
-             result, wonChoice, shows, cost, currency
+             result, wonChoice, shows, cost, currency, lotteryCost, markup
         case groups = "draws"
     }
 
@@ -870,6 +896,8 @@ nonisolated extension LotteryEntry: Codable {
         shows = (try? record.decodeIfPresent([String].self, forKey: .shows)) ?? []
         cost = try? record.decodeIfPresent(String.self, forKey: .cost)
         currency = try? record.decodeIfPresent(String.self, forKey: .currency)
+        lotteryCost = (try? record.decodeIfPresent(Money.self, forKey: .lotteryCost)) ?? nil
+        markup = (try? record.decodeIfPresent(Money.self, forKey: .markup)) ?? nil
         // The groups; a round for several shows written by a build from before
         // them has one result, drawn apart here.
         groups = ((try? record.decodeIfPresent([LotteryGroup].self, forKey: .groups)) ?? [])
@@ -922,6 +950,8 @@ nonisolated extension LotteryEntry: Codable {
         if !groups.isEmpty { try record.encode(groups, forKey: .groups) }
         try record.encodeIfPresent(cost, forKey: .cost)
         try record.encodeIfPresent(currency, forKey: .currency)
+        try record.encodeIfPresent(lotteryCost, forKey: .lotteryCost)
+        try record.encodeIfPresent(markup, forKey: .markup)
     }
 }
 

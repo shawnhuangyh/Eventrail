@@ -30,14 +30,6 @@ struct TicketDetailsView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
-    /// What a cost typed on a ticket with none starts in, and what the hint
-    /// under the field converts into — see ``Currencies/storageKey``.
-    @AppStorage(Currencies.storageKey) private var defaultCurrency = Currencies.yen
-    /// A currency picked before any amount was typed, for the event's own
-    /// cost or a pass's. Held here rather than written down: a currency is
-    /// half of the answer "what it cost", and without the amount it says
-    /// nothing — see ``Tracking/currency``.
-    @State private var pendingCurrencies: [CostTarget: String] = [:]
     /// A pass whose card was swiped away, asked about first: it goes from
     /// every show it is for.
     @State private var deletingPass: LotteryEntry?
@@ -597,8 +589,7 @@ struct TicketDetailsView: View {
             if let pass = record.passHeld {
                 record = record.updatingLottery(pass.id) { $0.price = price }
             } else {
-                record.cost = price.amount
-                record.currency = price.currency
+                record.price = price
             }
         }
         withAnimation(.snappy) { draft = record }
@@ -623,158 +614,27 @@ struct TicketDetailsView: View {
         return targets
     }
 
-    /// What the ticket cost, and in what: the amount typed, the currency's
-    /// symbol before it and the currency chosen from a menu after it, and —
-    /// where that is not the reader's default — about what it comes to there.
-    /// A pass's is titled so, and names its shows.
-    private func costSection(_ target: CostTarget) -> some View {
-        let currency = fieldCurrency(target)
-        return Group {
-            switch target {
-            case .own:
-                TicketForm.section("Cost") { costField(target, currency: currency) }
-            case .pass(let id):
-                TicketForm.section("Pass Cost") {
-                    if let pass = draft.draws.first(where: { $0.id == id }) {
-                        Text(verbatim: PassShows.summary(of: PassShows.events(of: pass, from: event, in: store)))
-                            .scalingFont(size: 13, weight: .medium)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                } content: {
-                    costField(target, currency: currency)
-                }
-            }
-        }
-        .task(id: needsRates(target)) {
-            if needsRates(target) { await ExchangeRates.shared.refreshIfStale() }
-        }
-    }
-
+    /// What the ticket cost: the price it prints, and that alone (Shawn) —
+    /// what a round cost beside it is asked on the round's page
+    /// (``LotteryEntryView``). A pass's is titled so, and names its shows.
     @ViewBuilder
-    private func costField(_ target: CostTarget, currency: String) -> some View {
-        TicketForm.field(trailingInset: 6) {
-            Text(verbatim: Currencies.symbol(of: currency))
-                .scalingFont(size: 16, weight: .medium)
-                .foregroundStyle(.tertiary)
-                .fixedSize()
-                .frame(minWidth: 20)
-                .accessibilityHidden(true)
-        } content: {
-            TextField("Cost", value: cost(target), format: .money(in: currency),
-                      prompt: Text(verbatim: "0"))
-                .keyboardType(Currencies.fractionDigits(of: currency) > 0 ? .decimalPad : .numberPad)
-                .monospacedDigit()
-                // A new field for a new currency, so the amount is
-                // written again with that currency's decimals.
-                .id(currency)
-            currencyMenu(target, selected: currency)
-        }
-        if let conversion = conversion(target) {
-            Text(verbatim: conversion)
-                .scalingFont(size: 13)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
-        }
-    }
-
-    /// What is written for `target`: the event's own cost, or a pass's.
-    private func price(_ target: CostTarget) -> Money? {
-        switch target {
-        case .own: draft.price
-        case .pass(let id): draft.draws.first { $0.id == id }?.price
-        }
-    }
-
-    /// Writes `price` for `target`.
-    private func setPrice(_ price: Money?, for target: CostTarget) {
+    private func costSection(_ target: CostTarget) -> some View {
+        let venueCurrency = Currencies.atVenue(of: event)
         switch target {
         case .own:
-            var record = draft
-            record.cost = price?.amount
-            record.currency = price?.currency ?? ""
-            draft = record
+            MoneySection(title: "Cost", amount: $draft.price, venueCurrency: venueCurrency)
         case .pass(let id):
-            draft = draft.updatingLottery(id) { $0.price = price }
+            let pass = draft.draws.first { $0.id == id }
+            MoneySection(
+                title: "Pass Cost",
+                showNames: pass.map { PassShows.summary(of: PassShows.events(of: $0, from: event, in: store)) },
+                amount: Binding {
+                    draft.draws.first { $0.id == id }?.price
+                } set: { price in
+                    draft = draft.updatingLottery(id) { $0.price = price }
+                },
+                venueCurrency: venueCurrency)
         }
-    }
-
-    /// The currency the field is in: the cost's own once one is written, and
-    /// otherwise the one picked for it or the reader's default.
-    private func fieldCurrency(_ target: CostTarget) -> String {
-        price(target)?.currency ?? pendingCurrencies[target] ?? defaultCurrency
-    }
-
-    /// The amount, written down with the currency the field shows — and an
-    /// amount taken away takes its currency with it, since the two are one
-    /// answer. The field stays in that currency for the next one typed.
-    private func cost(_ target: CostTarget) -> Binding<Decimal?> {
-        Binding(
-            get: { price(target)?.amount },
-            set: { amount in
-                let currency = fieldCurrency(target)
-                if amount == nil { pendingCurrencies[target] = currency }
-                setPrice(amount.map { Money(amount: $0, currency: currency) }, for: target)
-            }
-        )
-    }
-
-    /// The currency chosen from the menu: written beside an amount already
-    /// there — the reader correcting what it was paid in, so the amount is
-    /// kept rather than converted — or held for the one still to be typed.
-    private func currency(_ target: CostTarget) -> Binding<String> {
-        Binding(
-            get: { fieldCurrency(target) },
-            set: { code in
-                if let price = price(target) {
-                    setPrice(Money(amount: price.amount, currency: code), for: target)
-                } else {
-                    pendingCurrencies[target] = code
-                }
-            }
-        )
-    }
-
-    /// The menu after the amount, drawn as a stepper is — a control inside
-    /// the field. The reader's default and the currency of the hall's country
-    /// first, each saying which it is — see ``CurrencyChoices``.
-    private func currencyMenu(_ target: CostTarget, selected: String) -> some View {
-        Menu {
-            CurrencyChoices(selection: currency(target), defaultCurrency: defaultCurrency,
-                            venue: Currencies.atVenue(of: event))
-        } label: {
-            HStack(spacing: 4) {
-                Text(verbatim: selected)
-                    .font(.system(size: 14, weight: .semibold))
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: 10, weight: .bold))
-            }
-            .foregroundStyle(Color.brandTint)
-            .padding(.leading, 12)
-            .padding(.trailing, 8)
-            .frame(height: 34)
-            .background(TicketForm.controlFill, in: .rect(cornerRadius: 10, style: .continuous))
-            .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Currency"))
-        .accessibilityValue(Text(verbatim: Currencies.name(of: selected)))
-        .sensoryFeedback(.selection, trigger: selected)
-    }
-
-    /// About what the cost comes to in the reader's default currency, where it
-    /// was paid in another and the rates are in.
-    private func conversion(_ target: CostTarget) -> String? {
-        guard let price = price(target), price.currency != defaultCurrency,
-              let converted = price.converted(to: defaultCurrency, at: ExchangeRates.shared.rates)
-        else { return nil }
-        return "≈ " + Currencies.format(whole: converted, in: defaultCurrency)
-    }
-
-    private func needsRates(_ target: CostTarget) -> Bool {
-        guard let price = price(target) else { return false }
-        return price.currency != defaultCurrency
     }
 
     /// The one answer that is not a line at all, so it is given room to grow.

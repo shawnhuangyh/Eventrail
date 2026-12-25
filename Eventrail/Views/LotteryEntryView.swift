@@ -22,6 +22,11 @@ import SwiftUI
 /// on sale. Without that moment it is a seat got, as it always was; with it,
 /// a plan, asked how it went once it is on sale (``LotteryEntry/outcome``).
 ///
+/// **What the round cost beside its ticket's price is asked here** and not on
+/// Ticket Details (Shawn): what applying in a lottery cost, won or lost, and
+/// what a ticket bought second-hand was over its price, shared evenly among
+/// the round's shows (``LotteryEntry/extraCost``).
+///
 /// Answered the way the sheet answers — chips for a choice, a stepper for a
 /// count — but onto the page's own copy of the entry, which only the
 /// checkmark hands back to the sheet's copy of the record; the sheet's own
@@ -181,6 +186,7 @@ struct LotteryEntryView: View {
                     if asksPage(entry) { Apart { pageSection(entry) } }
                     Apart { momentSection(.results, of: entry) }
                 }
+                if !entry.isFirstCome || entry.isResale { Apart { costSection(entry) } }
                 if entry.groups.isEmpty {
                     drawSections(entry)
                     // Seats got first come are one round's however many kinds
@@ -1012,6 +1018,26 @@ struct LotteryEntryView: View {
                     Text(verbatim: foundPages.map(\.absoluteString).joined(separator: "\n"))
                 }
             }
+        }
+    }
+
+    // MARK: - What it cost
+
+    /// What applying in the round cost, all told, or what a ticket bought
+    /// second-hand was over its price: the whole round's, with one show's
+    /// share under it where it is for several. The price itself is the
+    /// ticket's, on Ticket Details.
+    @ViewBuilder
+    private func costSection(_ entry: LotteryEntry) -> some View {
+        let venueCurrency = Currencies.atVenue(of: event)
+        if entry.isResale {
+            MoneySection(title: "Resale Markup", amount: Binding { draft.markup } set: { cost in
+                change { $0.markup = cost }
+            }, isSigned: true, shareCount: entry.shows.count, venueCurrency: venueCurrency)
+        } else {
+            MoneySection(title: "Lottery Cost", amount: Binding { draft.lotteryCost } set: { cost in
+                change { $0.lotteryCost = cost }
+            }, shareCount: entry.shows.count, venueCurrency: venueCurrency)
         }
     }
 

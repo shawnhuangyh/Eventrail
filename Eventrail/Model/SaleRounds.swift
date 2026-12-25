@@ -1,12 +1,12 @@
 import Foundation
 import Synchronization
 
-/// A round of a ticket sale as the reader keeps it: one of the five
+/// A round of a ticket sale as the reader keeps it: one of the six
 /// ``LotteryRound`` names, or one the reader named themselves — FC先行,
 /// オフィシャル先行, 当日券 — with whether it is drawn or sold first come
 /// (Shawn).
 ///
-/// The reader's own rounds are kept in the library, after the five in the
+/// The reader's own rounds are kept in the library, after the six in the
 /// order the reader puts them (``SaleRounds``, ``EventStore/saleRounds``),
 /// so every event offers them as chips. **The rule is written on the entry
 /// too** (``LotteryEntry/firstCome``), as the round is chosen: what the
@@ -14,10 +14,10 @@ import Synchronization
 /// another device may not have yet or the reader may since have changed.
 nonisolated struct SaleRound: Codable, Hashable, Identifiable, Sendable {
     /// As the round is written on an entry (``LotteryEntry/round``): one of
-    /// the five as the site prints it, or the reader's own as they typed it.
+    /// the six as the site prints it, or the reader's own as they typed it.
     var name: String
     /// Whether it sells first come, first served rather than by lottery. One
-    /// of the five says it itself (``LotteryRound/isFirstCome``).
+    /// of the six says it itself (``LotteryRound/isFirstCome``).
     var isFirstCome: Bool
 
     var id: String { name }
@@ -31,10 +31,10 @@ nonisolated struct SaleRound: Codable, Hashable, Identifiable, Sendable {
         self.init(name: round.rawValue, isFirstCome: round.isFirstCome)
     }
 
-    /// Whether it is one of the five rather than one the reader named.
+    /// Whether it is one of the six rather than one the reader named.
     var isBuiltIn: Bool { LotteryRound(rawValue: name) != nil }
 
-    /// As the reader reads it: one of the five in their language, their own
+    /// As the reader reads it: one of the six in their language, their own
     /// as they typed it.
     var label: String { LotteryRound.label(of: name) }
 
@@ -66,7 +66,7 @@ nonisolated struct SaleRound: Codable, Hashable, Identifiable, Sendable {
     }
 }
 
-/// The rounds a sale runs through, in the order they are listed: the five
+/// The rounds a sale runs through, in the order they are listed: the six
 /// (``LotteryRound``) in the order a sale runs them, then the reader's own
 /// in the order they put them (Shawn), as Settings › Ticket Rounds keeps
 /// them (``EventStore/saleRounds``).
@@ -77,14 +77,14 @@ nonisolated struct SaleRound: Codable, Hashable, Identifiable, Sendable {
 /// store as it reads the library, since everything that orders rounds is
 /// `nonisolated` and handed records, not the store.
 nonisolated enum SaleRounds {
-    /// The five, in the order a sale runs them.
+    /// The six, in the order a sale runs them.
     static let builtIn: [SaleRound] = LotteryRound.allCases.map(SaleRound.init)
 
-    /// The rounds as kept, made whole: **the five, as they say themselves
+    /// The rounds as kept, made whole: **the six, as they say themselves
     /// and in their own order, then the reader's own** (Shawn), each name
     /// once, in the order the list puts them — so an empty list, as a
-    /// library that never changed it holds, is the five. A list an earlier
-    /// build kept, with the reader's own among the five, reads so too, the
+    /// library that never changed it holds, is the six. A list an earlier
+    /// build kept, with the reader's own among the six, reads so too, the
     /// reader's own in the order they stood.
     static func whole(_ kept: [SaleRound]) -> [SaleRound] {
         var seen = Set<String>()
@@ -100,7 +100,7 @@ nonisolated enum SaleRounds {
     }
 
     /// The names in the order the library keeps, for everything that orders
-    /// rounds (``LotteryRound/order(of:)``): the five until the store reads
+    /// rounds (``LotteryRound/order(of:)``): the six until the store reads
     /// the library.
     static var inForce: [String] {
         get { held.withLock { $0 } }
@@ -117,7 +117,7 @@ nonisolated enum SaleRounds {
     }
 
     /// The round of `rounds` that `name` names: by its name, or for one of
-    /// the five as the reader reads it, width and case folded.
+    /// the six as the reader reads it, width and case folded.
     static func round(named name: String, among rounds: [SaleRound]) -> SaleRound? {
         let folded = fold(name)
         return rounds.first { fold($0.name) == folded || $0.isBuiltIn && fold($0.label) == folded }
@@ -138,7 +138,7 @@ nonisolated enum SaleRounds {
     }
 
     /// The list a column holds: nothing where it holds none, or none this
-    /// build can read — which reads as the five.
+    /// build can read — which reads as the six.
     static func rounds(inText text: String) -> [SaleRound] {
         guard !text.isEmpty else { return [] }
         return (try? JSONDecoder().decode([SaleRound].self, from: Data(text.utf8))) ?? []

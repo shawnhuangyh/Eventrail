@@ -294,9 +294,15 @@ nonisolated struct Tracking: Hashable, Codable {
     /// What the ticket cost and what in, or nil where nothing is written.
     ///
     /// The one place an empty ``currency`` is read as yen: everything that
-    /// reads a cost back reads it through here.
+    /// reads a cost back reads it through here. What the ticket prints, and
+    /// that alone: what its rounds cost beside it is theirs to say
+    /// (``LotteryEntry/extraCost``).
     var price: Money? {
-        cost.map { Money(amount: $0, currency: currency.isEmpty ? Currencies.yen : currency) }
+        get { cost.map { Money(amount: $0, currency: currency.isEmpty ? Currencies.yen : currency) } }
+        set {
+            cost = newValue?.amount
+            currency = newValue?.currency ?? ""
+        }
     }
 }
 

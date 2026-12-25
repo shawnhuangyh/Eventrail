@@ -360,7 +360,7 @@ nonisolated final class LibrarySettings {
     var profileName: String?
     var profileAvatarURL: URL?
     /// The rounds a sale runs through as the reader keeps them, their own
-    /// among the five (``SaleRounds``): JSON, empty for the five alone. One
+    /// among the six (``SaleRounds``): JSON, empty for the six alone. One
     /// answer, dated as a whole as the searches are.
     var saleRounds: String = ""
     var saleRoundsChanged: Date = Date.distantPast

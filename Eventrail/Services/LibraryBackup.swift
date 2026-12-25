@@ -136,7 +136,11 @@ nonisolated struct LibraryBackup: Sendable {
     /// 23: a round is applied for in groups, each with its own show or pass,
     /// choices, result and payment (``LotteryEntry/groups``). A build that has
     /// never heard of them would read one result for them all.
-    static let currentFormat: UInt8 = 23
+    ///
+    /// 24: a round carries what it cost beside its ticket's price — applying
+    /// in it, or a second-hand ticket's markup (``LotteryEntry/extraCost``).
+    /// A build that has never heard of them would drop them.
+    static let currentFormat: UInt8 = 24
 
     var app: String
     var created: Date

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings › Ticket Rounds: the rounds a sale may run, in two lists
-/// (Shawn) — Built-In, the five (``LotteryRound``) in the order a sale runs
+/// (Shawn) — Built-In, the six (``LotteryRound``) in the order a sale runs
 /// them, and Custom, the reader's own (FC先行, オフィシャル先行, 当日券)
 /// after them in the order they were added, each drawn by lottery or sold
 /// first come (``SaleRound``, ``EventStore/saleRounds``).
@@ -12,7 +12,7 @@ import SwiftUI
 /// nothing here is moved. The reader's own are added with + (or from
 /// Other… on a round's page), and taken out by a swipe or Edit's red minus —
 /// which leaves every round already written in them as it was, with its
-/// name and rule (``LotteryEntry/firstCome``). **The five are never taken
+/// name and rule (``LotteryEntry/firstCome``). **The six are never taken
 /// out** (``SaleRounds/whole(_:)``). Edit stands only while there is one of
 /// the reader's own, and Custom only then.
 struct TicketRoundsView: View {
@@ -103,7 +103,8 @@ struct SaleRoundRow: View {
             Text(verbatim: round.label)
                 .scalingFont(size: 15, weight: .medium)
             Spacer(minLength: 8)
-            Text(round.isFirstCome ? "First Come" : "Lottery")
+            Text(round.name == LotteryRound.resale.rawValue ? "Second-Hand"
+                 : round.isFirstCome ? "First Come" : "Lottery")
                 .scalingFont(size: 14)
                 .foregroundStyle(.secondary)
         }

@@ -1624,7 +1624,7 @@ final class EventStore {
     }
 
     /// The rounds a sale runs through as the reader keeps them, in that
-    /// order: the five, then their own (Settings › Ticket Rounds)
+    /// order: the six, then their own (Settings › Ticket Rounds)
     /// (``SaleRounds``), synced with the library.
     var saleRounds: [SaleRound] {
         SaleRounds.whole(settings?.rounds.value ?? [])
@@ -1648,7 +1648,7 @@ final class EventStore {
         save()
     }
 
-    /// Adds a round the reader named at the end of the list, after the five
+    /// Adds a round the reader named at the end of the list, after the six
     /// and their own before it, where Ticket Rounds lets them move it among
     /// their own, and hands it back; nil where the name is
     /// empty or taken (``SaleRounds/isTaken(_:among:)``).
