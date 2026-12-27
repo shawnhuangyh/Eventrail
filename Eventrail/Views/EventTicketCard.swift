@@ -37,14 +37,16 @@ struct EventTicketCard: View {
         let rounds = tracking.lotteriesInOrder
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: Self.title) {
-                let (standing, tint) = standing(tracking)
-                standing
-                    .scalingFont(size: 13, weight: .semibold)
-                    .monospacedDigit()
-                    .foregroundStyle(tint)
+                HStack(spacing: 10) {
+                    let (standing, tint) = standing(tracking)
+                    standing
+                        .scalingFont(size: 13, weight: .semibold)
+                        .monospacedDigit()
+                        .foregroundStyle(tint)
+                    if TicketStubFace.offered(for: tracking) { stubButton }
+                }
             }
             if tracking.hasTicket { held(tracking) }
-            if TicketStubFace.offered(for: tracking) { stubRow(tracking) }
             if rounds.isEmpty {
                 Text("Add a lottery you enter or a ticket you buy, and follow it here to its result.")
                     .scalingFont(size: 13)
@@ -405,36 +407,21 @@ struct EventTicketCard: View {
 
     // MARK: - The ticket stub
 
-    /// Opens ``TicketStubView``: the ticket as a keepsake image, with or
-    /// without a seat written down — saying to mask the seat only where
-    /// there is one. Offered only with a ticket — see
-    /// ``TicketStubFace/offered(for:)``.
-    private func stubRow(_ tracking: Tracking) -> some View {
+    /// Opens ``TicketStubView``: the ticket as a keepsake image to share, so a
+    /// share button in the card's corner rather than a row of its own (Shawn).
+    /// Offered only with a ticket — see ``TicketStubFace/offered(for:)``.
+    private var stubButton: some View {
         Button(action: makeStub) {
-            HStack(spacing: 13) {
-                // The label's own colours, an ink-dark square in either mode.
-                Image(systemName: "ticket")
-                    .font(.system(size: 18))
-                    .foregroundStyle(Color(.systemBackground))
-                    .frame(width: 38, height: 38)
-                    .background(Color(.label), in: .rect(cornerRadius: 11, style: .continuous))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Ticket Stub")
-                        .scalingFont(size: 15, weight: .bold)
-                    Text(tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                         ? "A keepsake image to save or share"
-                         : "A keepsake image to share — mask the seat first")
-                        .scalingFont(size: 12, weight: .medium)
-                        .foregroundStyle(.secondary)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                RowChevron()
-            }
-            .contentShape(.rect)
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Color.brandTint)
+                .frame(width: 30, height: 30)
+                .background(Color.brandTint.opacity(0.12), in: .circle)
+                .widerTapArea()
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Ticket Stub"))
+        .help(Text("Ticket Stub"))
     }
 }
 

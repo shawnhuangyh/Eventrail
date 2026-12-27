@@ -3318,51 +3318,6 @@
         }
       }
     },
-    "A keepsake image to save or share" : {
-      "comment" : "Under Ticket Stub on an event's sheet, where no seat is written down to mask.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存・シェアできる記念画像"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可存储或分享的纪念图片"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可儲存或分享的紀念圖片"
-          }
-        }
-      }
-    },
-    "A keepsake image to share — mask the seat first" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "シェアできる記念画像 — 先に座席を隠しましょう"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可分享的纪念图片——先遮住座位"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可分享的紀念圖片——先遮住座位"
-          }
-        }
-      }
-    },
     "A member billed beside their group counts under the group. Billed without it, they count as themselves." : {
       "comment" : "Under the By Group / By Member switch, with By Group chosen.",
       "localizations" : {
