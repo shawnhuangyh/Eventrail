@@ -25,8 +25,7 @@ struct MeView: View {
     @State private var openEvent: Event?
     /// The to-do whose own sheet is open, from its row on the Tickets card.
     @State private var openTodo: TicketTodoLink?
-    /// The round whose page the ticket sheet is open on, from its row on the
-    /// Tickets card.
+    /// The round whose own page is open, from its row on the Tickets card.
     @State private var editingRound: TicketRound?
     /// Which clock the card's deadlines are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
@@ -93,11 +92,11 @@ struct MeView: View {
             }
             .eventSheet($openEvent)
             .sheet(item: $openTodo) { link in
-                TicketTodoSheet(todo: link.id)
+                TicketTodoSheet(todo: link)
                     .macSheetSize(.form)
             }
             .sheet(item: $editingRound) { round in
-                TicketDetailsView(event: round.event, tracking: store.tracking(for: round.event), opening: round.entry)
+                LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry)
                     .macSheetSize(.form)
             }
             .sheet(isPresented: $isLinking) {
@@ -668,7 +667,7 @@ struct MeView: View {
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, round in
                         TicketCardRow(round: round, clock: timeDisplay, showsDivider: index > 0) {
                             if let todo = round.todo {
-                                openTodo = TicketTodoLink(id: todo.id)
+                                openTodo = TicketTodoLink(todo)
                             } else {
                                 editingRound = round
                             }

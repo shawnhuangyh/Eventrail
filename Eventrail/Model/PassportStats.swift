@@ -135,7 +135,7 @@ nonisolated struct PassportStats {
     ///
     /// A round nobody wrote a result on is counted apart rather than as a
     /// loss: every event here is over, so it is not waiting on anything — the
-    /// ticket sheet says No Result — but nor did anybody say it was lost.
+    /// round's page says No Result — but nor did anybody say it was lost.
     struct LotteryTally: Hashable {
         var won = 0
         var lost = 0

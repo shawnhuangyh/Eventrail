@@ -1044,7 +1044,7 @@ struct EventPassportView: View {
                 .foregroundStyle(.tertiary)
             Text("Nothing to stamp yet")
                 .font(.system(size: 17, weight: .bold))
-            Text("Record your ticket for each event you go to — a lottery won or a seat got — in its Ticket Details. Once its date has passed it is counted here.")
+            Text("Record your ticket for each event you go to — a lottery won or a seat got — on its page. Once its date has passed it is counted here.")
                 .font(.system(size: 13))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -3128,7 +3128,7 @@ private struct SeatStyle {
     /// A style for every class in the slice — the spending card's and the
     /// lottery card's alike, so the two draw a class the same way.
     ///
-    /// The three classes the ticket sheet offers keep one colour each whatever
+    /// The three classes a round's page offers keep one colour each whatever
     /// the year, so an S seat is the same red on every slice. A class the
     /// reader typed is named as typed, badged as ``SeatClass/badge(of:)`` has
     /// it, and given the next of the spare colours: the spending card's

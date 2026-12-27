@@ -134,8 +134,8 @@ nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
         return day.daysAway(from: now) <= 0
     }
 
-    /// The event's page naming this round — what opens the round's own page
-    /// of the ticket sheet, where its result is written down.
+    /// The event's page naming this round — what opens the round's own
+    /// page, where its result is written down.
     var roundLink: URL { RoundLink.url(event: link, entry: entryID) }
 }
 
@@ -171,8 +171,8 @@ nonisolated struct WidgetPayment: Codable, Hashable, Identifiable, Sendable {
     /// Whether it is under ``urgency`` away, or past.
     func isUrgent(asOf now: Date) -> Bool { due.timeIntervalSince(now) < Self.urgency }
 
-    /// The event's page naming this round — what opens the round's own page
-    /// of the ticket sheet, where the payment is marked.
+    /// The event's page naming this round — what opens the round's
+    /// to-do, where the payment is marked.
     var roundLink: URL { RoundLink.url(event: link, entry: entryID) }
 }
 
@@ -305,8 +305,8 @@ nonisolated enum ResultsReminderID {
 
 /// A link to one lottery round: its event's Eventernote page with the round
 /// named in the query. The page alone is how a Live Activity opens the
-/// event's sheet; the round on it opens the ticket sheet on that round's page
-/// instead, as its results-day reminder does.
+/// event's sheet; the round on it opens that round's page, or its to-do
+/// once it is won, instead, as its results-day reminder does.
 nonisolated enum RoundLink {
     private static let name = "round"
 

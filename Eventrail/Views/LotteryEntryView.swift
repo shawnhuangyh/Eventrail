@@ -1,11 +1,20 @@
 import SwiftUI
 
-/// One round of a sale the reader tried for, on a page of its own pushed over
-/// the ticket sheet: which round it was, how many times they applied in it,
-/// when it stops taking applications and on which page it takes them, the day
-/// — and time — its results come out, what they asked for in order of
-/// preference, and how it went — and once it is won, when it is paid by and
-/// its ticket issued from.
+/// One round of a sale the reader tried for, on a sheet of its own: which
+/// round it was, how many times they applied in it, when it stops taking
+/// applications and on which page it takes them, the day — and time — its
+/// results come out, what they asked for in order of preference, and how it
+/// went.
+///
+/// **It ends at the result** (Shawn). What a win brings — when it is paid by,
+/// when its ticket is issued, the seat, the price — is the ticket's, on the
+/// event sheet's Ticket card (``EventTicketCard``) and the sheets behind it
+/// (``TicketTodoSheet``, ``TicketDetailsView``).
+///
+/// **A lottery and a ticket bought are asked apart** (``Offer``): from the
+/// Lotteries card it offers the rounds that are drawn, and from the Ticket
+/// card those sold first come. One round's page either way, since both are
+/// rounds of one sale.
 ///
 /// Those times are wall clocks at the hall, as the
 /// play guide prints them, asked on the hall's clock as every time written
@@ -14,7 +23,7 @@ import SwiftUI
 /// **A round is asked once for what its groups share** — the shows, its codes,
 /// its days, its page — and then group by group, added and taken out as its
 /// choices are (Shawn): DAY1 S席, DAY1 一般席, DAY2 S席, a pass, each with its
-/// own count, choices, result and payment (``LotteryGroup``). A round of one
+/// own count, choices and result (``LotteryGroup``). A round of one
 /// group for one event is asked as that alone, with nothing said of groups.
 ///
 /// A first-come round (一般発売, 見切れ席) is asked less: nothing was applied
@@ -27,16 +36,36 @@ import SwiftUI
 /// what a ticket bought second-hand was over its price, shared evenly among
 /// the round's shows (``LotteryEntry/extraCost``).
 ///
-/// Answered the way the sheet answers — chips for a choice, a stepper for a
-/// count — but onto the page's own copy of the entry, which only the
-/// checkmark hands back to the sheet's copy of the record; the sheet's own
-/// checkmark writes the two down together. Backing out leaves the entry as it
-/// was, and a new one unadded — asking first, wherever that throws something
-/// away: a round is several answers about one application, given together.
+/// Answered onto the page's own copy of the round, which its checkmark writes
+/// down — over the record as it stands then, and only what was changed here
+/// (``Tracking/applying(changesFrom:to:)``). The X leaves the round as it was,
+/// and a new one unadded, asking first wherever that throws something away.
 /// The page its codes are put in from writes as it is answered, the round with
-/// it (``SerialCodesView``).
-/// An entry is taken out by a swipe on its card on the sheet.
+/// it (``SerialCodesView``). Deleted from the foot of the page, asked about
+/// first: that is written at once.
 struct LotteryEntryView: View {
+    /// Which of a sale's rounds the page offers: those drawn, those sold first
+    /// come — or either, for a ticket held with nothing said of how
+    /// (``LotteryEntry/isBareTicket``).
+    enum Offer {
+        case lotteries, sales, either
+
+        /// What the page of a round already written offers: its own kind.
+        init(for entry: LotteryEntry) {
+            self = entry.isBareTicket ? .either : entry.isFirstCome ? .sales : .lotteries
+        }
+
+        /// How a round of the reader's own named here sells; nil where it is
+        /// asked.
+        var isFirstCome: Bool? {
+            switch self {
+            case .lotteries: false
+            case .sales: true
+            case .either: nil
+            }
+        }
+    }
+
     @Environment(\.dismiss) private var dismiss
     @Environment(EventStore.self) private var store
     /// Which day the calendar is open over, if any.
@@ -95,27 +124,57 @@ struct LotteryEntryView: View {
     /// How many of the classes typed before are offered: the ones a reader
     /// goes back to, not every one they ever wrote.
     private static let offeredTypedClasses = 4
-    /// The ticket sheet's copy of the record — see ``TicketDetailsView``.
-    @Binding private var tracking: Tracking
+    /// The record as it stood when the page opened, or was last written down
+    /// from its codes' page, which what is changed here is held against. State
+    /// rather than a `let`, so a page redrawn with a record synced in since
+    /// keeps the one it opened on.
+    @State private var original: Tracking
+    /// The record as it was when the reader was last asked whether to be
+    /// notified of what is on it — see ``askToNotify(about:)``.
+    @State private var asked: Tracking
+    /// The rounds this event's sale runs (``Tracking/saleOrder``), as Edit
+    /// leaves them on this page.
+    @State private var saleOrder: [String]
+    /// The record waiting on whether the seat and the cost go with the ticket
+    /// it no longer holds (``Tracking/leavesSeatOrCostBehind(since:)``).
+    @State private var ticketless: Tracking?
+    @State private var isConfirmingDelete = false
     /// The event the round is for, whose hall's clock the times are asked on.
     private let event: Event
-    /// Writes the round down at once, wherever the sheet's own checkmark
-    /// would, and gives it back as written; the flag says whether the reader
-    /// is leaving for the browser.
-    private let keepRound: (LotteryEntry, Bool) -> LotteryEntry
+    private let offer: Offer
 
-    /// The page for `entry` on `event` — one already in `tracking`, or a new
-    /// one, which the checkmark adds to it.
-    init(entry: LotteryEntry, of event: Event, in tracking: Binding<Tracking>,
-         keep: @escaping (LotteryEntry, Bool) -> LotteryEntry) {
+    /// The page for `entry` on `event`: one already in `tracking` — or a draw
+    /// of one, as Tickets lists them: the page is the whole round's.
+    init(event: Event, tracking: Tracking, entry: LotteryEntry) {
+        let round = tracking.round(holding: entry.id) ?? entry
+        self.init(round, of: event, in: tracking, offering: Offer(for: round))
+    }
+
+    /// The page for a new round on `event`, which the checkmark adds.
+    ///
+    /// A lottery opens with one choice to fill in and nothing chosen: no
+    /// round, no count, no result. A ticket bought opens on the first sale the
+    /// event runs, 一般発売 as a rule, which is what most were bought in.
+    init(event: Event, tracking: Tracking, adding offer: Offer) {
+        var entry = LotteryEntry(applications: 0, choices: [LotteryChoice()])
+        if offer == .sales {
+            entry.choose(tracking.saleRounds(from: SaleRounds.builtIn).first(where: \.isFirstCome)
+                         ?? SaleRound(.generalSale))
+        }
+        self.init(entry, of: event, in: tracking, offering: offer)
+    }
+
+    private init(_ entry: LotteryEntry, of event: Event, in tracking: Tracking, offering offer: Offer) {
         _draft = State(initialValue: entry)
-        wasWritten = tracking.wrappedValue.lotteries.contains { $0.id == entry.id }
+        wasWritten = tracking.lotteries.contains { $0.id == entry.id }
         _page = State(initialValue: entry.link?.absoluteString ?? "")
         _opened = State(initialValue: entry)
         _folded = State(initialValue: entry.groups.count > 1 ? Set(entry.groups.map(\.id)) : [])
+        _original = State(initialValue: tracking)
+        _asked = State(initialValue: tracking)
+        _saleOrder = State(initialValue: tracking.saleOrder)
         self.event = event
-        keepRound = keep
-        _tracking = tracking
+        self.offer = offer
     }
 
     /// 18:00, the hour many notices give (18:00頃), as a time added to a
@@ -123,16 +182,18 @@ struct LotteryEntryView: View {
     /// says.
     private static let usualResultsMinute = 18 * 60
 
-    /// Whether the entry is not in the sheet's copy yet.
+    /// Whether the round is not written down yet.
     private var isNew: Bool {
-        !tracking.lotteries.contains { $0.id == draft.id }
+        !original.lotteries.contains { $0.id == draft.id }
     }
 
-    /// Whether going back would throw away anything given here. A result
+    /// Whether the X would throw away anything given here. A result
     /// picked on a new entry counts, Pending included, though that is what
     /// the entry held already. A new entry left as it opened is let go
     /// without asking: nothing on it would be lost.
-    private var hasChanges: Bool { draft != opened || isPageUnreadable || (isNew && !givenResults.isEmpty) }
+    private var hasChanges: Bool {
+        draft != opened || saleOrder != original.saleOrder || isPageUnreadable || (isNew && !givenResults.isEmpty)
+    }
 
     /// Whether something is written for the round's page that is no web page.
     private var isPageUnreadable: Bool { hasPageText && draft.link == nil }
@@ -145,14 +206,55 @@ struct LotteryEntryView: View {
         draft.change(part, edit)
     }
 
-    /// Puts the entry into the sheet's copy (``Tracking/put(_:on:)``) and goes
-    /// back to the sheet, which reads the ticket's class off the rounds won as
-    /// it saves (``Tracking/settleSeatClass(since:)``). Notifications are asked
-    /// for as the sheet is saved, not here — see ``TicketDetailsView``.
+    /// The record with the round as the page has it, and the ticket's class
+    /// read off the rounds won (``Tracking/settleSeatClass(since:)``).
+    private func settled(_ change: (inout Tracking) -> Void) -> Tracking {
+        var record = original
+        record.saleOrder = saleOrder
+        change(&record)
+        record.settleSeatClass(since: original)
+        return record
+    }
+
+    /// Writes the round down and puts the page away — asking first where the
+    /// ticket went with its result and a seat or a cost is still written for
+    /// it.
     private func save() {
         order()
-        tracking.put(draft, on: event.id)
+        let record = settled { $0.put(draft, on: event.id) }
+        if record.leavesSeatOrCostBehind(since: original) {
+            ticketless = record
+        } else {
+            write(record)
+        }
+    }
+
+    /// `record` laid over the record as it stands now, and the page put away.
+    private func write(_ record: Tracking) {
+        store.setTracking(store.tracking(for: event).applying(changesFrom: original, to: record), for: event)
+        askToNotify(about: record)
         dismiss()
+    }
+
+    /// A results day, an opening or a deadline written down is the moment to
+    /// ask whether the reader wants to hear about it — see
+    /// ``LotteryReminders`` — where `record` says one it didn't when they were
+    /// last asked. On the checkmark rather than as it is picked: a page put
+    /// away with its X undoes it.
+    private func askToNotify(about record: Tracking) {
+        let before = Dictionary(asked.draws.map { ($0.id, $0) }) { first, _ in first }
+        LotteryReminders.shared.askIfNeeded(for: record.draws.filter { entry in
+            before[entry.id].map {
+                $0.day != entry.day || $0.minute != entry.minute || $0.deadline != entry.deadline
+                    || $0.opens != entry.opens || $0.isWon != entry.isWon
+            } ?? true
+        }, of: event)
+        // And a ticket now held for an event ahead, the moment to ask whether
+        // the reader wants to hear when its Live Activity can start.
+        if record.hasTicket, !asked.hasTicket {
+            ActivityReminders.shared.askIfNeeded(for: event, tracking: record)
+        }
+        asked = record
     }
 
     /// Puts the groups in order as the page is left, for the round's cards and
@@ -162,39 +264,34 @@ struct LotteryEntryView: View {
         change { PassShows.order(&$0, from: event, in: store) }
     }
 
-    /// Writes the round down as it stands, ahead of either checkmark — see
-    /// ``SerialCodesView`` — so nothing on this page is left to throw away.
+    /// Writes the round down as it stands, ahead of the checkmark — see
+    /// ``SerialCodesView`` — so nothing of it on this page is left to throw
+    /// away. `isLeaving` where the reader is on their way to the browser: a
+    /// prompt about notifications would come up over that.
     private func keep(_ entry: LotteryEntry, isLeaving: Bool) {
-        let kept = keepRound(entry, isLeaving)
+        var record = original
+        let kept = record.put(entry, on: event.id)
+        store.setTracking(store.tracking(for: event).applying(changesFrom: original, to: record), for: event)
+        if !isLeaving { askToNotify(about: record) }
+        original = record
         draft = kept
         opened = kept
     }
 
     var body: some View {
-        let entry = draft
+        NavigationStack { page(of: draft) }
+            .interactiveDismissDisabled(hasChanges || isFillingCodes)
+            .opensFromOutside()
+    }
+
+    private func page(of entry: LotteryEntry) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Apart { roundSection(entry) }
-                Apart { showsSection(entry) }
-                if entry.isFirstCome {
-                    Apart { momentSection(.onSale, of: entry) }
-                    if asksPage(entry) { Apart { pageSection(entry) } }
-                } else {
-                    if asksCodes(entry) { Apart { codesSection(entry) } }
-                    Apart { momentSection(.opens, of: entry) }
-                    Apart { momentSection(.deadline, of: entry) }
-                    if asksPage(entry) { Apart { pageSection(entry) } }
-                    Apart { momentSection(.results, of: entry) }
-                }
-                if !entry.isFirstCome || entry.isResale { Apart { costSection(entry) } }
-                if entry.groups.isEmpty {
-                    drawSections(entry)
-                    // Seats got first come are one round's however many kinds
-                    // there are.
-                    if !entry.isFirstCome { Apart { addGroupButton } }
-                } else {
-                    Apart { groupsSection(entry) }
-                }
+                // A ticket held with nothing said of how says that first: what
+                // else is asked goes by which it was.
+                if !isUnsaid(entry) { answers(entry) }
+                if !isNew { Apart { deleteButton(entry) } }
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
@@ -216,20 +313,18 @@ struct LotteryEntryView: View {
                       nothingFound: "Try again with a picture that shows the page's QR code clearly.") { links in
             if links.count > 1 { foundPages = links } else { page = links.first?.absoluteString ?? page }
         }
-        .addingSaleRound(isPresented: $isAddingRound) { round in
+        .addingSaleRound(isPresented: $isAddingRound, isFirstCome: offer.isFirstCome) { round in
             change { $0.choose(round) }
             // A round named here is one this event's sale runs.
-            if !tracking.saleOrder.isEmpty, !tracking.saleOrder.contains(round.name) {
-                tracking.saleOrder.append(round.name)
-            }
+            if !saleOrder.isEmpty, !saleOrder.contains(round.name) { saleOrder.append(round.name) }
         }
         .sheet(isPresented: $isEditingRounds) {
-            EventRoundsView(saleOrder: $tracking.saleOrder)
+            EventRoundsView(saleOrder: $saleOrder)
                 .macSheetSize(.form)
         }
         .sheet(isPresented: $isAddingShow) {
             PassShowPicker(event: event, excluding: Set(entry.shows)) { show in
-                // A Following date, held so the sheet's checkmark can add it
+                // A Following date, held so the checkmark can add it
                 // to the library (``EventStore/setTracking(_:for:)``).
                 store.remember([show])
                 addShow(show)
@@ -256,44 +351,147 @@ struct LotteryEntryView: View {
         } message: {
             Text("As the ticket prints it, such as SS席 or 注釈付き指定席.")
         }
-        .navigationTitle("Lottery Entry")
+        .navigationTitle(title(of: entry))
         .navigationBarTitleDisplayMode(.inline)
-        // The system's own back button, and its swipe from the edge, while
-        // going back loses nothing; one that asks first once it would.
-        .navigationBarBackButtonHidden(hasChanges)
+        .padNavigationBarOnMac()
         .toolbar {
-            if hasChanges {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button("Back", systemImage: "chevron.left") { isConfirmingDiscard = true }
-                        .tint(.primary)
-                        // Escape asks too, as the sheet's own X does — save
-                        // while the shows' list or Photos' picker stands over
-                        // the page, which takes it.
-                        .keyboardShortcut(isAddingShow || isEditingRounds || isPickingCode || intake.isPicking
-                                          || intake.source != nil ? nil : .cancelAction)
-                        .confirmationDialog(isNew ? Text("Discard this entry?") : Text("Discard your changes?"),
-                                            isPresented: $isConfirmingDiscard,
-                                            titleVisibility: .visible) {
-                            Button(role: .destructive) {
-                                dismiss()
-                            } label: {
-                                isNew ? Text("Discard Entry") : Text("Discard Changes")
-                            }
-                            Button("Keep Editing", role: .cancel) {}
-                        } message: {
-                            if isNew {
-                                Text("This new entry will not be added.")
-                            } else {
-                                Text("Your changes to this entry will not be saved.")
-                            }
-                        }
+            // Plain beside the checkmark's blue: the X writes nothing.
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel", systemImage: "xmark") {
+                    if hasChanges { isConfirmingDiscard = true } else { dismiss() }
+                }
+                .tint(.primary)
+                // Not while something stands over the page, which takes the key
+                // — or while its codes' page is pushed, whose Escape would put
+                // the whole sheet away.
+                .keyboardShortcut(isCovered ? nil : .cancelAction)
+                // Asked from the button, so the dialog points at what opened it.
+                .confirmationDialog(!isNew ? Text("Discard your changes?") : entry.isFirstCome
+                                        ? Text("Discard this ticket?") : Text("Discard this entry?"),
+                                    isPresented: $isConfirmingDiscard,
+                                    titleVisibility: .visible) {
+                    Button(role: .destructive) {
+                        dismiss()
+                    } label: {
+                        !isNew ? Text("Discard Changes") : entry.isFirstCome
+                            ? Text("Discard Ticket") : Text("Discard Entry")
+                    }
+                    Button("Keep Editing", role: .cancel) {}
+                } message: {
+                    switch (isNew, entry.isFirstCome) {
+                    case (true, false): Text("This new entry will not be added.")
+                    case (true, true): Text("This new ticket will not be added.")
+                    case (false, false): Text("Your changes to this entry will not be saved.")
+                    case (false, true): Text("Your changes to this ticket will not be saved.")
+                    }
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: save)
                     .disabled(isPageUnreadable)
+                    .confirmationDialog("Clear the seat and cost too?",
+                                        isPresented: Binding { ticketless != nil } set: { if !$0 { ticketless = nil } },
+                                        titleVisibility: .visible, presenting: ticketless) { record in
+                        Button("Clear Seat and Cost", role: .destructive) { write(record.clearingSeatAndCost) }
+                        Button("Keep Them") { write(record) }
+                        Button("Keep Editing", role: .cancel) {}
+                    } message: { _ in
+                        Text("You no longer have a ticket for this event, so its seat and cost will not be shown.")
+                    }
             }
         }
+    }
+
+    /// What is asked of the round once it is known which it was.
+    @ViewBuilder
+    private func answers(_ entry: LotteryEntry) -> some View {
+        Apart { showsSection(entry) }
+        if entry.isFirstCome {
+            Apart { momentSection(.onSale, of: entry) }
+            if asksPage(entry) { Apart { pageSection(entry) } }
+        } else {
+            if asksCodes(entry) { Apart { codesSection(entry) } }
+            Apart { momentSection(.opens, of: entry) }
+            Apart { momentSection(.deadline, of: entry) }
+            if asksPage(entry) { Apart { pageSection(entry) } }
+            Apart { momentSection(.results, of: entry) }
+        }
+        if !entry.isFirstCome || entry.isResale { Apart { costSection(entry) } }
+        if entry.groups.isEmpty {
+            drawSections(entry)
+            // Seats got first come are one round's however many kinds
+            // there are.
+            if !entry.isFirstCome { Apart { addGroupButton } }
+        } else {
+            Apart { groupsSection(entry) }
+        }
+    }
+
+    /// Whether this is a ticket held whose round is still to be named. Only on
+    /// a page opened on one: a lottery with nothing on it yet reads the same.
+    private func isUnsaid(_ entry: LotteryEntry) -> Bool { offer == .either && entry.isBareTicket }
+
+    private func title(of entry: LotteryEntry) -> Text {
+        if entry.isFirstCome { return Text("Ticket Purchase") }
+        return isUnsaid(entry) ? Text("Ticket Source") : Text("Lottery Entry")
+    }
+
+    /// Whether a page or a picker of this page's own stands over it.
+    private var isCovered: Bool {
+        isFillingCodes || isAddingShow || isEditingRounds || isPickingCode || isScanningCode
+            || intake.isPicking || intake.source != nil || pickingDay != nil
+    }
+
+    // MARK: - Deleting
+
+    /// Takes the round out, asked about first since it is written at once —
+    /// and, for one of several shows, since it goes from each of them. Where
+    /// the ticket goes with it and a seat or a cost is still written, the same
+    /// question asks after those.
+    private func deleteButton(_ entry: LotteryEntry) -> some View {
+        let record = settled { record in record.lotteries.removeAll { $0.id == entry.id } }
+        return Button(role: .destructive) {
+            isConfirmingDelete = true
+        } label: {
+            Label { deleteLabel(entry) } icon: { Image(systemName: "trash") }
+                .scalingFont(size: 15, weight: .semibold)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 34)
+        }
+        .buttonStyle(.bordered)
+        .tint(.red)
+        .confirmationDialog(entry.isPass ? Text("Delete this pass?") : isLottery(entry)
+                                ? Text("Delete this round?") : Text("Delete this ticket?"),
+                            isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+            if record.leavesSeatOrCostBehind(since: original) {
+                Button("Delete with Seat and Cost", role: .destructive) { write(record.clearingSeatAndCost) }
+                Button("Delete, Keep Seat and Cost", role: .destructive) { write(record) }
+            } else {
+                Button(role: .destructive) { write(record) } label: { deleteLabel(entry) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            if entry.spansShows {
+                Text("It will also be deleted from \(otherShows(of: entry)).")
+            } else {
+                Text("Everything you wrote on this page goes with it.")
+            }
+        }
+    }
+
+    private func deleteLabel(_ entry: LotteryEntry) -> Text {
+        entry.isPass ? Text("Delete Pass") : isLottery(entry) ? Text("Delete Round") : Text("Delete Ticket")
+    }
+
+    /// Whether the page is a lottery's rather than a ticket's — bought, or
+    /// held with nothing said of how.
+    private func isLottery(_ entry: LotteryEntry) -> Bool { !entry.isFirstCome && !isUnsaid(entry) }
+
+    /// The shows the round is for besides this one, as its page names them.
+    private func otherShows(of round: LotteryEntry) -> String {
+        let shows = PassShows.events(of: round, from: event, in: store)
+        return zip(shows, PassShows.names(of: shows)).filter { $0.0.id != event.id }.map(\.1)
+            .joined(separator: " + ")
     }
 
     // MARK: - Groups
@@ -422,8 +620,7 @@ struct LotteryEntryView: View {
     }
 
     /// What is asked of each group of the round — or of the round, where it is
-    /// one: how many times, the choices, how it went, and what a win still
-    /// asks.
+    /// one: how many times, the choices, and how it went.
     @ViewBuilder
     private func drawSections(_ draw: LotteryEntry) -> some View {
         if !draw.isFirstCome { Apart { applicationsSection(draw) } }
@@ -436,12 +633,6 @@ struct LotteryEntryView: View {
         } else if draw.opens != nil {
             Apart { saleResultSection(draw) }
         }
-        // What a win still asks before the ticket is in hand: a first-come
-        // round's seat is a win from the start.
-        if draw.isWon {
-            Apart { momentSection(.payment, of: draw) }
-            Apart { momentSection(.pickup, of: draw) }
-        }
     }
 
     // MARK: - Round
@@ -449,17 +640,19 @@ struct LotteryEntryView: View {
     /// Which round it was: the rounds this event's sale runs, in its order —
     /// as Edit sets them for this event alone (``EventRoundsView``,
     /// ``Tracking/saleOrder``), else as Settings › Ticket Rounds keeps them
-    /// (``EventStore/saleRounds``) — then Other… for one of the reader's own
+    /// (``EventStore/saleRounds``) — of the kind the page is for (``Offer``),
+    /// then Other… for one of the reader's own
     /// not named yet, kept in that list as it is named (``SaleRound``). A
     /// round the list no longer holds stays offered on the entry written in
     /// it. One is always the answer once given, so a chip tapped again stays
     /// on.
     private func roundSection(_ entry: LotteryEntry) -> some View {
-        var rounds = tracking.saleRounds(from: store.saleRounds)
+        var rounds = Tracking(saleOrder: saleOrder).saleRounds(from: store.saleRounds)
+            .filter { offer.isFirstCome == nil || $0.isFirstCome == offer.isFirstCome }
         if !entry.round.isEmpty, !rounds.contains(where: { $0.name == entry.round }) {
             rounds.append(SaleRound(name: entry.round, isFirstCome: entry.isFirstCome))
         }
-        return TicketForm.section("Round") {
+        return TicketForm.section(offer == .lotteries ? "Round" : "How You Got It") {
             Button("Edit") { isEditingRounds = true }
                 .scalingFont(size: 14, weight: .semibold)
                 .foregroundStyle(Color.brandTint)
@@ -484,6 +677,13 @@ struct LotteryEntryView: View {
                 }
             }
             .sensoryFeedback(.selection, trigger: entry.round)
+            if isUnsaid(entry) {
+                Text("Pick the lottery you won, or the sale you bought it in.")
+                    .scalingFont(size: 13)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
         }
     }
 
@@ -561,7 +761,7 @@ struct LotteryEntryView: View {
     /// added (``codesSection(_:)``). Stepped, since it is usually one or two, but a
     /// field too, for the reader who bought a box of singles. Empty — as a new
     /// entry opens, or emptied, or stepped down off one — it is saved as one
-    /// (``save()``).
+    /// (``Tracking/put(_:on:)``).
     private func applicationsSection(_ entry: LotteryEntry) -> some View {
         let count = Binding(
             get: { entry.applications },
@@ -700,10 +900,6 @@ struct LotteryEntryView: View {
         /// When its results come out (``LotteryEntry/day``,
         /// ``LotteryEntry/minute``).
         case results
-        /// For a round won, when it has to be paid by
-        /// (``LotteryEntry/payment``), and from when its ticket can be
-        /// issued (``LotteryEntry/pickup``).
-        case payment, pickup
 
         var title: LocalizedStringKey {
             switch self {
@@ -711,45 +907,29 @@ struct LotteryEntryView: View {
             case .onSale: "On Sale"
             case .deadline: "Application Deadline"
             case .results: "Results Announced"
-            case .payment: "Payment Deadline"
-            case .pickup: "Ticket Pickup"
             }
         }
 
-        /// What a time added to the day opens on: 23:59 for a deadline or a
-        /// payment, where nearly every notice closes; 18:00 for results; the
-        /// morning for a pickup. The reader moves it to what the notice says.
+        /// What a time added to the day opens on: 23:59 for a deadline, where
+        /// nearly every notice closes; 18:00 for results. The reader moves it
+        /// to what the notice says.
         var openingMinute: Int {
             switch self {
             case .opens, .onSale: SaleOpening.dayAloneMinute
             case .deadline: LotteryDeadline.closingMinute
             case .results: LotteryEntryView.usualResultsMinute
-            case .payment: TicketStage.payment.dayAloneMinute
-            case .pickup: TicketStage.pickup.dayAloneMinute
-            }
-        }
-
-        /// The step of a won round this is, where it is one.
-        var stage: TicketStage? {
-            switch self {
-            case .payment: .payment
-            case .pickup: .pickup
-            case .opens, .onSale, .deadline, .results: nil
             }
         }
     }
 
-    /// When the round stops taking applications (申込締切), when its results
-    /// come out, and for a round won when it is paid by (入金締切) and its
-    /// ticket issued from (発券開始), asked alike: a day, and beside it a time
+    /// When the round opens, when it stops taking applications (申込締切) and
+    /// when its results come out, asked alike: a day, and beside it a time
     /// where the notice gives one, with how far off the day is set on the
     /// title.
     ///
     /// The deadline is for one more 申込券 before it closes
-    /// (``LotteryDeadlineAlert``); the payment and the pickup are what Ticket
-    /// To-Dos follows (``TicketTodo``), where what is owed and where is
-    /// written. How long before a deadline or a payment the notification
-    /// comes is one answer in Settings for every round
+    /// (``LotteryDeadlineAlert``). How long before it the notification comes is
+    /// one answer in Settings for every round
     /// (``LotteryReminders/deadlineLead``), not asked here. The deadline falls
     /// on an earlier day than the results — see ``selectableDays(_:of:)``.
     private func momentSection(_ moment: Moment, of entry: LotteryEntry) -> some View {
@@ -823,7 +1003,6 @@ struct LotteryEntryView: View {
         case .opens, .onSale: entry.opens?.day
         case .deadline: entry.deadline?.day
         case .results: entry.day
-        case .payment, .pickup: moment.stage.flatMap { entry[$0]?.day }
         }
     }
 
@@ -832,13 +1011,11 @@ struct LotteryEntryView: View {
         case .opens, .onSale: entry.opens?.minute
         case .deadline: entry.deadline?.minute
         case .results: entry.minute
-        case .payment, .pickup: moment.stage.flatMap { entry[$0]?.minute }
         }
     }
 
     /// Moves `moment` to `day`, keeping its time — or, given nil, takes it
-    /// out, its time with it. A payment or a pickup moved keeps what else
-    /// was said of it: reached, what is owed, where.
+    /// out, its time with it.
     private func setDay(_ day: CalendarDay?, of moment: Moment, in part: LotteryEntry.DrawnFrom?) {
         change(part) { entry in
             switch moment {
@@ -849,15 +1026,6 @@ struct LotteryEntryView: View {
             case .results:
                 entry.day = day
                 if day == nil { entry.minute = nil }
-            case .payment, .pickup:
-                guard let stage = moment.stage else { return }
-                guard let day else {
-                    entry[stage] = nil
-                    return
-                }
-                var written = entry[stage] ?? TicketMoment(day: day)
-                written.day = day
-                entry[stage] = written
             }
         }
     }
@@ -868,7 +1036,6 @@ struct LotteryEntryView: View {
             case .opens, .onSale: entry.opens?.minute = minute
             case .deadline: entry.deadline?.minute = minute
             case .results: entry.minute = minute
-            case .payment, .pickup: if let stage = moment.stage { entry[stage]?.minute = minute }
             }
         }
     }
@@ -904,8 +1071,7 @@ struct LotteryEntryView: View {
 
     /// The days the calendar offers. A deadline falls before the results
     /// day — applications close before anything is drawn — and no later than
-    /// the last of the round's shows, since nothing is scheduled past it, and
-    /// nor does a payment or a pickup past the show its group is for
+    /// the last of the round's shows, since nothing is scheduled past it
     /// (``LotteryEntry/lastDay(on:named:)``), whichever show the page was
     /// opened from; the results fall after the deadline's day
     /// (``LotteryEntry/lastDeadlineDay``, ``LotteryEntry/firstResultsDay``). A
@@ -938,8 +1104,6 @@ struct LotteryEntryView: View {
             var last = showDay
             if let beforeResults = entry.lastDeadlineDay?.date(in: calendar) { last = min(last, beforeResults) }
             return Date.distantPast...end(of: last)
-        case .payment, .pickup:
-            return Date.distantPast...end(of: showDay)
         case .results:
             let first = entry.firstResultsDay?.date(in: calendar) ?? .distantPast
             let last = isWaiting ? Date.distantFuture : end(of: calendar.startOfDay(for: .now))
@@ -1253,7 +1417,14 @@ struct LotteryEntryView: View {
                     .padding(.horizontal, 4)
             }
 
-            if entry.isWon { wonPanel(entry) }
+            if entry.isWon {
+                wonPanel(entry)
+                Text("Its payment, pickup, seat and price are on the event’s Ticket card.")
+                    .scalingFont(size: 13)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
         }
     }
 
@@ -1369,13 +1540,8 @@ private struct BadgeLabelStyle: LabelStyle {
 }
 
 #Preview {
-    NavigationStack {
-        LotteryEntryView(entry: PreviewData.tracking[PreviewData.events[0].id]?.lotteries.first
-                             ?? LotteryEntry(choices: [LotteryChoice()]),
-                         of: PreviewData.events[0],
-                         in: .constant(PreviewData.tracking[PreviewData.events[0].id] ?? Tracking()),
-                         keep: { entry, _ in entry })
-    }
+    LotteryEntryView(event: PreviewData.events[0], tracking: Tracking(), adding: .lotteries)
+        .library(EventStore.preview)
 }
 
 // MARK: - Adding a show to a round
@@ -1383,8 +1549,8 @@ private struct BadgeLabelStyle: LabelStyle {
 /// The shows a round written on `event` could also be for: those within
 /// three months of it billing someone it bills or at its hall, from My
 /// Events and from Following (``SharedRounds/candidates(for:among:excluding:)``), the
-/// nearest first. One picked from Following joins My Events as the ticket
-/// sheet is saved (Shawn). Add Codes asks the same list for a day its codes
+/// nearest first. One picked from Following joins My Events as the round is
+/// saved (Shawn). Add Codes asks the same list for a day its codes
 /// also go in for (``AddCodesView``).
 struct PassShowPicker: View {
     @Environment(EventStore.self) private var store

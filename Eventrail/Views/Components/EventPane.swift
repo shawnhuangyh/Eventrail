@@ -40,12 +40,12 @@ nonisolated struct EnvironmentAction: Equatable, Sendable {
 }
 
 /// The sheets the event's pages under one screen have up over themselves —
-/// Ticket Details, the ticket stub — which a change of layout waits for.
+/// a round's page, Ticket Details, the ticket stub — which a change of layout waits for.
 ///
 /// A sheet goes with the view that presented it, and an event's page moves
 /// between a sheet and a half as an iPad turns or a Duo opens, folds and
-/// turns: the page goes, and the sheet over it with it. Ticket Details holds
-/// a copy that only its checkmark writes back, so whatever had been changed
+/// turns: the page goes, and the sheet over it with it. A round's page holds
+/// a copy that only its checkmark writes back, as Ticket Details does, so whatever had been changed
 /// on it went too, with no word. So each page says here while it has one up
 /// (``EventDetailView``), and the screen holds its layout still until it is
 /// put away — see ``View/eventPane(_:)``.

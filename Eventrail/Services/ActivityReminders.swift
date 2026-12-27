@@ -23,7 +23,7 @@ import UserNotifications
 /// soonest, and the results-day reminders and an event's own take the rest.
 ///
 /// **Asked for at the moment it is wanted**, as the results-day reminder is:
-/// on the ticket sheet's checkmark, for an event ahead that now has a ticket
+/// on the checkmark of a round's page, for an event ahead that now has a ticket
 /// (``askIfNeeded(for:tracking:)``), or as the switch is turned on — never at
 /// launch. The system's prompt is the one both share.
 @MainActor

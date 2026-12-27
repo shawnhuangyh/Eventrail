@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Which of a run of past events the reader went to — offered at the head of
 /// My Events' Past once an import has brought in events with nothing written
-/// on their Ticket Details (``EventStore/awaitsTicket(_:)``), and from the
+/// of their tickets (``EventStore/awaitsTicket(_:)``), and from the
 /// Passport while it has nothing to stamp.
 ///
 /// Only a ticket says the reader went (``EventStore/hasAttended(_:)``), and an
@@ -10,7 +10,7 @@ import SwiftUI
 /// of nothing until each event has one. This is the one pass over them: each
 /// event picked is given a ticket held with its round left unwritten
 /// (``LotteryEntry/ticketHeld``) — attended from then on, moving no lottery
-/// figure, and the event's own Ticket Details there to say more.
+/// figure, and the event's own Ticket card there to say more.
 ///
 /// Nothing starts picked: a pick is the reader saying they were there, and a
 /// list found already ticked is not that. Select All is one tap.
@@ -90,7 +90,7 @@ struct TicketReviewView: View {
             .navigationBarTitleDisplayMode(.inline)
             .padNavigationBarOnMac()
             .toolbar {
-                // Plain beside the checkmark's blue, as on the ticket sheet:
+                // Plain beside the checkmark's blue, as on a round's page:
                 // the X writes nothing.
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", systemImage: "xmark") {

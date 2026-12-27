@@ -3363,6 +3363,29 @@
         }
       }
     },
+    "A lottery you win puts its ticket here. If you bought one, add it." : {
+      "comment" : "An event's Ticket card with no ticket on it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当選した抽選のチケットはここに表示されます。購入した場合は追加してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选当选后，门票会出现在这里。如果是直接买到的，请在此添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選當選後，門票會出現在這裡。如果是直接買到的，請在此新增。"
+          }
+        }
+      }
+    },
     "A member billed beside their group counts under the group. Billed without it, they count as themselves." : {
       "comment" : "Under the By Group / By Member switch, with By Group chosen.",
       "localizations" : {
@@ -3541,6 +3564,29 @@
         }
       }
     },
+    "Add" : {
+      "comment" : "A button beside a value not written yet, and the button naming a new ticket sale round.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增"
+          }
+        }
+      }
+    },
     "Add %@" : {
       "comment" : "Adds a round back to an event's list of rounds: “Add 見切れ席”.",
       "localizations" : {
@@ -3609,6 +3655,29 @@
         }
       }
     },
+    "Add a lottery on an event’s page and it follows here from its results to the ticket in hand." : {
+      "comment" : "The Tickets screen's first half when no round is in progress.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イベントのページで抽選を追加すると、結果発表からチケットを手にするまでここに表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在活动页面添加抽选，它就会显示在这里，从公布结果一直到拿到票。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在活動頁面新增抽選，它就會顯示在這裡，從公布結果一直到拿到票。"
+          }
+        }
+      }
+    },
     "Add another lottery entry?" : {
       "localizations" : {
         "ja" : {
@@ -3672,6 +3741,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增抽選碼"
+          }
+        }
+      }
+    },
+    "Add Cost" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "料金を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加票价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增票價"
           }
         }
       }
@@ -3765,6 +3856,29 @@
         }
       }
     },
+    "Add how you got it" : {
+      "comment" : "On an event's Ticket card, under a ticket held with nothing said of how it was got.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入手方法を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加得票方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增得票方式"
+          }
+        }
+      }
+    },
     "Add Link" : {
       "comment" : "A button on the Goods Sale card: adds the link to the post announcing the goods sale.",
       "localizations" : {
@@ -3829,6 +3943,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增抽選組"
+          }
+        }
+      }
+    },
+    "Add Note" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メモを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加备注"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增備註"
           }
         }
       }
@@ -4096,6 +4232,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要新增這份歌單嗎？"
+          }
+        }
+      }
+    },
+    "Add Ticket" : {
+      "comment" : "A button on an event's Ticket card: a ticket bought first come, or a sale planned for.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケットを追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加门票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增門票"
           }
         }
       }
@@ -5019,6 +5178,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按發售公告上的名稱填寫，例如 FC先行、当日券。是抽選，還是先到先得？"
+          }
+        }
+      }
+    },
+    "As the sale names it, such as 当日券." : {
+      "comment" : "The message of the alert naming a first-come ticket sale of the reader's own. 当日券 is an example left in Japanese.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "販売の案内どおりの名前で（当日券など）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按发售公告上的名称填写，例如 当日券。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按發售公告上的名稱填寫，例如 当日券。"
+          }
+        }
+      }
+    },
+    "As the sale names the lottery, such as FC先行." : {
+      "comment" : "The message of the alert naming a lottery round of the reader's own. FC先行 is an example left in Japanese.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選の案内どおりの名前で（FC先行など）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按抽选公告上的名称填写，例如 FC先行。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按抽選公告上的名稱填寫，例如 FC先行。"
           }
         }
       }
@@ -7328,6 +7533,28 @@
         }
       }
     },
+    "Delete, Keep Seat and Cost" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席と料金を残して削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除，但保留座位和票价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除，但保留座位和票價"
+          }
+        }
+      }
+    },
     "Delete Pass" : {
       "localizations" : {
         "ja" : {
@@ -7368,6 +7595,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除輪次"
+          }
+        }
+      }
+    },
+    "Delete Ticket" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケットを削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除门票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除門票"
           }
         }
       }
@@ -7416,6 +7665,28 @@
         }
       }
     },
+    "Delete this ticket?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチケットを削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除这张门票？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除這張門票？"
+          }
+        }
+      }
+    },
     "Delete Time" : {
       "comment" : "A button: takes a time of the goods sale off the event.",
       "localizations" : {
@@ -7435,6 +7706,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除時間"
+          }
+        }
+      }
+    },
+    "Delete with Seat and Cost" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "座席と料金ごと削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连同座位和票价一起删除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "連同座位和票價一起刪除"
           }
         }
       }
@@ -7759,6 +8052,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要捨棄這個提醒嗎？"
+          }
+        }
+      }
+    },
+    "Discard this ticket?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このチケットを破棄しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要放弃这张门票吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要捨棄這張門票嗎？"
+          }
+        }
+      }
+    },
+    "Discard Ticket" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケットを破棄"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃这张门票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捨棄這張門票"
           }
         }
       }
@@ -8410,29 +8747,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 結束"
-          }
-        }
-      }
-    },
-    "Enter a lottery from an event’s Ticket Details and it follows here from its results to the ticket in hand." : {
-      "comment" : "The Tickets screen's first half when no round is in progress.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "イベントのチケット詳細で抽選を記録すると、結果発表からチケットを手にするまでここに表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在活动的门票详情里记下抽选，它就会显示在这里，从公布结果一直到拿到票。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在活動的門票詳情裡記下抽選，它就會顯示在這裡，從公布結果一直到拿到票。"
           }
         }
       }
@@ -9614,6 +9928,28 @@
         }
       }
     },
+    "Everything you wrote on this page goes with it." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このページに入力した内容もすべて削除されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一页上填写的内容会一并删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一頁上填寫的內容會一併刪除。"
+          }
+        }
+      }
+    },
     "Expanded" : {
       "comment" : "VoiceOver: a lottery group on a round's page is open.",
       "localizations" : {
@@ -10284,6 +10620,29 @@
         }
       }
     },
+    "Follow each application from its deadline to its result." : {
+      "comment" : "An event's Lotteries card with no lottery on it.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応募ごとに、申込締切から結果発表まで記録できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录每一次抽选，从报名截止到公布结果。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄每一次抽選，從報名截止到公布結果。"
+          }
+        }
+      }
+    },
     "Followed" : {
       "localizations" : {
         "ja" : {
@@ -10764,13 +11123,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当选"
+            "value" : "已买到"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當選"
+            "value" : "已買到"
           }
         }
       }
@@ -10996,6 +11355,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場館位置的確定方式"
+          }
+        }
+      }
+    },
+    "How You Got It" : {
+      "comment" : "The section naming which sale a ticket was bought in, or which lottery it was won in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入手方法"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "得票方式"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "得票方式"
           }
         }
       }
@@ -11244,28 +11626,6 @@
         }
       }
     },
-    "In the lottery" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽選中"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽选中"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽選中"
-          }
-        }
-      }
-    },
     "Issued" : {
       "comment" : "A ticket to-do's step: the ticket has been issued or picked up.",
       "localizations" : {
@@ -11397,6 +11757,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "它的抽選紀錄、門票詳情和備註也會從你的所有裝置中刪除。如果 Eventernote 帳號中仍列出此活動，它會在下次重新整理時恢復，但這些內容不會恢復。"
+          }
+        }
+      }
+    },
+    "Its payment, pickup, seat and price are on the event’s Ticket card." : {
+      "comment" : "Under a lottery round marked won, on the round's page.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入金、発券、座席、価格は、イベントの「チケット」カードにあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款、取票、座位和票价在活动页的“门票”卡片里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "付款、取票、座位和票價在活動頁的「門票」卡片裡。"
           }
         }
       }
@@ -14594,13 +14977,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "落选"
+            "value" : "没买到"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "落選"
+            "value" : "沒買到"
           }
         }
       }
@@ -14617,13 +15000,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 落选"
+            "value" : "%@ 没买到"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 落選"
+            "value" : "%@ 沒買到"
           }
         }
       }
@@ -15274,28 +15657,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未去過"
-          }
-        }
-      }
-    },
-    "Not won" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "落選"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "落选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "落選"
           }
         }
       }
@@ -16829,6 +17190,28 @@
         }
       }
     },
+    "Opens the lottery entry" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選応募を開きます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开抽选记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打開抽選紀錄"
+          }
+        }
+      }
+    },
     "Opens the performer" : {
       "localizations" : {
         "ja" : {
@@ -18062,6 +18445,28 @@
         }
       }
     },
+    "Pick the lottery you won, or the sale you bought it in." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当選した抽選、または購入した販売を選んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择当选的抽选，或购票时的发售轮次。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選擇當選的抽選，或購票時的發售輪次。"
+          }
+        }
+      }
+    },
     "Pick the ones you went to" : {
       "localizations" : {
         "ja" : {
@@ -18579,6 +18984,28 @@
         }
       }
     },
+    "Record your ticket for each event you go to — a lottery won or a seat got — on its page. Once its date has passed it is counted here." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "参加するイベントごとに、当選した抽選や確保した席をイベントのページに記録してください。開催日を過ぎると、ここに集計されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在每场要去的活动的页面里记下你的票——当选的抽选或抢到的座位。活动日期过后，它会被计入这里。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在每場要去的活動的頁面裡記下你的票——當選的抽選或搶到的座位。活動日期過後，它會被計入這裡。"
+          }
+        }
+      }
+    },
     "Re-importing — %lld of ^[%lld event](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -18846,28 +19273,6 @@
         }
       }
     },
-    "Record your ticket for each event you go to — a lottery won or a seat got — in its Ticket Details. Once its date has passed it is counted here." : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "参加するイベントごとに、当選した抽選や確保した席をチケット詳細に記録してください。開催日を過ぎると、ここに集計されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在每场要去的活动的“门票详情”里记下你的票——当选的抽选或抢到的座位。活动日期过后，它会被计入这里。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在每場要去的活動的「門票詳情」裡記下你的票——當選的抽選或搶到的座位。活動日期過後，它會被計入這裡。"
-          }
-        }
-      }
-    },
     "Refine with OpenStreetMap" : {
       "localizations" : {
         "ja" : {
@@ -19063,28 +19468,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回顧 Live"
-          }
-        }
-      }
-    },
-    "Reminder stopped" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "リマインダー停止済み"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒已停止"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "提醒已停止"
           }
         }
       }
@@ -22282,28 +22665,6 @@
         }
       }
     },
-    "Tap to Edit" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "タップして編集"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "轻点以编辑"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "點一下以編輯"
-          }
-        }
-      }
-    },
     "Tap to look back." : {
       "comment" : "A notification's text, under the title of an event the reader went to on this day in an earlier year.",
       "localizations" : {
@@ -22907,6 +23268,28 @@
         }
       }
     },
+    "This new ticket will not be added." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この新しいチケットは追加されません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这张新门票不会被添加。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這張新門票不會加入。"
+          }
+        }
+      }
+    },
     "This queue ticket is already on this event." : {
       "localizations" : {
         "ja" : {
@@ -23108,6 +23491,29 @@
         }
       }
     },
+    "Ticket Purchase" : {
+      "comment" : "The page of a ticket bought first come rather than won in a lottery.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "チケット購入"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "购票记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "購票紀錄"
+          }
+        }
+      }
+    },
     "Ticket Rounds" : {
       "comment" : "A Settings row and the title of its screen: the rounds a ticket sale runs through (lotteries, first-come sales), including ones the reader named themselves, in sale order.",
       "localizations" : {
@@ -23127,6 +23533,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "票務輪次"
+          }
+        }
+      }
+    },
+    "Ticket Source" : {
+      "comment" : "The page, and the row opening it, of a ticket held with nothing said of how it was got.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入手方法"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "门票来源"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "門票來源"
           }
         }
       }
@@ -25576,28 +26005,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的備註、座位和票價儲存在此裝置上；開啟 iCloud 同步後，也會存入你自己的 iCloud——Eventrail 沒有伺服器。活動詳情讀取自 Eventernote 的公開頁面，絕不會寫回；Eventrail 與 Eventernote 無關聯。場館位置由 Apple 地圖、日本國土地理院（國土地理院）的地址搜尋和 OpenStreetMap 確定——© OpenStreetMap 貢獻者，ODbL。匯率為各國央行的參考匯率，由 Frankfurter 發布。場館天氣為 Apple 天氣的預報。"
-          }
-        }
-      }
-    },
-    "Your seat" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あなたの座席"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的座位"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的座位"
           }
         }
       }

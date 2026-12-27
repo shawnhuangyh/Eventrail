@@ -184,7 +184,7 @@ final class EventActivities {
     /// changes the clock it is printed on.
     ///
     /// The sheet brings its own event's activity up to date while it is open;
-    /// a seat written anywhere else — the ticket sheet opened from the
+    /// a seat written anywhere else — a round's page opened from the
     /// Lotteries list or a reminder — or a clock changed in Settings reached
     /// the activity only when the app next came back or the stage next moved.
     /// A second after the last of a burst, as the watch's copy is sent, since a

@@ -73,8 +73,10 @@ final class OutsideOpens {
 enum OutsideOpen: Identifiable {
     /// The event's sheet.
     case event(Event)
-    /// The ticket sheet, on the round's own page.
+    /// A round's own page, where its result is given.
     case round(LotteryRow)
+    /// What a win still asks, where its payment or its pickup is marked.
+    case todo(TicketTodoLink)
     /// A performer's page, from Spotlight or Siri, in a sheet of its own.
     case performer(PerformerLink)
     /// A hall's page, the same way.
@@ -88,11 +90,24 @@ enum OutsideOpen: Identifiable {
         switch self {
         case .event(let event): "event/\(event.id)"
         case .round(let row): "round/\(row.id)"
+        case .todo(let link): "todo/\(link.id)"
         case .performer(let link): "performer/\(link)"
         case .venue(let link): "venue/\(link)"
         case .onThisDay: "onThisDay"
         case .settings: "settings"
         }
+    }
+
+    /// What a reminder or a widget naming the round `id` of `event` opens: its
+    /// to-do once it is won with a payment or a pickup written, which is then
+    /// what it is about; else its own page; and the event, where the round has
+    /// gone since.
+    static func opening(round id: LotteryEntry.ID, of event: Event, in store: EventStore) -> OutsideOpen {
+        let tracking = store.tracking(for: event)
+        if let todo = TicketTodoList.todos(for: event, tracking: tracking).first(where: { $0.entry.id == id }) {
+            return .todo(TicketTodoLink(todo))
+        }
+        return tracking.round(holding: id).map { .round(LotteryRow(event: event, entry: $0)) } ?? .event(event)
     }
 }
 
@@ -172,8 +187,11 @@ private struct OutsideOpenPresenter: ViewModifier {
                         EventDetailView(event: event)
                             .macSheetSize(.event)
                     case .round(let row):
-                        TicketDetailsView(event: row.event, tracking: store?.tracking(for: row.event) ?? Tracking(),
-                                          opening: row.entry)
+                        LotteryEntryView(event: row.event, tracking: store?.tracking(for: row.event) ?? Tracking(),
+                                         entry: row.entry)
+                            .macSheetSize(.form)
+                    case .todo(let link):
+                        TicketTodoSheet(todo: link)
                             .macSheetSize(.form)
                     case .performer(let link):
                         OutsidePage { PerformerView(link: link) }

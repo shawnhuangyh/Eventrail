@@ -268,14 +268,8 @@ struct RootView: View {
             if let id = Self.eventID(in: url) {
                 guard let event = store.event(id: id) else { return }
                 // A widget's link to one round of the event's — see
-                // ``RoundLink`` — opens the round's own page, where its
-                // result is written down; one gone since opens the event.
-                if let round = RoundLink.entry(in: url),
-                   let entry = store.tracking(for: event).round(holding: round) {
-                    opens.open(.round(LotteryRow(event: event, entry: entry)))
-                } else {
-                    opens.open(.event(event))
-                }
+                // ``RoundLink`` — opens what the round waits on.
+                opens.open(RoundLink.entry(in: url).map { .opening(round: $0, of: event, in: store) } ?? .event(event))
             } else if url.isFileURL {
                 // Only a file is a backup: any other link reaching the app was
                 // asked "Restore this backup?" about, and failed reading it.
@@ -302,8 +296,8 @@ struct RootView: View {
             search(for: term)
         }
         .onChange(of: intentOpens.waiting, initial: true) { takeIntentOpen() }
-        // The ticket sheet on the round's own page, where its result is
-        // written down — or the event, where the round has gone since.
+        // The round's own page, where its result is written down, or its to-do
+        // once it is won — or the event, where the round has gone since.
         .onChange(of: reminders.opened, initial: true) { openReminder() }
         // The event, and its Live Activity started.
         .onChange(of: activityReminders.opened, initial: true) { openActivityReminder() }
@@ -401,11 +395,7 @@ struct RootView: View {
         guard scenePhase == .active, let opened = reminders.opened else { return }
         reminders.opened = nil
         guard let event = store.event(id: opened.eventID) else { return }
-        if let entry = store.tracking(for: event).round(holding: opened.entryID) {
-            opens.open(.round(LotteryRow(event: event, entry: entry)))
-        } else {
-            opens.open(.event(event))
-        }
+        opens.open(.opening(round: opened.entryID, of: event, in: store))
     }
 
     /// Opens the event a Live Activity reminder was tapped for and starts its

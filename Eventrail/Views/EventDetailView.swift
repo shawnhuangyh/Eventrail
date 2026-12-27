@@ -7,9 +7,11 @@ import Translation
 /// about it. The two are kept visually distinct throughout.
 ///
 /// Laid out as `Eventrail v3.dc.html` draws it: the flyer small beside the
-/// title, the event's own clock in a card of its own, the reader's record as
-/// two tiles that open ``TicketDetailsView``, then the page's description,
-/// billing, hall and links — and the actions in a bar along the bottom.
+/// title, the event's own clock in a card of its own, the reader's record —
+/// the ticket (``EventTicketCard``), the lotteries (``EventLotteriesCard``)
+/// and the note, each a card of its own that opens what it is about — then
+/// the page's description, billing, hall and links, and the actions in a bar
+/// along the bottom.
 ///
 /// A sheet opened from a search row starts with only what the row printed, and
 /// imports the event's own page for the rest.
@@ -48,8 +50,9 @@ struct EventDetailView: View {
     /// Whether the description is shown whole. Collapsed to begin with, for the
     /// reason ``summaryCard`` gives.
     @State private var isSummaryExpanded = false
-    /// Whether ``TicketDetailsView`` is up over this sheet.
-    @State private var isEditingTicket = false
+    /// What the reader's record has up over this sheet: a round's page, the
+    /// ticket's seat and price, its payment, or the note.
+    @State private var recordSheet: EventRecordSheet?
     /// Whether the bar's button or the menu has asked to take the event out —
     /// one question for both, hung off the button.
     @State private var isConfirmingRemoval = false
@@ -392,10 +395,7 @@ struct EventDetailView: View {
             }
         }
         .washBackground()
-        .sheet(isPresented: $isEditingTicket, onDismiss: releaseHold) {
-            TicketDetailsView(event: event, tracking: store.tracking(for: event))
-                .macSheetSize(.form)
-        }
+        .sheet(item: $recordSheet, onDismiss: releaseHold) { EventRecordPage(sheet: $0, event: event) }
         .sheet(isPresented: $isMakingStub, onDismiss: releaseHold) {
             TicketStubView(event: event)
                 .macSheetSize(.form)
@@ -528,13 +528,18 @@ struct EventDetailView: View {
         }
         // Only for an event the reader keeps. Tracking answers
         // questions about an event they mean to be at — the ticket,
-        // the seat, what it cost — so on an event that is not in
+        // the lotteries, what it cost — so on an event that is not in
         // the library there is nothing for it to be about, and a
         // date opened from Following or Search shows the facts
-        // alone until it is added. A removal keeps whatever was
-        // written, so re-adding brings the tiles back as they were.
+        // alone until it is added.
         if store.isInLibrary(event) {
-            Apart { ticketTiles }
+            // The ticket first, since it is what is wanted at the door, and
+            // the lotteries it came from after it.
+            Apart {
+                EventTicketCard(event: event, clock: clock) { recordSheet = $0 } makeStub: { isMakingStub = true }
+            }
+            Apart { EventLotteriesCard(event: event, clock: clock) { recordSheet = $0 } }
+            Apart { noteCard }
             // What to be there for and what is in hand, and on an event gone
             // by, what is written down afterwards.
             EventPlanCard(event: event, clock: clock, editing: $editingReminder,
@@ -719,12 +724,12 @@ struct EventDetailView: View {
     }
 
     /// Whether this page has a sheet of its own up that a change of the
-    /// screen's layout would take away with it — Ticket Details, which writes
-    /// nothing until its checkmark, the ticket stub, and another event of the
-    /// day opened from the Same Day card. Said to the screen
+    /// screen's layout would take away with it — a round's page or Ticket
+    /// Details, which write nothing until their checkmark, the ticket stub,
+    /// and another event of the day opened from the Same Day card. Said to the screen
     /// (``EventSheetsHold``), which holds the page where it is meanwhile.
     private var holdsSheet: Bool {
-        isEditingTicket || isMakingStub || openedSameDay != nil
+        recordSheet != nil || isMakingStub || openedSameDay != nil
             || editingReminder != nil || isPickingCode || isScanningCode || setListSheet != nil
     }
 
@@ -769,10 +774,9 @@ struct EventDetailView: View {
 
     /// Escape, on the way out — but not while this page has a sheet of its
     /// own up (``holdsSheet``). A key the sheet in front does not take falls
-    /// through to the one under it: with a round's page pushed in Ticket
-    /// Details, which keeps no Escape of its own while it has nothing to
-    /// lose, Escape put away this page and Ticket Details with it, and every
-    /// answer changed there.
+    /// through to the one under it: with a round's codes pushed on its page,
+    /// which keeps no Escape of its own meanwhile, Escape would put away this
+    /// page and the round's with it, and every answer changed there.
     private var closeShortcut: KeyboardShortcut? {
         holdsSheet ? nil : .cancelAction
     }
@@ -1213,204 +1217,37 @@ struct EventDetailView: View {
 
     // MARK: - The reader's own record
 
-    /// The ticket and the seat as two tiles, and the note under them where
-    /// there is one. Each opens ``TicketDetailsView``, where they are answered.
-    /// Between them, where there is a ticket, the way to its ticket stub.
-    private var ticketTiles: some View {
-        VStack(spacing: 10) {
-            HStack(spacing: 11) {
-                ticketTile("Ticket", symbol: "ticket", tint: ticketTint,
-                           value: ticketValue, valueTint: ticketTint, detail: ticketDetail)
-                // Greyed with the ticket tile until there is a ticket: a seat
-                // is only asked about once there is one to sit in.
-                ticketTile("Seat", symbol: "sofa",
-                           tint: hasTicket && !tracking.seat.isEmpty ? .primary : .secondary,
-                           value: tracking.seat.isEmpty ? Text("Seat") : Text(verbatim: tracking.seat),
-                           valueTint: hasTicket ? .primary : .secondary, detail: seatDetail)
-            }
-
-            if TicketStubFace.offered(for: tracking) { ticketStubRow }
-
-            if !tracking.note.isEmpty {
-                Button {
-                    isEditingTicket = true
-                } label: {
-                    NoteLabel(note: tracking.note)
-                        .contentShape(.rect)
+    /// The reader's note on the event, whole, or the way to write one.
+    private var noteCard: some View {
+        let note = tracking.note
+        return Button { recordSheet = .note } label: {
+            if note.isEmpty {
+                HStack(spacing: 10) {
+                    Image(systemName: "text.alignleft")
+                        .scalingFont(size: 14, weight: .semibold)
+                        .foregroundStyle(.tertiary)
+                        .frame(width: 20)
+                    Text("Notes")
+                        .scalingFont(size: 14.5, weight: .semibold)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Add Note")
+                        .scalingFont(size: 14.5, weight: .medium)
+                        .foregroundStyle(Color.brandTint)
+                    RowChevron()
                 }
-                .buttonStyle(.plain)
-                .panel(cornerRadius: 18)
-                .accessibilityLabel(Text("Notes"))
-                .accessibilityValue(Text(tracking.note))
-                .accessibilityHint("Opens the ticket details")
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .contentShape(.rect)
+            } else {
+                NoteLabel(note: note)
+                    .contentShape(.rect)
             }
         }
+        .buttonStyle(.plain)
+        .panel(cornerRadius: 22)
         .padding(.horizontal, 18)
-    }
-
-    /// Opens ``TicketStubView``: the ticket as a keepsake image, with or
-    /// without a seat written down — saying to mask the seat only where
-    /// there is one. Offered only with a ticket — see
-    /// ``TicketStubFace/offered(for:)``.
-    private var ticketStubRow: some View {
-        Button {
-            isMakingStub = true
-        } label: {
-            HStack(spacing: 13) {
-                // The label's own colours, an ink-dark square in either mode.
-                Image(systemName: "ticket")
-                    .font(.system(size: 18))
-                    .foregroundStyle(Color(.systemBackground))
-                    .frame(width: 38, height: 38)
-                    .background(Color(.label), in: .rect(cornerRadius: 11, style: .continuous))
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Ticket Stub")
-                        .scalingFont(size: 15, weight: .bold)
-                    Text(tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                         ? "A keepsake image to save or share"
-                         : "A keepsake image to share — mask the seat first")
-                        .scalingFont(size: 12, weight: .medium)
-                        .foregroundStyle(.secondary)
-                }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                RowChevron()
-            }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 13)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .panel(cornerRadius: 22)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func ticketTile(_ title: LocalizedStringKey, symbol: String, tint: Color,
-                            value: Text, valueTint: Color, detail: Text) -> some View {
-        Button {
-            isEditingTicket = true
-        } label: {
-            VStack(alignment: .leading, spacing: 14) {
-                Image(systemName: symbol)
-                    .font(.system(size: 20))
-                    .foregroundStyle(tint)
-                VStack(alignment: .leading, spacing: 4) {
-                    value
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(valueTint)
-                    detail
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                }
-                .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(15)
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .panel(cornerRadius: 22)
-        .accessibilityLabel(Text(title))
-        .accessibilityValue(Text("\(value), \(detail)"))
-        .accessibilityHint("Opens the ticket details")
-    }
-
-    /// Where the ticket stands, read from the lottery entries: won (or got,
-    /// first come), waiting on a result — saying when it comes — lost, or
-    /// not tried for yet; and once the event is over with a ticket held,
-    /// simply that the reader was there. Over without one, a lottery still
-    /// waiting is one whose result was never written down, as the ticket
-    /// sheet says. A win that is the ticket takes the ticket's orange; one
-    /// still to be paid for, or given up, says so (``unpaidWin``).
-    private var ticketValue: Text {
-        if !isAhead, hasTicket { return Text("Attended") }
-        switch tracking.lotteryStanding {
-        case .won:
-            if let unpaid = unpaidWin {
-                return unpaid.state == .notPaid ? Text("Not Paid") : Text("Awaiting Payment")
-            }
-            let won = tracking.wonLottery
-            return LotteryText.result(won?.outcome ?? .won(nil), firstCome: won?.isFirstCome ?? false)
-        case .pending:
-            guard isAhead else { return Text("No Result") }
-            if let day = tracking.nextResults()?.day {
-                return Text("Results \(Text(verbatim: LotteryText.short(day)))")
-            }
-            if let opens = tracking.draws.first(where: \.isPlannedSale)?.opens {
-                return Text("On sale \(Text(verbatim: LotteryText.short(opens.day)))")
-            }
-            return Text("In the lottery")
-        case .lost: return Text("Not won")
-        case nil: return isAhead ? Text("No ticket yet") : Text("No Ticket")
-        }
-    }
-
-    /// A win that is no ticket (``LotteryEntry/holdsTicket``): its payment
-    /// not marked yet, or given up with Didn't Pay in Time — with where its
-    /// to-do stands, as the Tickets screen reads it. Nil where the ticket is
-    /// held, or no round was won with a step written.
-    private var unpaidWin: (entry: LotteryEntry, state: TicketTodo.State)? {
-        guard !hasTicket, let won = tracking.wonLottery, won.payment != nil || won.pickup != nil else { return nil }
-        return (won, TicketTodo(event: event, entry: won, cost: nil).state)
-    }
-
-    private var ticketTint: Color {
-        if !isAhead, hasTicket { return .trackAttended }
-        switch tracking.lotteryStanding {
-        case .won:
-            guard let unpaid = unpaidWin else { return .trackTicket }
-            return isAhead && unpaid.state != .notPaid ? .trackInterest : .secondary
-        case .pending: return isAhead ? .trackInterest : .secondary
-        case .lost, nil: return .secondary
-        }
-    }
-
-    /// The line under it: what the ticket cost — or, with no cost written,
-    /// what was won — and the round it came from; how far off the results
-    /// are; how many times the lotteries were applied for. Whatever was
-    /// written down.
-    private var ticketDetail: Text {
-        var parts: [Text] = []
-        let applications = tracking.lotteryApplications
-        let applied = Text("^[\(applications) entry](inflect: true)")
-        if !isAhead {
-            if hasTicket, let price = tracking.ticketPrice { parts.append(Text(verbatim: price.formatted)) }
-            if applications > 0 { parts.append(applied) }
-        } else {
-            switch tracking.lotteryStanding {
-            case .won:
-                let entry = tracking.wonLottery
-                if let unpaid = unpaidWin, unpaid.state == .awaitingPayment, let payment = unpaid.entry.payment {
-                    parts.append(Text("Pay by \(Text(verbatim: LotteryText.short(payment.day)))"))
-                } else if unpaidWin == nil, let price = tracking.ticketPrice {
-                    parts.append(Text(verbatim: price.formatted))
-                } else if let choice = entry?.wonChoice {
-                    parts.append(LotteryText.won(choice))
-                }
-                if let entry, !entry.round.isEmpty { parts.append(LotteryText.round(of: entry)) }
-            case .pending:
-                if let entry = tracking.nextResults(), let day = entry.day {
-                    parts.append(Text(verbatim: LotteryText.relative(day)))
-                    if !entry.round.isEmpty { parts.append(LotteryText.round(of: entry)) }
-                } else if applications > 0 {
-                    parts.append(applied)
-                }
-            case .lost:
-                if applications > 0 { parts.append(applied) }
-            case nil:
-                break
-            }
-        }
-        guard let first = parts.first else { return Text("Tap to Edit") }
-        return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
-    }
-
-    /// The class of seat the ticket is (``Tracking/ticketClass``) — in the
-    /// reader's language where it is one of the chips, as written otherwise.
-    private var seatDetail: Text {
-        let seatClass = tracking.ticketClass
-        if !seatClass.isEmpty { return LotteryText.seatClass(seatClass) }
-        return tracking.seat.isEmpty ? Text("Tap to Edit") : Text("Your seat")
+        .accessibilityLabel(Text("Notes"))
+        .accessibilityValue(note.isEmpty ? Text("Add Note") : Text(verbatim: note))
     }
 
     // MARK: - Actions

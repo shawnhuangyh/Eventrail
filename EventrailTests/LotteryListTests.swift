@@ -74,6 +74,29 @@ struct LotteryListTests {
         #expect(record.givingResult(.lost, toLottery: UUID()) == record)
     }
 
+    /// The event's sheet has a card for each: what was drawn on one, what the
+    /// ticket came from on the other, and a win on both.
+    @Test func theLotteriesAndTheTicketsSourcesAreListedApart() {
+        let lost = LotteryEntry(round: LotteryRound.allCases[0].rawValue, applications: 2, result: .lost)
+        let won = LotteryEntry(round: LotteryRound.allCases[1].rawValue, applications: 1, result: .won(nil))
+        let waiting = LotteryEntry(applications: 1)
+        var bought = LotteryEntry(applications: 0)
+        bought.choose(SaleRound(.generalSale))
+        let record = Tracking(lotteries: [lost, won, waiting, bought, .ticketHeld])
+        #expect(Set(record.lotteriesDrawn.map(\.id)) == [lost.id, won.id, waiting.id])
+        #expect(Set(record.ticketSources.map(\.id)) == [won.id, bought.id, LotteryEntry.carriedOverTicketID])
+    }
+
+    /// Only a ticket held with nothing said of how: not a lottery with no
+    /// round named, nor a sale.
+    @Test func aBareTicketIsOneWithNoRoundNamed() {
+        #expect(LotteryEntry.ticketHeld.isBareTicket)
+        #expect(!LotteryEntry(applications: 1).isBareTicket)
+        var named = LotteryEntry.ticketHeld
+        named.choose(SaleRound(.generalSale))
+        #expect(!named.isBareTicket)
+    }
+
     @Test func takingTheTicketAwayWithASeatWrittenIsAskedAbout() {
         let entry = LotteryEntry(round: "最速先行抽選", day: Self.day(-1), choices: [Self.sChoice],
                                  result: .won(Self.sChoice.id))

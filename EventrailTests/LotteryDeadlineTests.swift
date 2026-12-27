@@ -136,8 +136,8 @@ struct LotteryDeadlineTests {
         #expect(!alert.identifier.hasPrefix(LotteryReminder.prefix))
 
         let request = alert.request
-        // Read by the delegate as a results-day reminder is: the ticket sheet
-        // on that round.
+        // Read by the delegate as a results-day reminder is: that round's
+        // page.
         #expect(request.content.userInfo[LotteryReminder.eventKey] as? String == Self.event.id)
         #expect(request.content.userInfo[LotteryReminder.entryKey] as? String == entry.id.uuidString)
         #expect(request.content.subtitle == Self.event.title)

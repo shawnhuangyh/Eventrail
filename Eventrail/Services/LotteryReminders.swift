@@ -8,8 +8,8 @@ import UserNotifications
 /// stops taking applications (``LotteryDeadlineAlert``), as long ahead as
 /// Settings says for every round (``deadlineLead``); and for a round won, one
 /// ahead of its payment deadline, as long ahead, and one as its ticket can be
-/// issued (``TicketStageAlert``). Tapped, each opens the ticket sheet on that
-/// round's own page.
+/// issued (``TicketStageAlert``). Tapped, each opens that
+/// round's own page, or its to-do once it is won (``OutsideOpen``).
 ///
 /// One for every lottery round still waiting on a result (``LotteryList``,
 /// ``LotteryEntry/isPending``) whose results day is written down — a
@@ -197,7 +197,7 @@ final class LotteryReminders: NSObject {
     /// under it (``TicketStageAlert/doneAction``), with every step before it
     /// (``LotteryEntry/reach(_:at:)``): Mark as Issued on a ticket whose
     /// payment was never marked marks it paid too, as its to-do's own button
-    /// and Ticket Details would leave it. Written at once: the app may have
+    /// would leave it. Written at once: the app may have
     /// been woken for this alone, and be put away again before a save a
     /// moment later would run.
     func markDone(_ stage: TicketStage, of entryID: LotteryEntry.ID, at eventID: Event.ID) {
@@ -480,8 +480,8 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
 
 /// A notification ahead of the moment a lottery round stops taking
 /// applications (``LotteryDeadline``), saying it is about to close: the last
-/// chance to put another 申込券 in. Tapped, it opens the ticket sheet on that
-/// round, as a results-day reminder does — the same keys in its `userInfo`, so
+/// chance to put another 申込券 in. Tapped, it opens that round's
+/// page, as a results-day reminder does — the same keys in its `userInfo`, so
 /// the delegate reads the two alike. Where the round has a page to apply on
 /// (``LotteryEntry/link``), a button under it opens that (``AlertPage``).
 ///

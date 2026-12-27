@@ -7,28 +7,43 @@ import SwiftUI
 /// its step is reached. The button at its foot marks the step waited on; a
 /// pill over it takes that back.
 ///
-/// **Written as answered**, as every screen but Ticket Details is: there is no
-/// copy here to throw away. A step itself is changed on
-/// ``TicketDeadlineView``, which holds one.
+/// **Written as answered**: there is no copy here to throw away. A step itself
+/// is changed, or the one not written yet added, on ``TicketDeadlineView``,
+/// which holds one.
 struct TicketTodoSheet: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
 
     /// Which to-do, read as it stands with every drawing.
-    let id: TicketTodo.ID
+    let link: TicketTodoLink
+    /// Whether it stands over its own event's sheet, which it then has no need
+    /// to open.
+    let isOverEvent: Bool
 
     @State private var undo: TicketTodoUndo?
     @State private var openEvent: Event?
-    @State private var editing: TicketStage?
+    @State private var editing: StageEdit?
     @State private var isConfirmingGiveUp = false
 
-    init(todo id: TicketTodo.ID) {
-        self.id = id
+    /// The step open on ``TicketDeadlineView``, and whether it is being
+    /// written for the first time — as it was when it was tapped, so a step
+    /// deleted there does not turn into a new one as the form goes.
+    private struct StageEdit: Identifiable {
+        let stage: TicketStage
+        let isNew: Bool
+
+        var id: TicketStage { stage }
+    }
+
+    init(todo link: TicketTodoLink, isOverEvent: Bool = false) {
+        self.link = link
+        self.isOverEvent = isOverEvent
     }
 
     private var todo: TicketTodo? {
-        TicketTodoList(events: store.library) { store.tracking(for: $0) }.todo(id)
+        let event = store.event(id: link.event.id) ?? link.event
+        return TicketTodoList.todos(for: event, tracking: store.tracking(for: event)).first { $0.id == link.id }
     }
 
     var body: some View {
@@ -61,10 +76,16 @@ struct TicketTodoSheet: View {
         .opensFromOutside()
         .refreshNoticesInSheet()
         .eventSheet($openEvent)
-        .sheet(item: $editing) { stage in
+        .sheet(item: $editing) { step in
             if let todo {
-                TicketDeadlineView(event: todo.event, entry: todo.entry, editing: stage)
-                    .macSheetSize(.form)
+                Group {
+                    if step.isNew {
+                        TicketDeadlineView(event: todo.event, entry: todo.entry, adding: step.stage)
+                    } else {
+                        TicketDeadlineView(event: todo.event, entry: todo.entry, editing: step.stage)
+                    }
+                }
+                .macSheetSize(.form)
             }
         }
     }
@@ -91,6 +112,13 @@ struct TicketTodoSheet: View {
                                     if index > 0 { Divider().padding(.leading, 15) }
                                 }
                         }
+                        // The other of the two, where it was never written.
+                        if todo.state != .notPaid, todo.event.isUpcoming {
+                            ForEach(TicketStage.allCases.filter { todo.entry[$0] == nil }) { stage in
+                                addRow(stage)
+                                    .overlay(alignment: .top) { Divider().padding(.leading, 15) }
+                            }
+                        }
                     }
                     .panel(cornerRadius: 22)
                 }
@@ -105,33 +133,44 @@ struct TicketTodoSheet: View {
 
     // MARK: - The event, and how long is left
 
+    @ViewBuilder
     private func header(_ todo: TicketTodo) -> some View {
-        Button {
-            openEvent = todo.event
-        } label: {
-            HStack(spacing: 13) {
-                FlyerThumbnail(url: todo.event.imageURL, width: 50, cornerRadius: 11)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(todo.event.title)
-                        .scalingFont(size: 17, weight: .bold)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(3)
-                    HStack(spacing: 3) {
-                        Text(verbatim: "\(todo.event.shown(on: timeDisplay).dayLine) · \(todo.event.venue)")
-                            .lineLimit(1)
+        if isOverEvent {
+            headerLabel(todo)
+        } else {
+            Button {
+                openEvent = todo.event
+            } label: {
+                headerLabel(todo)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens the event"))
+        }
+    }
+
+    private func headerLabel(_ todo: TicketTodo) -> some View {
+        HStack(spacing: 13) {
+            FlyerThumbnail(url: todo.event.imageURL, width: 50, cornerRadius: 11)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(todo.event.title)
+                    .scalingFont(size: 17, weight: .bold)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                HStack(spacing: 3) {
+                    Text(verbatim: "\(todo.event.shown(on: timeDisplay).dayLine) · \(todo.event.venue)")
+                        .lineLimit(1)
+                    if !isOverEvent {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .bold))
                     }
-                    .scalingFont(size: 13, weight: .medium)
-                    .foregroundStyle(Color.brandTint)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .scalingFont(size: 13, weight: .medium)
+                .foregroundStyle(isOverEvent ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.brandTint))
             }
-            .padding(.horizontal, 4)
-            .contentShape(.rect)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
-        .accessibilityHint(Text("Opens the event"))
+        .padding(.horizontal, 4)
+        .contentShape(.rect)
     }
 
     private func status(_ todo: TicketTodo, at now: Date) -> some View {
@@ -393,7 +432,7 @@ struct TicketTodoSheet: View {
         let moment = TicketTodoText.moment(stage, of: todo, on: timeDisplay)
         return HStack(spacing: 11) {
             Button {
-                editing = stage
+                editing = StageEdit(stage: stage, isNew: false)
             } label: {
                 HStack(spacing: 11) {
                     Image(systemName: isStopped || lead == nil ? "bell.slash" : "bell")
@@ -429,6 +468,32 @@ struct TicketTodoSheet: View {
         }
         .padding(.horizontal, 15)
         .padding(.vertical, 12)
+    }
+
+    /// A step not written yet: when it falls, still to be said.
+    private func addRow(_ stage: TicketStage) -> some View {
+        Button {
+            editing = StageEdit(stage: stage, isNew: true)
+        } label: {
+            HStack(spacing: 11) {
+                Image(systemName: "plus")
+                    .scalingFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                    .frame(width: 20)
+                TicketDeadlineView.title(of: stage)
+                    .scalingFont(size: 14.5)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text("Add")
+                    .scalingFont(size: 14.5, weight: .medium)
+                    .foregroundStyle(Color.brandTint)
+                RowChevron()
+            }
+            .padding(.horizontal, 15)
+            .padding(.vertical, 14)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
     /// What reached the step a stopped notification stood for.
@@ -516,9 +581,13 @@ struct TicketTodoSheet: View {
     private func menu(_ todo: TicketTodo) -> some View {
         Menu {
             if let stage = todo.current ?? todo.stages.last {
-                Button("Edit Deadline", systemImage: "square.and.pencil") { editing = stage }
+                Button("Edit Deadline", systemImage: "square.and.pencil") {
+                    editing = StageEdit(stage: stage, isNew: false)
+                }
             }
-            Button("Open Event", systemImage: "calendar") { openEvent = todo.event }
+            if !isOverEvent {
+                Button("Open Event", systemImage: "calendar") { openEvent = todo.event }
+            }
             if todo.stages.contains(where: { todo.entry[$0]?.done != nil }), !todo.isDone {
                 Button("Undo Last Step", systemImage: "arrow.uturn.backward") {
                     withAnimation(.snappy) {

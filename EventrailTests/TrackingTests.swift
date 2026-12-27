@@ -584,7 +584,7 @@ struct TrackingTests {
 
     // MARK: - Saving a copy
 
-    /// The ticket sheet writes back only what was changed on it, so a note
+    /// A sheet's checkmark writes back only what was changed on it, so a note
     /// synced in while it was open is not handed back its old copy.
     @Test func aSavedCopyWritesOnlyWhatItChanged() {
         let opened = Tracking(seat: "A1", note: "a")

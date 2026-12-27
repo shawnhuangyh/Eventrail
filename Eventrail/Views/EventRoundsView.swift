@@ -5,7 +5,7 @@ import SwiftUI
 /// run no 見切れ席, or put its シリアル先行 first, so the rounds it doesn't
 /// run are taken out — the red minus — and the rest dragged into its
 /// order; one taken out stands under Not at This Event, put back with the
-/// green plus. Its round chips are these, and its rounds on Ticket Details,
+/// green plus. Its round chips are these, and its rounds on the event's sheet,
 /// on Tickets and in the Passport's Rounds to Win are listed in this order.
 ///
 /// Until it is changed here, an event runs every round Settings › Ticket
@@ -13,9 +13,9 @@ import SwiftUI
 /// that with Reset — or when it is set to the same. A round taken out stays
 /// on any entry already written in it.
 ///
-/// Written as answered into the ticket sheet's copy of the record, which the
-/// sheet's checkmark writes down with everything else on it
-/// (``TicketDetailsView``); the checkmark here only closes, and takes Escape.
+/// Written as answered into the round page's own copy, which that page's
+/// checkmark writes down with everything else on it
+/// (``LotteryEntryView``); the checkmark here only closes, and takes Escape.
 struct EventRoundsView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss

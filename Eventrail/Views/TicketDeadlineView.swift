@@ -3,11 +3,11 @@ import SwiftUI
 /// A step of a won round's ticket — when it is paid by, or from when it can
 /// be picked up — as `TodoAdd.dc.html` draws it: which of the two, when, and
 /// what is owed, where and on which page. Written from a won round's card on
-/// Tickets (Add Payment Deadline), or changed from a to-do's sheet.
+/// Tickets or from the event's Ticket card (Add Payment Deadline), or changed
+/// from a to-do's sheet, which also adds the step not written yet.
 ///
 /// It writes the round's own ``LotteryEntry/payment`` or
-/// ``LotteryEntry/pickup`` and nothing else, so the same step stands on the
-/// round's page on Ticket Details. Holds a copy, as ``EventReminderView``
+/// ``LotteryEntry/pickup`` and nothing else. Holds a copy, as ``EventReminderView``
 /// does: the checkmark writes it, the X asks first where that throws
 /// something away. The time is asked on the hall's clock, which is the one a
 /// play guide's notice prints it on; how long before it to hear is Settings'
@@ -23,9 +23,11 @@ struct TicketDeadlineView: View {
 
     private let event: Event
     private let entryID: LotteryEntry.ID
-    /// Whether the step is written for the first time: which of the two it
-    /// is can still be chosen, and there is nothing to delete.
+    /// Whether the step is written for the first time, with nothing to delete.
     private let isNew: Bool
+    /// Whether which of the two it is can still be chosen: a new one, on a
+    /// round with neither written.
+    private let canChooseStage: Bool
 
     @State private var stage: TicketStage
     @State private var draft: TicketMoment
@@ -49,6 +51,7 @@ struct TicketDeadlineView: View {
         self.event = event
         entryID = entry.id
         isNew = true
+        canChooseStage = TicketStage.allCases.allSatisfy { entry[$0] == nil }
         opened = moment
         _stage = State(initialValue: stage)
         _draft = State(initialValue: moment)
@@ -63,6 +66,7 @@ struct TicketDeadlineView: View {
         self.event = event
         entryID = entry.id
         isNew = false
+        canChooseStage = false
         opened = moment
         _stage = State(initialValue: stage)
         _draft = State(initialValue: moment)
@@ -132,7 +136,7 @@ struct TicketDeadlineView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    if isNew { kindSection }
+                    if canChooseStage { kindSection }
                     whenSection
                     placeSection
                     pageSection

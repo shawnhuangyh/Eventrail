@@ -687,7 +687,7 @@ struct EventStoreEventsTests {
     }
 
     /// A lottery written down, lost or not, already says how the event went:
-    /// only an event with nothing on its Ticket Details is offered.
+    /// only an event with nothing written of its ticket is offered.
     @Test func anEventWithALostLotteryDoesNotAwaitATicket() {
         let store = store()
         let lost = Fixtures.event(id: "1", date: Fixtures.date(2025, 6, 1))

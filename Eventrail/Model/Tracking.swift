@@ -6,7 +6,7 @@ nonisolated enum TicketStatus: String, CaseIterable, Hashable, Codable {
     case none, purchased
 }
 
-/// The seat classes common enough to be a chip on the ticket sheet.
+/// The seat classes common enough to be a chip on a round's page.
 ///
 /// A menu rather than the whole of the answer: ``Tracking/seatClass`` is text,
 /// and these are what a Japanese promoter prints on nearly every ticket.
@@ -196,8 +196,8 @@ nonisolated struct Tracking: Hashable, Codable {
     var edits: [Field: Date] = [:]
     /// The times of the goods sale at the hall, as the promoter's notice
     /// prints them — see ``EventReminder`` — with whatever older builds wrote
-    /// here, kept as it was. Not on Ticket Details: they are read from the
-    /// event's own sheet, and say nothing about whether the reader got in.
+    /// here, kept as it was. Apart from the ticket: they are on a card of
+    /// their own on the event's sheet, and say nothing about whether the reader got in.
     ///
     /// In the store each is a row of its own (``LibraryPlanItem``), for the
     /// reason each lottery round is, and listed by when. In an archive the
@@ -270,7 +270,8 @@ nonisolated struct Tracking: Hashable, Codable {
             && saleOrder.isEmpty
     }
 
-    /// Whether Ticket Details holds nothing: a goods sale planned for or a set
+    /// Whether nothing is written of the ticket, the lotteries or in the note:
+    /// a goods sale planned for or a set
     /// list kept is not the reader saying how getting in went.
     var isTicketBlank: Bool {
         ticket == .none && seat.isEmpty && seatClass.isEmpty && cost == nil

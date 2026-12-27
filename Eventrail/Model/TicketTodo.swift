@@ -187,35 +187,11 @@ nonisolated extension TicketTodo {
             }
         }
     }
-
-    /// The record with the ticket stood at `state` — from Ticket Details,
-    /// which picks where it stands rather than stepping there. Every step
-    /// before it is reached, each keeping the date it had; every one after is
-    /// taken back.
-    func standing(at state: State, in record: Tracking, at now: Date = .now) -> Tracking {
-        let reached: (payment: Bool, pickup: Bool) = switch state {
-        case .paid: (true, false)
-        case .issued: (true, true)
-        default: (false, false)
-        }
-        return record.updatingLottery(entry.id) { entry in
-            for stage in TicketStage.allCases where entry[stage]?.missed == true {
-                entry[stage]?.done = nil
-                entry[stage]?.missed = nil
-            }
-            for (stage, isReached) in [(TicketStage.payment, reached.payment), (.pickup, reached.pickup)] {
-                guard let moment = entry[stage], (moment.done != nil) != isReached else { continue }
-                entry[stage]?.done = isReached ? now : nil
-            }
-        }
-    }
 }
 
 nonisolated extension LotteryEntry {
     /// `stage` reached at `now`, and every step written before it: a ticket
-    /// issued was paid for, as Ticket Details' Issued has it
-    /// (``TicketTodo/standing(at:in:at:)``). What a notification's button
-    /// marks (``LotteryReminders/markDone(_:of:at:)``), which can be pressed
+    /// issued was paid for. What a notification's button marks (``LotteryReminders/markDone(_:of:at:)``), which can be pressed
     /// on any step, not only the one waited on. A step already reached keeps
     /// its date, and nothing after `stage` is taken back: a button pressed
     /// late, on a ticket since issued, leaves it issued.
@@ -315,11 +291,6 @@ nonisolated struct TicketTodoList {
         tracking.drawsInOrder
             .filter { $0.isWon && ($0.payment != nil || $0.pickup != nil) }
             .map { TicketTodo(event: event, entry: $0, cost: $0.isPass ? $0.price : tracking.price) }
-    }
-
-    /// The to-do with this id as it now stands, in either half.
-    func todo(_ id: TicketTodo.ID) -> TicketTodo? {
-        open.first { $0.id == id } ?? done.first { $0.id == id }
     }
 
     /// The deadlines under ``TicketTodo/urgency`` away: what the Me tab's

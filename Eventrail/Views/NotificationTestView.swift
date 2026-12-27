@@ -146,7 +146,7 @@ struct NotificationTestView: View {
         } footer: {
             if kind == .resultsDay || kind == .saleOpening || kind == .lotteryDeadline || kind == .ticketStep,
                tracking.lotteries.isEmpty {
-                Text(verbatim: "This event has no rounds, so a tap opens its sheet rather than Ticket Details on a round.")
+                Text(verbatim: "This event has no rounds, so a tap opens its sheet rather than a round's page.")
             }
         }
     }

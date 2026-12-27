@@ -119,15 +119,18 @@ extension View {
     /// First Come — so naming it and saying how it sells are one answer.
     /// The round is kept in the library's list at once (``EventStore/addSaleRound(named:isFirstCome:)``)
     /// and handed to `added`; a name already there hands that round back
-    /// instead.
-    func addingSaleRound(isPresented: Binding<Bool>, added: @escaping (SaleRound) -> Void) -> some View {
-        modifier(AddingSaleRound(isPresented: isPresented, added: added))
+    /// instead. Where the page it is named on is for one kind of round alone,
+    /// `isFirstCome` says which, and only the name is asked.
+    func addingSaleRound(isPresented: Binding<Bool>, isFirstCome: Bool? = nil,
+                         added: @escaping (SaleRound) -> Void) -> some View {
+        modifier(AddingSaleRound(isPresented: isPresented, isFirstCome: isFirstCome, added: added))
     }
 }
 
 private struct AddingSaleRound: ViewModifier {
     @Environment(EventStore.self) private var store
     @Binding var isPresented: Bool
+    let isFirstCome: Bool?
     let added: (SaleRound) -> Void
     @State private var name = ""
 
@@ -136,10 +139,19 @@ private struct AddingSaleRound: ViewModifier {
             .alert("New Round", isPresented: $isPresented) {
                 TextField("Round", text: $name, prompt: Text(verbatim: "FC先行"))
                 Button("Cancel", role: .cancel) { name = "" }
-                Button("Lottery") { add(isFirstCome: false) }
-                Button("First Come") { add(isFirstCome: true) }
+                if let isFirstCome {
+                    Button("Add") { add(isFirstCome: isFirstCome) }
+                } else {
+                    Button("Lottery") { add(isFirstCome: false) }
+                    Button("First Come") { add(isFirstCome: true) }
+                }
             } message: {
-                Text("As the sale names it, such as FC先行 or 当日券. Is it drawn by lottery, or sold first come?")
+                switch isFirstCome {
+                case false?: Text("As the sale names the lottery, such as FC先行.")
+                case true?: Text("As the sale names it, such as 当日券.")
+                case nil:
+                    Text("As the sale names it, such as FC先行 or 当日券. Is it drawn by lottery, or sold first come?")
+                }
             }
     }
 

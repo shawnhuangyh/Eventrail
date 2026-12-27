@@ -72,7 +72,7 @@ nonisolated struct SaleRound: Codable, Hashable, Identifiable, Sendable {
 /// them (``EventStore/saleRounds``).
 ///
 /// That order is what every list of rounds reads (``LotteryRound/order(of:)``):
-/// the ticket sheet's, the Tickets screen's and the Passport's — whose Rounds
+/// the event sheet's, the Tickets screen's and the Passport's — whose Rounds
 /// to Win counts the rounds up to the first win in it. Held here for the whole process (``inForce``), set by the
 /// store as it reads the library, since everything that orders rounds is
 /// `nonisolated` and handed records, not the store.

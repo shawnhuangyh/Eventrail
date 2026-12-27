@@ -292,6 +292,10 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// down, and counted as one it would put a win into every win rate.
     var isLottery: Bool { !isFirstCome && !(round.isEmpty && applications == 0) }
 
+    /// Whether this is a ticket held with nothing said of how it was got
+    /// (``ticketHeld``), its round still to be named.
+    var isBareTicket: Bool { !isFirstCome && round.isEmpty && everyDraw.allSatisfy { !$0.isLottery } }
+
     /// The moment the results come out, where a time is written beside the
     /// day: on `zone`'s clock — the hall's.
     func resultsDate(in zone: TimeZone) -> Date? {
@@ -710,6 +714,23 @@ nonisolated extension Tracking {
         drawsInOrder.filter(\.isLottery)
     }
 
+    /// The rounds that were drawn, as written and in the order the sale ran
+    /// them: the event sheet's Lotteries card (``EventLotteriesCard``). One
+    /// for several shows is one of them, whole. What the ticket came from is
+    /// ``ticketSources``.
+    var lotteriesDrawn: [LotteryEntry] {
+        lotteriesInOrder.filter { $0.everyDraw.contains(where: \.isLottery) }
+    }
+
+    /// What the event sheet's Ticket card lists (``EventTicketCard``): every
+    /// draw won, wherever it was won, and every first-come round whatever came
+    /// of it — a sale still to come is a ticket to buy, not a lottery — with
+    /// a ticket held with nothing said of how (``LotteryEntry/ticketHeld``).
+    /// In the order the sale ran them.
+    var ticketSources: [LotteryEntry] {
+        drawsInOrder.filter { $0.isWon || !$0.isLottery }
+    }
+
     /// Where the reader's lotteries stand taken together: won where any was,
     /// waiting where none was and one is still to be announced, and lost where
     /// every one was. Nil where none is written down.
@@ -796,7 +817,7 @@ nonisolated extension Tracking {
     }
 
     /// Keeps the class written on the ticket to what the rounds say, as the
-    /// ticket sheet is saved: theirs wherever one names a class, and none
+    /// record is saved: theirs wherever one names a class, and none
     /// where the last that did has gone since `earlier` and the class was
     /// its — or where it is the class of a win that gives no ticket, now or
     /// in `earlier`, which an earlier build settled there as it was won (see
@@ -812,7 +833,7 @@ nonisolated extension Tracking {
     }
 
     /// Writes down a ticket held where there is none — the reader saying they
-    /// went, with the round left for the ticket sheet (``LotteryEntry/ticketHeld``).
+    /// went, with the round left for its own page (``LotteryEntry/ticketHeld``).
     /// Where that entry is already here and was since marked otherwise, it is
     /// won again rather than added twice.
     ///

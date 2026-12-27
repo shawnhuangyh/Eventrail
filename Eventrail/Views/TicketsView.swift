@@ -42,7 +42,7 @@ struct TicketsView: View {
     @State private var showsPast = false
     @State private var openEvent: Event?
     @State private var openTodo: TicketTodoLink?
-    /// The round whose page the ticket sheet is open on.
+    /// The round whose own page is open.
     @State private var editing: TicketRound?
     /// The won round a payment deadline is being written for.
     @State private var adding: TicketRound?
@@ -97,11 +97,11 @@ struct TicketsView: View {
         .largeTitleOnMac(Text(Self.title), subtitle: subtitle(list))
         .eventPane($openEvent)
         .sheet(item: $openTodo) { link in
-            TicketTodoSheet(todo: link.id)
+            TicketTodoSheet(todo: link)
                 .macSheetSize(.form)
         }
         .sheet(item: $editing) { round in
-            TicketDetailsView(event: round.event, tracking: store.tracking(for: round.event), opening: round.entry)
+            LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry)
                 .macSheetSize(.form)
         }
         .sheet(item: $adding) { round in
@@ -111,13 +111,13 @@ struct TicketsView: View {
     }
 
     /// What a round opens: the event, once it is over; its to-do's sheet
-    /// once it is won with a step written; else its own page on Ticket
-    /// Details, where a result or a step is written.
+    /// once it is won with a step written; else its own page, where its
+    /// result is written.
     private func open(_ round: TicketRound) {
         if round.isOver {
             openEvent = round.event
         } else if let todo = round.todo {
-            openTodo = TicketTodoLink(id: todo.id)
+            openTodo = TicketTodoLink(todo)
         } else {
             editing = round
         }
@@ -273,7 +273,7 @@ struct TicketsView: View {
                 Text("Nothing in Progress")
                     .scalingFont(size: 17, weight: .bold)
                 if waiting == nil {
-                    Text("Enter a lottery from an event’s Ticket Details and it follows here from its results to the ticket in hand.")
+                    Text("Add a lottery on an event’s page and it follows here from its results to the ticket in hand.")
                 } else {
                     Text("Nothing of this kind is waiting.")
                 }
@@ -316,7 +316,13 @@ struct TicketsView: View {
 /// A to-do named for a sheet to open on: by id, so the sheet reads it as it
 /// stands rather than as it stood when it was tapped.
 struct TicketTodoLink: Identifiable, Hashable {
+    let event: Event
     let id: TicketTodo.ID
+
+    init(_ todo: TicketTodo) {
+        event = todo.event
+        id = todo.id
+    }
 }
 
 private extension View {
@@ -1287,117 +1293,6 @@ enum TicketRoundText {
             }
         }
         return line
-    }
-}
-
-// MARK: - On Ticket Details
-
-/// Where one ticket stands, on Ticket Details: a step to pick, and under it
-/// the deadlines the steps stand for. It only hands the pick over — the sheet
-/// holds a copy, and writes it on its checkmark.
-struct TicketProgressSection: View {
-    @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
-
-    let todo: TicketTodo
-    let pick: (TicketTodo.State) -> Void
-
-    /// The steps that can be picked: where it was never paid, the three it
-    /// would have gone through.
-    private var choices: [TicketTodo.State] {
-        guard todo.state != .notPaid else {
-            return [.awaitingPayment, .paid] + (todo.pickup == nil ? [] : [.issued])
-        }
-        return todo.steps.map(\.name)
-    }
-
-    var body: some View {
-        TicketForm.section("Progress") {
-            if todo.state == .notPaid {
-                TicketTodoText.name(of: .notPaid)
-                    .scalingFont(size: 13, weight: .medium)
-                    .foregroundStyle(.secondary)
-            }
-        } content: {
-            VStack(spacing: 0) {
-                HStack(spacing: 6) {
-                    ForEach(choices, id: \.self) { state in
-                        segment(state)
-                    }
-                }
-                .padding(10)
-                ForEach(todo.stages, id: \.self) { stage in
-                    deadline(stage)
-                        .overlay(alignment: .top) { Divider().padding(.leading, 15) }
-                }
-            }
-            .background(TicketForm.fieldFill, in: .rect(cornerRadius: 18, style: .continuous))
-        }
-    }
-
-    private func segment(_ state: TicketTodo.State) -> some View {
-        let isOn = todo.state == state
-        let (symbol, tint): (String, Color) = switch state {
-        case .paid: (TicketTodoText.symbol(of: .pay), .brandTint)
-        case .issued: (TicketTodoText.symbol(of: .pickUp), .trackAttended)
-        default: ("clock", .trackTicket)
-        }
-        return Button {
-            pick(state)
-        } label: {
-            VStack(spacing: 5) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .medium))
-                TicketTodoText.name(of: state)
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
-            .background(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 12, style: .continuous))
-            .contentShape(.rect(cornerRadius: 12, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-    }
-
-    private func deadline(_ stage: TicketStage) -> some View {
-        let isStopped = todo.entry[stage]?.done != nil
-        let lead = TicketTodoText.lead(of: stage)
-        return HStack(spacing: 11) {
-            Image(systemName: isStopped || lead == nil ? "bell.slash" : "bell")
-                .scalingFont(size: 15)
-                .foregroundStyle(isStopped ? AnyShapeStyle(.tertiary)
-                                 : AnyShapeStyle(stage == .payment ? Color.trackTicket : Color.trackAttended))
-                .frame(width: 20)
-            VStack(alignment: .leading, spacing: 2) {
-                TicketTodoText.when(stage, of: todo, on: timeDisplay)
-                    .scalingFont(size: 14.5)
-                    .strikethrough(isStopped)
-                    .foregroundStyle(isStopped ? .secondary : .primary)
-                Group {
-                    if isStopped {
-                        Text("Reminder stopped")
-                    } else if let lead {
-                        Text(verbatim: ReminderLead.label(of: lead))
-                    } else {
-                        Text("No Alert")
-                    }
-                }
-                .scalingFont(size: 12)
-                .foregroundStyle(.secondary)
-            }
-            .monospacedDigit()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if stage == .payment, let total = todo.total {
-                Text(verbatim: total.formatted)
-                    .scalingFont(size: 14.5, weight: .semibold)
-                    .monospacedDigit()
-            }
-        }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 11)
     }
 }
 

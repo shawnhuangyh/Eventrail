@@ -114,7 +114,7 @@ struct AddCodesView: View {
             .takesCodePhotos($intake)
             .sheet(isPresented: $isAddingShow) {
                 PassShowPicker(event: event, excluding: Set(round.shows)) { show in
-                    // Held so the ticket sheet can add it to the library, as
+                    // Held so saving the round can add it to the library, as
                     // the round's own page does.
                     store.remember([show])
                     round.addShow(show.id, besides: event.id)

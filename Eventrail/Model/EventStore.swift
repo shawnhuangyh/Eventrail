@@ -1052,7 +1052,7 @@ final class EventStore {
     }
 
     /// Whether a past event is one ``TicketReviewView`` should offer: nothing
-    /// written on its Ticket Details at all — or a win whose payment nobody
+    /// written of its ticket or its lotteries at all — or a win whose payment nobody
     /// marked (``Tracking/winAwaitsPayment``).
     ///
     /// Not merely no ticket. A lottery written down, lost included, is the
@@ -1712,7 +1712,7 @@ final class EventStore {
     ///
     /// A copy read from the page before the row's own was is folded under
     /// the row rather than over it: a screen hands in the copy it holds — a
-    /// ticket sheet left open while the page was read again, or another
+    /// round's page left open while the page was read again, or another
     /// device's newer read synced in — and folded over, its older times and
     /// read went back into the row with every heart or ticket saved from it.
     ///

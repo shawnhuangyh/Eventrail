@@ -4,7 +4,7 @@ import SwiftUI
 /// the results-day reminders, the deadlines' alerts and the Lotteries widget
 /// are read from (``LotteryReminders``, ``WidgetLink``).
 ///
-/// Read off the same record the ticket sheet writes (``Tracking/lotteries``),
+/// Read off the same record a round's page writes (``Tracking/lotteries``),
 /// so nothing here is kept: a result recorded anywhere is the round's own.
 ///
 /// Lottery rounds alone (``LotteryEntry/isLottery``): a first-come round is a
@@ -68,7 +68,7 @@ nonisolated struct LotteryRow: Identifiable, Hashable {
     }
 
     /// Whether the event is over. Its rounds are only looked back on: one
-    /// still pending is No Result — the ticket sheet's word for it — rather
+    /// still pending is No Result — its page's word for it — rather
     /// than out.
     var isOver: Bool { !event.isUpcoming }
 
@@ -139,8 +139,8 @@ nonisolated extension LotteryEntry {
 
 nonisolated extension Tracking {
     /// The record with one lottery's result given — from the Tickets list,
-    /// which records a result without opening the ticket sheet — and the
-    /// ticket's class settled from the rounds as the sheet settles it on
+    /// which records a result without opening the round's page — and the
+    /// ticket's class settled from the rounds as the page settles it on
     /// saving (``settleSeatClass(since:)``). The same record where there is no
     /// such lottery.
     func givingResult(_ result: LotteryResult, toLottery id: LotteryEntry.ID) -> Tracking {

@@ -154,21 +154,6 @@ struct TicketTodoTests {
         #expect(ticket.steppedBack(in: lapsed) == won)
     }
 
-    /// From Ticket Details, which picks where the ticket stands.
-    @Test func standingAtAStepReachesEveryStepBeforeIt() throws {
-        let ticket = try #require(todos(won).first)
-        let issued = ticket.standing(at: .issued, in: won, at: now)
-        #expect(issued.lotteries[0].payment?.done == now && issued.lotteries[0].pickup?.done == now)
-        let back = try #require(todos(issued).first).standing(at: .awaitingPayment, in: issued, at: now)
-        #expect(back == won)
-        // A step already reached keeps the date it was reached on.
-        let later = now.addingTimeInterval(3600)
-        let paid = ticket.standing(at: .paid, in: won, at: now)
-        let then = try #require(todos(paid).first).standing(at: .issued, in: paid, at: later)
-        #expect(then.lotteries[0].payment?.done == now)
-        #expect(then.lotteries[0].pickup?.done == later)
-    }
-
     // MARK: - The notification
 
     @Test func aStepReachedOwesNoNotification() throws {
@@ -182,8 +167,7 @@ struct TicketTodoTests {
     }
 
     /// Mark as Issued under a pickup's notification, the payment never
-    /// marked: a ticket issued was paid for, as Ticket Details' Issued has
-    /// it — so the payment's notification stops and a step back is to Paid.
+    /// marked: a ticket issued was paid for — so the payment's notification stops and a step back is to Paid.
     @Test func issuingFromTheNotificationMarksThePaymentToo() throws {
         var entry = Self.wonRound
         entry.reach(.pickup, at: now)

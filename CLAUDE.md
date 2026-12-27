@@ -60,6 +60,7 @@ xcodebuild test -scheme Eventrail -destination 'platform=iOS Simulator,name=iPho
 
 - **Interest and attendance are not fields.** Attended is a ticket held once the day is over (`EventStore.hasAttended`).
 - A ticket is a round won, and paid where a payment is written (`holdsTicket`). Read `outcome`, never `result`; `ticketClass`, never `seatClass`.
+- **Lotteries and the ticket are kept apart on screen**: a round's page (`LotteryEntryView`) ends at its result, and what a win brings — payment, pickup, seat, price — is the Ticket card's (`EventTicketCard`), as is a first-come round. Split them through `Tracking.lotteriesDrawn` and `ticketSources`.
 - `price` is what a ticket prints and what is owed. What a round cost beside it, a lottery's cost or a resale (リセール) markup, is the round's (`extraCost`), shared evenly among its shows; what was spent, both together, is `TicketSpending`.
 - To-dos (`TicketTodo`, `TicketRound`) are read off the rounds, never stored.
 - A round is applied for in **groups, each drawn apart** (`LotteryGroup`): one show's or a pass's, with its own choices, result and payment; of one show's groups, one is won, and the Passport counts them as one round. `Tracking.lotteries` is the rounds as written; read how they went off `Tracking.draws`, and write through `updatingLottery`. A serial code goes in for groups. Only a pass is counted once (`SharedRounds.owners`, `Tracking.counted(on:owners:)`).
