@@ -125,7 +125,9 @@ nonisolated extension Tracking {
     mutating func put(_ entry: LotteryEntry, on event: Event.ID) -> LotteryEntry {
         var entry = entry
         if !entry.isFirstCome {
-            if entry.applications == 0 { entry.applications = 1 }
+            // Not a ticket held with nothing said of how: it is no lottery.
+            let isBareTicket = entry.id == LotteryEntry.carriedOverTicketID && entry.round.isEmpty
+            if entry.applications == 0, !isBareTicket { entry.applications = 1 }
             for index in entry.groups.indices where entry.groups[index].applications == 0 {
                 entry.groups[index].applications = 1
             }

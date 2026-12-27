@@ -207,7 +207,7 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
             if let finished = todo?.finished { return (finished, true) }
         default: break
         }
-        return ((entry.day ?? entry.opens?.day)?.date(in: .gregorian(in: event.timeZone)) ?? event.date, false)
+        return (entry.answerDay?.date(in: .gregorian(in: event.timeZone)) ?? event.date, false)
     }
 
     /// The steps from the entry to the ticket, as the card's bar draws them:

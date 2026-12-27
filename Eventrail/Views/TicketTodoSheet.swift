@@ -208,15 +208,15 @@ struct TicketTodoSheet: View {
 
     // MARK: - The way it has come
 
-    /// Having applied and having won, then the to-do's own steps: each with
-    /// what is known of it.
-    private func timeline(_ todo: TicketTodo) -> some View {
-        let entry = todo.entry
-        var rows: [TimelineRow] = [
-            TimelineRow(id: "applied", name: Text("Applied"), detail: LotteryText.round(of: entry),
-                        status: .done, isMissed: false),
-        ]
+    /// Having applied and having won — or, first come, having bought, which is
+    /// both at once.
+    private func entered(_ entry: LotteryEntry) -> [TimelineRow] {
+        let round = LotteryText.round(of: entry)
         let won = entry.wonChoice.map(LotteryText.won)
+        guard !entry.isFirstCome else {
+            return [TimelineRow(id: "bought", name: Text("Bought"), detail: won.map { Text("\(round) · \($0)") } ?? round,
+                                status: .done, isMissed: false)]
+        }
         let day = entry.day.map { Text("Results \(LotteryText.short($0))") }
         let wonDetail: Text? = switch (day, won) {
         case let (day?, won?): Text("\(day) · \(won)")
@@ -224,7 +224,16 @@ struct TicketTodoSheet: View {
         case let (nil, won?): won
         default: nil
         }
-        rows.append(TimelineRow(id: "won", name: Text("Won"), detail: wonDetail, status: .done, isMissed: false))
+        return [
+            TimelineRow(id: "applied", name: Text("Applied"), detail: round, status: .done, isMissed: false),
+            TimelineRow(id: "won", name: Text("Won"), detail: wonDetail, status: .done, isMissed: false),
+        ]
+    }
+
+    /// How the round was entered, then the to-do's own steps: each with what
+    /// is known of it.
+    private func timeline(_ todo: TicketTodo) -> some View {
+        var rows = entered(todo.entry)
         for step in todo.steps {
             rows.append(TimelineRow(id: "\(step.name)", name: TicketTodoText.name(of: step.name),
                                     detail: detail(of: step, in: todo), status: step.status,

@@ -75,6 +75,24 @@ struct SaleOpeningTests {
         #expect(!planned.isLottery)
     }
 
+    /// With no day written it reads as got, but nobody has said so: its page
+    /// offers the days ahead for it to go on sale on.
+    @Test func aFirstComeRoundJustAddedIsUnanswered() {
+        #expect(Self.sale(opening: nil).isUnanswered)
+        #expect(Self.sale(opening: Self.opening(inDays: 5)).isUnanswered)
+        #expect(!Self.sale(opening: Self.opening(inDays: -1), result: .won(nil)).isUnanswered)
+        #expect(!Self.sale(opening: Self.opening(inDays: -1), result: .lost).isUnanswered)
+    }
+
+    /// A lottery's results day left on a round made a first-come one since
+    /// is no results day.
+    @Test func aRoundNoLongerALotteryHasNoResultsAhead() {
+        var entry = Self.sale(opening: Self.opening(inDays: 2))
+        entry.day = Self.opening(inDays: 5).day
+        #expect(entry.isPlannedSale)
+        #expect(Tracking(lotteries: [entry]).nextResults() == nil)
+    }
+
     /// Its result can be given once it is on sale: from the start of the day
     /// with a day alone, from the moment written with a time.
     @Test func itCanBeAnsweredOnceItIsOnSale() {

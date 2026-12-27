@@ -403,6 +403,23 @@ struct TrackingTests {
         #expect(lost.lotteries == [LotteryEntry.ticketHeld])
     }
 
+    /// Its page saved as it stands, or with a class alone, is still a ticket
+    /// held and no lottery; with a round named it is one, applied for once.
+    @Test func aTicketHeldSavedFromItsPageMovesNoLotteryFigure() {
+        var tracking = Tracking()
+        tracking.recordTicket()
+        var held = tracking.put(tracking.lotteries[0], on: "1")
+        held.choices = [LotteryChoice(seatClass: "S席")]
+        held = tracking.put(held, on: "1")
+        #expect(tracking.hasTicket)
+        #expect(tracking.lotteryApplications == 0)
+        #expect(tracking.lotteryRounds.isEmpty)
+
+        held.round = LotteryRound.earliest.rawValue
+        tracking.put(held, on: "1")
+        #expect(tracking.lotteryApplications == 1)
+    }
+
     /// A win waiting only on its payment being marked is the ticket the
     /// reader is saying they had: recording one marks its steps rather than
     /// adding a second round beside it. One given up is not taken back.

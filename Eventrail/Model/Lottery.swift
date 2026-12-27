@@ -281,6 +281,10 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
 
     var isPending: Bool { outcome == .pending }
 
+    /// Whether nobody has said how any of its draws went. A first-come round
+    /// with no day on it reads as got (``outcome``), and is not said of yet.
+    var isUnanswered: Bool { everyDraw.allSatisfy { $0.result == .pending } }
+
     /// Whether this is a lottery the reader applied in, which every lottery
     /// figure counts: not a first-come round, and not a ticket carried over
     /// from before entries (``Tracking/foldLegacyTicket()``), which names no
@@ -730,7 +734,9 @@ nonisolated extension Tracking {
     /// next day from today on, or, where every day written has gone by, the
     /// latest, which is the one most likely to be in.
     func nextResults(from now: Date = .now) -> LotteryEntry? {
-        let dated = draws.filter { $0.isPending && $0.day != nil }
+        // A first-come round draws nothing: a day left on it from when it was
+        // a lottery is no results day.
+        let dated = draws.filter { !$0.isFirstCome && $0.isPending && $0.day != nil }
         let today = CalendarDay(now)
         return dated.filter { $0.day! >= today }.min { $0.day! < $1.day! }
             ?? dated.max { $0.day! < $1.day! }

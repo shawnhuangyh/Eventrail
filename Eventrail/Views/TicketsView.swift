@@ -1237,7 +1237,7 @@ enum TicketRoundText {
         case .paid, .issued, .notPaid:
             round.todo?.finished.map { $0.formatted(.gregorian(in: zone).month(.abbreviated).day()) }
         default:
-            (round.entry.day ?? round.entry.opens?.day).map(LotteryText.short)
+            round.entry.answerDay.map(LotteryText.short)
         }
         let name = doneName(of: round)
         return date.map { Text("\(name) · \($0)") } ?? name

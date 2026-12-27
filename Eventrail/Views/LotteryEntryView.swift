@@ -932,7 +932,7 @@ struct LotteryEntryView: View {
             return Date.distantPast...end(of: last)
         case .onSale:
             // A sale already said of opened by today.
-            let last = isWaiting ? showDay : min(showDay, calendar.startOfDay(for: .now))
+            let last = entry.isUnanswered ? showDay : min(showDay, calendar.startOfDay(for: .now))
             return Date.distantPast...end(of: last)
         case .deadline:
             var last = showDay
