@@ -3007,6 +3007,7 @@ private struct PassportSpendingCard: View {
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(.secondary)
             .padding(.trailing, 2)
+            .fixedSize()
     }
 
     @ViewBuilder
@@ -3038,6 +3039,9 @@ private struct PassportSpendingCard: View {
                 if isOn { Capsule().fill(color.opacity(0.15)) }
             }
             .contentShape(.capsule)
+            // Whole, as the row was measured to fit: a stack hands a short
+            // name less than it needs, and 一般席 was cut with room to spare.
+            .fixedSize()
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])

@@ -135,6 +135,7 @@ struct EventTicketCard: View {
                             let counted = countsLotteryCost ? applying : []
                             ViewThatFits(in: .horizontal) {
                                 classAndPrice(seatClass, tracking.ticketPrice, with: counted)
+                                    .fixedSize()
                                 classAndPrice(seatClass, tracking.ticketPrice, with: counted, isNamed: false)
                             }
                         }
