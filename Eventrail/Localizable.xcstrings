@@ -22157,6 +22157,35 @@
         }
       }
     },
+    "spending.lotteries" : {
+      "comment" : "A switch on what a ticket cost: whether what applying in the lotteries cost is counted with its price.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lottery Cost"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選費用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选成本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選成本"
+          }
+        }
+      }
+    },
     "Split" : {
       "comment" : "A layout of an overview's diff: the two versions side by side.",
       "localizations" : {

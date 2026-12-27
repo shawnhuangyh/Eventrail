@@ -25,6 +25,9 @@ struct EventTicketCard: View {
     let open: (EventRecordSheet) -> Void
     let makeStub: () -> Void
 
+    /// Whether what applying cost is counted in the price — see
+    /// ``LotteryCostChip``.
+    @AppStorage(TicketSpending.countsLotteryCostKey) private var countsLotteryCost = true
     @State private var isConfirmingAnother = false
 
     private var isAhead: Bool { event.isUpcoming }
@@ -101,9 +104,12 @@ struct EventTicketCard: View {
 
     /// The seat, and under it its class and the price, on the ticket's own
     /// colour — green once the reader has been. What isn't written yet asks.
+    /// Where applying cost something, the price is with that or without it, as
+    /// the chip beside it says (``LotteryCostChip``).
     private func held(_ tracking: Tracking) -> some View {
         let tint: Color = isAhead ? .trackTicket : .trackAttended
         let seatClass = tracking.ticketClass
+        let applying = tracking.ticketPrice == nil ? [] : costOfApplying(for: tracking)
         return Button { open(.details) } label: {
             HStack(spacing: 13) {
                 Image(systemName: "sofa")
@@ -121,15 +127,21 @@ struct EventTicketCard: View {
                     .scalingFont(size: 17, weight: .bold)
                     .lineLimit(2)
                     HStack(spacing: 7) {
-                        if !seatClass.isEmpty {
-                            TicketForm.seatClassBadge(seatClass)
-                            LotteryText.seatClass(seatClass)
-                            Text(verbatim: "·")
-                        }
-                        if let price = tracking.ticketPrice {
-                            Text(verbatim: price.formatted)
+                        if applying.isEmpty {
+                            classAndPrice(seatClass, tracking.ticketPrice, with: [])
                         } else {
-                            Text("Add Cost").foregroundStyle(Color.brandTint)
+                            // Beside the chip, the badge alone says the class
+                            // where its name leaves the price no room.
+                            let counted = countsLotteryCost ? applying : []
+                            ViewThatFits(in: .horizontal) {
+                                classAndPrice(seatClass, tracking.ticketPrice, with: counted)
+                                classAndPrice(seatClass, tracking.ticketPrice, with: counted, isNamed: false)
+                            }
+                        }
+                        // The room the chip laid over it takes.
+                        if !applying.isEmpty {
+                            Spacer(minLength: 4)
+                            LotteryCostChip().hidden()
                         }
                     }
                     .scalingFont(size: 13.5, weight: .medium)
@@ -148,6 +160,44 @@ struct EventTicketCard: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the ticket details"))
+        // A button of its own, over the end of the price's line.
+        .overlay(alignment: .bottomTrailing) {
+            if !applying.isEmpty {
+                HStack(spacing: 13) {
+                    LotteryCostChip()
+                    RowChevron().hidden()
+                }
+                .padding(14)
+            }
+        }
+    }
+
+    /// The class of the seat and what it cost, with what `applying` for it did.
+    private func classAndPrice(_ seatClass: String, _ price: Money?, with applying: [Money],
+                               isNamed: Bool = true) -> some View {
+        HStack(spacing: 7) {
+            if !seatClass.isEmpty {
+                TicketForm.seatClassBadge(seatClass)
+                if isNamed {
+                    LotteryText.seatClass(seatClass)
+                    Text(verbatim: "·")
+                }
+            }
+            if let price {
+                Text(verbatim: Money.totals(of: [price] + applying).map(\.formatted).joined(separator: " + "))
+                    .contentTransition(.numericText())
+                    .minimumScaleFactor(0.75)
+            } else {
+                Text("Add Cost").foregroundStyle(Color.brandTint)
+            }
+        }
+    }
+
+    /// The ticket's share of what its lotteries cost, in the amounts written.
+    private func costOfApplying(for tracking: Tracking) -> [Money] {
+        let shows = tracking.passHeld.map { PassShows.events(of: $0, from: event, in: store) } ?? [event]
+        let spent = TicketSpending.held(for: event, among: shows) { store.tracking(for: $0) }
+        return spent?.lotteries.filter { $0.amount != 0 } ?? []
     }
 
     // MARK: - A round
@@ -170,13 +220,6 @@ struct EventTicketCard: View {
                             Text(verbatim: group.name)
                                 .scalingFont(size: 13.5, weight: .medium)
                                 .lineLimit(1)
-                            if draw.applications > 1 {
-                                Text("^[\(draw.applications) entry](inflect: true)")
-                                    .scalingFont(size: 12)
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize()
-                            }
                         }
                     }
                     .padding(.leading, 12)

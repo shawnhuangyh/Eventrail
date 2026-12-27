@@ -2,8 +2,9 @@ import Foundation
 
 /// One group of a lottery round (抽選組, Shawn): one thing applied for — DAY1
 /// S席, DAY1 A席 or 一般席, DAY2 S席, a pass — with its own choices in order,
-/// its own count, result and payment, added and taken out as the reader likes
-/// (``LotteryEntry/groups``).
+/// its own result and payment, added and taken out as the reader likes
+/// (``LotteryEntry/groups``). How many times it was applied for is the
+/// round's, the same for every group (``LotteryEntry/applications``).
 ///
 /// BanG Dream!'s 抽選券 is put in for each of them on one page, and each is an
 /// entry of its own, so each is an option for a serial code
@@ -17,9 +18,6 @@ nonisolated struct LotteryGroup: Hashable, Identifiable, Sendable {
     let id: String
     /// The show it is for, by Eventernote's id, or ``pass``.
     var show: String
-    /// How many times it was applied for, as ``LotteryEntry/applications``
-    /// counts a round of one group's.
-    var applications: Int = 1
     /// What was applied for, most wanted first.
     var choices: [LotteryChoice] = []
     /// How it went, as the reader gave it, and for a win when it is paid by
@@ -60,7 +58,7 @@ nonisolated extension LotteryEntry {
     }
 
     /// A group as a round of its own: what the groups share — the round, its
-    /// days, its page — with this one's choices, count, result and steps. One
+    /// count, its days, its page — with this one's choices, result and steps. One
     /// show's is a round of one event; a pass's is for them all, at the
     /// round's price. Written back with ``keep(_:)``.
     func draw(of id: LotteryGroup.ID) -> LotteryEntry? {
@@ -70,7 +68,6 @@ nonisolated extension LotteryEntry {
         draw.part = DrawnFrom(round: self.id, group: id, show: group.show, isShutOut: isShutOut)
         draw.id = Self.id(of: id, in: self.id)
         draw.groups = []
-        draw.applications = group.applications
         draw.choices = group.choices
         draw.result = isShutOut ? .lost : group.result
         draw.payment = group.payment
@@ -105,7 +102,6 @@ nonisolated extension LotteryEntry {
         round.id = id
         round.shows = shows
         round.codes = codes
-        round.applications = applications
         round.choices = choices
         round.result = result
         round.payment = payment
@@ -114,7 +110,6 @@ nonisolated extension LotteryEntry {
         round.markup = markup
         if !groups[at].isPass { round.price = price }
         round.groups = groups
-        round.groups[at].applications = draw.applications
         round.groups[at].choices = draw.choices
         // A loss read off another group's win is no answer given.
         if !(part.isShutOut && draw.result == .lost) { round.groups[at].result = draw.result }
@@ -249,9 +244,7 @@ nonisolated extension LotteryEntry {
     private mutating func addGroups(for show: String) {
         guard let alike = groups.first(where: { !$0.isPass })?.show else { return }
         for group in groups.filter({ $0.show == alike }) {
-            // Codes are counted as they are put in for it.
             let copy = LotteryGroup(id: freshID(for: show), show: show,
-                                    applications: codes.isEmpty ? group.applications : 1,
                                     choices: group.choices.map {
                                         LotteryChoice(seatClass: $0.seatClass, quantity: $0.quantity)
                                     })
@@ -277,7 +270,7 @@ nonisolated extension LotteryEntry {
     private mutating func apart(on event: String) {
         guard groups.isEmpty else { return }
         keepCodes(to: [event])
-        groups = [LotteryGroup(id: event, show: event, applications: applications, choices: choices,
+        groups = [LotteryGroup(id: event, show: event, choices: choices,
                                result: result, payment: payment, pickup: pickup)]
         clearOwnAnswers()
     }
@@ -286,7 +279,6 @@ nonisolated extension LotteryEntry {
     private mutating func together(on event: String) {
         guard !spansShows, groups.count == 1 else { return }
         let only = groups[0]
-        applications = only.applications
         choices = only.choices
         result = only.result
         payment = only.payment
@@ -299,7 +291,6 @@ nonisolated extension LotteryEntry {
     }
 
     mutating func clearOwnAnswers() {
-        applications = 1
         choices = []
         result = .pending
         payment = nil
@@ -345,7 +336,7 @@ nonisolated extension LotteryEntry {
         if isFirstCome, let wonShow { applied = [wonShow] }
         let holder = wonShow ?? applied.first
         groups = applied.map { show in
-            var group = LotteryGroup(id: show, show: show, applications: applications, choices: own(show),
+            var group = LotteryGroup(id: show, show: show, choices: own(show),
                                      result: isWon && show != wonShow ? .lost : result)
             if show == holder { (group.payment, group.pickup) = (payment, pickup) }
             return group
@@ -359,7 +350,7 @@ nonisolated extension LotteryEntry {
     /// went, and a win's steps.
     var asOne: LotteryGroup {
         guard !groups.isEmpty else {
-            return LotteryGroup(id: "", show: "", applications: applications, choices: choices, result: result,
+            return LotteryGroup(id: "", show: "", choices: choices, result: result,
                                 payment: payment, pickup: pickup)
         }
         let won = groups.first(where: \.isWon)
@@ -371,7 +362,6 @@ nonisolated extension LotteryEntry {
             }
         }
         return LotteryGroup(id: "", show: "",
-                            applications: min(groups.reduce(0) { $0 + $1.applications }, Self.mostApplications),
                             choices: choices,
                             result: won?.result ?? (groups.contains { $0.result == .pending } ? .pending : .lost),
                             payment: won?.payment, pickup: won?.pickup)
@@ -415,15 +405,13 @@ nonisolated extension Tracking {
 
 nonisolated extension LotteryGroup: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, show, applications, choices, result, wonChoice, payment, pickup
+        case id, show, choices, result, wonChoice, payment, pickup
     }
 
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: CodingKeys.self)
         show = try record.decode(String.self, forKey: .show)
         id = try record.decodeIfPresent(String.self, forKey: .id) ?? show
-        applications = min(max(try record.decodeIfPresent(Int.self, forKey: .applications) ?? 1, 0),
-                           LotteryEntry.mostApplications)
         choices = try record.decodeIfPresent([LotteryChoice].self, forKey: .choices) ?? []
         result = try LotteryResult(named: record.decodeIfPresent(String.self, forKey: .result),
                                    choice: record.decodeIfPresent(UUID.self, forKey: .wonChoice))
@@ -435,12 +423,40 @@ nonisolated extension LotteryGroup: Codable {
         var record = encoder.container(keyedBy: CodingKeys.self)
         if id != show { try record.encode(id, forKey: .id) }
         try record.encode(show, forKey: .show)
-        try record.encode(applications, forKey: .applications)
         if !choices.isEmpty { try record.encode(choices, forKey: .choices) }
         try record.encode(result.name, forKey: .result)
         try record.encodeIfPresent(result.choice, forKey: .wonChoice)
         try record.encodeIfPresent(payment, forKey: .payment)
         try record.encodeIfPresent(pickup, forKey: .pickup)
+    }
+}
+
+/// The round's count as each of its groups is written with it: where a build
+/// that asked it of every group reads it, and where a round one wrote has it
+/// (``LotteryEntry/init(from:)``).
+nonisolated struct CountedGroup: Codable {
+    private enum CodingKeys: String, CodingKey {
+        case applications
+    }
+
+    /// Nil where all that is wanted is the count.
+    let group: LotteryGroup?
+    let applications: Int?
+
+    init(_ group: LotteryGroup, applications: Int) {
+        self.group = group
+        self.applications = applications
+    }
+
+    init(from decoder: any Decoder) throws {
+        group = nil
+        applications = try decoder.container(keyedBy: CodingKeys.self).decodeIfPresent(Int.self, forKey: .applications)
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        try group?.encode(to: encoder)
+        var record = encoder.container(keyedBy: CodingKeys.self)
+        try record.encodeIfPresent(applications, forKey: .applications)
     }
 }
 

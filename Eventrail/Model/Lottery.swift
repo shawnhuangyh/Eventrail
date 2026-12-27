@@ -101,8 +101,10 @@ nonisolated struct LotteryEntry: Hashable, Identifiable, Sendable {
     /// (``LotteryGroup``): DAY1 S席, DAY1 一般席, DAY2 S席, a pass — in the
     /// order they were added, and by date once the page is left. Always some
     /// on a round for several shows. Empty for a round of one event with one
-    /// group, which is the round itself (``applications``, ``choices``,
-    /// ``result``, ``payment``, ``pickup``); with any here, those say nothing.
+    /// group, which is the round itself (``choices``, ``result``,
+    /// ``payment``, ``pickup``); with any here, those say nothing. How many
+    /// times it was applied for is the round's either way
+    /// (``applications``, Shawn).
     var groups: [LotteryGroup] = []
     /// What one ticket of the round's pass cost, as the reader typed it —
     /// digits with a point, as ``TicketMoment/amount`` keeps an amount — in
@@ -680,9 +682,14 @@ nonisolated extension LotteryEntry {
 nonisolated extension Tracking {
     /// How many times the reader applied for the event across every lottery
     /// round — what the Passport's lottery figures and the watch count. A
-    /// first-come round is not applied for, and adds nothing.
+    /// first-come round is not applied for, and adds nothing; the groups of
+    /// one show in a round are one round's, applied for once together.
     var lotteryApplications: Int {
-        draws.filter(\.isLottery).reduce(0) { $0 + $1.applications }
+        var counted = Set<[String]>()
+        return draws.filter(\.isLottery).reduce(0) { total, draw in
+            if let part = draw.part, !counted.insert([part.round.uuidString, part.show]).inserted { return total }
+            return total + draw.applications
+        }
     }
 
     /// Every entry in the order the sale runs its rounds — 最速先行抽選,
@@ -925,6 +932,11 @@ nonisolated extension LotteryEntry: Codable {
                 }
             }
         }
+        // Each group had a count of its own once: the most of them.
+        let counts = (try? record.decodeIfPresent([CountedGroup].self, forKey: .groups)) ?? []
+        if let most = counts.compactMap(\.applications).max() {
+            applications = min(max(most, 0), Self.mostApplications)
+        }
         clearOwnAnswers()
     }
 
@@ -938,7 +950,7 @@ nonisolated extension LotteryEntry: Codable {
         // A round of several groups says it group by group, and here what a
         // build from before them makes the most of.
         let whole = asOne
-        try record.encode(whole.applications, forKey: .applications)
+        try record.encode(applications, forKey: .applications)
         // Left out where there are none, so a round from before them is the
         // same text.
         if !codes.isEmpty { try record.encode(codes, forKey: .codes) }
@@ -957,7 +969,9 @@ nonisolated extension LotteryEntry: Codable {
         // Left out where nothing is written, so a round of one event is the
         // same text as before passes.
         if !shows.isEmpty { try record.encode(shows, forKey: .shows) }
-        if !groups.isEmpty { try record.encode(groups, forKey: .groups) }
+        if !groups.isEmpty {
+            try record.encode(groups.map { CountedGroup($0, applications: applications) }, forKey: .groups)
+        }
         try record.encodeIfPresent(cost, forKey: .cost)
         try record.encodeIfPresent(currency, forKey: .currency)
         try record.encodeIfPresent(lotteryCost, forKey: .lotteryCost)

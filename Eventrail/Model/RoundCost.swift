@@ -24,13 +24,32 @@ nonisolated extension Money {
     func shared(among count: Int) -> Money {
         count > 1 ? Money(amount: amount / Decimal(count), currency: currency) : self
     }
+
+    /// `amounts` added up, one sum for each currency among them, in the order
+    /// the currencies come.
+    static func totals(of amounts: [Money]) -> [Money] {
+        amounts.reduce(into: []) { totals, money in
+            if let index = totals.firstIndex(where: { $0.currency == money.currency }) {
+                totals[index].amount += money.amount
+            } else {
+                totals.append(money)
+            }
+        }
+    }
 }
 
 /// What one ticket came to: its price, and its share of what the rounds
 /// behind it cost (``LotteryEntry/extraCost``), each in the currency it was
-/// written in. What the Passport counts as spent; the price alone is what the
-/// ticket prints and what is owed.
+/// written in. What the Passport counts as spent, and the event's tickets card
+/// says it cost — the lotteries only while the reader has them counted
+/// (``countsLotteryCostKey``). The price alone is what the ticket prints and
+/// what is owed.
 nonisolated struct TicketSpending {
+    /// Where the device keeps whether what applying cost is counted with a
+    /// ticket's price (Shawn): one answer for the Passport and the event's
+    /// tickets card, given on either (``LotteryCostChip``). On until turned off.
+    static let countsLotteryCostKey = "countsLotteryCost"
+
     /// The event whose ticket it is — a pass's, the one it is counted on
     /// (``SharedRounds/owners(in:at:tracking:)``).
     let event: Event
@@ -43,6 +62,17 @@ nonisolated struct TicketSpending {
     /// Whether nothing written says what was paid. A markup alone doesn't:
     /// it is over a price nobody wrote.
     var isBlank: Bool { price == nil && lotteries.isEmpty }
+
+    /// Whether any of it was spent on applying.
+    var hasLotteryCost: Bool { lotteries.contains { $0.amount != 0 } }
+
+    /// This with what applying cost left out, or nil where nothing else says
+    /// what was paid.
+    var withoutLotteries: TicketSpending? {
+        var ticket = self
+        ticket.lotteries = []
+        return ticket.isBlank ? nil : ticket
+    }
 
     /// The one currency all of it is in, or nil where it is in several.
     var currency: String? {
@@ -68,6 +98,16 @@ nonisolated struct TicketSpending {
         }
         guard let ticket = sum(price.map { [$0] + markups } ?? []), let lotteries = sum(lotteries) else { return nil }
         return Money(amount: Decimal(max(ticket, 0) + lotteries), currency: currency)
+    }
+
+    /// What the ticket `event` is got into with came to: its own, or the pass
+    /// it holds instead, whole, as its price is. `shows` are the pass's, those
+    /// at hand, or the event alone.
+    static func held(for event: Event, among shows: [Event], tracking: (Event) -> Tracking) -> TicketSpending? {
+        let pass = tracking(event).passHeld?.id
+        return all(in: shows, tracking: tracking).first {
+            pass == nil ? $0.pass == nil && $0.event.id == event.id : $0.pass?.id == pass
+        }
     }
 
     /// What was spent on each ticket of `events`: an event's own, and each

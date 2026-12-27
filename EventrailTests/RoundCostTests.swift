@@ -209,6 +209,53 @@ struct RoundCostTests {
         #expect(!stats.isConverted)
     }
 
+    /// What applying cost is counted with the tickets or left out, as the
+    /// reader has it (Shawn); a markup is what the ticket cost, and stays.
+    /// Left out, an event with nothing else written has no ticket to count,
+    /// and there is still a cost to offer.
+    @Test func applyingIsCountedOnlyWhereTheReaderHasIt() {
+        var both = round(lost, winning: ["1"]), bought = resale
+        both.lotteryCost = yen(5000)
+        bought.markup = yen(700)
+        func stats(counting: Bool) -> PassportStats {
+            PassportStats(events: events, countsLotteryCost: counting) { event in
+                var record = Tracking(lotteries: [self.read(both, on: event.id), bought])
+                record.price = event.id == "1" ? self.yen(9900) : nil
+                if event.id == "2" { record.lotteries.removeLast() }
+                return record
+            }
+        }
+        #expect(stats(counting: true).ticketSpending == 15600)
+        #expect(stats(counting: true).tickets.count == 2)
+        #expect(stats(counting: false).ticketSpending == 10600)
+        #expect(stats(counting: false).tickets.map(\.event.id) == ["1"])
+        #expect(stats(counting: false).hasLotteryCost)
+        #expect(!PassportStats(events: events) { _ in Tracking() }.hasLotteryCost)
+    }
+
+    /// What the event's own card adds to its price: its even share, the whole
+    /// of it for a pass, and amounts in several currencies side by side.
+    @Test func theTicketHeldHasItsShareOfApplying() {
+        var both = round(lost, winning: ["1", "2"])
+        both.lotteryCost = yen(5000)
+        var own = lost
+        own.lotteryCost = yen(300)
+        let record = Tracking(lotteries: [read(both, on: "1"), own])
+        #expect(TicketSpending.held(for: events[0], among: [events[0]]) { _ in record }?.lotteries == [yen(2500), yen(300)])
+
+        var pass = round(lost, withPass: true, winning: [LotteryGroup.pass])
+        pass.lotteryCost = yen(6000)
+        pass.price = yen(17600)
+        for event in events {
+            let spent = TicketSpending.held(for: event, among: events) { Tracking(lotteries: [read(pass, on: $0.id)]) }
+            #expect(spent?.price == yen(17600))
+            #expect(spent?.lotteries == [yen(6000)])
+        }
+
+        let abroad = Money(amount: 10, currency: "USD")
+        #expect(Money.totals(of: [yen(9900), abroad, yen(100)]) == [yen(10000), abroad])
+    }
+
     /// A lottery paid for in another currency than the ticket is put into the
     /// Passport's, and left out with no rate to do it by.
     @Test func costsInSeveralCurrenciesAreConverted() {

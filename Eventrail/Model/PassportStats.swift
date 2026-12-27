@@ -259,7 +259,8 @@ nonisolated struct PassportStats {
         /// paid where it was paid in that, converted where it was not.
         let price: Double
         /// What was paid, all told, as the reader wrote it: the price, a
-        /// second-hand ticket's markup and its share of the lotteries
+        /// second-hand ticket's markup and, where they are counted
+        /// (``countsLotteryCost``), its share of the lotteries
         /// (``TicketSpending``). In ``PassportStats/currency`` where those
         /// were written in several currencies.
         let paid: Money
@@ -362,6 +363,12 @@ nonisolated struct PassportStats {
     /// Whether any round asked for more than one choice — without one, every
     /// win is a first choice's and saying so says nothing.
     let hasRankedChoices: Bool
+    /// Whether what applying cost is counted with the tickets
+    /// (``TicketSpending/countsLotteryCostKey``), and whether there is any here
+    /// to count — which it says either way, for the card to offer it.
+    let countsLotteryCost: Bool
+    let hasLotteryCost: Bool
+
     /// The currency every price below is in: the reader's default, or the one
     /// chosen on the spending card.
     let currency: String
@@ -531,7 +538,7 @@ nonisolated struct PassportStats {
     init(events attended: [Event], lotteriesOf applied: [Event]? = nil,
          currency: String = Currencies.yen, rates: CurrencyRates? = nil,
          groups: PerformerGroups = .none, counting: PerformerCounting = .groups,
-         tracking: (Event) -> Tracking) {
+         countsLotteryCost: Bool = true, tracking: (Event) -> Tracking) {
         let events = attended.sortedIndirectly { $0.sortDate > $1.sortDate }
         self.events = events
         totalEvents = events.count
@@ -628,7 +635,7 @@ nonisolated struct PassportStats {
                     case .pending: outcome = .noResult
                     }
                     seats[seatClass, default: SeatTally(seatClass: seatClass)].count(outcome)
-                    bySeat[seatClass, default: (0, [], [])].entries += entry.applications(for: seatClass)
+                    bySeat[seatClass, default: (0, [], [])].entries += entry.applications
                     bySeat[seatClass, default: (0, [], [])].outcomes.append(outcome)
                     bySeat[seatClass, default: (0, [], [])].choices.append(
                         Self.seatMarks(of: entry, outcome: outcome))
@@ -710,7 +717,11 @@ nonisolated struct PassportStats {
         // them as a price nobody paid. Zero is a price — a seat won or given
         // — and is counted; only a price never written, with no lottery's
         // cost either, leaves the event out.
-        let tickets = TicketSpending.all(in: events, tracking: tracking).compactMap { spent -> Ticket? in
+        let spendings = TicketSpending.all(in: events, tracking: tracking)
+        self.countsLotteryCost = countsLotteryCost
+        hasLotteryCost = spendings.contains(where: \.hasLotteryCost)
+        let counted = countsLotteryCost ? spendings : spendings.compactMap(\.withoutLotteries)
+        let tickets = counted.compactMap { spent -> Ticket? in
             guard let paid = spent.paid(orIn: currency, at: rates),
                   let price = paid.converted(to: currency, at: rates)
             else {
@@ -741,7 +752,8 @@ nonisolated struct PassportStats {
     /// One lottery round as an event counts it. The groups it was applied for
     /// one show in (``LotteryGroup``) are drawn together and at most one of
     /// them is won, so they are **one round** (Shawn) — three groups with the
-    /// third won took one round, not three — its applications all of theirs.
+    /// third won took one round, not three — applied for as many times as the
+    /// round was, which is the same for each of them.
     /// Another show's groups are that event's to count, and a pass is a round
     /// beside the show's own.
     private struct CountedRound {
@@ -761,7 +773,7 @@ nonisolated struct PassportStats {
         }
 
         var round: String { draws[0].round }
-        var applications: Int { draws.reduce(0) { $0 + $1.applications } }
+        var applications: Int { draws[0].applications }
         /// The groups' choices, one group's after another's.
         var choices: [LotteryChoice] { draws.flatMap(\.choices) }
         /// The group won.
@@ -774,12 +786,6 @@ nonisolated struct PassportStats {
             won?.outcome ?? (draws.contains(where: \.isPending) ? .pending : .lost)
         }
 
-        /// The applications that asked for a class: those of the groups whose
-        /// choices name it.
-        func applications(for seatClass: String) -> Int {
-            draws.filter { $0.choices.contains { PassportStats.trimmed($0.seatClass) == seatClass } }
-                .reduce(0) { $0 + $1.applications }
-        }
     }
 
     /// How a round went choice by choice (``choiceMarks(of:)``), one group's

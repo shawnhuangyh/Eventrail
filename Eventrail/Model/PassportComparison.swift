@@ -73,7 +73,8 @@ nonisolated struct PassportComparison {
             return day < today
         }
         let before = PassportStats(events: went.filter(isCounted), lotteriesOf: applied.filter(isCounted),
-                                   currency: stats.currency, rates: rates, tracking: tracking)
+                                   currency: stats.currency, rates: rates,
+                                   countsLotteryCost: stats.countsLotteryCost, tracking: tracking)
 
         self.year = year
         self.isToDate = isToDate

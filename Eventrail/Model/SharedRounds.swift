@@ -114,8 +114,7 @@ nonisolated extension Tracking {
     /// place where it is already in the list, at the end where it is new.
     ///
     /// A lottery with its count left empty was applied for once: a round
-    /// written down was tried for at least that, and so was each of its
-    /// draws. A first-come round asks no count, so it keeps what it had. And
+    /// written down was tried for at least that. A first-come round asks no count, so it keeps what it had. And
     /// it is read on this event again, as the store reads it
     /// (``LotteryEntry/readOn``), so the record holds no ticket another
     /// show's draw won.
@@ -128,9 +127,6 @@ nonisolated extension Tracking {
             // Not a ticket held with nothing said of how: it is no lottery.
             let isBareTicket = entry.id == LotteryEntry.carriedOverTicketID && entry.round.isEmpty
             if entry.applications == 0, !isBareTicket { entry.applications = 1 }
-            for index in entry.groups.indices where entry.groups[index].applications == 0 {
-                entry.groups[index].applications = 1
-            }
         }
         entry.readOn = event
         movePrice(of: &entry)

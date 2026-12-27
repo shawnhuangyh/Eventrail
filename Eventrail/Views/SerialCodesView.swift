@@ -317,7 +317,6 @@ struct SerialCodesView: View {
 
     private func doneCard(_ count: Int, of entry: LotteryEntry) -> some View {
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        let applications = entry.everyDraw.reduce(0) { $0 + $1.applications }
         return HStack(spacing: 12) {
             Image(systemName: "checkmark")
                 .font(.system(size: 15, weight: .heavy))
@@ -328,7 +327,7 @@ struct SerialCodesView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Every entry is in")
                     .scalingFont(size: 15, weight: .bold)
-                Text("\(Text("^[\(count) entry](inflect: true)")) · \(Text("Entries on the round set to \(applications)"))")
+                Text("\(Text("^[\(count) entry](inflect: true)")) · \(Text("Entries on the round set to \(entry.applications)"))")
                     .scalingFont(size: 12.5)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)

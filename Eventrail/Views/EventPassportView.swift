@@ -122,6 +122,9 @@ struct EventPassportView: View {
     /// What the spending card adds up in, unless the reader picked another on
     /// the card — see ``Currencies/storageKey``.
     @AppStorage(Currencies.storageKey) private var defaultCurrency = Currencies.yen
+    /// Whether what applying cost is counted with the tickets — see
+    /// ``LotteryCostChip``.
+    @AppStorage(TicketSpending.countsLotteryCostKey) private var countsLotteryCost = true
     /// What ``TicketReviewView`` is going through, while it is open.
     @State private var reviewing: TicketReviewList?
     /// The currency picked on the spending card; nil follows Settings.
@@ -209,14 +212,16 @@ struct EventPassportView: View {
         let rates = ExchangeRates.shared.rates
         let groups = store.performerGroups
         let counting = counting
+        let countsLotteryCost = countsLotteryCost
         let key = PassportStatsMemo.Key(revision: store.revision, scope: scope, currency: currency, rates: rates,
-                                        groups: groups, counting: counting,
+                                        groups: groups, counting: counting, countsLotteryCost: countsLotteryCost,
                                         day: CalendarDay(.now, in: .gregorian(in: Event.publishedZone)),
                                         past: past.map(\.id), attended: attended.map(\.id))
         return statsMemo.stats(for: key) {
             var stats = PassportStats(events: PassportStats.events(attended, in: scope),
                                       lotteriesOf: PassportStats.events(past, in: scope),
-                                      currency: currency, rates: rates, groups: groups, counting: counting) {
+                                      currency: currency, rates: rates, groups: groups, counting: counting,
+                                      countsLotteryCost: countsLotteryCost) {
                 store.tracking(for: $0)
             }
             stats.comparison = PassportComparison(of: stats, in: scope, attended: attended, past: past,
@@ -235,14 +240,15 @@ struct EventPassportView: View {
     /// for. Over the whole library rather than the year, so a year chip does
     /// not set off a read. A pass is paid for on its round rather than on the
     /// event (``LotteryEntry/price``), and is converted like any other; so is
-    /// what a round cost beside its ticket (``LotteryEntry/extraCost``).
+    /// what a round cost beside its ticket (``LotteryEntry/extraCost``) — a
+    /// lottery's only while it is counted.
     private var needsRates: Bool {
         attended.contains { event in
             let record = store.tracking(for: event)
             let passes = record.draws.lazy.filter { $0.isPass && $0.holdsTicket }.compactMap(\.price)
             return record.price.map { $0.currency != currency } ?? false
                 || passes.contains { $0.currency != currency }
-                || record.lotteries.lazy.compactMap(\.extraCost).contains { $0.currency != currency }
+                || record.lotteries.lazy.filter { countsLotteryCost || $0.isFirstCome }.compactMap(\.extraCost).contains { $0.currency != currency }
         }
     }
 
@@ -536,7 +542,9 @@ struct EventPassportView: View {
     /// What the tickets cost.
     @ViewBuilder
     private func spending(_ stats: PassportStats) -> some View {
-        if !stats.tickets.isEmpty || stats.unconvertedTickets > 0 {
+        // With nothing but lotteries paid for and those left out, it still
+        // stands, to count them again.
+        if !stats.tickets.isEmpty || stats.unconvertedTickets > 0 || stats.hasLotteryCost {
             PassportSpendingCard(
                 stats: stats,
                 currency: Binding(get: { currency }, set: { spendingCurrency = $0 }),
@@ -1172,6 +1180,7 @@ private final class PassportStatsMemo {
         let rates: CurrencyRates?
         let groups: PerformerGroups
         let counting: PerformerCounting
+        let countsLotteryCost: Bool
         /// Today in Japan, up to which the year before is counted
         /// (``PassportComparison``).
         let day: CalendarDay
@@ -2646,7 +2655,9 @@ private struct PassportSplitBar: View {
 ///
 /// Counted, like the lottery card, from something they typed: every figure is
 /// over the events a price was written on — ``PassportStats/tickets`` — and a
-/// event left blank is left out rather than read as free.
+/// event left blank is left out rather than read as free. What applying cost
+/// is counted with them or not, as the chip beside the total says
+/// (``LotteryCostChip``).
 ///
 /// In one currency, chosen from the menu in its corner: the reader's default
 /// as it opens, and any other for as long as the screen is up. A ticket paid
@@ -2724,7 +2735,14 @@ private struct PassportSpendingCard: View {
 
             if !stats.tickets.isEmpty {
                 VStack(alignment: .leading, spacing: 2) {
-                    headline
+                    HStack(spacing: 12) {
+                        headline
+                        if stats.hasLotteryCost {
+                            Spacer(minLength: 0)
+                            LotteryCostChip()
+                                .leftOutOfPassportImage()
+                        }
+                    }
                     if let change = stats.comparison?.spending { PassportChangeLabel(change: change) }
                 }
 
@@ -2751,6 +2769,9 @@ private struct PassportSpendingCard: View {
                     // the time card waits for two timed events.
                     if stats.tickets.count >= 2 { extremes(styles) }
                 }
+            } else if stats.hasLotteryCost {
+                LotteryCostChip()
+                    .leftOutOfPassportImage()
             }
         }
         .padding(16)

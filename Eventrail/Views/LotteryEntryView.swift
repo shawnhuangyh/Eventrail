@@ -344,6 +344,7 @@ struct LotteryEntryView: View {
             Apart { momentSection(.onSale, of: entry) }
             if asksPage(entry) { Apart { pageSection(entry) } }
         } else {
+            Apart { applicationsSection(entry) }
             Apart { codesSection(entry) }
             Apart { momentSection(.opens, of: entry) }
             Apart { momentSection(.deadline, of: entry) }
@@ -488,19 +489,11 @@ struct LotteryEntryView: View {
                         .scalingFont(size: 11, weight: .bold)
                         .foregroundStyle(.tertiary)
                         .rotationEffect(.degrees(isFolded ? 0 : 90))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: group.name)
-                            .scalingFont(size: 16.5, weight: .bold)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                        if isFolded, !draw.isFirstCome {
-                            Text("^[\(max(draw.applications, 1)) entry](inflect: true)")
-                                .scalingFont(size: 12.5)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: group.name)
+                        .scalingFont(size: 16.5, weight: .bold)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     if isResultGiven(for: draw) {
                         LotteryResultPill(entry: draw, isEventAhead: event.isUpcoming)
                     }
@@ -556,10 +549,9 @@ struct LotteryEntryView: View {
     }
 
     /// What is asked of each group of the round — or of the round, where it is
-    /// one: how many times, the choices, and how it went.
+    /// one: the choices, and how it went.
     @ViewBuilder
     private func drawSections(_ draw: LotteryEntry) -> some View {
-        if !draw.isFirstCome { Apart { applicationsSection(draw) } }
         Apart { choicesSection(draw) }
         // A first-come round is got by being written down, so it has no
         // result to ask — unless it is a plan, with the moment it goes on
@@ -712,7 +704,8 @@ struct LotteryEntryView: View {
 
     // MARK: - Applications
 
-    /// How many times the reader applied in this round — one for each 申込券
+    /// How many times the reader applied in this round, the same for every
+    /// group of it, so asked once of the round (Shawn) — one for each 申込券
     /// or serial code put in, which the codes written under it say as they are
     /// added (``codesSection(_:)``). Stepped, since it is usually one or two, but a
     /// field too, for the reader who bought a box of singles. Empty — as a new
@@ -721,7 +714,7 @@ struct LotteryEntryView: View {
     private func applicationsSection(_ entry: LotteryEntry) -> some View {
         let count = Binding(
             get: { entry.applications },
-            set: { count in change(entry.part) { $0.applications = count } }
+            set: { count in change { $0.applications = count } }
         )
         return TicketForm.section("Entries") {
             // The stepper sits nearer the field's edge than the text does, so

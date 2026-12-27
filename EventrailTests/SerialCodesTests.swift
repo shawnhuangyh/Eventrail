@@ -91,22 +91,20 @@ struct SerialCodesTests {
 
     // MARK: - The round's count
 
-    /// Each day was applied for once for every code that goes in for it, and
-    /// the pass the same; taking the last code out leaves the count as it was.
+    /// The round was applied for once for every code, the same for each of its
+    /// groups whichever it goes in for (Shawn); taking the last code out
+    /// leaves the count as it was.
     @Test func theCountFollowsTheCodes() {
         func counts(_ entry: LotteryEntry) -> [Int] { entry.everyDraw.map(\.applications) }
         var entry = Self.round()
         #expect(counts(entry) == [2, 2])
         entry.setCodeGroups(["2"], of: entry.codes[0].id)
-        #expect(counts(entry) == [1, 2])
+        #expect(counts(entry) == [2, 2])
         // Never for none.
         entry.setCodeGroups([], of: entry.codes[0].id)
         #expect(entry.codes[0].groups == ["2"])
-        // A code put in for the pass is an entry for one.
         entry.addPass()
-        #expect(counts(entry) == [1, 2, 2])
-        entry.setCodeGroups(["1", "2"], of: entry.codes[1].id)
-        #expect(counts(entry) == [1, 2, 1])
+        #expect(counts(entry) == [2, 2, 2])
         entry.removeGroups(for: LotteryGroup.pass)
         #expect(entry.codes[0].groups == ["2"])
         entry.removeCode(entry.codes[1].id)
@@ -118,9 +116,29 @@ struct SerialCodesTests {
         var plain = LotteryEntry(applications: 5)
         plain.setShows(["1", "2"])
         #expect(counts(plain) == [5, 5])
+        plain.addGroup(on: "1")
+        #expect(counts(plain) == [5, 5, 5])
         var single = LotteryEntry()
         single.addCodes(["AAAA-1111", "BBBB-2222"], for: ["1"])
         #expect(single.applications == 2)
+    }
+
+    /// Groups that were each written with a count of their own read as the
+    /// most of them, and each is written with the round's, for a build that
+    /// still asks it of every group. One show's groups are counted once.
+    @Test func groupsWithCountsOfTheirOwnHaveTheRounds() throws {
+        let text = #"""
+        {"applications":7,"draws":[{"applications":2,"choices":[{"quantity":1,"seatClass":"S席"}],"result":"pending","show":"1"},\
+        {"applications":5,"choices":[{"quantity":1,"seatClass":"A席"}],"id":"a","result":"pending","show":"1"}],\
+        "id":"5A0B8C1E-7C11-4B7B-9D51-2F0E3C8A1B22","result":"pending","round":"最速先行抽選"}
+        """#.replacingOccurrences(of: "\\\n", with: "")
+        let entry = try #require(LotteryEntry.entry(inRow: text))
+        #expect(entry.applications == 5)
+        #expect(entry.everyDraw.map(\.applications) == [5, 5])
+        #expect(Tracking(lotteries: [entry]).lotteryApplications == 5)
+        let written = LotteryEntry.rowText(of: entry)
+        #expect(written.components(separatedBy: #""applications":5"#).count == 4)
+        #expect(LotteryEntry.entry(inRow: written) == entry)
     }
 
     /// A code already on the round is not added twice, however a photo of it
@@ -131,7 +149,7 @@ struct SerialCodesTests {
         entry.addCodes(["AOAA-1111", "CCCC-3333", "cccc-3333"], for: ["1"])
         #expect(entry.codes.map(\.code) == ["A0AA-1111", "CCCC-3333"])
         #expect(entry.codes[0].entered == ["1"])
-        #expect(entry.everyDraw.map(\.applications) == [2, 1])
+        #expect(entry.everyDraw.map(\.applications) == [2, 2])
     }
 
     // MARK: - The round's shows
@@ -187,7 +205,7 @@ struct SerialCodesTests {
         entry.leaveCodesOut(of: "2")
         #expect(entry.codes.map(\.groups) == [["1", "2"], ["2"], ["1"]])
         #expect(entry.codes[0].entered == ["2"])
-        #expect(entry.everyDraw.map(\.applications) == [2, 2])
+        #expect(entry.everyDraw.map(\.applications) == [3, 3])
     }
 
     /// DAY1 S席 and DAY1 一般席 are put in for apart (Shawn): each group is

@@ -92,7 +92,6 @@ nonisolated extension LotteryEntry {
             code.groups = groups
             code.entered = groups.filter(code.entered.contains)
         }
-        countCodes()
     }
 
     /// Has every code go in for `group`: a group added is one more thing the
@@ -102,7 +101,6 @@ nonisolated extension LotteryEntry {
             codes[index].groups.append(group)
         }
         orderCodes()
-        countCodes()
     }
 
     /// Takes `group` off every code it can be taken off: not one that has
@@ -111,7 +109,6 @@ nonisolated extension LotteryEntry {
         for index in codes.indices where codes[index].canLeaveOut(group) {
             codes[index].groups.removeAll { $0 == group }
         }
-        countCodes()
     }
 
     /// Writes a code again, as the reader read it.
@@ -134,7 +131,6 @@ nonisolated extension LotteryEntry {
             codes[index].groups = kept.isEmpty ? groups : kept
             codes[index].entered.removeAll { !groups.contains($0) }
         }
-        countCodes()
     }
 
     /// Puts what each code goes in for in the order the round has its groups.
@@ -146,15 +142,11 @@ nonisolated extension LotteryEntry {
         }
     }
 
-    /// The count of entries follows the codes: for the round, or each of its
-    /// groups, one for every code that goes in for it. Left as it is where
-    /// none does — how many times the reader applied is still theirs to say.
+    /// The count of entries follows the codes: one for each, whichever of the
+    /// round's groups it goes in for (Shawn). Left as it is with none — how
+    /// many times the reader applied is still theirs to say.
     private mutating func countCodes() {
-        if groups.isEmpty, !codes.isEmpty { applications = min(codes.count, Self.mostApplications) }
-        for index in groups.indices {
-            let count = codes.count { $0.groups.contains(groups[index].id) }
-            if count > 0 { groups[index].applications = min(count, Self.mostApplications) }
-        }
+        if !codes.isEmpty { applications = min(codes.count, Self.mostApplications) }
     }
 
     private mutating func changeCode(_ id: SerialCode.ID, _ change: (inout SerialCode) -> Void) {
