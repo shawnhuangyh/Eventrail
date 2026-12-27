@@ -512,6 +512,7 @@ final class FollowedDates {
         var known: Set<Event.ID> = []
 
         for page in 1...Self.pageLimit {
+            if page > 1 { try await Task.sleep(for: Self.pace) }
             let result = try await client.events(forPerformer: performer, page: page)
             // Not an event already over, though the page lists it: its end is
             // published and gone by. Paging still stops on the day, below.

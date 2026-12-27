@@ -35,13 +35,18 @@ enum DateFilter: Hashable {
         func days(asOf now: Date = .now) -> ClosedRange<CalendarDay> {
             let calendar = Calendar.gregorian()
             let today = calendar.startOfDay(for: now)
-            let end: Date? = switch self {
-            case .week: calendar.date(byAdding: .day, value: 7, to: today)
-            case .month: calendar.date(byAdding: .day, value: 30, to: today)
-            case .threeMonths: calendar.date(byAdding: .month, value: 3, to: today)
-            case .sixMonths: calendar.date(byAdding: .month, value: 6, to: today)
+            let (unit, count): (Calendar.Component, Int) = switch self {
+            case .week: (.day, 7)
+            case .month: (.day, 30)
+            case .threeMonths: (.month, 3)
+            case .sixMonths: (.month, 6)
             }
-            let last = end.flatMap { calendar.date(byAdding: .day, value: -1, to: $0) } ?? today
+            let end = calendar.date(byAdding: unit, value: count, to: today) ?? today
+            // Cut short to a month with no such day, the end is the span's
+            // last day already.
+            let isCutShort = unit == .month
+                && calendar.component(.day, from: end) < calendar.component(.day, from: today)
+            let last = isCutShort ? end : max(today, calendar.date(byAdding: .day, value: -1, to: end) ?? today)
             return CalendarDay(today, in: calendar) ... CalendarDay(last, in: calendar)
         }
     }

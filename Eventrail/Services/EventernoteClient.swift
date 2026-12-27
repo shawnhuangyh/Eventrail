@@ -91,7 +91,27 @@ nonisolated struct EventernoteClient: Sendable {
     /// matches on the kana reading too, so the next-best row is a different
     /// person rather than a near miss of the same one.
     @concurrent func performer(named name: String) async throws -> PerformerProfile? {
-        try await searchPerformers(keyword: name).items.first { $0.name == name }
+        try await Self.firstMatch { try await searchPerformers(keyword: name, page: $0) } where: { $0.name == name }
+    }
+
+    /// How many pages of a search are read for one exact name.
+    static let matchPageLimit = 5
+
+    /// The first row a search prints that `isMatch` takes, read on a page at a
+    /// time: the site matches on part of a name, so a short one can stand
+    /// behind a page or more of longer ones. Paced, and given up after
+    /// ``matchPageLimit`` pages.
+    static func firstMatch<Row: Sendable>(
+        pace: Duration = ListingCache.pace, in search: (_ page: Int) async throws -> EventernotePage<Row>,
+        where isMatch: (Row) -> Bool
+    ) async throws -> Row? {
+        for page in 1...matchPageLimit {
+            if page > 1 { try await Task.sleep(for: pace) }
+            let read = try await search(page)
+            if let match = read.items.first(where: isMatch) { return match }
+            guard read.hasMore, !read.items.isEmpty else { return nil }
+        }
+        return nil
     }
 
     /// Everything one performer is billed on, from the furthest published date
@@ -350,10 +370,7 @@ nonisolated struct EventernoteClient: Sendable {
     @concurrent func venue(named venue: String) async throws -> PlaceListing? {
         let name = venue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return nil }
-
-        let results = try await html(at: "/places/search",
-                                     query: ["keyword": name, "limit": "\(Self.pageSize)"])
-        return EventernotePages.places(in: results).first { $0.name == name }
+        return try await Self.firstMatch { try await searchVenues(keyword: name, page: $0) } where: { $0.name == name }
     }
 
     /// The halls the site files under names matching `keyword`, a page at a

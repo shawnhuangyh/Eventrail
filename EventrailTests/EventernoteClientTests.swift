@@ -47,4 +47,32 @@ struct EventernoteClientTests {
         #expect(await site.reads == reads)
         #expect(found == answered)
     }
+
+    // MARK: - An exact name in a search
+
+    /// Pages of a search as the site prints them, `size` rows to a page, and
+    /// how many of them were read.
+    private func search(_ rows: [String], size: Int = 2,
+                        for name: String) async throws -> (found: String?, pages: Int) {
+        var pages = 0
+        let found = try await EventernoteClient.firstMatch(pace: .zero) { page in
+            pages += 1
+            let items = Array(rows.dropFirst((page - 1) * size).prefix(size))
+            return EventernotePage(items: items, total: rows.count, page: page, pageSize: size)
+        } where: { $0 == name }
+        return (found, pages)
+    }
+
+    /// The site matches on part of a name, so the exact one can stand on a
+    /// later page.
+    @Test func anExactNameIsLookedForPastTheFirstPage() async throws {
+        let rows = ["Hall A", "Hall B", "Hall C", "Hall", "Hall D"]
+        #expect(try await search(rows, for: "Hall A") == ("Hall A", 1))
+        #expect(try await search(rows, for: "Hall") == ("Hall", 2))
+        #expect(try await search(rows, for: "Hal") == (nil, 3))
+        #expect(try await search([], for: "Hall") == (nil, 1))
+        // A search that runs on for ever is given up.
+        let long = (0..<100).map { "Hall \($0)" }
+        #expect(try await search(long, for: "Hall") == (nil, EventernoteClient.matchPageLimit))
+    }
 }

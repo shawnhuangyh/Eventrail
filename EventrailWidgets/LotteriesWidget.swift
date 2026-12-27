@@ -320,13 +320,22 @@ struct LotteriesFace: View {
         VStack(alignment: .leading, spacing: 0) {
             WidgetHeader(title: "Lotteries", symbol: "ticket")
             if let day = round.day {
-                let days = day.daysAway(from: now)
-                Text("Next results in")
+                let days = day.daysToResults(from: now)
+                (days == 0 ? Text("Next results") : Text("Next results in"))
                     .font(.system(size: 11.5, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .padding(.top, 8)
-                BigCount(count: days, unit: WidgetText.daysUnit(days), size: 38)
+                if days == 0 {
+                    Text("Today")
+                        .font(.system(size: 30, weight: .bold))
+                        .foregroundStyle(Color.brandTint)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .widgetAccentable()
+                } else {
+                    BigCount(count: days, unit: WidgetText.daysUnit(days), size: 38)
+                }
             } else {
                 Text("No results day")
                     .font(.system(size: 11.5, weight: .semibold))
@@ -411,7 +420,7 @@ struct LotteriesFace: View {
             } else {
                 Group {
                     if let day = round.day {
-                        Text(verbatim: WidgetText.relative(days: day.daysAway(from: now)))
+                        Text(verbatim: WidgetText.relative(days: day.daysToResults(from: now)))
                     } else {
                         Text("Not Set")
                     }
@@ -500,7 +509,8 @@ struct LotteriesFace: View {
                     .kerning(0.4)
                     .opacity(0.8)
             } else if let day = entry.rounds.lazy.compactMap(\.day).first {
-                Text("\(day.daysAway(from: now))d")
+                let days = day.daysToResults(from: now)
+                (days == 0 ? Text("Today") : Text("\(days)d"))
                     .font(.system(size: 17, weight: .bold))
                 Text("NEXT")
                     .font(.system(size: 9, weight: .bold))
@@ -547,7 +557,7 @@ struct LotteriesFace: View {
                     .font(.system(size: 13.5, weight: .medium))
                 Group {
                     if !round.isOut(asOf: now), let day = round.day {
-                        Text("\(Text(verbatim: round.round)) · \(Text(verbatim: WidgetText.relativeInline(days: day.daysAway(from: now))))")
+                        Text("\(Text(verbatim: round.round)) · \(Text(verbatim: WidgetText.relativeInline(days: day.daysToResults(from: now))))")
                     } else {
                         Text(verbatim: round.round)
                     }
@@ -594,4 +604,10 @@ struct LotteriesFace: View {
 } timeline: {
     LotteriesEntry(date: .now, rounds: WidgetSamples.rounds(), payments: WidgetSamples.payments())
     LotteriesEntry(date: .now, rounds: Array(WidgetSamples.rounds().dropFirst()), payments: WidgetSamples.payments())
+}
+
+private extension CalendarDay {
+    /// How many days until results that are not out yet: none on the day
+    /// itself, and none where the hall's clock is still on the day before.
+    func daysToResults(from now: Date) -> Int { max(0, daysAway(from: now)) }
 }

@@ -146,11 +146,30 @@
       }
     },
     "%@ · ^[%lld event](inflect: true) you went to" : {
+      "comment" : "Under the title of the reader's history with a performer or a hall: All Time or a year, and how many events.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$@ · ^[%2$lld event](inflect: true) you went to"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@・参加したイベント%2$lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 参加过 %2$lld 场活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 參加過 %2$lld 場活動"
           }
         }
       }

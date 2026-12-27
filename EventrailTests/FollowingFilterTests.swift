@@ -46,9 +46,26 @@ struct FollowingFilterTests {
         let reader = Calendar.gregorian()
         let today = reader.startOfDay(for: .now)
         let end = reader.date(byAdding: .month, value: 3, to: today)!
-        let lastDay = reader.dateComponents([.day], from: today, to: end).day! - 1
+        // From a day that month does not have, its last day is in the span.
+        let isCutShort = reader.component(.day, from: end) < reader.component(.day, from: today)
+        let lastDay = reader.dateComponents([.day], from: today, to: end).day! - (isCutShort ? 0 : 1)
         #expect(DateFilter.next(.threeMonths).contains(event(inDays: lastDay)))
         #expect(!DateFilter.next(.threeMonths).contains(event(inDays: lastDay + 1)))
+    }
+
+    /// Three months from 30 November is the end of February, as it is from
+    /// 1 December.
+    @Test func aMonthWithNoSuchDayEndsTheSpan() {
+        func last(_ window: DateFilter.Window, from month: Int, _ day: Int) -> CalendarDay {
+            let now = Calendar.gregorian().date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+            return window.days(asOf: now).upperBound
+        }
+        let endOfFebruary = CalendarDay(year: 2027, month: 2, day: 28)
+        #expect(last(.threeMonths, from: 11, 28) == CalendarDay(year: 2027, month: 2, day: 27))
+        #expect(last(.threeMonths, from: 11, 30) == endOfFebruary)
+        #expect(last(.threeMonths, from: 12, 1) == endOfFebruary)
+        #expect(last(.sixMonths, from: 8, 31) == endOfFebruary)
+        #expect(last(.week, from: 11, 30) == CalendarDay(year: 2026, month: 12, day: 6))
     }
 
     /// A span from today keeps a show still listed from before it — one

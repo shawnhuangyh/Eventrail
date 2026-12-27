@@ -770,6 +770,29 @@
         }
       }
     },
+    "Next results" : {
+      "comment" : "Over “Today”, where the next lottery results come out later today.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の発表"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次公布"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次公布"
+          }
+        }
+      }
+    },
     "Next results in" : {
       "comment" : "Over a large count of days until the next lottery results.",
       "localizations" : {

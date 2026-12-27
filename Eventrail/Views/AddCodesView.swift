@@ -31,9 +31,10 @@ struct AddCodesView: View {
     /// The picture shown large.
     @State private var shown: CodePicture.ID?
     /// How many pictures are still to be read, and whether the first of them
-    /// were started on.
+    /// were started on, and got through.
     @State private var unread = 0
     @State private var hasStarted = false
+    @State private var hasReadSource = false
     /// The groups these codes don't go in for.
     @State private var leftOut: Set<LotteryGroup.ID> = []
     @State private var isAddingShow = false
@@ -52,7 +53,7 @@ struct AddCodesView: View {
         _finds = State(initialValue: CodeFinds(held: round.codes.map(\.code)))
     }
 
-    private var isReading: Bool { unread > 0 || !hasStarted }
+    private var isReading: Bool { unread > 0 || !hasReadSource }
 
     private var groups: [PassShows.Group] { PassShows.groups(of: round, from: event, in: store) }
 
@@ -141,8 +142,14 @@ struct AddCodesView: View {
         .opensFromOutside()
         .task {
             guard !hasStarted else { return }
-            await read(source)
             hasStarted = true
+            // A task of its own: the camera opened over the page while the
+            // photos were still being read took the page's own with it, and
+            // coming back read them from the first again.
+            Task {
+                await read(source)
+                hasReadSource = true
+            }
         }
         .onChange(of: intake.source?.id) {
             guard let more = intake.source else { return }
