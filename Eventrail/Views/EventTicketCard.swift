@@ -213,6 +213,15 @@ struct EventTicketCard: View {
                 RoundResultControl(round: TicketRound(event: event, entry: draw, cost: nil), style: .menu)
             }
         }
+        // Where a payment made and a ticket picked up are still opened from,
+        // to be read or taken back: their strip is gone by then.
+        .contextMenu {
+            if let todo = todo(of: draw, held: tracking) {
+                Button(TicketTodoText.name(of: todo.kind), systemImage: TicketTodoText.symbol(of: todo.kind)) {
+                    open(.todo(TicketTodoLink(todo)))
+                }
+            }
+        }
     }
 
     /// The round, what it is for where that is more than this event, what was
@@ -311,16 +320,23 @@ struct EventTicketCard: View {
 
     // MARK: - What a win still asks
 
-    /// The payment and the pickup of a win of this event's: where they stand,
-    /// marked with the button beside them, and opening their to-do. For one
-    /// with neither written, while the event is ahead, a way to say it.
+    /// The payment and the pickup of `draw`, where it is a win of this event's
+    /// with either written.
+    private func todo(of draw: LotteryEntry?, held tracking: Tracking) -> TicketTodo? {
+        guard let draw, draw.isWon, draw.payment != nil || draw.pickup != nil,
+              tracking.draws.contains(where: { $0.id == draw.id }) else { return nil }
+        return TicketTodo(event: event, entry: draw, cost: draw.isPass ? draw.price : tracking.price)
+    }
+
+    /// What a win of this event's still has to have done, marked with the
+    /// button beside it, and opening its to-do. **Nothing once it is paid for
+    /// and picked up** (Shawn): the card's corner says the ticket is held. For
+    /// one with neither written, while the event is ahead, a way to say it.
     @ViewBuilder
     private func step(after draw: LotteryEntry, held tracking: Tracking) -> some View {
-        if !draw.isWon || !tracking.draws.contains(where: { $0.id == draw.id }) {
-            EmptyView()
-        } else if draw.payment != nil || draw.pickup != nil {
-            todoStrip(TicketTodo(event: event, entry: draw, cost: draw.isPass ? draw.price : tracking.price))
-        } else if isAhead, !draw.isBareTicket {
+        if let todo = todo(of: draw, held: tracking) {
+            if !todo.isDone { todoStrip(todo) }
+        } else if isAhead, draw.isWon, !draw.isBareTicket, tracking.draws.contains(where: { $0.id == draw.id }) {
             Menu {
                 Button("Add Payment Deadline", systemImage: "calendar.badge.clock") { open(.deadline(draw)) }
                 Button("Paid by Card", systemImage: "creditcard") {
@@ -341,15 +357,11 @@ struct EventTicketCard: View {
     }
 
     private func todoStrip(_ todo: TicketTodo) -> some View {
-        let tint: Color = switch todo.state {
-        case .notPaid: .secondary
-        case .paid, .issued: .trackAttended
-        default: TicketTodoText.tint(of: todo.kind)
-        }
-        return HStack(spacing: 0) {
+        HStack(spacing: 0) {
             Button { open(.todo(TicketTodoLink(todo))) } label: {
-                strip(symbol: TicketTodoText.symbol(of: todo.kind), tint: tint, isWhole: false) {
-                    TicketTodoText.name(of: todo.state)
+                strip(symbol: TicketTodoText.symbol(of: todo.kind), tint: TicketTodoText.tint(of: todo.kind), isWhole: false) {
+                    // Paid for with a pickup to come: named for what is left.
+                    TicketTodoText.name(of: todo.state == .paid ? .awaitingPickup : todo.state)
                     if let current = todo.current {
                         TicketTodoText.when(current, of: todo, on: clock)
                             .scalingFont(size: 12)
@@ -357,7 +369,7 @@ struct EventTicketCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 } trailing: {
-                    if todo.isDone { RowChevron() }
+                    EmptyView()
                 }
             }
             .buttonStyle(.plain)
