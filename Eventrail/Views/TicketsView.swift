@@ -44,6 +44,8 @@ struct TicketsView: View {
     @State private var openTodo: TicketTodoLink?
     /// The round whose own page is open.
     @State private var editing: TicketRound?
+    /// The round whose serial codes are being put in.
+    @State private var filling: TicketRound?
     /// The won round a payment deadline is being written for.
     @State private var adding: TicketRound?
     @State private var undo: TicketTodoUndo?
@@ -104,6 +106,10 @@ struct TicketsView: View {
             LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry)
                 .macSheetSize(.form)
         }
+        .sheet(item: $filling) { round in
+            SerialCodesView(event: round.event, id: round.entry.id)
+                .macSheetSize(.form)
+        }
         .sheet(item: $adding) { round in
             TicketDeadlineView(event: round.event, entry: round.entry, adding: .payment)
                 .macSheetSize(.form)
@@ -143,6 +149,8 @@ struct TicketsView: View {
                 ForEach(group.rounds) { round in
                     TicketRoundCard(round: round, clock: timeDisplay, isLeading: round.urgency == .needsYou) {
                         open(round)
+                    } fill: {
+                        filling = round
                     } mark: {
                         if let todo = round.todo {
                             withAnimation(.snappy) { undo = store.advance(todo) ?? undo }
@@ -394,6 +402,8 @@ struct TicketRoundCard: View {
     /// Whether its button is filled: the ones that need the reader.
     let isLeading: Bool
     let open: () -> Void
+    /// Opens putting its serial codes in.
+    let fill: () -> Void
     /// Marks the step its to-do waits on.
     let mark: () -> Void
     /// Writes a payment deadline for a win with none.
@@ -456,7 +466,8 @@ struct TicketRoundCard: View {
             TicketStepBar(steps: round.steps, tint: tint)
                 .padding(.top, 2)
 
-            if let page = round.page { pageLink(to: page) }
+            // The page is opened from the codes, copied one after another.
+            if round.hasCodesToFillIn { fillButton } else if let page = round.page { pageLink(to: page) }
             actions
         }
         .padding(14)
@@ -524,6 +535,20 @@ struct TicketRoundCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text("Opens in your browser"))
+    }
+
+    /// Putting the round's serial codes in, and how many have gone in.
+    private var fillButton: some View {
+        let entries = round.entry.codeEntries
+        return Button(action: fill) {
+            HStack(spacing: 7) {
+                Image(systemName: "barcode").fontWeight(.bold)
+                Text("Fill In · \(Text("\(entries.count(where: \.isEntered)) of \(entries.count) entered"))")
+                    .monospacedDigit()
+            }
+            .cardButton(filled: true)
+        }
+        .buttonStyle(.plain)
     }
 
     /// The one button for the next step: the result once it can be given,
@@ -840,8 +865,8 @@ struct TicketDoneRow: View {
 /// One round in progress on the Tickets card on the Me tab: the day of its
 /// next date as a tile — filled where its results are out, red where its
 /// payment is close — what it waits on, the event, how long is left, and
-/// the button for the next step: Record for a result, a round check for a
-/// to-do's step.
+/// the button for the next step: Fill In while it has serial codes to put in,
+/// Record for a result, a round check for a to-do's step.
 struct TicketCardRow: View {
     /// What stands where these rows would, when there are none.
     static let emptyNote: LocalizedStringKey = "Rounds you enter for an upcoming event follow here from their results to the ticket in hand."
@@ -850,6 +875,7 @@ struct TicketCardRow: View {
     let clock: TimeDisplay
     var showsDivider = false
     let open: () -> Void
+    let fill: () -> Void
     let mark: () -> Void
 
     var body: some View {
@@ -882,6 +908,9 @@ struct TicketCardRow: View {
 
             if round.canBeDrawn() {
                 RoundResultControl(round: round, style: .menu)
+            } else if round.hasCodesToFillIn {
+                Button(action: fill) { StripButton(label: Text("Fill In"), isFilled: true) }
+                    .buttonStyle(.plain)
             } else if let todo = round.todo, let action = TicketTodoText.action(of: todo) {
                 Button(action: mark) {
                     Image(systemName: "checkmark")

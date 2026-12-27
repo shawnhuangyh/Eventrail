@@ -8,8 +8,9 @@ import UserNotifications
 /// stops taking applications (``LotteryDeadlineAlert``), as long ahead as
 /// Settings says for every round (``deadlineLead``); and for a round won, one
 /// ahead of its payment deadline, as long ahead, and one as its ticket can be
-/// issued (``TicketStageAlert``). Tapped, each opens that
-/// round's own page, or its to-do once it is won (``OutsideOpen``).
+/// issued (``TicketStageAlert``). Tapped, each opens what
+/// that round waits on: its serial codes, its own page, or its to-do once it
+/// is won (``OutsideOpen``).
 ///
 /// One for every lottery round still waiting on a result (``LotteryList``,
 /// ``LotteryEntry/isPending``) whose results day is written down — a
@@ -481,7 +482,7 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
 /// A notification ahead of the moment a lottery round stops taking
 /// applications (``LotteryDeadline``), saying it is about to close: the last
 /// chance to put another 申込券 in. Tapped, it opens that round's
-/// page, as a results-day reminder does — the same keys in its `userInfo`, so
+/// serial codes, or its page where none are left to put in, as a results-day reminder does — the same keys in its `userInfo`, so
 /// the delegate reads the two alike. Where the round has a page to apply on
 /// (``LotteryEntry/link``), a button under it opens that (``AlertPage``).
 ///

@@ -10,7 +10,7 @@ import SwiftUI
 /// of nothing until each event has one. This is the one pass over them: each
 /// event picked is given a ticket held with its round left unwritten
 /// (``LotteryEntry/ticketHeld``) — attended from then on, moving no lottery
-/// figure, and the event's own Ticket card there to say more.
+/// figure, and the event's own sheet there to say more.
 ///
 /// Nothing starts picked: a pick is the reader saying they were there, and a
 /// list found already ticked is not that. Select All is one tap.

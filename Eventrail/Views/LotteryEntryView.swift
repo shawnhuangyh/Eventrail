@@ -6,15 +6,15 @@ import SwiftUI
 /// results come out, what they asked for in order of preference, and how it
 /// went.
 ///
-/// **It ends at the result** (Shawn). What a win brings — when it is paid by,
-/// when its ticket is issued, the seat, the price — is the ticket's, on the
-/// event sheet's Ticket card (``EventTicketCard``) and the sheets behind it
-/// (``TicketTodoSheet``, ``TicketDetailsView``).
+/// **It says what the round is, and ends at its result** (Shawn). Applying is
+/// done from outside it: its serial codes are taken in here and put in on a
+/// sheet of their own (``SerialCodesView``). And what a win brings — when it is
+/// paid by, when its ticket is issued, the seat, the price — is the ticket's.
+/// Each opens from the round's lines on the event's sheet
+/// (``EventTicketCard``).
 ///
-/// **A lottery and a ticket bought are asked apart** (``Offer``): from the
-/// Lotteries card it offers the rounds that are drawn, and from the Ticket
-/// card those sold first come. One round's page either way, since both are
-/// rounds of one sale.
+/// **One page adds any round of a sale** (Shawn), lottery or first come: which
+/// it was is asked first, and the rest goes by the answer.
 ///
 /// Those times are wall clocks at the hall, as the
 /// play guide prints them, asked on the hall's clock as every time written
@@ -40,32 +40,9 @@ import SwiftUI
 /// down — over the record as it stands then, and only what was changed here
 /// (``Tracking/applying(changesFrom:to:)``). The X leaves the round as it was,
 /// and a new one unadded, asking first wherever that throws something away.
-/// The page its codes are put in from writes as it is answered, the round with
-/// it (``SerialCodesView``). Deleted from the foot of the page, asked about
+/// Deleted from the foot of the page, asked about
 /// first: that is written at once.
 struct LotteryEntryView: View {
-    /// Which of a sale's rounds the page offers: those drawn, those sold first
-    /// come — or either, for a ticket held with nothing said of how
-    /// (``LotteryEntry/isBareTicket``).
-    enum Offer {
-        case lotteries, sales, either
-
-        /// What the page of a round already written offers: its own kind.
-        init(for entry: LotteryEntry) {
-            self = entry.isBareTicket ? .either : entry.isFirstCome ? .sales : .lotteries
-        }
-
-        /// How a round of the reader's own named here sells; nil where it is
-        /// asked.
-        var isFirstCome: Bool? {
-            switch self {
-            case .lotteries: false
-            case .sales: true
-            case .either: nil
-            }
-        }
-    }
-
     @Environment(\.dismiss) private var dismiss
     @Environment(EventStore.self) private var store
     /// Which day the calendar is open over, if any.
@@ -93,8 +70,10 @@ struct LotteryEntryView: View {
     @State private var isTypingClass = false
     @State private var typingClassOf: ChoicePlace?
     @State private var typedClass = ""
-    /// Whether the alert naming a round of the reader's own is up.
+    /// Whether the alert naming a round of the reader's own is up, and whether
+    /// it is named among the first-come ones.
     @State private var isAddingRound = false
+    @State private var isAddingSale = false
     /// Whether the list of shows the round could also be for is up.
     @State private var isAddingShow = false
     /// Whether this event's own list of rounds is up.
@@ -111,27 +90,18 @@ struct LotteryEntryView: View {
     @State private var foundPages: [URL] = []
     /// The clock a show's day is printed on.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
-    /// The entry as the page opened on it, or as it was last written down
-    /// from its codes' page (``keep(_:isLeaving:)``).
+    /// The entry as the page opened on it.
     @State private var opened: LotteryEntry
-    /// The codes being read in, and whether some were just added: their page
-    /// comes up once the sheet they were picked on has gone.
+    /// The codes being read in.
     @State private var intake = CodeIntake()
-    @State private var hasAddedCodes = false
-    /// Whether the codes' own page is pushed.
-    @State private var isFillingCodes = false
 
     /// How many of the classes typed before are offered: the ones a reader
     /// goes back to, not every one they ever wrote.
     private static let offeredTypedClasses = 4
-    /// The record as it stood when the page opened, or was last written down
-    /// from its codes' page, which what is changed here is held against. State
-    /// rather than a `let`, so a page redrawn with a record synced in since
-    /// keeps the one it opened on.
+    /// The record as it stood when the page opened, which what is changed here
+    /// is held against. State rather than a `let`, so a page redrawn with a
+    /// record synced in since keeps the one it opened on.
     @State private var original: Tracking
-    /// The record as it was when the reader was last asked whether to be
-    /// notified of what is on it — see ``askToNotify(about:)``.
-    @State private var asked: Tracking
     /// The rounds this event's sale runs (``Tracking/saleOrder``), as Edit
     /// leaves them on this page.
     @State private var saleOrder: [String]
@@ -141,40 +111,28 @@ struct LotteryEntryView: View {
     @State private var isConfirmingDelete = false
     /// The event the round is for, whose hall's clock the times are asked on.
     private let event: Event
-    private let offer: Offer
 
     /// The page for `entry` on `event`: one already in `tracking` — or a draw
     /// of one, as Tickets lists them: the page is the whole round's.
     init(event: Event, tracking: Tracking, entry: LotteryEntry) {
-        let round = tracking.round(holding: entry.id) ?? entry
-        self.init(round, of: event, in: tracking, offering: Offer(for: round))
+        self.init(tracking.round(holding: entry.id) ?? entry, of: event, in: tracking)
     }
 
-    /// The page for a new round on `event`, which the checkmark adds.
-    ///
-    /// A lottery opens with one choice to fill in and nothing chosen: no
-    /// round, no count, no result. A ticket bought opens on the first sale the
-    /// event runs, 一般発売 as a rule, which is what most were bought in.
-    init(event: Event, tracking: Tracking, adding offer: Offer) {
-        var entry = LotteryEntry(applications: 0, choices: [LotteryChoice()])
-        if offer == .sales {
-            entry.choose(tracking.saleRounds(from: SaleRounds.builtIn).first(where: \.isFirstCome)
-                         ?? SaleRound(.generalSale))
-        }
-        self.init(entry, of: event, in: tracking, offering: offer)
+    /// The page for a new round on `event`, which the checkmark adds: opened
+    /// with nothing chosen, and asking which round it was before anything else.
+    init(adding event: Event, tracking: Tracking) {
+        self.init(LotteryEntry(applications: 0, choices: [LotteryChoice()]), of: event, in: tracking)
     }
 
-    private init(_ entry: LotteryEntry, of event: Event, in tracking: Tracking, offering offer: Offer) {
+    private init(_ entry: LotteryEntry, of event: Event, in tracking: Tracking) {
         _draft = State(initialValue: entry)
         wasWritten = tracking.lotteries.contains { $0.id == entry.id }
         _page = State(initialValue: entry.link?.absoluteString ?? "")
         _opened = State(initialValue: entry)
         _folded = State(initialValue: entry.groups.count > 1 ? Set(entry.groups.map(\.id)) : [])
         _original = State(initialValue: tracking)
-        _asked = State(initialValue: tracking)
         _saleOrder = State(initialValue: tracking.saleOrder)
         self.event = event
-        self.offer = offer
     }
 
     /// 18:00, the hour many notices give (18:00頃), as a time added to a
@@ -238,11 +196,11 @@ struct LotteryEntryView: View {
 
     /// A results day, an opening or a deadline written down is the moment to
     /// ask whether the reader wants to hear about it — see
-    /// ``LotteryReminders`` — where `record` says one it didn't when they were
-    /// last asked. On the checkmark rather than as it is picked: a page put
+    /// ``LotteryReminders`` — where `record` says one it didn't before. On the
+    /// checkmark rather than as it is picked: a page put
     /// away with its X undoes it.
     private func askToNotify(about record: Tracking) {
-        let before = Dictionary(asked.draws.map { ($0.id, $0) }) { first, _ in first }
+        let before = Dictionary(original.draws.map { ($0.id, $0) }) { first, _ in first }
         LotteryReminders.shared.askIfNeeded(for: record.draws.filter { entry in
             before[entry.id].map {
                 $0.day != entry.day || $0.minute != entry.minute || $0.deadline != entry.deadline
@@ -251,10 +209,9 @@ struct LotteryEntryView: View {
         }, of: event)
         // And a ticket now held for an event ahead, the moment to ask whether
         // the reader wants to hear when its Live Activity can start.
-        if record.hasTicket, !asked.hasTicket {
+        if record.hasTicket, !original.hasTicket {
             ActivityReminders.shared.askIfNeeded(for: event, tracking: record)
         }
-        asked = record
     }
 
     /// Puts the groups in order as the page is left, for the round's cards and
@@ -264,23 +221,9 @@ struct LotteryEntryView: View {
         change { PassShows.order(&$0, from: event, in: store) }
     }
 
-    /// Writes the round down as it stands, ahead of the checkmark — see
-    /// ``SerialCodesView`` — so nothing of it on this page is left to throw
-    /// away. `isLeaving` where the reader is on their way to the browser: a
-    /// prompt about notifications would come up over that.
-    private func keep(_ entry: LotteryEntry, isLeaving: Bool) {
-        var record = original
-        let kept = record.put(entry, on: event.id)
-        store.setTracking(store.tracking(for: event).applying(changesFrom: original, to: record), for: event)
-        if !isLeaving { askToNotify(about: record) }
-        original = record
-        draft = kept
-        opened = kept
-    }
-
     var body: some View {
         NavigationStack { page(of: draft) }
-            .interactiveDismissDisabled(hasChanges || isFillingCodes)
+            .interactiveDismissDisabled(hasChanges)
             .opensFromOutside()
     }
 
@@ -288,8 +231,7 @@ struct LotteryEntryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 Apart { roundSection(entry) }
-                // A ticket held with nothing said of how says that first: what
-                // else is asked goes by which it was.
+                // Which it was is said first: what else is asked goes by it.
                 if !isUnsaid(entry) { answers(entry) }
                 if !isNew { Apart { deleteButton(entry) } }
             }
@@ -313,7 +255,7 @@ struct LotteryEntryView: View {
                       nothingFound: "Try again with a picture that shows the page's QR code clearly.") { links in
             if links.count > 1 { foundPages = links } else { page = links.first?.absoluteString ?? page }
         }
-        .addingSaleRound(isPresented: $isAddingRound, isFirstCome: offer.isFirstCome) { round in
+        .addingSaleRound(isPresented: $isAddingRound, isFirstCome: isAddingSale) { round in
             change { $0.choose(round) }
             // A round named here is one this event's sale runs.
             if !saleOrder.isEmpty, !saleOrder.contains(round.name) { saleOrder.append(round.name) }
@@ -333,13 +275,6 @@ struct LotteryEntryView: View {
         }
         .addsCodes($intake, to: entry, of: event) { round in
             change { $0 = round }
-            hasAddedCodes = true
-        } closed: {
-            if hasAddedCodes { fillInCodes() }
-            hasAddedCodes = false
-        }
-        .navigationDestination(isPresented: $isFillingCodes) {
-            SerialCodesView(entry: $draft, event: event, keep: keep)
         }
         .alert("Seat Type", isPresented: $isTypingClass) {
             TextField("Seat Type", text: $typedClass, prompt: Text(verbatim: "SS席"))
@@ -361,9 +296,8 @@ struct LotteryEntryView: View {
                     if hasChanges { isConfirmingDiscard = true } else { dismiss() }
                 }
                 .tint(.primary)
-                // Not while something stands over the page, which takes the key
-                // — or while its codes' page is pushed, whose Escape would put
-                // the whole sheet away.
+                // Not while something stands over the page, which takes the
+                // key.
                 .keyboardShortcut(isCovered ? nil : .cancelAction)
                 // Asked from the button, so the dialog points at what opened it.
                 .confirmationDialog(!isNew ? Text("Discard your changes?") : entry.isFirstCome
@@ -388,7 +322,7 @@ struct LotteryEntryView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: save)
-                    .disabled(isPageUnreadable)
+                    .disabled(isPageUnreadable || isNew && isUnsaid(entry))
                     .confirmationDialog("Clear the seat and cost too?",
                                         isPresented: Binding { ticketless != nil } set: { if !$0 { ticketless = nil } },
                                         titleVisibility: .visible, presenting: ticketless) { record in
@@ -410,7 +344,7 @@ struct LotteryEntryView: View {
             Apart { momentSection(.onSale, of: entry) }
             if asksPage(entry) { Apart { pageSection(entry) } }
         } else {
-            if asksCodes(entry) { Apart { codesSection(entry) } }
+            Apart { codesSection(entry) }
             Apart { momentSection(.opens, of: entry) }
             Apart { momentSection(.deadline, of: entry) }
             if asksPage(entry) { Apart { pageSection(entry) } }
@@ -427,18 +361,20 @@ struct LotteryEntryView: View {
         }
     }
 
-    /// Whether this is a ticket held whose round is still to be named. Only on
-    /// a page opened on one: a lottery with nothing on it yet reads the same.
-    private func isUnsaid(_ entry: LotteryEntry) -> Bool { offer == .either && entry.isBareTicket }
+    /// Whether which round it was is still to be said: of a new one, or of a
+    /// ticket held with nothing said of how.
+    private func isUnsaid(_ entry: LotteryEntry) -> Bool {
+        isNew ? entry.round.isEmpty : entry.isBareTicket
+    }
 
     private func title(of entry: LotteryEntry) -> Text {
-        if entry.isFirstCome { return Text("Ticket Purchase") }
-        return isUnsaid(entry) ? Text("Ticket Source") : Text("Lottery Entry")
+        if isUnsaid(entry) { return isNew ? Text("Add Lottery or Ticket") : Text("Ticket Source") }
+        return entry.isFirstCome ? Text("Ticket Purchase") : Text("Lottery Entry")
     }
 
     /// Whether a page or a picker of this page's own stands over it.
     private var isCovered: Bool {
-        isFillingCodes || isAddingShow || isEditingRounds || isPickingCode || isScanningCode
+        isAddingShow || isEditingRounds || isPickingCode || isScanningCode
             || intake.isPicking || intake.source != nil || pickingDay != nil
     }
 
@@ -640,25 +576,52 @@ struct LotteryEntryView: View {
     /// Which round it was: the rounds this event's sale runs, in its order —
     /// as Edit sets them for this event alone (``EventRoundsView``,
     /// ``Tracking/saleOrder``), else as Settings › Ticket Rounds keeps them
-    /// (``EventStore/saleRounds``) — of the kind the page is for (``Offer``),
-    /// then Other… for one of the reader's own
-    /// not named yet, kept in that list as it is named (``SaleRound``). A
-    /// round the list no longer holds stays offered on the entry written in
-    /// it. One is always the answer once given, so a chip tapped again stays
-    /// on.
+    /// (``EventStore/saleRounds``) — the ones drawn and the ones sold first
+    /// come each under their own name, since the rest of the page goes by which
+    /// it is. After each, Other… for one of the reader's own not named yet, kept
+    /// in that list as it is named (``SaleRound``). A round the list no longer
+    /// holds stays offered on the entry written in it. One is always the answer
+    /// once given, so a chip tapped again stays on.
     private func roundSection(_ entry: LotteryEntry) -> some View {
         var rounds = Tracking(saleOrder: saleOrder).saleRounds(from: store.saleRounds)
-            .filter { offer.isFirstCome == nil || $0.isFirstCome == offer.isFirstCome }
         if !entry.round.isEmpty, !rounds.contains(where: { $0.name == entry.round }) {
             rounds.append(SaleRound(name: entry.round, isFirstCome: entry.isFirstCome))
         }
-        return TicketForm.section(offer == .lotteries ? "Round" : "How You Got It") {
+        return TicketForm.section(entry.isBareTicket && !isNew ? "How You Got It" : "Round") {
             Button("Edit") { isEditingRounds = true }
                 .scalingFont(size: 14, weight: .semibold)
                 .foregroundStyle(Color.brandTint)
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Edit Rounds"))
         } content: {
+            VStack(alignment: .leading, spacing: 14) {
+                roundChips(rounds.filter { !$0.isFirstCome }, "Lottery", isSale: false, in: entry)
+                roundChips(rounds.filter(\.isFirstCome), "First Come", isSale: true, in: entry)
+            }
+            .sensoryFeedback(.selection, trigger: entry.round)
+            if isUnsaid(entry) {
+                Group {
+                    if isNew {
+                        Text("Pick the lottery you apply for, or the sale you buy in.")
+                    } else {
+                        Text("Pick the lottery you won, or the sale you bought it in.")
+                    }
+                }
+                .scalingFont(size: 13)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    private func roundChips(_ rounds: [SaleRound], _ kind: LocalizedStringKey, isSale: Bool,
+                            in entry: LotteryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(kind)
+                .scalingFont(size: 13, weight: .medium)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 4)
             FlowLayout(spacing: 8) {
                 ForEach(rounds) { round in
                     TicketForm.chip(isOn: entry.round == round.name) {
@@ -671,18 +634,11 @@ struct LotteryEntryView: View {
                     }
                 }
                 TicketForm.chip(isOn: false) {
+                    isAddingSale = isSale
                     isAddingRound = true
                 } label: {
                     Text("Other…")
                 }
-            }
-            .sensoryFeedback(.selection, trigger: entry.round)
-            if isUnsaid(entry) {
-                Text("Pick the lottery you won, or the sale you bought it in.")
-                    .scalingFont(size: 13)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
             }
         }
     }
@@ -785,15 +741,13 @@ struct LotteryEntryView: View {
 
     // MARK: - Serial codes
 
-    /// Whether the codes are asked for: while the round waits, so there is
-    /// something to put them in for, or where there are some already.
-    private func asksCodes(_ entry: LotteryEntry) -> Bool { entry.isPending || !entry.codes.isEmpty }
-
-    /// The codes the round is applied for with: how far putting them in has
-    /// come, opening the page it is done from (``SerialCodesView``), and the
-    /// two ways to add more — off photos of the slips, or pasted — which go
-    /// through Add Codes (``AddCodesView``). They say how many entries there
-    /// are, over them.
+    /// The codes the round is applied for with, taken in here: off photos of
+    /// the slips, or pasted, both through Add Codes (``AddCodesView``). They
+    /// say how many entries there are, over them. Asked of a round over and
+    /// done with too, whose slips may turn up later (Shawn).
+    ///
+    /// **Not put in from here** (Shawn): that is done from the event's sheet,
+    /// once the round is written (``SerialCodesView``).
     private func codesSection(_ entry: LotteryEntry) -> some View {
         TicketForm.section("Serial Codes") {
             if !entry.codes.isEmpty {
@@ -803,7 +757,7 @@ struct LotteryEntryView: View {
                     .foregroundStyle(.secondary)
             }
         } content: {
-            if !entry.codes.isEmpty { codesCard(entry) }
+            if !entry.codes.isEmpty { codesPanel(entry) }
             HStack(spacing: 8) {
                 CodePhotosMenu(intake: $intake) {
                     HStack(spacing: 7) {
@@ -827,58 +781,37 @@ struct LotteryEntryView: View {
         }
     }
 
-    private func fillInCodes() {
-        order()
-        isFillingCodes = true
-    }
-
-    private func codesCard(_ entry: LotteryEntry) -> some View {
-        let entries = entry.codeEntries
-        let made = entries.count(where: \.isEntered)
-        let groups = PassShows.groups(of: entry, from: event, in: store)
-        return Button(action: fillInCodes) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("\(made) of \(entries.count) entered")
-                            .scalingFont(size: 15, weight: .semibold)
-                            .monospacedDigit()
-                        Group {
-                            if let next = entry.nextCodeEntry {
-                                Text("Next: \(CodesText.name(of: next, among: groups)) · \(Text(verbatim: next.code).monospaced())")
-                            } else {
-                                Text("Every entry is in")
-                            }
+    /// Every code taken in, as printed, and where they are put in from.
+    private func codesPanel(_ entry: LotteryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            FlowLayout(spacing: 7) {
+                ForEach(entry.codes) { code in
+                    HStack(spacing: 5) {
+                        if code.isFinished {
+                            Image(systemName: "checkmark")
+                                .font(.system(size: 9, weight: .heavy))
+                                .accessibilityLabel(Text("Entered"))
                         }
-                        .scalingFont(size: 12.5)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
+                        Text(verbatim: code.code)
+                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                            .lineLimit(1)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if made < entries.count {
-                        Text("Fill In")
-                            .font(.system(size: 13.5, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 13)
-                            .padding(.vertical, 7)
-                            .background(Color.brandTint, in: .capsule)
-                    } else {
-                        Image(systemName: "chevron.right")
-                            .scalingFont(size: 11, weight: .bold)
-                            .foregroundStyle(.tertiary)
-                    }
+                    .foregroundStyle(code.isFinished ? Color.trackAttended : .primary)
+                    .padding(.horizontal, 10)
+                    .frame(height: 28)
+                    .background(TicketForm.controlFill, in: .capsule)
                 }
-                ProgressView(value: Double(made), total: Double(max(entries.count, 1)))
-                    .linearProgressAsOnPad()
-                    .tint(Color.trackAttended)
-                    .accessibilityHidden(true)
             }
-            .padding(14)
-            .background(TicketForm.fieldFill, in: .rect(cornerRadius: 18, style: .continuous))
-            .contentShape(.rect(cornerRadius: 18, style: .continuous))
+            if entry.isPending {
+                Text("Once this is saved, put them in with Fill In on the event’s page.")
+                    .scalingFont(size: 12.5)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .background(TicketForm.fieldFill, in: .rect(cornerRadius: 18, style: .continuous))
     }
 
     // MARK: - Days and times
@@ -1419,7 +1352,7 @@ struct LotteryEntryView: View {
 
             if entry.isWon {
                 wonPanel(entry)
-                Text("Its payment, pickup, seat and price are on the event’s Ticket card.")
+                Text("Its payment, pickup, seat and price are on the event’s page.")
                     .scalingFont(size: 13)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1540,7 +1473,7 @@ private struct BadgeLabelStyle: LabelStyle {
 }
 
 #Preview {
-    LotteryEntryView(event: PreviewData.events[0], tracking: Tracking(), adding: .lotteries)
+    LotteryEntryView(adding: PreviewData.events[0], tracking: Tracking())
         .library(EventStore.preview)
 }
 

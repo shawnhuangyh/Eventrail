@@ -27,6 +27,8 @@ struct MeView: View {
     @State private var openTodo: TicketTodoLink?
     /// The round whose own page is open, from its row on the Tickets card.
     @State private var editingRound: TicketRound?
+    /// The round whose serial codes are being put in.
+    @State private var fillingRound: TicketRound?
     /// Which clock the card's deadlines are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     /// How a group and its members are counted in Performers Seen — see
@@ -97,6 +99,10 @@ struct MeView: View {
             }
             .sheet(item: $editingRound) { round in
                 LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry)
+                    .macSheetSize(.form)
+            }
+            .sheet(item: $fillingRound) { round in
+                SerialCodesView(event: round.event, id: round.entry.id)
                     .macSheetSize(.form)
             }
             .sheet(isPresented: $isLinking) {
@@ -671,6 +677,8 @@ struct MeView: View {
                             } else {
                                 editingRound = round
                             }
+                        } fill: {
+                            fillingRound = round
                         } mark: {
                             if let todo = round.todo {
                                 withAnimation(.snappy) { _ = store.advance(todo) }

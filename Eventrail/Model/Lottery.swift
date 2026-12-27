@@ -714,23 +714,6 @@ nonisolated extension Tracking {
         drawsInOrder.filter(\.isLottery)
     }
 
-    /// The rounds that were drawn, as written and in the order the sale ran
-    /// them: the event sheet's Lotteries card (``EventLotteriesCard``). One
-    /// for several shows is one of them, whole. What the ticket came from is
-    /// ``ticketSources``.
-    var lotteriesDrawn: [LotteryEntry] {
-        lotteriesInOrder.filter { $0.everyDraw.contains(where: \.isLottery) }
-    }
-
-    /// What the event sheet's Ticket card lists (``EventTicketCard``): every
-    /// draw won, wherever it was won, and every first-come round whatever came
-    /// of it — a sale still to come is a ticket to buy, not a lottery — with
-    /// a ticket held with nothing said of how (``LotteryEntry/ticketHeld``).
-    /// In the order the sale ran them.
-    var ticketSources: [LotteryEntry] {
-        drawsInOrder.filter { $0.isWon || !$0.isLottery }
-    }
-
     /// Where the reader's lotteries stand taken together: won where any was,
     /// waiting where none was and one is still to be announced, and lost where
     /// every one was. Nil where none is written down.

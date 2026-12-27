@@ -1,16 +1,17 @@
 import SwiftUI
 
-/// The ticket, on the sheet of an event the reader keeps: where it seats them
-/// and what it cost, where it came from, and what it still asks before it is
-/// in hand — with the way to its ticket stub.
+/// Getting into an event, whole, on the sheet of one the reader keeps: the
+/// ticket held, and under it every round of the sale they are in or were —
+/// lotteries and first-come alike, in the order the sale runs them — each with
+/// how it went.
 ///
-/// **Apart from the lotteries** (Shawn), which are on a card of their own
-/// (``EventLotteriesCard``): a win is a line here, and a ticket bought —
-/// 一般発売, 見切れ席, リセール, or a sale still to come — is added here, since
-/// nobody drew it (``Tracking/ticketSources``). Each part opens what it is
-/// about: the seat and the price Ticket Details (``TicketDetailsView``), a
-/// line its round's page (``LotteryEntryView``), a payment or a pickup its
-/// to-do (``TicketTodoSheet``).
+/// **One card, one way in** (Shawn): Add Lottery or Ticket asks which round it
+/// is, drawn or first come. But each thing done about one opens by itself, and
+/// from here rather than from inside another: what a round is, on its own page
+/// (``LotteryEntryView``); putting its serial codes in, with Fill In
+/// (``SerialCodesView``); how it went, with Record, on the row; what a win has
+/// to be paid and picked up, its to-do (``TicketTodoSheet``); and the seat and
+/// the price of the ticket, Ticket Details (``TicketDetailsView``).
 struct EventTicketCard: View {
     @Environment(EventStore.self) private var store
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
@@ -24,39 +25,53 @@ struct EventTicketCard: View {
     let open: (EventRecordSheet) -> Void
     let makeStub: () -> Void
 
+    @State private var isConfirmingAnother = false
+
     private var isAhead: Bool { event.isUpcoming }
+
+    /// The title, the app's word for all of it rather than for the one ticket.
+    private static let title: LocalizedStringKey = "event.tickets"
 
     var body: some View {
         let tracking = store.tracking(for: event)
-        let sources = tracking.ticketSources
+        let rounds = tracking.lotteriesInOrder
         VStack(alignment: .leading, spacing: 12) {
-            CardHeader(title: "Ticket") {
-                HStack(spacing: 10) {
-                    let (standing, tint) = standing(tracking)
-                    standing
-                        .scalingFont(size: 13, weight: .semibold)
-                        .foregroundStyle(tint)
-                    if !sources.isEmpty {
-                        CardAddButton(label: "Add Ticket") { open(.adding(.sales)) }
-                    }
-                }
+            CardHeader(title: Self.title) {
+                let (standing, tint) = standing(tracking)
+                standing
+                    .scalingFont(size: 13, weight: .semibold)
+                    .monospacedDigit()
+                    .foregroundStyle(tint)
             }
             if tracking.hasTicket { held(tracking) }
-            if sources.isEmpty {
-                CardNote("A lottery you win puts its ticket here. If you bought one, add it.")
-                TicketForm.addButton("Add Ticket") { open(.adding(.sales)) }
+            if TicketStubFace.offered(for: tracking) { stubRow(tracking) }
+            if rounds.isEmpty {
+                Text("Add a lottery you enter or a ticket you buy, and follow it here to its result.")
+                    .scalingFont(size: 13)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             } else {
+                if tracking.hasTicket { Divider() }
                 VStack(spacing: 0) {
-                    ForEach(sources) { source in
-                        row(source)
-                        if source.isWon { step(after: source, tracking) }
+                    ForEach(Array(rounds.enumerated()), id: \.element.id) { index, round in
+                        block(round, held: tracking)
+                            .padding(.vertical, 12)
+                            .overlay(alignment: .top) { if index > 0 { Divider() } }
                     }
                 }
-                .padding(.vertical, -4)
+                .padding(.vertical, -6)
             }
-            if TicketStubFace.offered(for: tracking) {
-                Divider()
-                stubRow(tracking)
+            TicketForm.addButton("Add Lottery or Ticket") {
+                if tracking.hasTicket { isConfirmingAnother = true } else { open(.adding) }
+            }
+            // Asked first once there is a ticket: another round after a win or
+            // a seat got is usually a slip of the thumb, but not always — a
+            // second seat for a friend is one.
+            .confirmationDialog("Add another round?", isPresented: $isConfirmingAnother, titleVisibility: .visible) {
+                Button("Add Round") { open(.adding) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("You already have a ticket for this event.")
             }
         }
         .padding(18)
@@ -64,9 +79,8 @@ struct EventTicketCard: View {
         .padding(.horizontal, 18)
     }
 
-    /// Where the ticket stands, in a word: been, held, won and still to be
-    /// paid for, given up, or none. A lottery still waiting is the Lotteries
-    /// card's to say.
+    /// Where it all stands, in a word: been, held, won and still to be paid
+    /// for, given up, waiting on results, or no ticket.
     private func standing(_ tracking: Tracking) -> (Text, Color) {
         if tracking.hasTicket {
             return isAhead ? (Text("Ticketed"), .trackTicket) : (Text("Attended"), .trackAttended)
@@ -76,6 +90,8 @@ struct EventTicketCard: View {
         }
         // Won, and its payment given up.
         if tracking.draws.contains(where: \.isWon) { return (Text("Not Paid"), .secondary) }
+        let pending = tracking.lotteryRounds.count(where: \.isPending)
+        if isAhead, pending > 0 { return (Text("\(pending) pending"), .trackInterest) }
         return (isAhead ? Text("No ticket yet") : Text("No Ticket"), .secondary)
     }
 
@@ -132,129 +148,215 @@ struct EventTicketCard: View {
         .accessibilityHint(Text("Opens the ticket details"))
     }
 
-    // MARK: - Where it came from
+    // MARK: - A round
 
-    /// A round the ticket came from, or a sale it is to be bought in: opens
-    /// its page. Once a sale planned is on, whether it was got is given here.
-    private func row(_ source: LotteryEntry) -> some View {
-        let isOut = isAhead && source.isPending && source.resultsAreOut(in: event.timeZone)
-        // A sale still to come waits on no result: its line says when it opens.
-        let isSettled = !source.isWon && !(isAhead && source.isPending)
-        return HStack(spacing: 10) {
-            Button { open(.round(source)) } label: {
-                HStack(spacing: 10) {
-                    rowSymbol(source.isBareTicket ? "ticket" : source.isFirstCome ? "cart" : "checkmark.seal")
-                    VStack(alignment: .leading, spacing: 2) {
-                        (source.isBareTicket ? Text("Ticket Source") : LotteryText.round(of: source))
-                            .scalingFont(size: 14.5, weight: .semibold)
-                        if let detail = detail(of: source) {
-                            detail
-                                .scalingFont(size: 12.5)
-                                .monospacedDigit()
-                                .foregroundStyle(source.isBareTicket ? AnyShapeStyle(Color.brandTint)
-                                                 : AnyShapeStyle(.secondary))
+    /// One round: what it is and how it went — or, where it was applied for in
+    /// groups, a line for each — then what can be done about it now.
+    @ViewBuilder
+    private func block(_ round: LotteryEntry, held tracking: Tracking) -> some View {
+        let draws = round.everyDraw
+        let only = draws.count == 1 ? draws.first : nil
+        VStack(alignment: .leading, spacing: 9) {
+            line(of: round, going: only, held: tracking) { heading(round, only: only) }
+            filling(round)
+            if let only {
+                step(after: only, held: tracking)
+            } else {
+                ForEach(Array(zip(PassShows.groups(of: round, from: event, in: store), draws)), id: \.0.id) { group, draw in
+                    line(of: round, going: draw, held: tracking, hasChevron: false) {
+                        HStack(spacing: 8) {
+                            Text(verbatim: group.name)
+                                .scalingFont(size: 13.5, weight: .medium)
                                 .lineLimit(1)
+                            if draw.applications > 1 {
+                                Text("^[\(draw.applications) entry](inflect: true)")
+                                    .scalingFont(size: 12)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize()
+                            }
                         }
                     }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    if isSettled { LotteryResultPill(entry: source, isEventAhead: isAhead) }
-                    if !isOut { RowChevron() }
+                    .padding(.leading, 12)
+                    step(after: draw, held: tracking)
                 }
-                .padding(.vertical, 8)
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            if isOut {
-                RoundResultControl(round: TicketRound(event: event, entry: source, cost: nil), style: .menu)
             }
         }
     }
 
-    private func rowSymbol(_ name: String, tint: Color? = nil) -> some View {
-        Image(systemName: name)
-            .scalingFont(size: 14, weight: .semibold)
-            .foregroundStyle(tint.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.tertiary))
-            .frame(width: 20)
-            .accessibilityHidden(true)
+    /// One line of a round, opening its page, with how `draw` went at its
+    /// trailing edge — or, once that can be said, Record.
+    private func line<Label: View>(of round: LotteryEntry, going draw: LotteryEntry?, held tracking: Tracking,
+                                   hasChevron: Bool = true, @ViewBuilder label: () -> Label) -> some View {
+        // Another show's group is said of on that show's sheet.
+        let isOut = draw.map { draw in
+            isAhead && draw.isPending && draw.resultsAreOut(in: event.timeZone)
+                && tracking.draws.contains { $0.id == draw.id }
+        } ?? false
+        // A sale still to come waits on no result: its line says when it opens.
+        let saysHow = draw.map { !isOut && !$0.isBareTicket && !(isAhead && $0.isPlannedSale) } ?? false
+        return HStack(spacing: 10) {
+            Button { open(.round(round)) } label: {
+                HStack(spacing: 10) {
+                    label()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if let draw, saysHow { LotteryResultPill(entry: draw, isEventAhead: isAhead) }
+                    if hasChevron, !isOut { RowChevron() }
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens the lottery entry"))
+            if let draw, isOut {
+                RoundResultControl(round: TicketRound(event: event, entry: draw, cost: nil), style: .menu)
+            }
+        }
     }
 
-    /// "Won · S席 × 2", "Bought · S席 × 1", or when a sale planned opens.
-    private func detail(of source: LotteryEntry) -> Text? {
-        if source.isBareTicket { return Text("Add how you got it") }
-        guard source.isWon else { return LotteryText.opening(of: source, at: event, on: clock) }
-        var line = source.isFirstCome ? Text("Bought") : Text("Won")
-        if let choice = source.wonChoice { line = Text("\(line) · \(LotteryText.won(choice))") }
-        if source.isPass { line = Text("\(line) · \(PassShows.caption(of: source, from: event, in: store))") }
-        return line
+    /// The round, what it is for where that is more than this event, what was
+    /// asked for, and its days.
+    private func heading(_ round: LotteryEntry, only draw: LotteryEntry?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            (round.isBareTicket ? Text("Ticket Source") : LotteryText.round(of: round))
+                .scalingFont(size: 15, weight: .semibold)
+                .foregroundStyle(round.round.isEmpty && !round.isBareTicket ? .secondary : .primary)
+            if round.isBareTicket {
+                Text("Add how you got it")
+                    .scalingFont(size: 12.5)
+                    .foregroundStyle(Color.brandTint)
+            }
+            if round.spansShows {
+                PassShows.caption(of: round, from: event, in: store)
+                    .scalingFont(size: 12.5, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                    .lineLimit(1)
+            }
+            Group {
+                if let draw, let asked = asked(of: draw) {
+                    asked.lineLimit(1)
+                }
+                if isAhead, let opening = LotteryText.opening(of: round, at: event, on: clock) {
+                    opening
+                }
+                if isAhead, let closing = LotteryText.closing(of: round, at: event, on: clock) {
+                    closing
+                }
+                if !round.isFirstCome, !round.isBareTicket,
+                   let when = LotteryText.when(round, isEventAhead: isAhead, at: event, on: clock) {
+                    when
+                }
+            }
+            .scalingFont(size: 12.5)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.leading)
     }
 
-    // MARK: - What it still asks
+    /// What it was won with, else the classes asked for, most wanted first.
+    private func asked(of draw: LotteryEntry) -> Text? {
+        if let won = draw.wonChoice { return LotteryText.won(won) }
+        let classes = draw.choices.map(\.seatClass).filter { !$0.isEmpty }
+        guard !classes.isEmpty else { return nil }
+        return Text(verbatim: classes.map { SeatClass(rawValue: $0)?.name ?? $0 }.joined(separator: " / "))
+    }
 
-    /// The payment and the pickup of a win: where they stand, marked with the
-    /// check beside them, and opening their to-do. For one with neither
-    /// written, while the event is ahead, a way to say it.
+    // MARK: - Applying
+
+    /// Putting the round's serial codes in (``SerialCodesView``), while it
+    /// takes them — and, once it no longer does, how many went in. A round
+    /// with no codes has its application page here instead.
     @ViewBuilder
-    private func step(after source: LotteryEntry, _ tracking: Tracking) -> some View {
-        if source.payment != nil || source.pickup != nil {
-            todoRow(TicketTodo(event: event, entry: source, cost: source.isPass ? source.price : tracking.price))
-        } else if isAhead, !source.isBareTicket {
+    private func filling(_ round: LotteryEntry) -> some View {
+        let standing = TicketRound(event: event, entry: round, cost: nil)
+        let entries = round.codeEntries
+        if !entries.isEmpty {
+            let made = entries.count(where: \.isEntered)
+            Button { open(.codes(round)) } label: {
+                strip(symbol: made == entries.count ? "checkmark.circle" : "barcode",
+                      tint: made == entries.count ? .trackAttended : standing.hasCodesToFillIn ? .brandTint : .secondary) {
+                    Text("\(made) of \(entries.count) entered")
+                    if standing.hasCodesToFillIn, let next = round.nextCodeEntry {
+                        Text(verbatim: next.code)
+                            .font(.system(size: 12, weight: .medium, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                    }
+                } trailing: {
+                    if standing.hasCodesToFillIn { StripButton(label: Text("Fill In"), isFilled: true) } else { RowChevron() }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+        } else if let page = standing.page {
+            Link(destination: page) {
+                strip(symbol: round.isFirstCome ? "cart" : "square.and.pencil", tint: .brandTint) {
+                    round.isFirstCome ? Text("Open Sale Page") : Text("Open Application Page")
+                    if let host = page.host() {
+                        Text(verbatim: host)
+                            .scalingFont(size: 12)
+                            .foregroundStyle(.secondary)
+                    }
+                } trailing: {
+                    Image(systemName: "arrow.up.right")
+                        .scalingFont(size: 12, weight: .bold)
+                        .foregroundStyle(Color.brandTint)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens in your browser"))
+        }
+    }
+
+    // MARK: - What a win still asks
+
+    /// The payment and the pickup of a win of this event's: where they stand,
+    /// marked with the button beside them, and opening their to-do. For one
+    /// with neither written, while the event is ahead, a way to say it.
+    @ViewBuilder
+    private func step(after draw: LotteryEntry, held tracking: Tracking) -> some View {
+        if !draw.isWon || !tracking.draws.contains(where: { $0.id == draw.id }) {
+            EmptyView()
+        } else if draw.payment != nil || draw.pickup != nil {
+            todoStrip(TicketTodo(event: event, entry: draw, cost: draw.isPass ? draw.price : tracking.price))
+        } else if isAhead, !draw.isBareTicket {
             Menu {
-                Button("Add Payment Deadline", systemImage: "calendar.badge.clock") { open(.deadline(source)) }
+                Button("Add Payment Deadline", systemImage: "calendar.badge.clock") { open(.deadline(draw)) }
                 Button("Paid by Card", systemImage: "creditcard") {
                     withAnimation(.snappy) {
-                        _ = store.payByCard(TicketRound(event: event, entry: source, cost: tracking.price))
+                        _ = store.payByCard(TicketRound(event: event, entry: draw, cost: tracking.price))
                     }
                 }
             } label: {
-                HStack(spacing: 10) {
-                    rowSymbol(TicketTodoText.symbol(of: .pay))
+                strip(symbol: TicketTodoText.symbol(of: .pay), tint: .secondary) {
                     Text("Payment")
-                        .scalingFont(size: 14.5, weight: .semibold)
-                        .foregroundStyle(Color.primary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Add")
-                        .scalingFont(size: 14.5, weight: .medium)
-                        .foregroundStyle(Color.brandTint)
-                    RowChevron()
+                } trailing: {
+                    StripButton(label: Text("Add"))
                 }
-                .padding(.vertical, 8)
-                .contentShape(.rect)
             }
             .menuOrder(.fixed)
             .buttonStyle(.plain)
         }
     }
 
-    private func todoRow(_ todo: TicketTodo) -> some View {
+    private func todoStrip(_ todo: TicketTodo) -> some View {
         let tint: Color = switch todo.state {
         case .notPaid: .secondary
         case .paid, .issued: .trackAttended
         default: TicketTodoText.tint(of: todo.kind)
         }
-        return HStack(spacing: 10) {
+        return HStack(spacing: 0) {
             Button { open(.todo(TicketTodoLink(todo))) } label: {
-                HStack(spacing: 10) {
-                    rowSymbol(TicketTodoText.symbol(of: todo.kind), tint: tint)
-                    VStack(alignment: .leading, spacing: 2) {
-                        TicketTodoText.name(of: todo.state)
-                            .scalingFont(size: 14.5, weight: .semibold)
-                            .foregroundStyle(tint)
-                        if let current = todo.current {
-                            TicketTodoText.when(current, of: todo, on: clock)
-                                .scalingFont(size: 12.5)
-                                .monospacedDigit()
-                                .foregroundStyle(isAhead && todo.isUrgent() ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
+                strip(symbol: TicketTodoText.symbol(of: todo.kind), tint: tint, isWhole: false) {
+                    TicketTodoText.name(of: todo.state)
+                    if let current = todo.current {
+                        TicketTodoText.when(current, of: todo, on: clock)
+                            .scalingFont(size: 12)
+                            .foregroundStyle(isAhead && todo.isUrgent() ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .multilineTextAlignment(.leading)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                } trailing: {
                     if todo.isDone { RowChevron() }
                 }
-                .padding(.vertical, 8)
-                .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
@@ -262,18 +364,43 @@ struct EventTicketCard: View {
                 Button {
                     withAnimation(.snappy) { _ = store.advance(todo) }
                 } label: {
-                    action
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(Color.brandTint)
-                        .padding(.horizontal, 13)
-                        .frame(height: 34)
-                        .background(Color.brandTint.opacity(0.12), in: .capsule)
-                        .contentShape(.capsule)
+                    StripButton(label: action)
                 }
                 .buttonStyle(.plain)
-                .fixedSize()
+                .padding(.trailing, 12)
             }
         }
+        .background(TicketForm.fieldFill, in: Self.stripShape)
+    }
+
+    private static let stripShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+    /// One thing to be done about a round, set in from it on a fill of its own:
+    /// what it is, a line under that, and its button. Not `isWhole` where the
+    /// button is beside it, on a fill they share.
+    private func strip<Words: View, Trailing: View>(symbol: String, tint: Color, isWhole: Bool = true,
+                                                    @ViewBuilder words: () -> Words,
+                                                    @ViewBuilder trailing: () -> Trailing) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .scalingFont(size: 14, weight: .semibold)
+                .foregroundStyle(tint)
+                .frame(width: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) { words() }
+                .scalingFont(size: 13.5, weight: .semibold)
+                .monospacedDigit()
+                .foregroundStyle(Color.primary)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            trailing()
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: 48)
+        .background(isWhole ? AnyShapeStyle(TicketForm.fieldFill) : AnyShapeStyle(.clear), in: Self.stripShape)
+        .contentShape(Self.stripShape)
     }
 
     // MARK: - The ticket stub
@@ -308,6 +435,24 @@ struct EventTicketCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The button a round's line ends in: filled for what the reader is there to
+/// do next, tinted for the rest.
+struct StripButton: View {
+    let label: Text
+    var isFilled = false
+
+    var body: some View {
+        label
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(isFilled ? Color.white : Color.brandTint)
+            .padding(.horizontal, 13)
+            .frame(height: 32)
+            .background(isFilled ? Color.brandTint : Color.brandTint.opacity(0.12), in: .capsule)
+            .contentShape(.capsule)
+            .fixedSize()
     }
 }
 

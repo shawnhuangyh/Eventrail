@@ -32,6 +32,8 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     /// it still can be: a lottery until it closes or its results are out, a
     /// first-come round planned until the reader says how it went.
     let page: URL?
+    /// Whether it can still be applied for, or bought: when ``page`` is shown.
+    let isOpen: Bool
     /// Its place among its event's rounds, in the order the event's sale
     /// runs them (``Tracking/lotteriesInOrder``).
     var order = 0
@@ -145,7 +147,8 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
         let plan = isOver ? [] : Self.plan(of: entry, at: stage, in: event.timeZone, at: now)
         self.plan = plan
         urgency = Self.urgency(of: stage, todo: todo, next: plan.first, at: now)
-        page = Self.canBeTriedFor(entry, at: stage, in: event.timeZone, at: now) ? entry.link : nil
+        isOpen = Self.canBeTriedFor(entry, at: stage, in: event.timeZone, at: now)
+        page = isOpen ? entry.link : nil
     }
 
     /// Whether it is in progress: something still asked of it, for an event
@@ -158,6 +161,10 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
         guard entry.isWon, entry.payment != nil || entry.pickup != nil else { return nil }
         return TicketTodo(event: event, entry: entry, cost: cost)
     }
+
+    /// Whether there are serial codes still to be put in for it, while they
+    /// can be: what Fill In is offered for (``SerialCodesView``).
+    var hasCodesToFillIn: Bool { isOpen && entry.nextCodeEntry != nil }
 
     /// The step it is waiting on, while it is in progress.
     var waiting: Waiting? {

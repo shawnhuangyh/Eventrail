@@ -1,14 +1,16 @@
 import SwiftUI
 
 /// What the reader's own record has up over an event's sheet, opened from its
-/// Ticket card (``EventTicketCard``), its Lotteries card
-/// (``EventLotteriesCard``) or its note. One at a time, and each written down
-/// by itself: a round is not answered inside the ticket it may come to.
+/// tickets' card (``EventTicketCard``) or its note. One at a time, and each
+/// written down by itself: a round is not applied for inside the page that says
+/// what it is, nor answered inside the ticket it may come to.
 enum EventRecordSheet: Identifiable {
     /// A round's own page, by the round or a draw of it.
     case round(LotteryEntry)
     /// The page of a new one: a lottery applied for, or a ticket bought.
-    case adding(LotteryEntryView.Offer)
+    case adding
+    /// Putting a round's serial codes in.
+    case codes(LotteryEntry)
     /// The seat and the price of the ticket held.
     case details
     /// What a win still asks: its payment and its pickup.
@@ -20,7 +22,8 @@ enum EventRecordSheet: Identifiable {
     var id: String {
         switch self {
         case .round(let entry): "round/\(entry.id)"
-        case .adding(let offer): "adding/\(offer)"
+        case .adding: "adding"
+        case .codes(let entry): "codes/\(entry.id)"
         case .details: "details"
         case .todo(let link): "todo/\(link.id)"
         case .deadline(let entry): "deadline/\(entry.id)"
@@ -40,7 +43,8 @@ struct EventRecordPage: View {
         Group {
             switch sheet {
             case .round(let entry): LotteryEntryView(event: event, tracking: tracking, entry: entry)
-            case .adding(let offer): LotteryEntryView(event: event, tracking: tracking, adding: offer)
+            case .adding: LotteryEntryView(adding: event, tracking: tracking)
+            case .codes(let entry): SerialCodesView(event: event, id: entry.id)
             case .details: TicketDetailsView(event: event, tracking: tracking)
             case .todo(let link): TicketTodoSheet(todo: link, isOverEvent: true)
             case .deadline(let entry): TicketDeadlineView(event: event, entry: entry, adding: .payment)

@@ -3,7 +3,7 @@ import SwiftUI
 /// A step of a won round's ticket — when it is paid by, or from when it can
 /// be picked up — as `TodoAdd.dc.html` draws it: which of the two, when, and
 /// what is owed, where and on which page. Written from a won round's card on
-/// Tickets or from the event's Ticket card (Add Payment Deadline), or changed
+/// Tickets or from its line on the event's sheet (Add Payment Deadline), or changed
 /// from a to-do's sheet, which also adds the step not written yet.
 ///
 /// It writes the round's own ``LotteryEntry/payment`` or

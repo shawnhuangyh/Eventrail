@@ -75,6 +75,8 @@ enum OutsideOpen: Identifiable {
     case event(Event)
     /// A round's own page, where its result is given.
     case round(LotteryRow)
+    /// Putting a round's serial codes in, while it still takes them.
+    case codes(LotteryRow)
     /// What a win still asks, where its payment or its pickup is marked.
     case todo(TicketTodoLink)
     /// A performer's page, from Spotlight or Siri, in a sheet of its own.
@@ -90,6 +92,7 @@ enum OutsideOpen: Identifiable {
         switch self {
         case .event(let event): "event/\(event.id)"
         case .round(let row): "round/\(row.id)"
+        case .codes(let row): "codes/\(row.id)"
         case .todo(let link): "todo/\(link.id)"
         case .performer(let link): "performer/\(link)"
         case .venue(let link): "venue/\(link)"
@@ -100,14 +103,17 @@ enum OutsideOpen: Identifiable {
 
     /// What a reminder or a widget naming the round `id` of `event` opens: its
     /// to-do once it is won with a payment or a pickup written, which is then
-    /// what it is about; else its own page; and the event, where the round has
+    /// what it is about; its serial codes while there are some still to put in
+    /// before it closes; else its own page; and the event, where the round has
     /// gone since.
     static func opening(round id: LotteryEntry.ID, of event: Event, in store: EventStore) -> OutsideOpen {
         let tracking = store.tracking(for: event)
         if let todo = TicketTodoList.todos(for: event, tracking: tracking).first(where: { $0.entry.id == id }) {
             return .todo(TicketTodoLink(todo))
         }
-        return tracking.round(holding: id).map { .round(LotteryRow(event: event, entry: $0)) } ?? .event(event)
+        guard let round = tracking.round(holding: id) else { return .event(event) }
+        let row = LotteryRow(event: event, entry: round)
+        return TicketRound(event: event, entry: round, cost: nil).hasCodesToFillIn ? .codes(row) : .round(row)
     }
 }
 
@@ -189,6 +195,9 @@ private struct OutsideOpenPresenter: ViewModifier {
                     case .round(let row):
                         LotteryEntryView(event: row.event, tracking: store?.tracking(for: row.event) ?? Tracking(),
                                          entry: row.entry)
+                            .macSheetSize(.form)
+                    case .codes(let row):
+                        SerialCodesView(event: row.event, id: row.entry.id)
                             .macSheetSize(.form)
                     case .todo(let link):
                         TicketTodoSheet(todo: link)

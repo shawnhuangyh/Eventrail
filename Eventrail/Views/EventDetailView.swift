@@ -8,8 +8,8 @@ import Translation
 ///
 /// Laid out as `Eventrail v3.dc.html` draws it: the flyer small beside the
 /// title, the event's own clock in a card of its own, the reader's record —
-/// the ticket (``EventTicketCard``), the lotteries (``EventLotteriesCard``)
-/// and the note, each a card of its own that opens what it is about — then
+/// its tickets, with every round of the sale (``EventTicketCard``), and the
+/// note, each a card of its own that opens what it is about — then
 /// the page's description, billing, hall and links, and the actions in a bar
 /// along the bottom.
 ///
@@ -533,12 +533,9 @@ struct EventDetailView: View {
         // date opened from Following or Search shows the facts
         // alone until it is added.
         if store.isInLibrary(event) {
-            // The ticket first, since it is what is wanted at the door, and
-            // the lotteries it came from after it.
             Apart {
                 EventTicketCard(event: event, clock: clock) { recordSheet = $0 } makeStub: { isMakingStub = true }
             }
-            Apart { EventLotteriesCard(event: event, clock: clock) { recordSheet = $0 } }
             Apart { noteCard }
             // What to be there for and what is in hand, and on an event gone
             // by, what is written down afterwards.

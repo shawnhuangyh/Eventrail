@@ -82,6 +82,9 @@ struct AddCodesView: View {
                         Apart { groupsSection(picked: picked) }
                     }
                 }
+                // As wide as the page with nothing in it too: a scroll view is
+                // as wide as what it holds, and so is what is laid over it.
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 40)

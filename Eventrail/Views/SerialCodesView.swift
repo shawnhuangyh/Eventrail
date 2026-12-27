@@ -11,25 +11,30 @@ import SwiftUI
 /// marks it too, or takes that back. A code swiped either way is written again
 /// or deleted (Shawn).
 ///
-/// **Written as answered**, unlike the two pages it is pushed over: an
-/// application made in the browser is made, whatever becomes of the sheet, and
-/// the app may not be there still when the reader comes back from the twelfth.
-/// The first answer writes the round down whole, as it stands on its page
-/// (``LotteryEntryView``), and so does Copy & Open before it leaves.
+/// **Opened from outside the round's own page** (Shawn): from its line on the
+/// event's sheet (``EventTicketCard``), from Tickets and Me, and from the
+/// notification ahead of its deadline. Applying is what a round is gone back to
+/// for, over and over, and what it is — its days, its choices — is written
+/// once (``LotteryEntryView``); that page only takes the codes in.
+///
+/// **Written as answered**, unlike that page: an application made in the
+/// browser is made, whatever becomes of the sheet, and the app may not be there
+/// still when the reader comes back from the twelfth.
 struct SerialCodesView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.openURL) private var openURL
+    @Environment(\.dismiss) private var dismiss
     /// The clock the days and the deadline are printed on.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
 
-    /// The round, on its page's copy.
-    @Binding var entry: LotteryEntry
     let event: Event
-    /// Writes the round down; the flag says whether the reader is leaving for
-    /// the browser.
-    let keep: (LotteryEntry, Bool) -> Void
+    /// Which round, by its id or a draw's of it, read as it stands with every
+    /// drawing.
+    let id: LotteryEntry.ID
 
     @State private var intake = CodeIntake()
+    /// Whether the round's own page is up over this one.
+    @State private var isEditingRound = false
     /// The code copied last, which says so until another is or it is marked.
     @State private var copied: SerialCode.ID?
     /// The entry the application page was opened for, asked about on the way
@@ -44,14 +49,16 @@ struct SerialCodesView: View {
     private static let gap: CGFloat = 14
     private static let codeGap: CGFloat = 8
 
+    private var round: LotteryEntry? { store.tracking(for: event).round(holding: id) }
+
     /// Makes one change to the round and writes it down.
-    private func answer(isLeaving: Bool = false, _ edit: (inout LotteryEntry) -> Void = { _ in }) {
-        var round = entry
+    private func answer(_ edit: (inout LotteryEntry) -> Void) {
+        var record = store.tracking(for: event)
+        guard var round = record.round(holding: id) else { return }
         edit(&round)
-        withAnimation(.snappy) {
-            entry = round
-            keep(round, isLeaving)
-        }
+        PassShows.order(&round, from: event, in: store)
+        record.put(round, on: event.id)
+        withAnimation(.snappy) { store.setTracking(record, for: event) }
     }
 
     private func copy(_ code: String, of id: SerialCode.ID) {
@@ -62,7 +69,6 @@ struct SerialCodesView: View {
     /// Copies the entry's code and opens the application page on it.
     private func copyAndOpen(_ next: CodeEntry, at link: URL) {
         copy(next.code, of: next.codeID)
-        answer(isLeaving: true)
         openURL(link) { isOpened in
             if isOpened { asking = next }
         }
@@ -74,29 +80,40 @@ struct SerialCodesView: View {
     }
 
     var body: some View {
+        NavigationStack {
+            // Nothing to put in once the round is deleted, here or elsewhere.
+            if let round { page(of: round) }
+        }
+        .onChange(of: round == nil) { _, isGone in
+            if isGone { dismiss() }
+        }
+        .opensFromOutside()
+    }
+
+    private func page(of entry: LotteryEntry) -> some View {
         let groups = PassShows.groups(of: entry, from: event, in: store)
         let entries = entry.codeEntries
         let made = entries.count(where: \.isEntered)
         let next = entry.nextCodeEntry
         // A list, for the swipes on its codes.
-        List {
-            Apart { pageRow }
+        return List {
+            Apart { pageRow(entry) }
                 .codesRow(top: 8)
             if let next {
-                Apart { nextCard(next, among: groups) }
+                Apart { nextCard(next, of: entry, among: groups) }
                     .codesRow(top: Self.gap)
             } else if !entries.isEmpty {
-                Apart { doneCard(entries.count) }
+                Apart { doneCard(entries.count, of: entry) }
                     .codesRow(top: Self.gap)
             }
             if !entries.isEmpty {
                 if groups.count > 1 {
-                    Apart { groupsPanel(groups) }
+                    Apart { groupsPanel(groups, of: entry) }
                         .codesRow(top: Self.gap)
                 }
-                Apart { progress(made: made, of: entries.count) }
+                Apart { progress(made: made, of: entries.count, in: entry) }
                     .codesRow(top: Self.gap)
-                codeRows(entries, next: next, among: groups)
+                codeRows(entries, of: entry, next: next, among: groups)
             }
         }
         .listStyle(.plain)
@@ -111,9 +128,21 @@ struct SerialCodesView: View {
         }
         .washBackground()
         .navigationTitle("Serial Codes")
-        .navigationSubtitle(subtitle(made: made, of: entries.count))
+        .navigationSubtitle(subtitle(entry, made: made, of: entries.count))
         .navigationBarTitleDisplayMode(.inline)
+        .padNavigationBarOnMac()
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Close", systemImage: "xmark") { dismiss() }
+                    .tint(.primary)
+                    // Not while something stands over the page, which takes the
+                    // key.
+                    .keyboardShortcut(isCovered ? nil : .cancelAction)
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button("Edit Lottery Entry", systemImage: "square.and.pencil") { isEditingRound = true }
+                    .tint(.primary)
+            }
             ToolbarItem(placement: .primaryAction) {
                 CodePhotosMenu(intake: $intake) {
                     Label("Add Codes", systemImage: "plus")
@@ -125,6 +154,10 @@ struct SerialCodesView: View {
         }
         .addsCodes($intake, to: entry, of: event) { round in
             answer { $0 = round }
+        }
+        .sheet(isPresented: $isEditingRound) {
+            LotteryEntryView(event: event, tracking: store.tracking(for: event), entry: entry)
+                .macSheetSize(.form)
         }
         .sheet(item: $asking) { made in
             EnteredQuestion(made: made, name: CodesText.name(of: made, among: groups),
@@ -150,20 +183,25 @@ struct SerialCodesView: View {
         .sensoryFeedback(.success, trigger: copied) { _, copied in copied != nil }
     }
 
+    /// Whether a sheet or a picker of this page's own stands over it.
+    private var isCovered: Bool {
+        isEditingRound || isEditing || asking != nil || intake.isPicking || intake.source != nil
+    }
+
     /// The round, and how far it has come.
-    private func subtitle(made: Int, of count: Int) -> Text {
+    private func subtitle(_ entry: LotteryEntry, made: Int, of count: Int) -> Text {
         Text("\(LotteryText.round(of: entry)) · \(Text("\(made) of \(count) entered"))")
     }
 
     // MARK: - The application page
 
     /// Where every code goes in, opened from here as often as it takes — or,
-    /// with none written, that the round's page asks for it.
+    /// with none written, the way to the round's page, which asks for it.
     @ViewBuilder
-    private var pageRow: some View {
+    private func pageRow(_ entry: LotteryEntry) -> some View {
         if let link = entry.link {
             Link(destination: link) {
-                pageLabel(symbol: "arrow.up.right.square", detail: pageDetail(link)) {
+                pageLabel(symbol: "arrow.up.right.square", detail: pageDetail(link, of: entry)) {
                     Image(systemName: "chevron.right")
                         .scalingFont(size: 11, weight: .bold)
                         .foregroundStyle(.tertiary)
@@ -172,9 +210,12 @@ struct SerialCodesView: View {
             .buttonStyle(.plain)
             .accessibilityHint(Text("Opens in your browser"))
         } else {
-            pageLabel(symbol: "link", detail: Text("Not set. Add it on the round’s page to open it from here.")) {
-                EmptyView()
+            Button { isEditingRound = true } label: {
+                pageLabel(symbol: "link", detail: Text("Not set. Add it on the round’s page to open it from here.")) {
+                    RowChevron()
+                }
             }
+            .buttonStyle(.plain)
         }
     }
 
@@ -206,7 +247,7 @@ struct SerialCodesView: View {
     }
 
     /// "eplus.jp · 最速先行抽選 · Closes Nov 29, 23:59".
-    private func pageDetail(_ link: URL) -> Text {
+    private func pageDetail(_ link: URL, of entry: LotteryEntry) -> Text {
         let page = Text("\(Text(verbatim: link.host() ?? link.absoluteString)) · \(LotteryText.round(of: entry))")
         guard let closing = LotteryText.closing(of: entry, at: event, on: timeDisplay) else { return page }
         return Text("\(page) · \(closing)")
@@ -214,7 +255,7 @@ struct SerialCodesView: View {
 
     // MARK: - What to put in next
 
-    private func nextCard(_ next: CodeEntry, among groups: [PassShows.Group]) -> some View {
+    private func nextCard(_ next: CodeEntry, of entry: LotteryEntry, among groups: [PassShows.Group]) -> some View {
         let isCopied = copied == next.codeID
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
         return VStack(alignment: .leading, spacing: 12) {
@@ -274,7 +315,7 @@ struct SerialCodesView: View {
         }
     }
 
-    private func doneCard(_ count: Int) -> some View {
+    private func doneCard(_ count: Int, of entry: LotteryEntry) -> some View {
         let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
         let applications = entry.everyDraw.reduce(0) { $0 + $1.applications }
         return HStack(spacing: 12) {
@@ -307,7 +348,7 @@ struct SerialCodesView: View {
     /// The round's groups, each put on every code or taken off them in one tap
     /// (``LotteryEntry/putCodes(in:)``, ``LotteryEntry/leaveCodesOut(of:)``);
     /// one code's own are in its menu.
-    private func groupsPanel(_ groups: [PassShows.Group]) -> some View {
+    private func groupsPanel(_ groups: [PassShows.Group], of entry: LotteryEntry) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             SectionLabel(label: "Each Code Enters")
             FlowLayout(spacing: 8) {
@@ -331,7 +372,7 @@ struct SerialCodesView: View {
 
     // MARK: - Every code
 
-    private func progress(made: Int, of count: Int) -> some View {
+    private func progress(made: Int, of count: Int, in entry: LotteryEntry) -> some View {
         VStack(spacing: 6) {
             HStack(alignment: .firstTextBaseline) {
                 SectionLabel(text: CodesText.count(of: entry))
@@ -352,7 +393,7 @@ struct SerialCodesView: View {
     }
 
     /// Every code, a panel each, as a swiped row leaves its place on its own.
-    private func codeRows(_ entries: [CodeEntry], next: CodeEntry?, among groups: [PassShows.Group]) -> some View {
+    private func codeRows(_ entries: [CodeEntry], of entry: LotteryEntry, next: CodeEntry?, among groups: [PassShows.Group]) -> some View {
         let ofCode = Dictionary(grouping: entries, by: \.codeID)
         return ForEach(Array(entry.codes.enumerated()), id: \.element.id) { index, code in
             codeRow(code, number: index + 1, entries: ofCode[code.id] ?? [], next: next, among: groups)
@@ -627,14 +668,15 @@ enum CodesText {
 }
 
 #Preview {
-    @Previewable @State var entry: LotteryEntry = {
+    let store = EventStore.preview
+    let event = PreviewData.events[0]
+    let entry: LotteryEntry = {
         var entry = LotteryEntry(round: LotteryRound.earliest.rawValue)
         entry.link = URL(string: "https://eplus.jp/")
-        entry.addCodes(["A3F9-K27Q-PX4M", "H8WD-2LZR-6C9T"], for: [PreviewData.events[0].id])
+        entry.addCodes(["A3F9-K27Q-PX4M", "H8WD-2LZR-6C9T"], for: [event.id])
         return entry
     }()
-    NavigationStack {
-        SerialCodesView(entry: $entry, event: PreviewData.events[0]) { _, _ in }
-    }
-    .library(EventStore.preview)
+    store.setTracking(Tracking(lotteries: [entry]), for: event)
+    return SerialCodesView(event: event, id: entry.id)
+        .library(store)
 }

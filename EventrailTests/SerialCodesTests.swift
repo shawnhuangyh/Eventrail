@@ -250,4 +250,32 @@ struct SerialCodesTests {
         #expect(written.applications == 2)
         #expect(written.readOn == "1")
     }
+
+    // MARK: - Filling them in
+
+    /// Fill In is offered while the round takes applications and a code is
+    /// still to go in: not once it has closed or been answered, nor for an
+    /// event that is over.
+    @MainActor @Test func codesAreFilledInWhileTheRoundIsOpen() {
+        let now = Fixtures.date(2026, 11, 11, 12, 0)
+        let event = Fixtures.event(id: "1", date: Fixtures.date(2026, 11, 28))
+        var entry = LotteryEntry(round: LotteryRound.earliest.rawValue)
+        func offers(_ entry: LotteryEntry, for event: Event) -> Bool {
+            TicketRound(event: event, entry: entry, cost: nil, at: now).hasCodesToFillIn
+        }
+        #expect(!offers(entry, for: event))
+        entry.addCodes(["AAAA-1111", "BBBB-2222"], for: ["1"])
+        entry.deadline = LotteryDeadline(day: CalendarDay(year: 2026, month: 11, day: 12))
+        #expect(offers(entry, for: event))
+        #expect(!offers(entry, for: Fixtures.event(id: "1", date: Fixtures.date(2026, 11, 1))))
+
+        var closed = entry
+        closed.deadline = LotteryDeadline(day: CalendarDay(year: 2026, month: 11, day: 10))
+        #expect(!offers(closed, for: event))
+        var lost = entry
+        lost.result = .lost
+        #expect(!offers(lost, for: event))
+        for code in entry.codes { entry.setEntered(true, code: code.id, for: "1") }
+        #expect(!offers(entry, for: event))
+    }
 }
