@@ -1338,7 +1338,7 @@ final class LibraryDatabase {
         }
 
         let ids = Set(archive.membership.keys).union(archive.favorites.keys).union(archive.tracking.keys)
-        for id in ids {
+        for id in ids.sorted() {
             let held = entries[id]
             // Only what the archive holds is taken: an answer it has no record
             // of stays as this device has it.

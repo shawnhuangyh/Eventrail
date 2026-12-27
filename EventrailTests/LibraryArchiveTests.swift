@@ -16,6 +16,22 @@ struct LibraryArchiveTests {
         return archive
     }
 
+    // MARK: - Two copies of one event
+
+    /// The copy read from the event's page stands over one off a listing,
+    /// whichever side holds it: a backup's older listing took a moved event
+    /// back to its old day and hall.
+    @Test func theCopyReadFromThePageStands() {
+        let read = Fixtures.event(id: "1", title: "Current", venue: "New Hall", date: Fixtures.date(2027, 5, 16),
+                                  isDetailed: true, detailFormat: Event.currentDetailFormat)
+        let listed = Fixtures.event(id: "1", title: "Stale", venue: "Old Hall", date: Fixtures.date(2027, 5, 9))
+        for settled in [LibraryArchive.settle(read, listed), LibraryArchive.settle(listed, read)] {
+            #expect(settled.title == "Current")
+            #expect(settled.venue == "New Hall")
+            #expect(settled.date == read.date)
+        }
+    }
+
     // MARK: - Merging another device
 
     @Test func aNewerRemovalTravels() {

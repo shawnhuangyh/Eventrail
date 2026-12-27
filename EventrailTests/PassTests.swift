@@ -154,6 +154,34 @@ struct PassTests {
         #expect(try tracking("2", in: to.context).lotteries == [written])
     }
 
+    /// A round cut down to one show since the backup stays that show's alone
+    /// once the backup is restored: put back on the other as well, the two
+    /// shared an id, and which was kept went by the order a set ran in — so
+    /// this is asked of several pairs.
+    @Test func aRoundCutDownSinceABackupStaysCutDown() async throws {
+        for pair in 0..<12 {
+            let ids = ["\(pair)1", "\(pair)2"]
+            let shows = ids.enumerated().map { Fixtures.event(id: $1, date: Fixtures.day(fromToday: 30 + $0)) }
+            let store = store()
+            for show in shows { store.toggleLibraryMembership(show) }
+            var round = LotteryEntry(round: "最速先行抽選", choices: [won])
+            round.setShows(ids)
+            store.setTracking(Tracking(lotteries: [round]), for: shows[0])
+            #expect(store.tracking(for: shows[1]).lotteries.count == 1)
+            let file = try await store.backup().write()
+            defer { try? FileManager.default.removeItem(at: file) }
+
+            var record = store.tracking(for: shows[0])
+            record.lotteries[0].setShows([ids[0]])
+            store.setTracking(record, for: shows[0])
+            let cut = store.tracking(for: shows[0]).lotteries
+            _ = try store.restore(from: file)
+
+            #expect(store.tracking(for: shows[0]).lotteries == cut)
+            #expect(store.tracking(for: shows[1]).lotteries.isEmpty)
+        }
+    }
+
     // MARK: The store
 
     /// A pass saved on DAY1 naming DAY2 — a Following date — adds DAY2 to

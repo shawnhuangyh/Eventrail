@@ -805,6 +805,7 @@ final class EventStore {
         records[event.id] = nil
         converted[event.id] = nil
         standings[event.id] = nil
+        forgetKeptLists()
         guard !given.isEmpty else { return }
         if given.contains(.inLibrary) {
             owesMirror = true
@@ -912,6 +913,13 @@ final class EventStore {
     }
 
     @ObservationIgnored private var keptFavorites: (revision: Int, events: [Event])?
+
+    /// The lists kept for this ``revision``, let go of as an event is written:
+    /// an import reads the library back before the save that moves it.
+    private func forgetKeptLists() {
+        keptLibrary = nil
+        keptFavorites = nil
+    }
 
     /// The library's events still to come, soonest first.
     ///
@@ -1707,13 +1715,17 @@ final class EventStore {
     /// ticket sheet left open while the page was read again, or another
     /// device's newer read synced in — and folded over, its older times and
     /// read went back into the row with every heart or ticket saved from it.
-    private func keep(_ event: Event, in row: LibraryEvent) {
+    ///
+    /// `isFresh` where the copy was read off the site just now, as an import's
+    /// is, and so says more than a listing row held; a screen's own copy may be
+    /// the older of the two.
+    private func keep(_ event: Event, in row: LibraryEvent, isFresh: Bool = false) {
         let known = row.facts
         write(known.map { known in
             if event.isDetailed, let held = known.readAt, (event.readAt ?? .distantPast) < held {
                 return event.merging(known)
             }
-            return known.isDetailed ? known.merging(event) : event.merging(known)
+            return isFresh || known.isDetailed || event.isDetailed ? known.merging(event) : event.merging(known)
         } ?? event, into: row)
     }
 
@@ -1728,6 +1740,7 @@ final class EventStore {
         // Before the save that would say so: an import reads the library
         // back (``needsReading``) between taking the events in and saving.
         converted[row.eventID] = nil
+        forgetKeptLists()
     }
 
     /// Folds a freshly imported copy of an event back in, wherever it is held.
@@ -2428,7 +2441,7 @@ final class EventStore {
             // arrives with it is no news. Read only where somebody listens,
             // and only for what is still to come — a history is hundreds.
             let held = onMoved != nil && event.isUpcoming && isInLibrary(event) ? rows[event.id]?.facts : nil
-            keep(event, in: makeRow(for: event.id))
+            keep(event, in: makeRow(for: event.id), isFresh: true)
             if let held, let read = rows[event.id]?.facts { noticeMove(from: held, to: read) }
             guard !isInLibrary(event), !departed.contains(event.id) else { continue }
             edit(event) { $0.inLibrary = true }
@@ -2684,7 +2697,7 @@ final class EventStore {
         let events = calendarEvents
         // Whatever the sheets have placed, as plain values the mirror can be
         // handed off the main actor — see ``CalendarSync/Place``.
-        let places = VenuePlaces.shared.mapItems(for: events).mapValues { CalendarSync.Place($0) }
+        let places = (venues?.mapItems(for: events) ?? [:]).mapValues { CalendarSync.Place($0) }
         calendarStatus = await calendar.mirror(events, departed: departedEvents, places: places,
                                                color: UIColor(Color.brandTint).cgColor)
     }
@@ -3002,8 +3015,19 @@ final class EventStore {
         // file would be written over the one typed since.
         let before = try LibraryDatabase.archive(in: context)
         let after = before.restoring(backup.archive)
-        try LibraryDatabase.apply(after, to: context)
-        try context.save()
+        // An edit still waiting goes first, so that taking a failed restore
+        // back takes nothing else with it.
+        if context.hasChanges { try context.save() }
+        do {
+            try LibraryDatabase.apply(after, to: context)
+            try context.save()
+        } catch {
+            // Left in the context, what was applied would have gone in with
+            // the next save, after the reader was told nothing was restored.
+            context.rollback()
+            reindex()
+            throw error
+        }
         reindex()
         if retimeEvents() { save() }
         mirrorSoon()

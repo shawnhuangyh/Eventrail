@@ -42,6 +42,34 @@ struct AccountReadTests {
         #expect(store.isInLibrary(removed))
     }
 
+    /// The library holds what a read brought in as soon as it is taken in: a
+    /// Refresh goes on to read its pages before anything is saved.
+    @Test func whatAReadBringsIsInTheLibraryBeforeASave() {
+        let store = store()
+        store.toggleLibraryMembership(Fixtures.event(id: "1"))
+        #expect(store.library.map(\.id) == ["1"])
+
+        store.adopt([Fixtures.event(id: "2")], restoring: true)
+
+        #expect(store.library.map(\.id) == ["1", "2"])
+    }
+
+    /// An event whose own page was never read goes by the account's list, so
+    /// a later read of the list is what it says now.
+    @Test func aLaterListingStandsOverAnEarlierOne() {
+        let store = store()
+        store.adopt([Fixtures.event(id: "1", title: "Old", venue: "Old Hall", date: Fixtures.day(fromToday: 30))],
+                    restoring: true)
+        let moved = Fixtures.event(id: "1", title: "New", venue: "New Hall", date: Fixtures.day(fromToday: 37))
+
+        store.adopt([moved], restoring: true)
+
+        let held = store.event(id: "1")
+        #expect(held?.title == "New")
+        #expect(held?.venue == "New Hall")
+        #expect(held?.date == moved.date)
+    }
+
     /// An event already kept is not counted as arriving again.
     @Test func anEventAlreadyKeptIsNotAddedAgain() {
         let store = store()

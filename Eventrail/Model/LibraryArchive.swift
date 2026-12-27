@@ -327,7 +327,27 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
         raised.performerGroups = Self.adding(backup.performerGroups, to: performerGroups, at: now,
                                              overruling: \.members.isEmpty)
 
-        return merging(raised)
+        return withoutSplitPasses(merging(raised))
+    }
+
+    /// A pass whose shows were changed here since the backup is still the one
+    /// round. Where an event here kept its own copy, the backup's isn't put
+    /// back on an event it was taken off: the two would share an id, and which
+    /// of them was written would go by the order the events were taken in.
+    private func withoutSplitPasses(_ restored: LibraryArchive) -> LibraryArchive {
+        var settled = restored
+        for (id, record) in restored.tracking {
+            let mine = Set(tracking[id]?.value.lotteries.map(\.id) ?? [])
+            let kept = record.value.lotteries.filter { pass in
+                guard pass.spansShows, !mine.contains(pass.id) else { return true }
+                return !pass.shows.contains { other in
+                    other != id && restored.tracking[other]?.value.lotteries
+                        .contains { $0.id == pass.id && $0.shows != pass.shows } == true
+                }
+            }
+            if kept.count != record.value.lotteries.count { settled.tracking[id]?.value.lotteries = kept }
+        }
+        return settled
     }
 
     /// `backup`'s list added to `held`, this device's: what is on both as this
@@ -386,7 +406,8 @@ nonisolated struct LibraryArchive: Codable, Equatable, Sendable {
             let mineIsLater = (mine.readAt ?? .distantPast) > (theirs.readAt ?? .distantPast)
             return mineIsLater ? theirs.merging(mine) : mine.merging(theirs)
         }
-        return mine.isDetailed ? mine.merging(theirs) : theirs.merging(mine)
+        // The one folded in is the one that stands (``Event/merging(_:)``).
+        return theirs.isDetailed && !mine.isDetailed ? mine.merging(theirs) : theirs.merging(mine)
     }
 
     /// Drops what neither device needs to keep agreeing on: events nothing
