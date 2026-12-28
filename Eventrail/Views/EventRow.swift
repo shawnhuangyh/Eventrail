@@ -174,6 +174,9 @@ struct LibraryRow: View {
     /// Whether to say no playlist is kept for it, where the reader went — see
     /// ``NoPlaylistTag``.
     var lacksPlaylist = false
+    /// Whether the event's status is on the row: not in a list of one status
+    /// alone, where the title has its room.
+    var showsStatus = true
     let open: () -> Void
 
     /// The time, and a warning after it where the event clashes with another
@@ -201,7 +204,7 @@ struct LibraryRow: View {
                 // the middle of it: the badge belongs beside the title it
                 // qualifies, and the chevron in the corner it points out of.
                 VStack(alignment: .trailing, spacing: 0) {
-                    StatusBadge(status: store.status(for: event))
+                    if showsStatus { StatusBadge(status: store.status(for: event)) }
                     Spacer(minLength: 7)
                     if let firsts {
                         FirstHeardTag(label: Text("+\(firsts) new"))

@@ -224,7 +224,8 @@ struct NoPlaylistTag: View {
 
 /// One cell of a three-up statistics row: a number with its caption under it.
 /// Three of these read as one row of counts, which is what the performer and
-/// venue screens show.
+/// venue screens show, each as tall as the tallest: the row is
+/// `.fixedSize(horizontal: false, vertical: true)`.
 struct StatTile: View {
     let tint: Color
     /// A formatted number, so not a localizable key.
@@ -255,7 +256,7 @@ struct StatTile: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 13)
         .padding(.vertical, 15)
         .panel(cornerRadius: 24)
@@ -540,9 +541,12 @@ struct PerformerRow: View {
                         .frame(minWidth: 26, alignment: .trailing)
                 }
                 VStack(alignment: .leading, spacing: 4) {
+                    // Two lines: one series' groups are told apart by how
+                    // their names end.
                     Text(performer.name)
                         .scalingFont(size: 14.5, weight: .semibold)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     if let reading = performer.reading {
                         Text(reading)
                             .scalingFont(size: 12)

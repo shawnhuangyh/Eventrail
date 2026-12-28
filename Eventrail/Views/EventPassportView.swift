@@ -796,8 +796,8 @@ struct EventPassportView: View {
                     // proportion: square there, the map alone filled the
                     // screen's height. The whole country still fits — with
                     // more sea either side.
-                    .aspectRatio(!asPicture && (showsBook || isTriptych) ? 439 / 290 : Self.mapAspect,
-                                 contentMode: .fit)
+                    .modifier(PassportMapShape(aspect: !asPicture && (showsBook || isTriptych)
+                                               ? 439 / 290 : Self.mapAspect))
             }
 
             figures(stats)
@@ -1236,6 +1236,33 @@ private struct DurationLabel: View {
         HStack(spacing: 0) {
             Text(value.formatted())
             Text(verbatim: unit).foregroundStyle(.tertiary)
+        }
+    }
+}
+
+/// The map at its proportion of the page's width, and no taller than
+/// ``greatestHeight``: on one page the width of an iPad held upright, a
+/// proportion near square left the figures under the map at the foot of the
+/// screen. The whole country fits either way.
+private struct PassportMapShape: ViewModifier {
+    let aspect: CGFloat
+    /// More than any iPhone's width comes to.
+    nonisolated static let greatestHeight: CGFloat = 440
+
+    func body(content: Content) -> some View {
+        Shape(aspect: aspect) { content }
+    }
+
+    private struct Shape: Layout {
+        let aspect: CGFloat
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+            let width = proposal.replacingUnspecifiedDimensions().width
+            return CGSize(width: width, height: min(width / aspect, PassportMapShape.greatestHeight))
+        }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            for subview in subviews { subview.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size)) }
         }
     }
 }

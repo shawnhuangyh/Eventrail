@@ -205,10 +205,15 @@ struct LotteriesFace: View {
         }
     }
 
-    /// "Earliest Presale Lottery · 2 entries".
-    private func roundLine(_ round: WidgetRound) -> Text {
-        guard round.applications > 0 else { return Text(verbatim: round.round) }
-        return Text("\(Text(verbatim: round.round)) · \(Text("^[\(round.applications) entry](inflect: true)"))")
+    /// "Earliest Presale Lottery · 2 entries", or the round alone where both
+    /// do not fit.
+    private func roundLine(_ round: WidgetRound) -> some View {
+        ViewThatFits(in: .horizontal) {
+            if round.applications > 0 {
+                Text("\(Text(verbatim: round.round)) · \(Text("^[\(round.applications) entry](inflect: true)"))")
+            }
+            Text(verbatim: round.round)
+        }
     }
 
     /// "General Sale · Pay ¥17,600".
@@ -351,7 +356,7 @@ struct LotteriesFace: View {
             Spacer(minLength: 4)
             Text(verbatim: round.title)
                 .font(.system(size: 12.5, weight: .semibold))
-                .lineLimit(1)
+                .lineLimit(2)
             Text("^[\(entry.rounds.count) round](inflect: true) awaiting")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
@@ -374,7 +379,7 @@ struct LotteriesFace: View {
                     summary
                         .font(.system(size: 11, weight: .semibold))
                         .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 ForEach(items.prefix(2)) { item in
@@ -397,14 +402,17 @@ struct LotteriesFace: View {
                 HStack(spacing: 10) {
                     LotteryTile(round: round, now: now)
                     VStack(alignment: .leading, spacing: 1) {
+                        // Two lines, as in the app: a tour's nights differ
+                        // only in how their titles end.
                         Text(verbatim: round.title)
                             .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(.primary)
+                            .lineLimit(2)
                         roundLine(round)
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
-                    .lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -445,11 +453,12 @@ struct LotteriesFace: View {
                     Text(verbatim: payment.title)
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.primary)
+                        .lineLimit(2)
                     paymentLine(payment)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: WidgetText.deadline(payment.due, in: payment.timeZone, asOf: now))
                     .font(.system(size: 11.5, weight: .semibold))

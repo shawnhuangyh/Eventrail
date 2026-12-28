@@ -206,13 +206,18 @@ struct TicketReviewPrompt: View {
             .buttonStyle(.plain)
             .accessibilityHint("Opens the list to record tickets")
 
-            Button("Not Now", systemImage: "xmark", action: dismiss)
-                .labelStyle(.iconOnly)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.secondary)
-                .frame(width: 28, height: 28)
-                .contentShape(.circle)
-                .buttonStyle(.plain)
+            Button(action: dismiss) {
+                // Sized inside the button: a frame round one takes no taps.
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 44, height: 44)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Not Now"))
+            // As much room as it reads by, whatever it takes a tap in.
+            .padding(-8)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

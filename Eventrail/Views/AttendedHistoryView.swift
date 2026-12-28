@@ -151,7 +151,7 @@ struct AttendedHistoryView: View {
                             GroupHeader(label: Text(verbatim: String(year.year)), count: year.events.count)
                                 .padding(.leading, 4)
                             ForEach(year.events) { event in
-                                LibraryRow(event: event) { openEvent = event }
+                                LibraryRow(event: event, showsStatus: false) { openEvent = event }
                             }
                         }
                     }
@@ -192,6 +192,7 @@ struct AttendedHistoryView: View {
             dayTile(events.last, label: "First Time", tint: .brandTint)
             dayTile(events.first, label: "Most Recent", tint: .trackTicket)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func dayTile(_ event: Event?, label: LocalizedStringKey, tint: Color) -> some View {

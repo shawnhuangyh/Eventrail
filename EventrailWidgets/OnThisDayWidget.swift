@@ -305,7 +305,7 @@ struct OnThisDayFace: View {
                             .monospacedDigit()
                     }
                 }
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .lineLimit(1)
                 DotLabel(text: Text("\(ago(memory)) · \(day(memory))"), tint: .trackAttended)
                     .font(.system(size: 15, weight: .bold))
@@ -353,6 +353,8 @@ struct OnThisDayFace: View {
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(Color.trackAttended)
                     .lineLimit(1)
+                    // The date is the point of it, a year with it in December.
+                    .minimumScaleFactor(0.8)
                     .widgetAccentable()
             }
         }
@@ -432,6 +434,7 @@ struct OnThisDayFace: View {
                 Text("Next memory · \(WidgetText.short(next, asOf: entry.date))")
                     .font(.system(size: 13.5, weight: .medium))
                     .foregroundStyle(.secondary)
+                    .minimumScaleFactor(0.8)
             }
         }
         .lineLimit(1)

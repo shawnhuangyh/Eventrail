@@ -167,14 +167,10 @@ struct VenueView: View {
         switch listing.lookup {
         case .looking:
             Text("Looking this venue up on Eventernote…")
-        case .unlisted, .failed:
-            // What went wrong is said under the header, where it can be acted on.
+        case .unlisted, .failed, .found:
+            // What went wrong is said under the header, where it can be acted
+            // on, and the address on the map's card, right under this.
             EmptyView()
-        case .found(let profile):
-            // An imported address, printed as the site printed it.
-            if let address = profile.address {
-                Text(verbatim: address)
-            }
         }
     }
 

@@ -93,7 +93,7 @@ struct FilterTokens: View {
                         .lineLimit(1)
                 }
                 .padding(.leading, 13)
-                .padding(.trailing, 7)
+                .padding(.trailing, 1)
                 .padding(.vertical, 8)
                 .contentShape(.rect)
             }
@@ -106,9 +106,13 @@ struct FilterTokens: View {
                     .font(.system(size: 8, weight: .heavy))
                     .frame(width: 20, height: 20)
                     .background(Circle().fill(Color.brandTint.opacity(0.18)))
+                    .padding(.leading, 6)
                     .padding(.trailing, 8)
-                    .padding(.vertical, 6)
+                    // Taken from beyond the capsule as well: a tap that missed
+                    // the cross opened the filter instead.
+                    .padding(.vertical, 12)
                     .contentShape(.rect)
+                    .padding(.vertical, -6)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Remove \(token.label)"))

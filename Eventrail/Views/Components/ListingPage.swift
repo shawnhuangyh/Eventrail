@@ -192,6 +192,7 @@ struct ListingPage<Subject: Codable & Sendable, Subtitle: View, Found: View>: Vi
         // An imported name, shown in the language Eventernote published it in.
         .navigationTitle(Text(verbatim: subject.name))
         .navigationBarTitleDisplayMode(.inline)
+        .modifier(NameInBar(name: subject.name))
         // The bar takes the foot of the screen over, as an event's sheet
         // has it: the tab bar stands down while the page is up.
         .toolbar(.hidden, for: .tabBar)
@@ -222,6 +223,34 @@ struct ListingPage<Subject: Codable & Sendable, Subtitle: View, Found: View>: Vi
                 Text("Eventernote publishes no venue page under this name, so there is nothing to list.")
             }
         }
+    }
+}
+
+/// The page's name in its bar only once the heading under it has scrolled
+/// away: side by side, the page opened by saying it twice.
+///
+/// A modifier for the state's sake, which a scroll moves: the screen's own
+/// would draw the whole page again.
+private struct NameInBar: ViewModifier {
+    let name: String
+    @State private var isHeadingGone = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top > 44
+            } action: { _, isGone in
+                withAnimation(.easeInOut(duration: 0.2)) { isHeadingGone = isGone }
+            }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text(verbatim: name)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .opacity(isHeadingGone ? 1 : 0)
+                        .accessibilityHidden(!isHeadingGone)
+                }
+            }
     }
 }
 
@@ -363,6 +392,7 @@ struct ListingSections<Subject: Codable & Sendable, Cards: View>: View {
             StatTile(tint: .trackTicket, value: feed.total.formatted(),
                      label: subject.isVenue ? "Listed events" : "Listed appearances")
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 18)
     }
 

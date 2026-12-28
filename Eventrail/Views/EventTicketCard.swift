@@ -227,6 +227,7 @@ struct EventTicketCard: View {
                     }
                     .padding(.leading, 12)
                     step(after: draw, held: tracking)
+                        .padding(.leading, 12)
                 }
             }
         }
