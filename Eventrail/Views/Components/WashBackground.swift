@@ -50,9 +50,8 @@ struct WashBackground: View {
     }
 
     /// One radial gradient of the design's, in a frame of `size`: centred at
-    /// `center`, its radii fractions of the frame, transparent at `fade`. The
-    /// ticket stub's canvas is drawn from the same — see ``TicketCanvas``.
-    static func blob(
+    /// `center`, its radii fractions of the frame, transparent at `fade`.
+    private static func blob(
         _ color: Color, at center: UnitPoint,
         radii: (x: CGFloat, y: CGFloat), fade: CGFloat, in size: CGSize
     ) -> some View {

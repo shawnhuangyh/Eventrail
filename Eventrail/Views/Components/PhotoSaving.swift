@@ -63,14 +63,33 @@ nonisolated struct PictureFolder: Sendable {
     }
 }
 
+/// What the controls under a picture are drawn in where they are not in the
+/// app's own colours: the ticket's, on the stub's screen
+/// (``TicketPalette/controls``).
+nonisolated struct PictureControlColors {
+    /// What a control is filled with, and what it says is drawn in.
+    typealias Pair = (fill: Color, ink: Color)
+
+    /// A ``PictureOptionTile`` that is on, and Save Image.
+    let key: Pair
+    let share: Pair
+}
+
+extension EnvironmentValues {
+    /// Nil for the app's own.
+    @Entry var pictureControlColors: PictureControlColors?
+}
+
 /// One thing a picture can print or leave off — the ticket stub's flyer, a
-/// year's songs: its symbol over its name, filled and tinted in the app's blue
-/// while it is on, outlined and grey while it is off. VoiceOver is handed the
-/// switch it stands for.
+/// year's songs: its symbol over its name, filled and tinted
+/// (``PictureControlColors``) while it is on, outlined and grey while it is
+/// off. VoiceOver is handed the switch it stands for.
 struct PictureOptionTile: View {
     let title: LocalizedStringKey
     let systemImage: String
     @Binding var isOn: Bool
+
+    @Environment(\.pictureControlColors) private var colors
 
     var body: some View {
         Button {
@@ -86,11 +105,11 @@ struct PictureOptionTile: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
-            .foregroundStyle(isOn ? Color.brandTint : Color.secondary)
+            .foregroundStyle(isOn ? colors?.key.ink ?? .brandTint : Color.secondary)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)
             .frame(height: 58)
-            .background(isOn ? Color.brandTint.opacity(0.14) : Color.primary.opacity(0.06),
+            .background(isOn ? colors?.key.fill ?? .brandTint.opacity(0.14) : Color.primary.opacity(0.06),
                         in: .rect(cornerRadius: 14, style: .continuous))
             .contentShape(.rect(cornerRadius: 14, style: .continuous))
         }
@@ -109,19 +128,13 @@ struct PictureFileButtons: View {
     let file: URL?
     @Binding var saves: Int
 
+    @Environment(\.pictureControlColors) private var colors
     @State private var saveFailure: PhotoSaveFailure?
 
     var body: some View {
         HStack(spacing: 10) {
-            Button {
-                Task { await save() }
-            } label: {
-                Label("Save Image", systemImage: "square.and.arrow.down")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .tint(.primary)
-            .disabled(file == nil)
+            saveButton
+                .disabled(file == nil)
             shareButton
         }
         .font(.system(size: 16, weight: .semibold))
@@ -130,13 +143,33 @@ struct PictureFileButtons: View {
         .photoSaveFailureAlert("Couldn't Save the Image", failure: $saveFailure)
     }
 
+    @ViewBuilder
+    private var saveButton: some View {
+        let button = Button {
+            Task { await save() }
+        } label: {
+            Label("Save Image", systemImage: "square.and.arrow.down")
+                .frame(maxWidth: .infinity)
+        }
+        if let key = colors?.key {
+            button
+                .buttonStyle(.borderedProminent)
+                .tint(key.fill)
+                .foregroundStyle(key.ink)
+        } else {
+            button
+                .buttonStyle(.bordered)
+                .tint(.primary)
+        }
+    }
+
     /// The share sheet, handed the file — once it is there, and greyed until
     /// then.
     @ViewBuilder
     private var shareButton: some View {
         let label = Label("Share", systemImage: "square.and.arrow.up")
             .frame(maxWidth: .infinity)
-        Group {
+        let button = Group {
             if let file {
                 ShareLink(item: file) { label }
             } else {
@@ -145,7 +178,14 @@ struct PictureFileButtons: View {
             }
         }
         .buttonStyle(.borderedProminent)
-        .tint(Color.brandTint)
+        if let share = colors?.share {
+            button
+                .tint(share.fill)
+                .foregroundStyle(share.ink)
+        } else {
+            button
+                .tint(Color.brandTint)
+        }
     }
 
     /// Adds the picture to the reader's photos — see ``PhotoSaving``.

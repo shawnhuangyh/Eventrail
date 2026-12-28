@@ -14101,7 +14101,7 @@
       }
     },
     "Night" : {
-      "comment" : "A look for the ticket stub: a dark ticket on a night sky. Beside Light.",
+      "comment" : "A look for the ticket stub: a dark ticket on a dark ground. Beside Light.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {

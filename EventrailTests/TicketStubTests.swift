@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Eventrail
 
 struct TicketStubTests {
@@ -78,5 +79,52 @@ struct TicketStubTests {
         let width = TicketStubFace.maskWidth(of: "A5ブロック 12番")
         #expect(abs(width - 7.78) < 0.001)
         #expect(TicketStubFace.maskWidth(of: "") == 0)
+    }
+
+    // MARK: Its colours
+
+    /// A picture of stripes, each as wide as it says.
+    private func flyer(_ stripes: [(UIColor, CGFloat)]) throws -> CGImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 100, height: 100), format: format).image { context in
+            var x: CGFloat = 0
+            for (color, width) in stripes {
+                color.setFill()
+                context.fill(CGRect(x: x, y: 0, width: width, height: 100))
+                x += width
+            }
+        }
+        return try #require(image.cgImage)
+    }
+
+    @Test func theTicketTakesTheFlyersColour() throws {
+        let blue = try #require(FlyerHue.hue(of: flyer([(UIColor(hue: 0.6, saturation: 0.8, brightness: 0.8, alpha: 1), 100)])))
+        #expect(abs(blue - 0.6) < 0.03)
+        // Red is at both ends of the circle.
+        let red = try #require(FlyerHue.hue(of: flyer([(UIColor(hue: 0, saturation: 0.9, brightness: 0.9, alpha: 1), 100)])))
+        #expect(min(red, 1 - red) < 0.03)
+    }
+
+    @Test func aStrongColourOutweighsMoreOfAPaleOne() throws {
+        let skin = UIColor(hue: 0.06, saturation: 0.28, brightness: 0.95, alpha: 1)
+        let green = UIColor(hue: 0.4, saturation: 0.9, brightness: 0.7, alpha: 1)
+        let hue = try #require(FlyerHue.hue(of: flyer([(skin, 60), (.white, 15), (green, 25)])))
+        #expect(abs(hue - 0.4) < 0.03)
+    }
+
+    @Test func aFlyerWithoutColourGivesNone() throws {
+        #expect(try FlyerHue.hue(of: flyer([(.white, 50), (.gray, 30), (.black, 20)])) == nil)
+        #expect(TicketPalette(look: .light, hue: nil).hue == TicketPalette.ownHue)
+    }
+
+    @Test func theSeatReadsOnEveryColour() {
+        let dark = TicketPalette.luminance(hue: 0, saturation: 0, brightness: 0.09)
+        for step in 0..<100 {
+            let palette = TicketPalette(look: .light, hue: Double(step) / 100)
+            let ink = palette.isBright ? dark : 1
+            let lighter = max(ink, palette.blockLuminance), darker = min(ink, palette.blockLuminance)
+            #expect((lighter + 0.05) / (darker + 0.05) >= 4.5, "hue \(palette.hue)")
+        }
     }
 }

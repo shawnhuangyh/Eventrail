@@ -6,10 +6,10 @@ import SwiftUI
 /// where, its times and price, the seat and how the reader came by it — read
 /// off the event and the reader's record as they stand. Nothing here is kept.
 ///
-/// As `Eventrail v4.dc.html` §9a draws it. The ticket's own printing — its
-/// labels, the day's figures, the stamp — is a ticket's, the same in every
-/// language, as a Japanese ticket prints OPEN and START; the seat class is
-/// printed as the ticket prints it (一般席), not in the reader's language.
+/// The ticket's own printing — its labels, the day's figures, the stamp — is a
+/// ticket's, the same in every language, as a Japanese ticket prints OPEN and
+/// START; the seat class is printed as the ticket prints it (一般席), not in
+/// the reader's language.
 nonisolated struct TicketStubFace: Hashable, Sendable {
     /// "06.14", "SAT" and "2025": the day, on the clock the times are on.
     let monthDay: String
@@ -83,10 +83,9 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
 
     var hasTimes: Bool { doors != nil || starts != nil }
 
-    /// How wide `seat` prints, in ems, as the design measures it for its mask:
-    /// a full-width character one, a space under a third, anything else
-    /// about two thirds. The mask is drawn this long, so it reads as a seat
-    /// without saying which.
+    /// How wide `seat` prints, in ems: a full-width character one, a space
+    /// under a third, anything else about two thirds. The mask is drawn this
+    /// long, so it reads as a seat without saying which.
     static func maskWidth(of seat: String) -> CGFloat {
         seat.unicodeScalars.reduce(0) { width, scalar in
             if scalar.properties.isWhitespace { return width + 0.3 }
@@ -99,20 +98,18 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
 }
 
 /// What the reader chose to print, for as long as the composer is open — not
-/// remembered between visits, as the design's own reset leaves it.
+/// remembered between visits, so a seat shown once is masked the next time.
 struct TicketStubOptions: Hashable {
     var look: TicketStubLook = .light
-    var showsFlyer = false
+    var showsFlyer = true
     var masksSeat = true
     var showsTimes = true
     var showsPrice = true
 }
 
-// MARK: - The two looks
+// MARK: - Its colours
 
-/// The ticket's two looks, each with the canvas it is laid on. Fixed colours
-/// rather than the app's: the stub is a picture, and reads the same whatever
-/// the phone it is saved on is set to.
+/// Whether the ticket is on light paper or dark.
 enum TicketStubLook: String, CaseIterable, Identifiable {
     case light, night
 
@@ -125,64 +122,165 @@ enum TicketStubLook: String, CaseIterable, Identifiable {
         }
     }
 
-    /// What the composer's chrome over this canvas is drawn in.
+    var symbol: String { self == .light ? "sun.max.fill" : "moon.fill" }
+
+    /// What the composer is drawn in over this look's canvas.
     var colorScheme: ColorScheme { self == .light ? .light : .dark }
-
-    /// The ticket's main part, top to bottom.
-    var paper: LinearGradient {
-        switch self {
-        case .light: LinearGradient(colors: [Color(hex: 0xFDF9F1), Color(hex: 0xF8F1E3)], startPoint: .top, endPoint: .bottom)
-        case .night: LinearGradient(colors: [Color(hex: 0x26222F), Color(hex: 0x1F1C28)], startPoint: .top, endPoint: .bottom)
-        }
-    }
-
-    /// The part torn off, below the perforation.
-    var stub: Color { self == .light ? Color(hex: 0xF1E7D3) : Color(hex: 0x2A2636) }
-    var ink: Color { self == .light ? Color(hex: 0x1F1B16) : Color(hex: 0xF5F3FA) }
-    var muted: Color { ink.opacity(self == .light ? 0.56 : 0.6) }
-    var faint: Color { ink.opacity(0.4) }
-    var rule: Color { ink.opacity(self == .light ? 0.18 : 0.16) }
-    var accent: Color { self == .light ? Color(hex: 0xC2412F) : Color(hex: 0xFFB340) }
-    /// The stamp's ink: e+'s red, a shade lighter on the night look so it
-    /// reads on the dark paper.
-    var stamp: Color { self == .light ? Color(hex: 0xD7352D) : Color(hex: 0xFF5F52) }
 }
 
-/// What the ticket is laid on: the app's wash for the light look, a night sky
-/// for the other — behind the composer's preview and in the saved image.
-struct TicketCanvas: View {
-    let look: TicketStubLook
+/// The colour a flyer is mostly printed in, which the ticket takes after: no
+/// two events' tickets are alike, and each is the colour the reader knows the
+/// event by.
+nonisolated enum FlyerHue {
+    /// The hue of `image`, from 0 to 1 — nil for one with next to no colour in
+    /// it.
+    ///
+    /// Each pixel is counted by the square of how strong its colour is, so a
+    /// poster's own colour outweighs the skin and the shadows that cover more
+    /// of it.
+    static func hue(of image: CGImage) -> Double? {
+        let side = 40
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let isDrawn = pixels.withUnsafeMutableBytes { buffer in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let context = CGContext(data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8,
+                                          bytesPerRow: side * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard isDrawn else { return nil }
 
-    var body: some View {
-        GeometryReader { proxy in
-            let size = proxy.size
-            ZStack {
-                switch look {
-                case .light:
-                    Color(hex: 0xF3F1F6)
-                    WashBackground.blob(Color(hex: 0xCCDEFF).opacity(0.95), at: UnitPoint(x: 0.12, y: 0),
-                                        radii: (0.70, 0.42), fade: 0.70, in: size)
-                    WashBackground.blob(Color(hex: 0xFFD5D2).opacity(0.9), at: UnitPoint(x: 0.92, y: 0.08),
-                                        radii: (0.60, 0.38), fade: 0.70, in: size)
-                    WashBackground.blob(Color(hex: 0xCEEED8).opacity(0.8), at: UnitPoint(x: 0.48, y: 1.02),
-                                        radii: (0.70, 0.42), fade: 0.72, in: size)
-                case .night:
-                    Color(hex: 0x14121B)
-                    WashBackground.blob(Color(hex: 0x5A70B8).opacity(0.55), at: UnitPoint(x: 0.18, y: 0),
-                                        radii: (0.80, 0.48), fade: 0.70, in: size)
-                    WashBackground.blob(Color(hex: 0xCE4F61).opacity(0.32), at: UnitPoint(x: 0.90, y: 1),
-                                        radii: (0.70, 0.44), fade: 0.70, in: size)
-                }
+        let count = 36
+        var weights = [Double](repeating: 0, count: count)
+        for pixel in stride(from: 0, to: pixels.count, by: 4) {
+            let red = Double(pixels[pixel]) / 255, green = Double(pixels[pixel + 1]) / 255
+            let blue = Double(pixels[pixel + 2]) / 255
+            let most = max(red, green, blue), chroma = most - min(red, green, blue)
+            guard chroma > 0.08 else { continue }
+            let sixth = most == red ? (green - blue) / chroma
+                : most == green ? (blue - red) / chroma + 2
+                : (red - green) / chroma + 4
+            let hue = (sixth / 6 + 1).truncatingRemainder(dividingBy: 1)
+            weights[min(count - 1, Int(hue * Double(count)))] += chroma * chroma
+        }
+        guard weights.reduce(0, +) / Double(side * side) > 0.004 else { return nil }
+
+        // The strongest three neighbours, and the middle of them.
+        func near(_ index: Int) -> [Double] { (-1...1).map { weights[(index + $0 + count) % count] } }
+        let peak = weights.indices.max { near($0).reduce(0, +) < near($1).reduce(0, +) } ?? 0
+        let around = near(peak)
+        let lean = (around[2] - around[0]) / around.reduce(0, +)
+        let hue = (Double(peak) + 0.5 + lean) / Double(count)
+        return (hue + 1).truncatingRemainder(dividingBy: 1)
+    }
+
+    @concurrent
+    static func read(_ image: UIImage) async -> Double? {
+        image.cgImage.flatMap(hue(of:))
+    }
+}
+
+/// The ticket's colours, and those of the canvas it is laid on: one hue, the
+/// flyer's, at strengths fixed so that whatever is printed over them reads.
+/// Fixed colours rather than the app's: the stub is a picture, and reads the
+/// same whatever the phone it is saved on is set to.
+nonisolated struct TicketPalette: Hashable, Sendable {
+    let look: TicketStubLook
+    /// The flyer's hue, or the app's own blue where there is none to take.
+    let hue: Double
+
+    static let ownHue = 0.59
+
+    init(look: TicketStubLook, hue: Double?) {
+        self.look = look
+        self.hue = hue ?? Self.ownHue
+    }
+
+    var paper: Color { look == .light ? .white : shade(0.26, 0.17) }
+    var ink: Color { look == .light ? Color(white: 0.09) : Color(white: 0.96) }
+    var muted: Color { ink.opacity(look == .light ? 0.6 : 0.66) }
+    var rule: Color { ink.opacity(0.14) }
+    /// e+'s red, a shade lighter on the night look so it reads on the dark
+    /// paper.
+    var stamp: Color {
+        look == .light ? Color(red: 0.84, green: 0.2, blue: 0.17) : Color(red: 1, green: 0.42, blue: 0.37)
+    }
+
+    /// The part torn off, whole in the ticket's colour.
+    ///
+    var block: Color { shade(blockShade.saturation, blockShade.brightness) }
+    var blockInk: Color { isBright ? Color(white: 0.09) : .white }
+
+    /// How strong the block's colour is. Orange to cyan stay bright under dark
+    /// print, since dark enough for white they are mud; the rest are dark
+    /// enough for white. Both stop short of what glows: green at an orange's
+    /// strength, and violet as bright as white on it would allow.
+    private var blockShade: (saturation: Double, brightness: Double) {
+        let saturation = !isBright ? 0.8 : hue > 0.19 ? 0.56 : 0.74
+        let brightness = Self.brightness(hue: hue, saturation: saturation, luminance: isBright ? 0.6 : 0.16)
+        return (saturation, min(brightness, isBright ? 0.94 : 0.82))
+    }
+
+    /// How light the block is, as contrast is measured.
+    var blockLuminance: Double {
+        Self.luminance(hue: hue, saturation: blockShade.saturation, brightness: blockShade.brightness)
+    }
+
+    /// The ticket's shadow, which shows through its holes as well: of its own
+    /// colour, where a black one greyed them.
+    var shadow: Color { shade(0.7, look == .light ? 0.35 : 0.02).opacity(look == .light ? 0.2 : 0.5) }
+
+    /// The composer's controls: keys of the ticket's paper under its ink, and
+    /// Share on its block.
+    var controls: PictureControlColors {
+        let key = Color.white.opacity(look == .light ? 0.8 : 0.17)
+        return PictureControlColors(key: (fill: key, ink: ink), share: (fill: block, ink: blockInk))
+    }
+
+    var canvas: LinearGradient {
+        let colors = look == .light ? [shade(0.05, 0.98), shade(0.17, 0.92)] : [shade(0.5, 0.2), shade(0.6, 0.08)]
+        return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
+    }
+
+    var isBright: Bool { (0.045...0.53).contains(hue) }
+
+    private func shade(_ saturation: Double, _ brightness: Double) -> Color {
+        Color(hue: hue, saturation: saturation, brightness: brightness)
+    }
+
+    /// How bright a colour can be and be no lighter than `luminance`, as
+    /// contrast is measured: at 0.16, white on it is at five to one.
+    static func brightness(hue: Double, saturation: Double, luminance: Double) -> Double {
+        var low = 0.0, high = 1.0
+        for _ in 0..<12 {
+            let middle = (low + high) / 2
+            if Self.luminance(hue: hue, saturation: saturation, brightness: middle) > luminance {
+                high = middle
+            } else {
+                low = middle
             }
         }
+        return low
+    }
+
+    static func luminance(hue: Double, saturation: Double, brightness: Double) -> Double {
+        func channel(_ offset: Double) -> Double {
+            let place = (offset + hue * 6).truncatingRemainder(dividingBy: 6)
+            let value = brightness * (1 - saturation * max(0, min(place, 4 - place, 1)))
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * channel(5) + 0.7152 * channel(3) + 0.0722 * channel(1)
     }
 }
 
 // MARK: - The ticket
 
-/// The ticket itself, 300 points wide: the flyer where it is asked for, the
-/// day, the event and its hall, the times and the price — then, below a
-/// perforation, the seat and the stamp.
+/// The ticket itself, 312 points wide: the flyer where it is asked for, the
+/// day, the event and its hall, the times and the price — then, past a row of
+/// punched holes, the seat, on a block of the ticket's colour.
 ///
 /// What is saved and shared, and what the composer previews. A masked seat is
 /// not drawn under its mask: the mask stands in its place, so the picture
@@ -192,84 +290,108 @@ struct TicketStub: View {
     let options: TicketStubOptions
     /// The event's flyer, printed across the top where ``TicketStubOptions/showsFlyer``.
     let flyer: UIImage?
+    let palette: TicketPalette
 
-    static let width: CGFloat = 300
-    private static let seatSize: CGFloat = 22
-
-    private var look: TicketStubLook { options.look }
+    static let width: CGFloat = 312
+    private static let margin: CGFloat = 22
+    private static let daySize: CGFloat = 92
+    private static let seatSize: CGFloat = 25
 
     var body: some View {
         VStack(spacing: 0) {
             main
-                .background(look.paper)
-                .clipShape(TicketHalf(perforation: .bottom))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(palette.paper)
+                .clipShape(TicketPart(holes: .bottom))
             stub
-                .background(look.stub)
-                .clipShape(TicketHalf(perforation: .top))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(palette.block)
+                .clipShape(TicketPart(holes: .top))
         }
         .frame(width: Self.width)
-        .foregroundStyle(look.ink)
+        .foregroundStyle(palette.ink)
         .compositingGroup()
-        .shadow(color: Color(hex: 0x14121E).opacity(0.26), radius: 15, y: 18)
+        .shadow(color: palette.shadow, radius: 18, y: 12)
     }
 
-    /// The design's Barlow Condensed, as the system draws a condensed face.
-    private static func condensed(_ size: CGFloat, _ weight: Font.Weight) -> Font {
+    private static func label(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
         .system(size: size, weight: weight).width(.condensed)
     }
 
+    // MARK: Above the holes
+
     private var main: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if options.showsFlyer, let flyer {
-                Image(uiImage: flyer)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: Self.width, height: 170)
-                    .clipped()
-            }
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(spacing: 10) {
-                    Text(verbatim: "EVENTRAIL")
-                        .font(Self.condensed(11, .bold))
-                        .tracking(11 * 0.28)
-                        .foregroundStyle(look.accent)
-                    Rectangle()
-                        .fill(look.rule)
-                        .frame(height: 1)
-                }
-                HStack(alignment: .lastTextBaseline, spacing: 10) {
-                    Text(verbatim: face.monthDay)
-                        .font(Self.condensed(56, .bold))
-                        .tracking(-0.56)
-                        .monospacedDigit()
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(verbatim: face.weekday)
-                            .font(Self.condensed(14, .bold))
-                            .tracking(14 * 0.16)
-                            .foregroundStyle(look.accent)
-                        Text(verbatim: face.year)
-                            .font(Self.condensed(14, .semibold))
-                            .tracking(14 * 0.1)
-                            .foregroundStyle(look.muted)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 8) {
+            if options.showsFlyer, let flyer { poster(flyer) }
+            VStack(alignment: .leading, spacing: 18) {
+                day
+                VStack(alignment: .leading, spacing: 7) {
                     Text(verbatim: face.title)
-                        .font(.system(size: 17, weight: .black))
-                        .lineSpacing(3)
-                        .lineLimit(4)
+                        .font(.system(size: 19, weight: .heavy))
+                        .lineSpacing(2)
+                        // Nearly any title whole: a long one ends in which
+                        // night it was.
+                        .lineLimit(6)
                     if !face.venue.isEmpty {
                         Text(verbatim: face.venue)
-                            .font(.system(size: 12.5, weight: .bold))
+                            .font(.system(size: 13, weight: .semibold))
                             .lineSpacing(2)
-                            .foregroundStyle(look.muted)
+                            .foregroundStyle(palette.muted)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 if !facts.isEmpty { factsRow }
             }
-            .padding(EdgeInsets(top: 20, leading: 22, bottom: 22, trailing: 22))
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(EdgeInsets(top: 20, leading: Self.margin, bottom: 26, trailing: Self.margin))
+        }
+    }
+
+    /// The flyer across the ticket, as deep as its own shape makes it between
+    /// a banner's and most of a square. What a tall one loses is lost from its
+    /// foot more than its head, where the faces and the title are.
+    private func poster(_ flyer: UIImage) -> some View {
+        let whole = Self.width * flyer.size.height / max(1, flyer.size.width)
+        let height = min(max(whole, 150), 224)
+        let drawn = max(whole, height)
+        return Image(uiImage: flyer)
+            .resizable()
+            .scaledToFill()
+            .frame(width: Self.width, height: drawn)
+            .offset(y: -(drawn - height) * 0.25)
+            .frame(width: Self.width, height: height, alignment: .top)
+            .clipped()
+    }
+
+    /// The weekday and the year over the day in figures, and the stamp in the
+    /// room beside them.
+    private var day: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 7) {
+                Text(verbatim: face.weekday)
+                Text(verbatim: face.year)
+                    .foregroundStyle(palette.muted)
+            }
+            .font(Self.label(17))
+            .tracking(0.8)
+            Text(verbatim: face.monthDay)
+                .font(.system(size: Self.daySize, weight: .heavy).width(.compressed))
+                .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
+                // The figures' own height: a line is taller than they are, by
+                // about a quarter over them and under.
+                .padding(.vertical, -Self.daySize * 0.235)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .trailing) {
+            // Always, where the record earns one: it is what the ticket went
+            // on to be, not a detail to leave off.
+            // Level with the figures, in the room their size leaves it: over
+            // them it read as neither.
+            if let stamp = face.stamp {
+                stampMark(stamp)
+                    .offset(x: 6, y: 13)
+            }
         }
     }
 
@@ -294,27 +416,28 @@ struct TicketStub: View {
     }
 
     private var factsRow: some View {
-        HStack(alignment: .top, spacing: 26) {
+        HStack(alignment: .top, spacing: 12) {
             ForEach(facts) { fact in
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: fact.label)
-                        .font(Self.condensed(10, .semibold))
-                        .tracking(10 * 0.2)
-                        .foregroundStyle(look.muted)
+                        .font(Self.label(11.5))
+                        .tracking(0.8)
+                        .foregroundStyle(palette.muted)
                     fact.value
-                        .font(Self.condensed(22, .bold))
+                        .font(Self.label(23))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
+                .padding(.top, 9)
+                // A price is longer than a time, so beside both it has more.
+                .frame(maxWidth: facts.count == 3 && fact.label != "PRICE" ? 74 : .infinity, alignment: .leading)
+                .overlay(alignment: .top) {
+                    Rectangle()
+                        .fill(palette.rule)
+                        .frame(height: 1.5)
+                }
             }
-        }
-        .padding(.top, 14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(look.rule)
-                .frame(height: 1)
         }
     }
 
@@ -329,190 +452,219 @@ struct TicketStub: View {
             field == .amPM ? range : nil
         }
         for range in periods {
-            time[range].font = Self.condensed(13, .bold)
+            time[range].font = Self.label(13)
         }
         return Text(time)
-    }
-
-    /// The seat and its class, as far as either is written down, over the
-    /// fine print — and the stamp beside them.
-    private var stub: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if face.hasSeat || !face.seatClass.isEmpty { seatLabel }
-            if face.hasSeat {
-                seat
-                    // Clear of the stamp, which takes some 65 points of the
-                    // line once tilted.
-                    .padding(.trailing, 68)
-            }
-            Text(verbatim: "KEEPSAKE · NOT VALID FOR ENTRY")
-                .font(Self.condensed(9, .semibold))
-                .tracking(9 * 0.22)
-                .foregroundStyle(look.faint)
-        }
-        .padding(EdgeInsets(top: 20, leading: 22, bottom: 16, trailing: 22))
-        // Tall enough for the stamp however little is printed above the fine
-        // print, which keeps to the foot.
-        .frame(maxWidth: .infinity, minHeight: 72, alignment: .bottomLeading)
-        .overlay(alignment: .top) {
-            HorizontalRule()
-                .stroke(look.rule, style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                .frame(height: 1.5)
-                .padding(.horizontal, 16)
-        }
-        .overlay(alignment: .trailing) {
-            // Always, where the record earns one: it is what the ticket went
-            // on to be, not a detail to leave off.
-            if let stamp = face.stamp {
-                stampMark(stamp)
-                    .padding(.trailing, 14)
-            }
-        }
-    }
-
-    /// SEAT, and the class beside it as the ticket prints it.
-    private var seatLabel: some View {
-        HStack(spacing: 8) {
-            Text(verbatim: "SEAT")
-                .font(Self.condensed(10, .semibold))
-                .tracking(10 * 0.2)
-                .foregroundStyle(look.muted)
-            if !face.seatClass.isEmpty {
-                Text(verbatim: face.seatClass)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(look.accent)
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 4)
-                            .strokeBorder(look.accent, lineWidth: 1.2)
-                    }
-            }
-        }
-    }
-
-    /// The seat, or a mosaic as long as it would print in its place.
-    @ViewBuilder
-    private var seat: some View {
-        let font = Font.system(size: Self.seatSize, weight: .black)
-        if options.masksSeat {
-            // A line of the seat's own type, unseen, so a masked stub is as
-            // tall as one with its seat showing.
-            Text(verbatim: " ")
-                .font(font)
-                .hidden()
-                .frame(maxWidth: TicketStubFace.maskWidth(of: face.seat) * Self.seatSize, alignment: .leading)
-                .overlay {
-                    SeatMask(color: look.ink)
-                        .frame(height: Self.seatSize * 0.82)
-                }
-                .accessibilityElement()
-                .accessibilityLabel(Text("Masked"))
-        } else {
-            Text(verbatim: face.seat)
-                .font(font)
-                .monospacedDigit()
-                .lineSpacing(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 
     /// A rubber stamp, a little crooked, as e+ stamps a ticket the gate has
     /// taken: the word alone in heavy type, inside one thick rounded frame.
     private func stampMark(_ stamp: TicketStubFace.Stamp) -> some View {
         Text(verbatim: stamp.rawValue)
-            .font(.system(size: 17, weight: .black))
-            .foregroundStyle(look.stamp)
+            .font(.system(size: 20, weight: .black))
             .fixedSize()
             .padding(.horizontal, 9)
-            .padding(.vertical, 5)
+            .padding(.vertical, 6)
             .overlay {
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .strokeBorder(look.stamp, lineWidth: 3)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(lineWidth: 3)
             }
+            .foregroundStyle(palette.stamp)
             .rotationEffect(.degrees(-12))
-            .opacity(0.9)
+            .opacity(0.92)
+    }
+
+    // MARK: Below them
+
+    /// The seat with its class over it, as far as either is written down, and
+    /// the fine print.
+    private var stub: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            if face.hasSeat || !face.seatClass.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(verbatim: "SEAT")
+                        .font(Self.label(11.5))
+                        .tracking(0.8)
+                        .opacity(0.8)
+                    Spacer(minLength: 0)
+                    if face.hasSeat {
+                        Text(verbatim: face.seatClass)
+                            .font(.system(size: 13, weight: .bold))
+                            .lineLimit(1)
+                    }
+                }
+                // The class is the seat where no other is written.
+                if face.hasSeat { seat } else { seatText(face.seatClass) }
+            }
+            Text(verbatim: "KEEPSAKE · NOT VALID FOR ENTRY")
+                .font(Self.label(10.5, .semibold))
+                .tracking(0.9)
+                .opacity(0.8)
+                .padding(.top, 3)
+        }
+        .foregroundStyle(palette.blockInk)
+        .padding(EdgeInsets(top: 24, leading: Self.margin, bottom: 18, trailing: Self.margin))
+    }
+
+    private func seatText(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(.system(size: Self.seatSize, weight: .heavy))
+            .monospacedDigit()
+            .lineSpacing(2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The seat, or a mosaic as long as it would print in its place.
+    @ViewBuilder
+    private var seat: some View {
+        if options.masksSeat {
+            // A line of the seat's own type, unseen, so a masked stub is as
+            // tall as one with its seat showing.
+            seatText(" ")
+                .hidden()
+                .frame(maxWidth: TicketStubFace.maskWidth(of: face.seat) * Self.seatSize, alignment: .leading)
+                .overlay {
+                    SeatMask(color: palette.blockInk)
+                        .frame(height: Self.seatSize * 0.84)
+                }
+                .accessibilityElement()
+                .accessibilityLabel(Text("Masked"))
+        } else {
+            seatText(face.seat)
+        }
     }
 }
 
-/// One part of the ticket either side of the perforation: its far corners
-/// rounded, and a half circle bitten out of each end of the perforation.
-nonisolated private struct TicketHalf: Shape {
-    /// Which edge of this part the perforation runs along.
-    let perforation: VerticalEdge
+/// One part of the ticket either side of its holes: the far corners rounded,
+/// and half of each hole bitten out of the edge between the two — a larger one
+/// at either end.
+nonisolated private struct TicketPart: Shape {
+    /// Which edge of this part the holes run along.
+    let holes: VerticalEdge
 
     func path(in rect: CGRect) -> Path {
-        let corner: CGFloat = 16, notch: CGFloat = 12
+        let corner: CGFloat = 22, notch: CGFloat = 10, hole: CGFloat = 2.75
+        let isTop = holes == .bottom
         let body = UnevenRoundedRectangle(
-            topLeadingRadius: perforation == .bottom ? corner : 0,
-            bottomLeadingRadius: perforation == .top ? corner : 0,
-            bottomTrailingRadius: perforation == .top ? corner : 0,
-            topTrailingRadius: perforation == .bottom ? corner : 0,
+            topLeadingRadius: isTop ? corner : 0, bottomLeadingRadius: isTop ? 0 : corner,
+            bottomTrailingRadius: isTop ? 0 : corner, topTrailingRadius: isTop ? corner : 0,
             style: .continuous
         ).path(in: rect)
-        let y = perforation == .top ? rect.minY : rect.maxY
-        var notches = Path()
-        notches.addEllipse(in: CGRect(x: rect.minX - notch, y: y - notch, width: notch * 2, height: notch * 2))
-        notches.addEllipse(in: CGRect(x: rect.maxX - notch, y: y - notch, width: notch * 2, height: notch * 2))
-        return body.subtracting(notches)
+        let y = isTop ? rect.maxY : rect.minY
+        var cut = Path()
+        func punch(_ x: CGFloat, _ radius: CGFloat) {
+            cut.addEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
+        }
+        punch(rect.minX, notch)
+        punch(rect.maxX, notch)
+        let run = rect.width - notch * 2
+        let count = Int(run / 11)
+        for index in 1..<max(2, count) {
+            punch(rect.minX + notch + run * CGFloat(index) / CGFloat(count), hole)
+        }
+        return body.subtracting(cut)
     }
 }
 
-/// Six-point cells of ink at uneven strengths, three rows deep, the design's
-/// strip of eight repeated along the width.
+/// Square cells of ink at uneven strengths, three rows deep, a strip of eight
+/// repeated along the width.
 private struct SeatMask: View {
     let color: Color
 
-    private static let cell: CGFloat = 6
     private static let strengths: [Double] = [
-        0.90, 0.55, 0.78, 0.40, 0.86, 0.62, 0.95, 0.50,
-        0.60, 0.82, 0.45, 0.92, 0.52, 0.74, 0.66, 0.88,
-        0.80, 0.48, 0.70, 0.96, 0.42, 0.62, 0.90, 0.56,
+        0.90, 0.35, 0.62, 0.22, 0.80, 0.48, 0.95, 0.30,
+        0.42, 0.74, 0.26, 0.90, 0.34, 0.60, 0.50, 0.84,
+        0.70, 0.28, 0.56, 0.94, 0.24, 0.46, 0.88, 0.38,
     ]
 
     var body: some View {
         Canvas { context, size in
             let cell = size.height / 3
-            let columns = Int((size.width / cell).rounded(.up))
+            // Whole cells only: a sliver at the end reads as a fault.
             for row in 0..<3 {
-                for column in 0..<columns {
+                for column in 0..<max(1, Int(size.width / cell)) {
                     let square = CGRect(x: CGFloat(column) * cell, y: CGFloat(row) * cell, width: cell, height: cell)
                     context.fill(Path(square), with: .color(color.opacity(Self.strengths[row * 8 + column % 8])))
                 }
             }
         }
-        .clipShape(.rect(cornerRadius: 2))
     }
 }
 
-// MARK: - The saved image
+// MARK: - The picture
 
-/// The ticket as a picture: on its canvas, 1080 × 1920 — the shape of a story,
-/// so it is posted whole rather than cropped — and as a PNG file for Photos
-/// and the share sheet.
+/// The ticket on its canvas, and the app's icon and name along the foot — the
+/// one place they are, as under a Passport card shared as a picture. What the
+/// composer previews and what is saved are both this, at their own sizes.
+struct TicketPicture: View {
+    let ticket: TicketStub
+    /// How tall the ticket is at its own size, to fit it by.
+    let ticketHeight: CGFloat
+    let size: CGSize
+    /// The room over the ticket, and under the name.
+    var margins = (top: CGFloat(28), bottom: CGFloat(26))
+    var measured: (CGFloat) -> Void = { _ in }
+
+    private static let signatureHeight: CGFloat = 24
+    private static let gap: CGFloat = 24
+
+    private var room: CGFloat {
+        size.height - margins.top - Self.gap - Self.signatureHeight - margins.bottom
+    }
+
+    private var scale: CGFloat {
+        guard ticketHeight > 0 else { return 1 }
+        return max(0.1, min(1.1, room / ticketHeight, (size.width - 40) / TicketStub.width))
+    }
+
+    var body: some View {
+        VStack(spacing: Self.gap) {
+            ticket
+                .fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measured($0) }
+                .scaleEffect(scale)
+                .frame(width: size.width, height: max(0, room))
+            HStack(spacing: 7) {
+                AppIconBadge(width: Self.signatureHeight)
+                // The app's name, not a string to translate.
+                Text(verbatim: "Eventrail")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(ticket.palette.ink)
+            }
+            .frame(height: Self.signatureHeight)
+            .accessibilityHidden(true)
+        }
+        .padding(.top, margins.top)
+        .padding(.bottom, margins.bottom)
+        .frame(width: size.width, height: size.height)
+    }
+}
+
+/// The picture as a file: 1080 × 1920 — the shape of a story, so it is posted
+/// whole rather than cropped — and a PNG for Photos and the share sheet.
 enum TicketStubImage {
     /// The canvas in points, drawn at 3×.
     static let canvas = CGSize(width: 360, height: 640)
 
-    /// Draws `ticket` on its canvas, at 95 % of its size — less where the flyer
-    /// makes it too tall to leave a margin over and under it.
     static func render(_ ticket: TicketStub) -> UIImage? {
-        let content = ticket
-            .fixedSize(horizontal: false, vertical: true)
-            .environment(\.colorScheme, .light)
-            .environment(\.legibilityWeight, .regular)
         var height: CGFloat = 0
-        ImageRenderer(content: content).render { size, _ in height = size.height }
+        ImageRenderer(content: drawn(ticket.fixedSize(horizontal: false, vertical: true)))
+            .render { size, _ in height = size.height }
         guard height > 0 else { return nil }
-        let scale = min(0.95, 580 / height)
-        let renderer = ImageRenderer(content: content
-            .scaleEffect(scale)
-            .frame(width: canvas.width, height: canvas.height)
-            .background { TicketCanvas(look: ticket.options.look) })
+        let renderer = ImageRenderer(content: drawn(
+            TicketPicture(ticket: ticket, ticketHeight: height, size: canvas)
+                .background(ticket.palette.canvas)))
         renderer.scale = 3
         renderer.isOpaque = true
         return renderer.uiImage
+    }
+
+    /// `content` in the environment the picture is drawn in, whatever the
+    /// phone's.
+    private static func drawn(_ content: some View) -> some View {
+        content
+            .environment(\.colorScheme, .light)
+            .environment(\.legibilityWeight, .regular)
     }
 
     /// Where the image is written, as a PNG named for the event.
@@ -522,13 +674,10 @@ enum TicketStubImage {
 // MARK: - The composer
 
 /// A keepsake image of the reader's ticket for one event, opened from the
-/// event's sheet once a seat is on record: the ticket on its canvas, a look
-/// for it, whether the flyer is printed, whether the seat is masked, which
-/// details are printed — and Save Image and Share.
-///
-/// As `Eventrail v4.dc.html` §9a draws it. The preview and its chrome take
-/// the look's own scheme, since the preview is the picture that will be saved;
-/// the controls under it follow the phone's.
+/// event's tickets once one is held: the picture itself, over the whole
+/// screen, and under it what it prints or leaves off, then Save Image and
+/// Share. The controls take the look and the ticket's colour, so that nothing
+/// on the screen is not the picture's.
 ///
 /// The image is drawn again a moment after each change and written to a file,
 /// and nothing is shared or saved until the file matches what is on screen —
@@ -545,6 +694,8 @@ struct TicketStubView: View {
     /// The event's flyer, once the cache has handed it over; the Flyer switch
     /// is offered only then.
     @State private var flyer: UIImage?
+    /// The colour it is mostly printed in — see ``FlyerHue``.
+    @State private var hue: Double?
     /// How tall the ticket is unscaled, so the preview can fit it.
     @State private var ticketHeight: CGFloat = 0
     /// The image as last drawn, and what it was drawn from.
@@ -559,6 +710,7 @@ struct TicketStubView: View {
         /// The picture itself: one flyer loaded over another is another image
         /// to draw, and not only whether there is one.
         let flyer: UIImage?
+        let palette: TicketPalette
     }
 
     private struct Drawn {
@@ -573,17 +725,16 @@ struct TicketStubView: View {
 
     var body: some View {
         let face = face
-        let drawing = Drawing(face: face, options: options, flyer: flyer)
+        let palette = TicketPalette(look: options.look, hue: hue)
+        let drawing = Drawing(face: face, options: options, flyer: flyer, palette: palette)
         let file = drawn?.drawing == drawing ? drawn?.file : nil
         VStack(spacing: 0) {
-            VStack(spacing: 0) {
-                header
-                preview(face)
-            }
-            .environment(\.colorScheme, options.look.colorScheme)
-            controls(face, file: file)
+            header
+            preview(drawing)
+            controls(face, palette: palette, file: file)
         }
-        .background { TicketCanvas(look: options.look).ignoresSafeArea() }
+        .background { palette.canvas.ignoresSafeArea() }
+        .environment(\.colorScheme, options.look.colorScheme)
         .animation(.snappy, value: options)
         .task(id: event.imageURL) { await loadFlyer() }
         .task(id: drawing) {
@@ -608,18 +759,19 @@ struct TicketStubView: View {
         // Nothing drawn once the event has another flyer: the fetch for the
         // old one goes on past this task's cancelling, and landing late it
         // would print the old flyer on the stub.
-        if let stored = await ImageCache.shared.storedImage(for: url) {
-            guard !Task.isCancelled else { return }
-            flyer = stored
-        } else if let fetched = await ImageCache.shared.image(for: url), !Task.isCancelled {
-            flyer = fetched
-        }
+        var image = await ImageCache.shared.storedImage(for: url)
+        if image == nil, !Task.isCancelled { image = await ImageCache.shared.image(for: url) }
+        guard let image else { return }
+        let read = await FlyerHue.read(image)
+        guard !Task.isCancelled else { return }
+        flyer = image
+        hue = read
     }
 
     /// Draws the image for `drawing` and writes it to a file, throwing away
     /// the one it replaces.
     private func draw(_ drawing: Drawing) async {
-        let ticket = TicketStub(face: drawing.face, options: drawing.options, flyer: drawing.flyer)
+        let ticket = ticket(drawing)
         guard let image = TicketStubImage.render(ticket),
               let file = try? await TicketStubImage.files.write(image, named: ImageCache.fileName(drawing.face.title))
         else { return }
@@ -631,6 +783,10 @@ struct TicketStubView: View {
         drawn = Drawn(drawing: drawing, file: file)
     }
 
+    private func ticket(_ drawing: Drawing) -> TicketStub {
+        TicketStub(face: drawing.face, options: drawing.options, flyer: drawing.flyer, palette: drawing.palette)
+    }
+
     // MARK: Chrome
 
     private var header: some View {
@@ -640,25 +796,28 @@ struct TicketStubView: View {
             HStack {
                 CloseButton { dismiss() }
                 Spacer()
+                Picker("Style", selection: $options.look) {
+                    ForEach(TicketStubLook.allCases) { look in
+                        Image(systemName: look.symbol)
+                            .accessibilityLabel(Text(look.label))
+                            .tag(look)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .frame(width: 92)
             }
         }
         .padding(.horizontal, 16)
         .frame(height: 64)
     }
 
-    /// The ticket as it will be saved, scaled down only where the room left
-    /// over the controls is too short for it.
-    private func preview(_ face: TicketStubFace) -> some View {
+    /// The picture as it will be saved, in the room there is between the bar
+    /// and the controls.
+    private func preview(_ drawing: Drawing) -> some View {
         GeometryReader { proxy in
-            let room = CGSize(width: proxy.size.width - 32, height: proxy.size.height - 24)
-            let scale = ticketHeight > 0
-                ? max(0.1, min(1, room.height / ticketHeight, room.width / TicketStub.width))
-                : 1
-            TicketStub(face: face, options: options, flyer: flyer)
-                .fixedSize(horizontal: false, vertical: true)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { ticketHeight = $0 }
-                .scaleEffect(scale)
-                .frame(width: proxy.size.width, height: proxy.size.height)
+            TicketPicture(ticket: ticket(drawing), ticketHeight: ticketHeight, size: proxy.size,
+                          margins: (top: 6, bottom: 14), measured: { ticketHeight = $0 })
         }
         .accessibilityElement(children: .combine)
         .savedToPhotosNote(saves: saves)
@@ -666,28 +825,18 @@ struct TicketStubView: View {
 
     // MARK: Controls
 
-    /// Three rows, one kind of control each: the look, what the ticket
-    /// prints, and what to do with it.
-    private func controls(_ face: TicketStubFace, file: URL?) -> some View {
-        VStack(spacing: 16) {
-            Picker("Style", selection: $options.look) {
-                ForEach(TicketStubLook.allCases) { look in
-                    Text(look.label).tag(look)
-                }
-            }
-            .pickerStyle(.segmented)
-            HStack(spacing: 6) {
+    /// What the ticket prints, and what to do with it.
+    private func controls(_ face: TicketStubFace, palette: TicketPalette, file: URL?) -> some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 8) {
                 optionTiles(face)
             }
             PictureFileButtons(file: file, saves: $saves)
         }
-        .padding(18)
-        .background {
-            UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
-                .fill(.background)
-                .shadow(color: Color(hex: 0x1E1B2D).opacity(0.08), radius: 12, y: -8)
-                .ignoresSafeArea(edges: .bottom)
-        }
+        .environment(\.pictureControlColors, palette.controls)
+        .padding(.horizontal, 18)
+        .padding(.top, 8)
+        .padding(.bottom, 14)
     }
 
     /// Everything the ticket can print or leave off, as one row of tiles that
@@ -707,14 +856,5 @@ struct TicketStubView: View {
         if face.price != nil {
             PictureOptionTile(title: "Price", systemImage: "banknote", isOn: $options.showsPrice)
         }
-    }
-}
-
-fileprivate extension Color {
-    /// A colour the design names in hex.
-    init(hex: UInt32) {
-        self.init(red: Double(hex >> 16 & 0xFF) / 255,
-                  green: Double(hex >> 8 & 0xFF) / 255,
-                  blue: Double(hex & 0xFF) / 255)
     }
 }
