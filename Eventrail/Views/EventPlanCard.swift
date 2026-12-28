@@ -676,7 +676,7 @@ private struct SetListKind: View {
             .kerning(0.35)
             .scalingFont(size: 11, weight: .semibold)
             .textCase(.uppercase)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .padding(.bottom, 2)
             .accessibilityAddTraits(.isHeader)
     }

@@ -661,7 +661,7 @@ struct SearchView: View {
                         .scalingFont(size: 11.5, weight: .semibold)
                         .kerning(0.35)
                         .textCase(.uppercase)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                     Spacer()
                     Button { store.clearRecentSearches() } label: {
                         Text("Clear")

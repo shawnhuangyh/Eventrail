@@ -50,7 +50,7 @@ struct AboutView: View {
             version
                 .scalingFont(size: 12.5)
                 .monospacedDigit()
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
             Text("A companion for Eventernote: browse events, keep your own record of what you have been to and what you are going to, and follow the performers you care about.")
                 .scalingFont(size: 12.5)
                 .foregroundStyle(.secondary)

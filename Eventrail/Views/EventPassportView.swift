@@ -1025,10 +1025,14 @@ struct EventPassportView: View {
         let shown = Array(rows.prefix(Self.cardLimit))
         let most = max(1, shown.first?.count ?? 1)
         return VStack(alignment: .leading, spacing: 13) {
+            // The title gives way, not the capsules: a little smaller beside
+            // two of them rather than broken over two lines.
             CardHeader(title: title) {
-                control()
-                PassportShareButton { sharing = card }
+                control().fixedSize()
+                PassportShareButton { sharing = card }.fixedSize()
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
             ForEach(shown) { row in
                 PassportRowLink(value: destination(row)) {
                     PassportRankRow(row: row, most: most, total: total,
@@ -1387,7 +1391,8 @@ private struct PassportChartStyle: ViewModifier {
                             Text(count.formatted())
                                 .font(.system(size: 9.5, weight: .medium))
                                 .monospacedDigit()
-                                .foregroundStyle(.tertiary)
+                                // The colour: an axis dims its labels itself.
+                                .foregroundStyle(Color.secondary)
                         }
                     }
                 }
@@ -1408,7 +1413,7 @@ private func axisName(_ label: String?, centered: Bool = false) -> some AxisMark
         if let label {
             Text(verbatim: label)
                 .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Color.secondary)
         }
     }
 }
@@ -1426,9 +1431,13 @@ private struct PassportSpanRow: View {
     var body: some View {
         HStack(spacing: 11) {
             VStack(alignment: .leading, spacing: 4) {
+                // Two lines here, in ``PassportLotteryRow`` and in
+                // ``PassportTicketRow``, as My Events gives it: a tour's
+                // nights differ only in how their titles end.
                 Text(verbatim: span.event.title)
                     .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                 // Day then hall, the way ``PassportLotteryRow`` reads it: two
                 // cards of rows a screen apart should not put the same two
                 // facts in a different order.
@@ -1999,7 +2008,7 @@ struct PassportRankRow: View {
                     Text((Double(row.count) / Double(total)).formatted(.percent.precision(.fractionLength(0))))
                         .font(.system(size: 11))
                         .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                         .frame(width: 34, alignment: .trailing)
                 }
             }
@@ -2031,7 +2040,8 @@ private struct PassportLotteryRow: View {
             HStack(spacing: 8) {
                 Text(verbatim: row.event.title)
                     .font(.system(size: 13.5, weight: .semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LotteryDots(rounds: row.rounds)
                 Text(row.entries.formatted())
@@ -2863,7 +2873,7 @@ private struct PassportSpendingCard: View {
                 Text(verbatim: paid.formatted)
                     .font(.system(size: 15, weight: .medium))
                     .monospacedDigit()
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -3301,7 +3311,6 @@ private struct PassportTicketTypeRow: View {
                     Text("Avg. \(Text(verbatim: money(type.average)).fontWeight(.semibold).foregroundStyle(.primary))")
                     if showsPaid, let paid = type.paidAverage {
                         Text(verbatim: Currencies.format(whole: paid.amount.doubleValue, in: paid.currency))
-                            .foregroundStyle(.tertiary)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -3414,7 +3423,7 @@ private struct PassportTypeHeading: View {
             Text((Double(count) / Double(max(1, total))).formatted(.percent.precision(.fractionLength(0))))
                 .font(.system(size: 11))
                 .monospacedDigit()
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .frame(width: 34, alignment: .trailing)
         }
     }
@@ -3429,7 +3438,7 @@ private struct PassportScaleEnds<Content: View>: View {
         HStack(alignment: .firstTextBaseline, spacing: 4) { content }
             .font(.system(size: 9.5, weight: .medium))
             .monospacedDigit()
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .padding(.top, 8)
             .overlay(alignment: .top) {
                 HorizontalRule()
@@ -3501,7 +3510,8 @@ private struct PassportTicketRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: ticket.event.title)
                     .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                 // A pass, counted once on its first show, says how many it was for.
                 Group {
                     if ticket.shows.count > 1 {
@@ -3528,7 +3538,7 @@ private struct PassportTicketRow: View {
                 if isConverted {
                     Text(verbatim: ticket.paid.formatted)
                         .font(.system(size: 11.5, weight: .medium))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
             }
             .monospacedDigit()

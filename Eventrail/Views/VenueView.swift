@@ -308,7 +308,7 @@ struct VenueView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
                     .scalingFont(size: 11, weight: .medium)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                 // Imported text, printed as Eventernote printed it.
                 Text(verbatim: value)
                     .scalingFont(size: 13.5)

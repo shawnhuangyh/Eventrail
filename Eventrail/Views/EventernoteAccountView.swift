@@ -127,7 +127,7 @@ struct AccountFinder: View {
             } else {
                 Text("It is the name in your Eventernote profile's address, after /users/.")
                     .font(.system(size: 11.5))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 6)
             }

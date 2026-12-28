@@ -210,17 +210,19 @@ struct EventTicketCard: View {
         let draws = round.everyDraw
         let only = draws.count == 1 ? draws.first : nil
         VStack(alignment: .leading, spacing: 9) {
-            line(of: round, going: only, held: tracking) { heading(round, only: only) }
+            line(of: round, going: only, held: tracking) { heading(round, only: only, standing: $0) }
             filling(round)
             if let only {
                 step(after: only, held: tracking)
             } else {
                 ForEach(Array(zip(PassShows.groups(of: round, from: event, in: store), draws)), id: \.0.id) { group, draw in
-                    line(of: round, going: draw, held: tracking, hasChevron: false) {
-                        HStack(spacing: 8) {
+                    line(of: round, going: draw, held: tracking, hasChevron: false) { standing in
+                        HStack(spacing: 10) {
                             Text(verbatim: group.name)
                                 .scalingFont(size: 13.5, weight: .medium)
                                 .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            standing
                         }
                     }
                     .padding(.leading, 12)
@@ -230,10 +232,12 @@ struct EventTicketCard: View {
         }
     }
 
-    /// One line of a round, opening its page, with how `draw` went at its
-    /// trailing edge — or, once that can be said, Record.
+    /// One line of a round, opening its page. How `draw` went and the chevron
+    /// are handed to `label`, to be set beside the round's name — or, once how
+    /// it went can be said, Record is at the line's trailing edge.
     private func line<Label: View>(of round: LotteryEntry, going draw: LotteryEntry?, held tracking: Tracking,
-                                   hasChevron: Bool = true, @ViewBuilder label: () -> Label) -> some View {
+                                   hasChevron: Bool = true,
+                                   @ViewBuilder label: (RoundStanding) -> Label) -> some View {
         // Another show's group is said of on that show's sheet.
         let isOut = draw.map { draw in
             isAhead && draw.isPending && draw.resultsAreOut(in: event.timeZone)
@@ -241,15 +245,12 @@ struct EventTicketCard: View {
         } ?? false
         // A sale still to come waits on no result: its line says when it opens.
         let saysHow = draw.map { !isOut && !$0.isBareTicket && !(isAhead && $0.isPlannedSale) } ?? false
+        let pill = saysHow ? draw.map { LotteryResultPill(entry: $0, isEventAhead: isAhead) } : nil
         return HStack(spacing: 10) {
             Button { open(.round(round)) } label: {
-                HStack(spacing: 10) {
-                    label()
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    if let draw, saysHow { LotteryResultPill(entry: draw, isEventAhead: isAhead) }
-                    if hasChevron, !isOut { RowChevron() }
-                }
-                .contentShape(.rect)
+                label(RoundStanding(pill: pill, hasChevron: hasChevron && !isOut))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text("Opens the lottery entry"))
@@ -268,13 +269,20 @@ struct EventTicketCard: View {
         }
     }
 
-    /// The round, what it is for where that is more than this event, what was
-    /// asked for, and its days.
-    private func heading(_ round: LotteryEntry, only draw: LotteryEntry?) -> some View {
+    /// The round with how it went beside it, what it is for where that is more
+    /// than this event, what was asked for, and its days.
+    ///
+    /// Beside the name alone, as a row of My Events sets its badge: beside all
+    /// of it, the days had too little of the card left and broke mid-line.
+    private func heading(_ round: LotteryEntry, only draw: LotteryEntry?, standing: RoundStanding) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            (round.isBareTicket ? Text("Ticket Source") : LotteryText.round(of: round))
-                .scalingFont(size: 15, weight: .semibold)
-                .foregroundStyle(round.round.isEmpty && !round.isBareTicket ? .secondary : .primary)
+            HStack(spacing: 10) {
+                (round.isBareTicket ? Text("Ticket Source") : LotteryText.round(of: round))
+                    .scalingFont(size: 15, weight: .semibold)
+                    .foregroundStyle(round.round.isEmpty && !round.isBareTicket ? .secondary : .primary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                standing
+            }
             if round.isBareTicket {
                 Text("Add how you got it")
                     .scalingFont(size: 12.5)
@@ -407,10 +415,14 @@ struct EventTicketCard: View {
                     // Paid for with a pickup to come: named for what is left.
                     TicketTodoText.name(of: todo.state == .paid ? .awaitingPickup : todo.state)
                     if let current = todo.current {
-                        TicketTodoText.when(current, of: todo, on: clock)
-                            .scalingFont(size: 12)
-                            .foregroundStyle(isAhead && todo.isUrgent() ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
-                            .fixedSize(horizontal: false, vertical: true)
+                        // Without its weekday before it is broken in two.
+                        ViewThatFits(in: .horizontal) {
+                            TicketTodoText.when(current, of: todo, on: clock)
+                            TicketTodoText.when(current, of: todo, on: clock, weekday: false)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .scalingFont(size: 12)
+                        .foregroundStyle(isAhead && todo.isUrgent() ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
                     }
                 } trailing: {
                     EmptyView()
@@ -425,7 +437,7 @@ struct EventTicketCard: View {
                     StripButton(label: action)
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, 12)
+                .padding(.trailing, 9)
             }
         }
         .background(TicketForm.fieldFill, in: Self.stripShape)
@@ -454,7 +466,8 @@ struct EventTicketCard: View {
             trailing()
         }
         .padding(.leading, 12)
-        .padding(.trailing, 12)
+        // Less before a button beside it, which leaves its date a line.
+        .padding(.trailing, isWhole ? 12 : 4)
         .padding(.vertical, 8)
         .frame(minHeight: 48)
         .background(isWhole ? AnyShapeStyle(TicketForm.fieldFill) : AnyShapeStyle(.clear), in: Self.stripShape)
@@ -496,6 +509,20 @@ struct StripButton: View {
             .background(isFilled ? Color.brandTint : Color.brandTint.opacity(0.12), in: .capsule)
             .contentShape(.capsule)
             .fixedSize()
+    }
+}
+
+/// How a round went and the chevron of the page it opens, on the line of its
+/// name (``EventTicketCard``).
+private struct RoundStanding: View {
+    let pill: LotteryResultPill?
+    let hasChevron: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            pill
+            if hasChevron { RowChevron() }
+        }
     }
 }
 

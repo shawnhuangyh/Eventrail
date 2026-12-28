@@ -993,7 +993,6 @@ struct EventDetailView: View {
             } icon: {
                 Image(systemName: "person.2.fill")
             }
-            .foregroundStyle(.tertiary)
         }
     }
 
@@ -1033,7 +1032,7 @@ struct EventDetailView: View {
             Text(verbatim: offset)
                 .font(.system(size: 12, weight: .medium))
                 .monospacedDigit()
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
                 .fixedSize()
                 .accessibilityLabel(clock == .local
                     ? Text("Times shown in local time, \(offset)")
@@ -1823,7 +1822,7 @@ struct EventDetailView: View {
                     if let path = trail(of: link) {
                         Text(verbatim: path)
                             .scalingFont(size: 11)
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }

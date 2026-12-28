@@ -1,5 +1,12 @@
 import SwiftUI
 
+// **Words are never fainter than `.secondary`.** `.tertiary` is about a third
+// of the text colour, too little to read a line of small type by, and is for
+// what is not read: chevrons, symbols, a field's placeholder, the unit after a
+// large figure. Nor is `.secondary` set inside something already
+// `.secondary`, which dims it twice: inside, name the colour
+// (`Color.secondary`) or say nothing.
+
 extension View {
     /// The system font at the design's `size`, grown and shrunk with the
     /// reader's text size (Settings › Display & Brightness › Text Size) the
@@ -80,7 +87,7 @@ struct SectionLabel: View {
             .kerning(0.35)
             .scalingFont(size: 11.5, weight: .semibold)
             .textCase(.uppercase)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .padding(.horizontal, 6)
     }
 }
@@ -137,7 +144,7 @@ struct CardHeader<Trailing: View>: View {
                     Text(count.formatted())
                         .monospacedDigit()
                         .scalingFont(size: 12, weight: .medium)
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
                 trailing
@@ -146,7 +153,7 @@ struct CardHeader<Trailing: View>: View {
                 caption
                     .monospacedDigit()
                     .scalingFont(size: 11.5)
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -260,7 +267,7 @@ struct Footnote: View {
     private func styled(_ text: Text) -> some View {
         text
             .scalingFont(size: 11)
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

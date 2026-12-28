@@ -130,7 +130,7 @@ struct DaysAway: View {
                     .foregroundStyle(isSoon ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.primary))
                 Text(days == 1 ? "Day" : "Days")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(isSoon ? AnyShapeStyle(Color.brandTint.opacity(0.85)) : AnyShapeStyle(.tertiary))
+                    .foregroundStyle(isSoon ? AnyShapeStyle(Color.brandTint.opacity(0.85)) : AnyShapeStyle(.secondary))
             }
         }
         // Set in caps here rather than in the string, so a language that has
@@ -247,7 +247,7 @@ struct StatTile: View {
                 sub
                     .font(.system(size: 11.5, weight: .semibold))
                     .monospacedDigit()
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(.secondary)
                     .padding(.top, -2)
             }
             Text(label)
@@ -493,9 +493,12 @@ struct CompactEventRow<Control: View>: View {
                     FlyerThumbnail(url: event.imageURL, width: 38, cornerRadius: 10)
 
                     VStack(alignment: .leading, spacing: 3) {
+                        // Two lines, as My Events gives it: a tour's nights
+                        // differ only in how their titles end.
                         Text(event.title)
                             .scalingFont(size: 14, weight: .semibold)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                         Text(verbatim: "\(event.shown(on: timeDisplay).dayLine) · \(event.venue)")
                             .scalingFont(size: 11.5)
                             .foregroundStyle(.secondary)
@@ -553,7 +556,7 @@ struct PerformerRow: View {
                     Text("^[\(fans) fan](inflect: true)")
                         .scalingFont(size: 11.5, weight: .medium)
                         .monospacedDigit()
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(.secondary)
                 }
                 RowChevron()
             }

@@ -67,7 +67,7 @@ struct TicketsView: View {
                 .bareRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
                 if half == .inProgress, !list.inProgress.isEmpty {
                     chips(list)
-                        .bareRow(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
+                        .bareRow(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                 }
             }
             .listSectionSpacing(0)
@@ -433,10 +433,15 @@ struct TicketRoundCard: View {
                     HStack(spacing: 11) {
                         FlyerThumbnail(url: round.event.imageURL, width: 34, cornerRadius: 8)
                         VStack(alignment: .leading, spacing: 3) {
+                            // Two lines, as My Events gives it, here and on
+                            // the rows below: a tour's nights are rounds of
+                            // their own, and differ only in how their titles
+                            // end.
                             Text(round.event.title)
                                 .scalingFont(size: 14.5, weight: .semibold)
                                 .foregroundStyle(Color.primary)
-                                .lineLimit(1)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
                             // A pass names its shows rather than the one day.
                             if round.entry.isPass {
                                 Text("\(PassShows.caption(of: round.entry, from: round.event, in: store)) · \(round.event.venue)")
@@ -494,7 +499,9 @@ struct TicketRoundCard: View {
                         .frame(width: 7, height: 7)
                     TicketRoundText.line(line, of: round, on: clock)
                         .fontWeight(isNext ? .semibold : .medium)
-                        .foregroundStyle(isNext ? AnyShapeStyle(Color.primary) : AnyShapeStyle(.secondary))
+                        // The colour, not the style: `.secondary` under the
+                        // line's own is dimmed twice, fainter than its alert.
+                        .foregroundStyle(isNext ? Color.primary : Color.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     switch TicketRoundText.alert(of: line, in: round) {
                     case .at(let lead)?:
@@ -833,7 +840,8 @@ struct TicketDoneRow: View {
                     Text(round.event.title)
                         .scalingFont(size: 14, weight: .semibold)
                         .foregroundStyle(Color.primary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
                     if let detail = TicketRoundText.detail(of: round, adding: .total) {
                         detail
                             .scalingFont(size: 12)
@@ -891,7 +899,8 @@ struct TicketCardRow: View {
                             .lineLimit(1)
                         Text(round.event.title)
                             .scalingFont(size: 14, weight: .semibold)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                         TicketRoundText.dueLine(of: round, on: clock)
                             .scalingFont(size: 11.5, weight: .semibold)
                             .monospacedDigit()
@@ -1594,16 +1603,20 @@ enum TicketTodoText {
     }
 
     /// "Fri, Nov 13 · 23:59", or the day alone where no time was written,
-    /// on `clock`.
-    static func moment(_ stage: TicketStage, of todo: TicketTodo, on clock: TimeDisplay) -> String {
+    /// on `clock`; without its weekday where there is little room.
+    static func moment(_ stage: TicketStage, of todo: TicketTodo, on clock: TimeDisplay,
+                       weekday: Bool = true) -> String {
         guard let date = todo.date(of: stage) else { return "" }
         let event = todo.event
+        func day(in zone: TimeZone) -> String {
+            let style = Date.FormatStyle.gregorian(in: zone).month(.abbreviated).day()
+            return date.formatted(weekday ? style.weekday(.abbreviated) : style)
+        }
         guard let shown = Self.time(stage, of: todo, on: clock) else {
             // A day alone is the hall's day whatever the clock.
-            return date.formatted(.gregorian(in: event.timeZone).weekday(.abbreviated).month(.abbreviated).day())
+            return day(in: event.timeZone)
         }
-        let zone = clock == .local ? TimeZone.current : event.timeZone
-        return "\(date.formatted(.gregorian(in: zone).weekday(.abbreviated).month(.abbreviated).day())) · \(shown)"
+        return "\(day(in: clock == .local ? TimeZone.current : event.timeZone)) · \(shown)"
     }
 
     /// The time `stage` falls at, on `clock` — nil where only its day was
@@ -1616,8 +1629,9 @@ enum TicketTodoText {
     }
 
     /// "Pay by Fri, Nov 13 · 23:59", on `clock`.
-    static func when(_ stage: TicketStage, of todo: TicketTodo, on clock: TimeDisplay) -> Text {
-        let moment = Self.moment(stage, of: todo, on: clock)
+    static func when(_ stage: TicketStage, of todo: TicketTodo, on clock: TimeDisplay,
+                     weekday: Bool = true) -> Text {
+        let moment = Self.moment(stage, of: todo, on: clock, weekday: weekday)
         return switch stage {
         case .payment: Text("Pay by \(moment)")
         case .pickup: Text("Pickup opens \(moment)")

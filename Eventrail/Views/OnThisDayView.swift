@@ -198,14 +198,15 @@ struct OnThisDayView: View {
         return LotteryText.result(won.outcome, firstCome: !won.isLottery)
     }
 
-    /// What it cost, the round it came from and how many times that round was
-    /// applied for — whatever of it was written down.
+    /// What it cost, the round it came from and, where it was more than once,
+    /// how many times that round was applied for — whatever of it was written
+    /// down.
     private func ticketDetail(_ tracking: Tracking) -> Text {
         var parts: [Text] = []
         if let price = tracking.ticketPrice { parts.append(Text(verbatim: price.formatted)) }
         if let won = tracking.wonLottery {
             if !won.round.isEmpty { parts.append(LotteryText.round(of: won)) }
-            if won.isLottery, won.applications > 0 {
+            if won.isLottery, won.applications > 1 {
                 parts.append(Text("^[\(won.applications) entry](inflect: true)"))
             }
         }
@@ -309,13 +310,18 @@ struct OnThisDayCard: View {
                 memory.whenText
                     .scalingFont(size: 11.5, weight: .bold)
                     .foregroundStyle(Color.trackAttended)
+                    .lineLimit(1)
+                // Two lines, as My Events gives it: a tour's nights differ
+                // only in how their titles end.
                 Text(memory.event.title)
                     .scalingFont(size: 14, weight: .semibold)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                 Text(memory.event.venue)
                     .scalingFont(size: 11.5)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
-            .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             RowChevron()
         }

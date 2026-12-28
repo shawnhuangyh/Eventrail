@@ -142,10 +142,11 @@ struct TicketDetailsView: View {
 
     // MARK: - Sections
 
-    /// Where the reader sat, as the ticket printed it, with the class of seat
-    /// it is beside it — read from the rounds won rather than asked
-    /// here (``Tracking/ticketClass``), the highest where several were won,
-    /// which a line under the field says only then.
+    /// Where the reader sat, as the ticket printed it, and under it the class
+    /// of seat it is — read from the rounds won rather than asked here
+    /// (``Tracking/ticketClass``), the highest where several were won, which a
+    /// line of its own says only then. Under the field rather than in it: a
+    /// long class left the seat too little room for its number.
     private var seatSection: some View {
         let record = settled
         return TicketForm.section("Seat") {
@@ -157,16 +158,17 @@ struct TicketDetailsView: View {
                 // correction.
                 TextField("Seat", text: $draft.seat, prompt: Text("Seat"))
                     .autocorrectionDisabled()
-                if !record.seatClass.isEmpty {
-                    HStack(spacing: 7) {
-                        TicketForm.seatClassBadge(record.seatClass)
-                        LotteryText.seatClass(record.seatClass)
-                            .scalingFont(size: 14.5, weight: .medium)
-                            .foregroundStyle(.secondary)
-                    }
-                    .fixedSize()
-                    .accessibilityElement(children: .combine)
+            }
+
+            if !record.seatClass.isEmpty {
+                HStack(spacing: 7) {
+                    TicketForm.seatClassBadge(record.seatClass)
+                    LotteryText.seatClass(record.seatClass)
+                        .scalingFont(size: 14.5, weight: .medium)
+                        .foregroundStyle(.secondary)
                 }
+                .padding(.horizontal, 4)
+                .accessibilityElement(children: .combine)
             }
 
             if record.roundsWon > 1, let best = record.classOfWins {

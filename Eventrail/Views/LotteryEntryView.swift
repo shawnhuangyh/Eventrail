@@ -670,9 +670,10 @@ struct LotteryEntryView: View {
                 .frame(width: 20)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
+                // Whole enough to tell one night from the next by.
                 Text(verbatim: name)
                     .scalingFont(size: 16, weight: .medium)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 Text(verbatim: "\(show.shown(on: timeDisplay).dayLine) · \(show.venue)")
                     .scalingFont(size: 12.5)
                     .monospacedDigit()
