@@ -12,7 +12,7 @@ struct TicketStubTests {
 
     @Test func printsTheDayInTheHallsFigures() {
         let face = TicketStubFace(event: event, tracking: Tracking(seat: "A5ブロック 12番"), on: .venue, at: after)
-        #expect(face.monthDay == "06.14")
+        #expect(face.monthDay == "06/14")
         #expect(face.weekday == "SAT")
         #expect(face.year == "2025")
         #expect(face.hasTimes)
@@ -23,7 +23,7 @@ struct TicketStubTests {
         // clock prints the hall's day whatever the reader's.
         let late = Fixtures.event(date: Fixtures.date(2025, 6, 14), startsAt: Fixtures.date(2025, 6, 14, 1))
         let face = TicketStubFace(event: late, tracking: Tracking(seat: "1"), on: .venue, at: after)
-        #expect(face.monthDay == "06.14")
+        #expect(face.monthDay == "06/14")
     }
 
     @Test func usedOnceTheDayIsOverWithATicket() {

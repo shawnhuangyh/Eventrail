@@ -11,7 +11,7 @@ import SwiftUI
 /// START; the seat class is printed as the ticket prints it (一般席), not in
 /// the reader's language.
 nonisolated struct TicketStubFace: Hashable, Sendable {
-    /// "06.14", "SAT" and "2025": the day, on the clock the times are on.
+    /// "06/14", "SAT" and "2025": the day, on the clock the times are on.
     let monthDay: String
     let weekday: String
     let year: String
@@ -49,7 +49,7 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
         calendar.locale = Locale(identifier: "en_US_POSIX")
         let day = calendar.dateComponents([.year, .month, .day, .weekday], from: shown.date)
         let year = day.year ?? 0, month = day.month ?? 0, date = day.day ?? 0
-        monthDay = String(format: "%02d.%02d", month, date)
+        monthDay = String(format: "%02d/%02d", month, date)
         weekday = day.weekday.map { calendar.shortWeekdaySymbols[$0 - 1].uppercased() } ?? ""
         self.year = String(year)
 
@@ -280,9 +280,9 @@ nonisolated struct TicketPalette: Hashable, Sendable {
 // MARK: - The ticket
 
 /// The ticket itself, 312 points wide: the flyer where it is asked for, the
-/// event in the largest type on it and its hall, then the day, the times and
-/// the price in a table — and, past a row of punched holes, the seat, on a
-/// block of the ticket's colour.
+/// event in its heaviest type and its hall, then the day, the times and the
+/// price in a table — and, past a row of punched holes, the seat, on a block of
+/// the ticket's colour.
 ///
 /// What is saved and shared, and what the composer previews. A masked seat is
 /// not drawn under its mask: the mask stands in its place, so the picture
@@ -297,6 +297,7 @@ struct TicketStub: View {
     static let width: CGFloat = 312
     private static let margin: CGFloat = 22
     private static let seatSize: CGFloat = 25
+    private static let daySize: CGFloat = 46
 
     var body: some View {
         VStack(spacing: 0) {
@@ -418,17 +419,27 @@ struct TicketStub: View {
             .clipped()
     }
 
-    /// The day on a line of the table to itself, and the stamp in the room
-    /// beside it.
+    /// The day as e+ prints it: the year small over the month and the day in
+    /// figures, the weekday small after them — and the stamp in the room beside.
     private var day: some View {
-        cell("DATE") {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
-                Text(verbatim: "\(face.year).\(face.monthDay)")
-                    .font(Self.label(28, .heavy))
+        ruled {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: face.year)
+                    .font(Self.label(15))
                     .monospacedDigit()
-                Text(verbatim: face.weekday)
-                    .font(Self.label(17))
-                    .foregroundStyle(palette.muted)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    // Large, but lighter than the title, which leads.
+                    Text(verbatim: face.monthDay)
+                        .font(Self.label(Self.daySize, .semibold))
+                        .monospacedDigit()
+                    Text(verbatim: "(\(face.weekday))")
+                        .font(Self.label(16))
+                        .foregroundStyle(palette.muted)
+                }
+                // A line is taller than its figures; less is taken from under
+                // them, where the stroke between them reaches.
+                .padding(.top, -Self.daySize * 0.16)
+                .padding(.bottom, -Self.daySize * 0.08)
             }
             .lineLimit(1)
             .fixedSize()
@@ -443,22 +454,28 @@ struct TicketStub: View {
         }
     }
 
-    /// One cell of the table: a rule, what it is, and what it says.
+    /// One cell of the table under its rule: what it is, and what it says.
     private func cell(_ label: String, @ViewBuilder value: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(verbatim: label)
-                .font(Self.label(11.5))
-                .tracking(0.8)
-                .foregroundStyle(palette.muted)
-            value()
+        ruled {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: label)
+                    .font(Self.label(11.5))
+                    .tracking(0.8)
+                    .foregroundStyle(palette.muted)
+                value()
+            }
         }
-        .padding(.top, 9)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(palette.rule)
-                .frame(height: 1.5)
-        }
+    }
+
+    private func ruled(@ViewBuilder _ content: () -> some View) -> some View {
+        content()
+            .padding(.top, 9)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(alignment: .top) {
+                Rectangle()
+                    .fill(palette.rule)
+                    .frame(height: 1.5)
+            }
     }
 
     private struct Fact: Identifiable {
