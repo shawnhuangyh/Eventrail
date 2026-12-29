@@ -3,14 +3,12 @@ import SwiftUI
 /// The weather forecast for the event's day at its hall, under its hours on
 /// its sheet: the day as a whole, then the doors, the start and the end.
 ///
-/// An event still too far off to be forecast keeps the card, which says from
-/// when to look; so does one whose forecast could not be had. ``EventWeather``
-/// does the asking, from the sheet.
+/// An event still too far off to be forecast has no card; one whose forecast
+/// could not be had keeps it, and says so. ``EventWeather`` does the asking,
+/// from the sheet.
 struct EventWeatherCard: View {
     enum Outlook {
         case forecast(DayForecast)
-        /// Too far off — see ``DayForecast/opens(for:)``.
-        case notYet
         case unavailable
     }
 
@@ -29,10 +27,6 @@ struct EventWeatherCard: View {
                     // Days that are not the hall's, and no times published.
                     unavailable
                 }
-            case .notYet:
-                let days = DayForecast.daysUntilOpen(for: event)
-                let opens = monthAndDay(DayForecast.opens(for: event))
-                notice("No Forecast Yet", Text("Check back in ^[\(days) day](inflect: true) (\(opens))."))
             case .unavailable:
                 unavailable
             }

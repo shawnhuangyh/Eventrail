@@ -144,11 +144,10 @@ struct NextMoment {
         }
     }
 
-    /// "17:00 / 18:00" — the doors and the start, as far as they are known.
-    var timesLine: String {
-        [event.doors, event.starts].compactMap(\.self)
-            .map { WidgetText.time($0, in: event.timeZone) }
-            .joined(separator: " / ")
+    /// "Doors 17:00" and "Start 18:00", as far as they are known.
+    var stops: [Text] {
+        [event.doors.map { Text("Doors \(WidgetText.time($0, in: event.timeZone))") },
+         event.starts.map { Text("Start \(WidgetText.time($0, in: event.timeZone))") }].compactMap(\.self)
     }
 
     /// The first time the reader has to be anywhere: the doors, or the start.
@@ -294,15 +293,8 @@ struct NextEventFace: View {
 
     /// "Doors 17:00 · Start 18:00".
     private func stopsLine(_ moment: NextMoment) -> Text {
-        let zone = moment.event.timeZone
-        let doors = moment.event.doors.map { Text("Doors \(WidgetText.time($0, in: zone))") }
-        let start = moment.event.starts.map { Text("Start \(WidgetText.time($0, in: zone))") }
-        switch (doors, start) {
-        case let (doors?, start?): return Text("\(doors) · \(start)")
-        case let (doors?, nil): return doors
-        case let (nil, start?): return start
-        case (nil, nil): return Text(verbatim: "")
-        }
+        guard let first = moment.stops.first else { return Text(verbatim: "") }
+        return moment.stops.dropFirst().reduce(first) { Text("\($0) · \($1)") }
     }
 
     // MARK: Medium
@@ -342,12 +334,16 @@ struct NextEventFace: View {
                 HStack(spacing: 6) {
                     if !moment.event.seat.isEmpty { SeatCapsule(seat: moment.event.seat) }
                     Spacer(minLength: 0)
-                    Text(verbatim: moment.timesLine)
-                        .font(.system(size: 11, weight: .semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .fixedSize()
+                    // One over the other: named on one line, they left a
+                    // long seat no room.
+                    VStack(alignment: .trailing, spacing: 1) {
+                        ForEach(Array(moment.stops.enumerated()), id: \.offset) { $0.element }
+                    }
+                    .font(.system(size: 10, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
                 }
             }
         }

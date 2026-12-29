@@ -93,11 +93,12 @@ final class EventActivities {
     }
 
     /// Whether the sheet offers one for `event`: kept, held a ticket for, with
-    /// a start published, and not yet over.
+    /// a start published, not yet over — and from the day it can be started:
+    /// before that the button had nothing to do but say so.
     func canOffer(_ event: Event, tracking: Tracking, inLibrary: Bool, at now: Date = .now) -> Bool {
         guard isEnabled, inLibrary, tracking.hasTicket, event.isUpcoming,
               let state = Self.state(for: event, seat: tracking.seat, at: now) else { return false }
-        return now < state.runsTo
+        return now < state.runsTo && Self.refusal(for: event, at: now) != .beforeItsDay
     }
 
     /// Whether an activity already on goes on: what it took to offer one that

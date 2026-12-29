@@ -235,16 +235,31 @@ struct EventPlanCard: View {
     private func setListPart(_ tracking: Tracking) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: "Set List") {
-                addCodeControl(for: .setLists) {
-                    addCodeLabel(for: .setLists)
-                } others: {
-                    Button("Add Apple Music Playlist", systemImage: "music.note.list") {
-                        typedPlaylist = ""
-                        isAddingPlaylist = true
-                    }
+                // With none kept, the row under it is the one way to add one.
+                if !tracking.setLists.isEmpty {
+                    addSetListControl { addCodeLabel(for: .setLists) }
                 }
             }
-            setListRows(tracking.setLists)
+            if tracking.setLists.isEmpty {
+                addSetListControl {
+                    addSetListLabel("Add Set List", isReading: isReading && codeList == .setLists)
+                }
+                // The control's own label is read in place of the row's words.
+                .accessibilityHint(Text("Only Apple Music playlists are counted in Songs Heard."))
+            } else {
+                setListRows(tracking.setLists)
+            }
+        }
+    }
+
+    /// Adds a set list any of the ways there are: the code the promoter puts
+    /// up, or an Apple Music playlist of it.
+    private func addSetListControl(@ViewBuilder label: () -> some View) -> some View {
+        addCodeControl(for: .setLists, label: label) {
+            Button("Add Apple Music Playlist", systemImage: "music.note.list") {
+                typedPlaylist = ""
+                isAddingPlaylist = true
+            }
         }
     }
 
@@ -592,38 +607,53 @@ struct EventPlanCard: View {
         }
     }
 
-    /// Where the event keeps no playlist: adding one, and why it is wanted.
+    /// Where the event keeps other set lists but no playlist: adding one, and
+    /// why it is wanted.
     private var addPlaylistRow: some View {
         Button {
             typedPlaylist = ""
             isAddingPlaylist = true
         } label: {
-            HStack(spacing: 10) {
-                Image(systemName: "plus")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.brandTint)
-                    .frame(width: 40, height: 40)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-                            .foregroundStyle(Color.brandTint.opacity(0.5))
-                    }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Add Apple Music Playlist")
-                        .scalingFont(size: 14.5, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                    Text("Only Apple Music playlists are counted in Songs Heard.")
-                        .scalingFont(size: 12)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(.vertical, 8)
-            .contentShape(.rect)
+            addSetListLabel("Add Apple Music Playlist")
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The row that adds a set list, or a playlist: a cover still to come, and
+    /// what a playlist is good for.
+    private func addSetListLabel(_ title: LocalizedStringKey, isReading: Bool = false) -> some View {
+        HStack(spacing: 10) {
+            Group {
+                if isReading {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: "plus")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(Color.brandTint)
+                }
+            }
+            .frame(width: 40, height: 40)
+            .overlay {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+                    .foregroundStyle(Color.brandTint.opacity(0.5))
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .scalingFont(size: 14.5, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                Text("Only Apple Music playlists are counted in Songs Heard.")
+                    .scalingFont(size: 12)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 8)
+        .contentShape(.rect)
     }
 
     private var arrangeButton: some View {

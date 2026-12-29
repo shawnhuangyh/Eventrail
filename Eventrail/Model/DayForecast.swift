@@ -90,13 +90,6 @@ nonisolated struct DayForecast: Equatable, Sendable {
         Calendar.gregorian(in: event.timeZone).date(byAdding: .day, value: 1 - reach, to: event.date) ?? event.date
     }
 
-    /// How many days until then, counted on the hall's clock: 1 the day before,
-    /// and 0 or less once it has come.
-    static func daysUntilOpen(for event: Event, at now: Date = .now) -> Int {
-        let calendar = Calendar.gregorian(in: event.timeZone)
-        return CalendarDay(opens(for: event), in: calendar).daysAway(from: now, in: calendar)
-    }
-
     /// Whether an event is near enough to be forecast, and not over.
     static func reaches(_ event: Event, at now: Date = .now) -> Bool {
         event.isUpcoming(at: now) && opens(for: event) <= now

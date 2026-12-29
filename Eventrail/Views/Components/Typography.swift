@@ -2,8 +2,7 @@ import SwiftUI
 
 // **Words are never fainter than `.secondary`.** `.tertiary` is about a third
 // of the text colour, too little to read a line of small type by, and is for
-// what is not read: chevrons, symbols, a field's placeholder, the unit after a
-// large figure. Nor is `.secondary` set inside something already
+// what is not read: chevrons, symbols, a field's placeholder. Nor is `.secondary` set inside something already
 // `.secondary`, which dims it twice: inside, name the colour
 // (`Color.secondary`) or say nothing.
 //

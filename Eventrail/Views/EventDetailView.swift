@@ -241,8 +241,8 @@ struct EventDetailView: View {
         if venueKey == asked { venueAttempts += 1 }
     }
 
-    /// The event on its hall's clock, where its weather is or will be something
-    /// to show: the reader keeps it, it is not over, and its hall is placed
+    /// The event on its hall's clock, where its weather is something to ask
+    /// for: the reader keeps it, it is not over, and its hall is placed
     /// and the hall's clock known — on a clock only assumed, the hours would
     /// be another time's.
     private var forecastEvent: Event? {
@@ -259,9 +259,10 @@ struct EventDetailView: View {
         return EventWeather.Question(forecastEvent, at: place.item.location.coordinate)
     }
 
-    /// What the weather card says. Nil while the first answer is on its way.
+    /// What the weather card says. Nil, and no card, until the event is near
+    /// enough to be forecast and while the first answer is on its way.
     private var weatherOutlook: EventWeatherCard.Outlook? {
-        guard let weatherQuestion else { return .notYet }
+        guard let weatherQuestion else { return nil }
         if let forecast = EventWeather.shared.forecast(for: weatherQuestion) { return .forecast(forecast) }
         return EventWeather.shared.hasFailed(weatherQuestion) ? .unavailable : nil
     }
@@ -270,6 +271,15 @@ struct EventDetailView: View {
     private struct WeatherAsk: Equatable {
         let question: EventWeather.Question?
         let isActive: Bool
+    }
+
+    /// Stands the pill that puts back what was just deleted, one pill at a
+    /// time.
+    private func offerBack(_ gone: RemovalUndo) {
+        withAnimation(.snappy) {
+            undo = nil
+            removal = gone
+        }
     }
 
     /// Opens Maps on the hall this event is at — see ``VenueDirections``.
@@ -412,8 +422,10 @@ struct EventDetailView: View {
         .eventSheet($openedSameDay, onDismiss: releaseHold)
         .sheet(item: $editingReminder, onDismiss: releaseHold) { reminder in
             EventReminderView(event: event, reminder: reminder,
-                              isNew: !tracking.reminders.contains { $0.id == reminder.id })
-                .macSheetSize(.form)
+                              isNew: !tracking.reminders.contains { $0.id == reminder.id }) {
+                offerBack($0)
+            }
+            .macSheetSize(.form)
         }
         .sheet(item: $setListSheet, onDismiss: releaseHold) { opened in
             Group {
@@ -561,11 +573,8 @@ struct EventDetailView: View {
                           isPicking: $isPickingCode, isScanning: $isScanningCode,
                           setListSheet: $setListSheet, releaseHold: releaseHold) {
                 recordSheet = .note
-            } removed: { gone in
-                withAnimation(.snappy) {
-                    undo = nil
-                    removal = gone
-                }
+            } removed: {
+                offerBack($0)
             }
         }
         Apart { summaryCard }
@@ -1473,7 +1482,9 @@ struct EventDetailView: View {
     /// — and, whatever has changed since, for one already asked for, so it
     /// can always be turned off from here.
     private var offersLiveActivity: Bool {
-        liveActivity != nil
+        // Its day come at midnight, on a page left open.
+        _ = today
+        return liveActivity != nil
             || EventActivities.shared.canOffer(event, tracking: tracking, inLibrary: store.isInLibrary(event))
     }
 
@@ -1499,9 +1510,8 @@ struct EventDetailView: View {
 
     /// Turns the event's Live Activity on, at once, or off. Too early for it to
     /// last until the event is over, it says from when it can be instead, in
-    /// passing — the notice pill and its error haptic, no alert to answer: the
-    /// button is there all along, so the reader learns the feature exists and
-    /// when to come back for it. See ``EventActivities/refusal(for:at:in:)``.
+    /// passing — the notice pill and its error haptic, no alert to answer. See
+    /// ``EventActivities/refusal(for:at:in:)``.
     private func toggleLiveActivity() {
         let activities = EventActivities.shared
         let event = event

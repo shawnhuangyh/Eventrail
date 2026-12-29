@@ -252,7 +252,7 @@ private struct PrefectureChip: View {
             }
             .font(.system(size: 13.5, weight: .semibold))
             .foregroundStyle(isOn ? AnyShapeStyle(Color.white)
-                             : count == 0 ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                             : count == 0 ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous)

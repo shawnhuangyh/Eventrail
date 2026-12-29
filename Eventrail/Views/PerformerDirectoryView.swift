@@ -88,10 +88,21 @@ struct PerformerDirectoryView: View {
 }
 
 /// Every performer whose reading starts with one kana, in the order of their
-/// readings — the whole of it on one page, as the site prints it.
+/// readings — the whole of it on one page, as the site prints it, and searched
+/// by name or reading as a prefecture's halls are.
 struct PerformerInitialView: View {
     let initial: KanaInitial
     @State private var page: DirectoryPage
+    @State private var filed: Filed?
+    @State private var query = ""
+
+    /// Each performer's name and reading, folded as a search folds them, in
+    /// the page's order — once for each read of the page: a kana holds
+    /// thousands, and each keystroke searches them all.
+    private struct Filed {
+        let readAt: Date
+        let searched: [String]
+    }
 
     init(initial: KanaInitial) {
         self.initial = initial
@@ -103,15 +114,35 @@ struct PerformerInitialView: View {
         { CachedDirectory(performers: try await EventernoteClient.shared.performers(underInitial: kana)) }
     }
 
+    @concurrent private nonisolated static func file(_ performers: [PerformerProfile]) async -> [String] {
+        // A line apart, so no word is found straddling the two.
+        performers.map { LibrarySearch.folded($0.name + "\n" + ($0.reading ?? "")) }
+    }
+
+    /// Those of the page `search` finds — all of them until they are filed.
+    private func found(in content: CachedDirectory, by search: LibrarySearch) -> [PerformerProfile] {
+        guard !search.isEmpty, let filed, filed.readAt == content.readAt else { return content.performers }
+        return zip(content.performers, filed.searched).filter { search.matches(folded: $0.1) }.map(\.0)
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 9) {
                 DirectoryContent(page: page) { content in
-                    SectionLabel(label: "^[\(content.performers.count) performer](inflect: true)")
-                    ForEach(content.performers) { PerformerRow(performer: $0) }
-                    Footnote(updated: content.readAt)
-                        .padding(.horizontal, 10)
-                        .padding(.top, 6)
+                    let search = LibrarySearch(query)
+                    let performers = found(in: content, by: search)
+                    if performers.isEmpty, !search.isEmpty {
+                        ContentUnavailableView.search(text: query.trimmingCharacters(in: .whitespacesAndNewlines))
+                            .padding(.top, 40)
+                    } else {
+                        SectionLabel(label: "^[\(performers.count) performer](inflect: true)")
+                    }
+                    ForEach(performers) { PerformerRow(performer: $0) }
+                    if search.isEmpty {
+                        Footnote(updated: content.readAt)
+                            .padding(.horizontal, 10)
+                            .padding(.top, 6)
+                    }
                 }
             }
             .padding(.horizontal, 16)
@@ -120,7 +151,18 @@ struct PerformerInitialView: View {
         .washBackground()
         .navigationTitle(Text(verbatim: "「\(initial.kana)」"))
         .navigationBarTitleDisplayMode(.inline)
+        // Under the title, as over a prefecture's halls: the field at the foot
+        // is the Search tab's own, which asks Eventernote.
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: Text("Performer name"))
         .directoryScreen(page, at: EventernoteClient.performersURL(underInitial: initial.kana))
+        .task(id: page.content?.readAt) {
+            guard let content = page.content, filed?.readAt != content.readAt else { return }
+            let searched = await Self.file(content.performers)
+            // Kept only for the read still on screen.
+            guard page.content?.readAt == content.readAt else { return }
+            filed = Filed(readAt: content.readAt, searched: searched)
+        }
     }
 }
 

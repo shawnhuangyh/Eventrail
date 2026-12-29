@@ -35,8 +35,7 @@ nonisolated enum PassportCard: Hashable, Identifiable {
         }
     }
 
-    /// Whether this is a year's picture: several screens long, and so scrolled
-    /// through before it is sent rather than shrunk until it fits.
+    /// Whether this is a year's picture, made up of several cards.
     var isReview: Bool {
         if case .review = self { true } else { false }
     }
@@ -197,6 +196,21 @@ enum PassportCardImage {
             .environment(\.legibilityWeight, .regular)
     }
 
+    /// How a picture of `size` is shown in `room` before it is sent: whole,
+    /// where that leaves it large enough to read, and otherwise as wide as the
+    /// room and scrolled through — a year's, several screens long, always.
+    /// Never up past its own size.
+    static func preview(of size: CGSize, in room: CGSize) -> (fit: CGFloat, isScrolled: Bool) {
+        let across = min(1, room.width / size.width)
+        let whole = min(across, room.height / size.height)
+        let isScrolled = whole < across * leastShrunk
+        return (max(0.1, isScrolled ? across : whole), isScrolled)
+    }
+
+    /// How far a picture is shrunk to show the whole of it, of its size at the
+    /// room's width, before it is scrolled through instead.
+    private static let leastShrunk: CGFloat = 0.7
+
     private static func footer(_ scope: PassportScope) -> some View {
         HStack(spacing: 8) {
             AppIconBadge(width: 22)
@@ -336,21 +350,21 @@ struct PassportShareSheet<Card: View>: View {
         .frame(height: 64)
     }
 
-    /// The picture as it will be saved, scaled down to fit the sheet — never
-    /// up past its own size, and a long one to its width alone.
+    /// The picture as it will be saved, scaled down to fit the sheet — a long
+    /// one to its width alone (``PassportCardImage/preview(of:in:)``).
     private var preview: some View {
         GeometryReader { proxy in
             if let image = drawn?.image {
                 let room = CGSize(width: proxy.size.width - 48, height: proxy.size.height - 24)
-                let across = min(1, room.width / image.size.width)
-                if card.isReview {
+                let shown = PassportCardImage.preview(of: image.size, in: room)
+                if shown.isScrolled {
                     ScrollView {
-                        picture(image, fit: max(0.1, across))
+                        picture(image, fit: shown.fit)
                             .padding(.vertical, 12)
                             .frame(width: proxy.size.width)
                     }
                 } else {
-                    picture(image, fit: max(0.1, min(across, room.height / image.size.height)))
+                    picture(image, fit: shown.fit)
                         .frame(width: proxy.size.width, height: proxy.size.height)
                 }
             } else {

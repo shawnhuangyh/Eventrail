@@ -18,13 +18,16 @@ struct EventReminderView: View {
     /// puts it.
     private let isNew: Bool
     private let opened: EventReminder
+    /// Handed the way to put the time back, once it is deleted here.
+    private let removed: (RemovalUndo) -> Void
 
     @State private var draft: EventReminder
     @State private var isConfirmingDiscard = false
 
-    init(event: Event, reminder: EventReminder, isNew: Bool) {
+    init(event: Event, reminder: EventReminder, isNew: Bool, removed: @escaping (RemovalUndo) -> Void) {
         self.event = event
         self.isNew = isNew
+        self.removed = removed
         opened = reminder
         _draft = State(initialValue: reminder)
     }
@@ -109,11 +112,17 @@ struct EventReminderView: View {
         }
     }
 
-    /// Not asked about first, as a swipe to delete is not. Takes the time off
-    /// the card, with any an older build wrote for the same kind.
+    /// Not asked about first, as a swipe to delete is not: the card's sheet
+    /// offers it back. Takes the time off the card, with any an older build
+    /// wrote for the same kind.
     private var deleteButton: some View {
         Button(role: .destructive) {
-            if let kind = opened.goodsKind { store.removeGoodsReminder(kind, from: event) }
+            if let kind = opened.goodsKind {
+                let store = store, event = event
+                let gone = store.tracking(for: event).reminders.filter { $0.goodsKind == kind }
+                store.removeGoodsReminder(kind, from: event)
+                removed(RemovalUndo("Time deleted") { store.putBack(gone, on: event) })
+            }
             dismiss()
         } label: {
             Label("Delete Time", systemImage: "trash")

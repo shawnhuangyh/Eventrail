@@ -191,7 +191,7 @@ private struct PassportSongRank: View {
         Text(rank.formatted())
             .font(.system(size: 14, weight: .bold))
             .monospacedDigit()
-            .foregroundStyle(rank <= 3 ? AnyShapeStyle(Color.heard) : AnyShapeStyle(.tertiary))
+            .foregroundStyle(rank <= 3 ? AnyShapeStyle(Color.heard) : AnyShapeStyle(.secondary))
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .frame(width: width)

@@ -81,6 +81,9 @@ struct CountdownPage: View {
                     Text(verbatim: moment.dayLine)
                         .font(.system(size: 14 * s, weight: .medium))
                         .foregroundStyle(.white.opacity(0.75))
+                        // As the ring closes in again towards its ends, which
+                        // a long date ran into.
+                        .frame(maxWidth: 84 * s)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -176,13 +179,21 @@ struct SeatPage: View {
                 VStack(alignment: .leading, spacing: 4 * s) {
                     Text("Seat")
                         .font(.system(size: 14 * s, weight: .medium))
-                    Text(verbatim: moment.event.seat.isEmpty ? "--" : moment.event.seat)
-                        .font(.system(size: 18 * s, weight: .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 9 * s)
-                        .frame(minWidth: 38 * s, minHeight: 34 * s)
-                        .background(highlight, in: .rect(cornerRadius: 9 * s))
+                    // Picked out only once there is one to be read off.
+                    if moment.event.seat.isEmpty {
+                        Text(verbatim: "--")
+                            .font(.system(size: 18 * s, weight: .bold))
+                            .foregroundStyle(.white.opacity(0.55))
+                            .frame(minHeight: 34 * s)
+                    } else {
+                        Text(verbatim: moment.event.seat)
+                            .font(.system(size: 18 * s, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundStyle(.black)
+                            .padding(.horizontal, 9 * s)
+                            .frame(minWidth: 38 * s, minHeight: 34 * s)
+                            .background(highlight, in: .rect(cornerRadius: 9 * s))
+                    }
                 }
             }
             .lineLimit(1)

@@ -204,9 +204,9 @@ struct SerialCodesView: View {
     private func pageRow(_ entry: LotteryEntry) -> some View {
         if let link = entry.link {
             Link(destination: link) {
-                pageLabel(symbol: "arrow.up.right.square", detail: pageDetail(link, of: entry)) {
-                    Image(systemName: "chevron.right")
-                        .scalingFont(size: 11, weight: .bold)
+                pageLabel(detail: pageDetail(link, of: entry)) {
+                    Image(systemName: "arrow.up.right")
+                        .scalingFont(size: 11, weight: .semibold)
                         .foregroundStyle(.tertiary)
                 }
             }
@@ -214,7 +214,7 @@ struct SerialCodesView: View {
             .accessibilityHint(Text("Opens in your browser"))
         } else {
             Button { isEditingRound = true } label: {
-                pageLabel(symbol: "link", detail: Text("Not set. Add it on the round’s page to open it from here.")) {
+                pageLabel(detail: Text("Not set. Add it on the round’s page to open it from here.")) {
                     RowChevron()
                 }
             }
@@ -222,10 +222,9 @@ struct SerialCodesView: View {
         }
     }
 
-    private func pageLabel<Trailing: View>(symbol: String, detail: Text,
-                                           @ViewBuilder trailing: () -> Trailing) -> some View {
+    private func pageLabel<Trailing: View>(detail: Text, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol)
+            Image(systemName: "link")
                 .font(.system(size: 17, weight: .medium))
                 .foregroundStyle(Color.brandTint)
                 .frame(width: 36, height: 36)

@@ -1554,7 +1554,7 @@ enum TicketTodoText {
         switch state {
         case .awaitingPayment: Text("Awaiting Payment")
         case .paid: Text("Paid")
-        case .awaitingPickup: Text("Not Issued")
+        case .awaitingPickup: Text("Awaiting Pickup")
         case .issued: Text("Issued")
         case .notPaid: Text("Not Paid")
         }

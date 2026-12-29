@@ -74,4 +74,21 @@ struct PassportCardImageTests {
         #expect(abs(across - across.rounded()) < 0.001)
         #expect(abs(down - down.rounded()) < 0.001)
     }
+
+    /// Shown whole before it is sent, unless that left too little to read of
+    /// it: then as wide as the room, and scrolled through.
+    @Test func aLongPictureIsScrolledThroughRatherThanShrunk() {
+        let room = CGSize(width: 320, height: 500)
+        let short = PassportCardImage.preview(of: CGSize(width: 400, height: 400), in: room)
+        #expect(!short.isScrolled)
+        #expect(short.fit == 0.8)
+        let taller = PassportCardImage.preview(of: CGSize(width: 400, height: 800), in: room)
+        #expect(!taller.isScrolled)
+        #expect(taller.fit == 0.625)
+        let long = PassportCardImage.preview(of: CGSize(width: 400, height: 1700), in: room)
+        #expect(long.isScrolled)
+        #expect(long.fit == 0.8)
+        // Never up past its own size.
+        #expect(PassportCardImage.preview(of: CGSize(width: 200, height: 200), in: room).fit == 1)
+    }
 }

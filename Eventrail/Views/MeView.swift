@@ -265,8 +265,10 @@ struct MeView: View {
 
     /// The account and the import it feeds are one card, because they are one
     /// intention: bring the library up to date from Eventernote. Refresh needs
-    /// an account to refresh from, so the row that names one sits directly
-    /// beneath it rather than on a screen of its own.
+    /// an account to refresh from, so with none linked the row that names one
+    /// sits directly beneath it rather than on a screen of its own. Linked, it
+    /// is changed or unlinked once in a long while, from a menu
+    /// (``accountMenu``).
     ///
     /// Eventrail reads Eventernote's public pages and nothing else. There is no
     /// login behind this card, and nothing is ever written back.
@@ -308,14 +310,17 @@ struct MeView: View {
             }
             .padding(16)
 
-            // Redrawn by the minute, as a page's footnote is: left open, the
-            // tab went on saying "10 seconds ago".
-            TimelineView(.everyMinute) { _ in
-                refreshDetail
-                    .scalingFont(size: 12)
-                    .foregroundStyle(store.refreshFailure == nil ? .secondary : Color.favorite)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 8) {
+                // Redrawn by the minute, as a page's footnote is: left open,
+                // the tab went on saying "10 seconds ago".
+                TimelineView(.everyMinute) { _ in
+                    refreshDetail
+                        .scalingFont(size: 12)
+                        .foregroundStyle(store.refreshFailure == nil ? .secondary : Color.favorite)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if handle != nil { accountMenu }
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 14)
@@ -330,25 +335,10 @@ struct MeView: View {
 
             if handle == nil {
                 accountRow("Link Eventernote Account") { isLinking = true }
-            } else {
+            } else if let missing = store.notOnAccount(library)?.count, missing > 0 {
                 // Only while there is something on it: an account in step
                 // with the library has nothing to send the reader to.
-                if let missing = store.notOnAccount(library)?.count, missing > 0 {
-                    notOnAccountRow(count: missing)
-                }
-                accountRow("Change Account") { isLinking = true }
-                // The sheet hangs off the row that opens it: iOS points a
-                // confirmation at whatever presented it, and one attached to the
-                // whole screen arrives pointing at nothing in particular.
-                accountRow("Unlink Account") { isConfirmingUnlink = true }
-                    .confirmationDialog("Unlink this Eventernote account?",
-                                        isPresented: $isConfirmingUnlink,
-                                        titleVisibility: .visible) {
-                        Button("Unlink", role: .destructive) { store.unlinkAccount() }
-                        Button("Keep it", role: .cancel) {}
-                    } message: {
-                        Text("The events already imported stay in your library.")
-                    }
+                notOnAccountRow(count: missing)
             }
         }
         // At its own height inside a taller panel: the Refresh button reaches
@@ -356,6 +346,38 @@ struct MeView: View {
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxHeight: cardHeight, alignment: .top)
         .panel(cornerRadius: 28)
+    }
+
+    /// What is done with the account linked, beside when it was last read.
+    private var accountMenu: some View {
+        Menu {
+            Button("Change Account", systemImage: "person.crop.circle") { isLinking = true }
+            Button("Unlink Account", systemImage: "person.crop.circle.badge.xmark", role: .destructive) {
+                isConfirmingUnlink = true
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .scalingFont(size: 14, weight: .semibold)
+                .foregroundStyle(.secondary)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .disabled(store.isRefreshing)
+        .accessibilityLabel(Text("More"))
+        // A finger's width to tap, in the room its dots need.
+        .padding(-14)
+        // The question hangs off the menu that asks it: iOS points a
+        // confirmation at whatever presented it, and one attached to the whole
+        // screen arrives pointing at nothing in particular.
+        .confirmationDialog("Unlink this Eventernote account?", isPresented: $isConfirmingUnlink,
+                            titleVisibility: .visible) {
+            Button("Unlink", role: .destructive) { store.unlinkAccount() }
+            Button("Keep it", role: .cancel) {}
+        } message: {
+            Text("The events already imported stay in your library.")
+        }
     }
 
     /// The account's own name when Eventernote has printed one, since that is
@@ -495,8 +517,8 @@ struct MeView: View {
     }
 
     /// The library's events the account did not list at its last read — see
-    /// ``NotOnAccountView``. Open while a refresh runs, unlike the rows that
-    /// change the account: it only lists.
+    /// ``NotOnAccountView``. Open while a refresh runs, unlike what changes
+    /// the account: it only lists.
     private func notOnAccountRow(count: Int) -> some View {
         NavigationLink(value: MeList.notOnAccount) {
             accountRowLabel(Text("Not on Your Account"), count: count)

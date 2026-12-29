@@ -216,18 +216,20 @@ struct OnThisDayView: View {
 
     /// One of the two readings under the event, set into the card rather than
     /// on a panel of its own. Not a button: the record is answered on the
-    /// event's sheet, which Open Event opens.
+    /// event's sheet, which Open Event opens. Grown with the reader's text
+    /// size like the lines over it, unlike the app's other tiles: it is
+    /// sentences to read, not a count to glance at.
     private func tile(symbol: String, tint: Color, value: Text, isWritten: Bool,
                       detail: Text) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 17))
+                .scalingFont(size: 17)
                 .foregroundStyle(tint)
             value
-                .font(.system(size: 14, weight: .bold))
+                .scalingFont(size: 14, weight: .bold)
                 .foregroundStyle(isWritten ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
             detail
-                .font(.system(size: 11.5))
+                .scalingFont(size: 11.5)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }

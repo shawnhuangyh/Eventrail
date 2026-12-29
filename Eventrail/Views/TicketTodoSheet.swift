@@ -22,6 +22,9 @@ struct TicketTodoSheet: View {
     let isOverEvent: Bool
 
     @State private var undo: TicketTodoUndo?
+    /// The step just deleted on its own page, for as long as it can be put
+    /// back. One pill at a time, with ``undo``.
+    @State private var removal: RemovalUndo?
     @State private var openEvent: Event?
     @State private var editing: StageEdit?
     @State private var isConfirmingGiveUp = false
@@ -56,6 +59,7 @@ struct TicketTodoSheet: View {
                     // Its steps were taken off the round meanwhile, or it
                     // is no longer won.
                     ContentUnavailableView("No Longer a To-Do", systemImage: "checklist")
+                        .undoPill($removal)
                 }
             }
             .navigationTitle(todo.map { Text(TicketTodoText.name(of: $0.kind)) } ?? Text(TicketsView.title))
@@ -82,7 +86,12 @@ struct TicketTodoSheet: View {
                     if step.isNew {
                         TicketDeadlineView(event: todo.event, entry: todo.entry, adding: step.stage)
                     } else {
-                        TicketDeadlineView(event: todo.event, entry: todo.entry, editing: step.stage)
+                        TicketDeadlineView(event: todo.event, entry: todo.entry, editing: step.stage) { gone in
+                            withAnimation(.snappy) {
+                                undo = nil
+                                removal = gone
+                            }
+                        }
                     }
                 }
                 .macSheetSize(.form)
@@ -200,10 +209,9 @@ struct TicketTodoSheet: View {
             .background(tint.opacity(0.12), in: .capsule)
 
             Group {
-                if todo.isDone, let finished = todo.finished {
-                    Text("\(TicketTodoText.name(of: state)) · \(finished.formatted(.gregorian(in: zone).month(.abbreviated).day().hour().minute()))")
-                } else if state == .paid, let paid = todo.payment?.done {
-                    Text("\(TicketTodoText.name(of: state)) · \(paid.formatted(.gregorian(in: zone).month(.abbreviated).day().hour().minute()))")
+                // When it was reached, alone: the pill over it says what was.
+                if let reached = todo.isDone ? todo.finished : state == .paid ? todo.payment?.done : nil {
+                    Text(verbatim: reached.formatted(.gregorian(in: zone).month(.abbreviated).day().hour().minute()))
                 } else {
                     TicketTodoText.countdown(of: todo, at: now)
                         .foregroundStyle(isUrgent ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
@@ -504,17 +512,20 @@ struct TicketTodoSheet: View {
 
     // MARK: - The foot
 
-    /// The pill that takes the last mark back, the button for the next one,
-    /// and under an unpaid ticket the way to say it never was paid.
+    /// The pill that takes the last mark back, or puts back the step just
+    /// deleted, the button for the next one, and under an unpaid ticket the
+    /// way to say it never was paid.
     private func foot(_ todo: TicketTodo) -> some View {
         VStack(spacing: 10) {
             if let undo {
                 TicketTodoUndoPill(undo: undo) { self.undo = nil }
+            } else if let removal {
+                RemovalUndoPill(removal: removal) { self.removal = nil }
             }
             if let action = TicketTodoText.action(of: todo) {
                 let isLeading = todo.state != .paid
                 Button {
-                    withAnimation(.snappy) { undo = store.advance(todo) ?? undo }
+                    withAnimation(.snappy) { marked(store.advance(todo)) }
                 } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "checkmark").fontWeight(.bold)
@@ -557,7 +568,7 @@ struct TicketTodoSheet: View {
                     .confirmationDialog("Mark this ticket as not paid?", isPresented: $isConfirmingGiveUp,
                                         titleVisibility: .visible) {
                         Button("Mark as Not Paid", role: .destructive) {
-                            withAnimation(.snappy) { undo = store.giveUp(todo) ?? undo }
+                            withAnimation(.snappy) { marked(store.giveUp(todo)) }
                         }
                         Button("Cancel", role: .cancel) {}
                     } message: {
@@ -576,6 +587,13 @@ struct TicketTodoSheet: View {
                 .ignoresSafeArea(edges: .bottom)
                 .allowsHitTesting(false)
         }
+    }
+
+    /// Stands the pill for a mark just made, where one was.
+    private func marked(_ mark: TicketTodoUndo?) {
+        guard let mark else { return }
+        removal = nil
+        undo = mark
     }
 
     private func menu(_ todo: TicketTodo) -> some View {

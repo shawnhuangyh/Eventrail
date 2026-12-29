@@ -1270,6 +1270,26 @@ final class EventStore {
         }
     }
 
+    /// Puts the goods sale's times just deleted back on `event`, unless
+    /// another of their kind has been written since.
+    func putBack(_ reminders: [EventReminder], on event: Event) {
+        restorePlan(of: event) { record in
+            let written = Set(record.reminders.compactMap(\.goodsKind))
+            let back = reminders.filter { gone in
+                !record.reminders.contains { $0.id == gone.id } && gone.goodsKind.map(written.contains) != true
+            }
+            record.reminders = EventReminder.inOrder(record.reminders + back)
+        }
+    }
+
+    /// Puts a deadline just deleted back as the `stage` of the round it was
+    /// written for, unless another has been written since.
+    func putBack(_ moment: TicketMoment, as stage: TicketStage, of round: LotteryEntry.ID, on event: Event) {
+        restorePlan(of: event) { record in
+            record = record.updatingLottery(round) { if $0[stage] == nil { $0[stage] = moment } }
+        }
+    }
+
     /// Nothing goes back on an event taken out of the library meanwhile.
     private func restorePlan(of event: Event, _ change: (inout Tracking) -> Void) {
         guard isInLibrary(event) else { return }

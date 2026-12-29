@@ -317,9 +317,13 @@ struct EventPassportView: View {
                     tickets(stats)
                     rankings(stats)
                 }
-                // In the bar's own blur, which comes in as a card slides
-                // under: a band of its own ended in a hard line across the
-                // wash with nothing under it yet.
+                .modifier(PageUnderBar(page: PassportPage.first, pages: $pagesUnderBar, isTracking: true))
+                // On the band the wider layouts stand their chips on
+                // (``barBand``): the bar's own edge had faded out by the time
+                // it reached them, and the cards were read through the chips.
+                .scrollEdgeEffectHidden(true, for: .top)
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { barDepth = $0 }
+                .overlay(alignment: .top) { barBand }
                 .safeAreaBar(edge: .top) {
                     if !isMac { yearChips(years).padding(.vertical, 10) }
                 }
@@ -443,8 +447,8 @@ struct EventPassportView: View {
 
     // MARK: - The pages
 
-    /// The blur under the bar and the year chips across both of an iPad's or
-    /// a Mac's pages: from the top of the screen to the foot of the chips, frosted as
+    /// The blur under the bar and the year chips, across every page side by
+    /// side: from the top of the screen to the foot of the chips, frosted as
     /// the bar's own edge is over the page it follows, and faded out over its
     /// last few points rather than cut off in a line. Only once a page has
     /// been scrolled in under the bar, as the system's own edge shows only
@@ -471,7 +475,8 @@ struct EventPassportView: View {
     /// How far past the chips the band runs, fading out.
     private static let bandFade: CGFloat = 12
 
-    /// One of an iPad's two pages, or a Mac's three columns, for ``barBand``.
+    /// The one page, one of an iPad's two, or one of a Mac's three columns,
+    /// for ``barBand``.
     private enum PassportPage { case first, second, third }
 
     /// The page before the fold: where the reader went, and who and where
@@ -602,8 +607,8 @@ struct EventPassportView: View {
 
     /// `card` as ``PassportShareSheet`` draws it: as it stands on screen,
     /// read over the same slice, cut the same way and in the same currency,
-    /// with the map as `picture` — and a year's with those of its `parts` the
-    /// reader left in.
+    /// with the map as `picture` and the events with their total — and a
+    /// year's with those of its `parts` the reader left in.
     @ViewBuilder
     private func sharedCard(_ card: PassportCard, stats: PassportStats, picture: PassportMapPicture?,
                             parts: Set<PassportReviewPart>, firsts: PassportFirsts?) -> some View {
@@ -924,7 +929,7 @@ struct EventPassportView: View {
                 .monospacedDigit()
             Text(verbatim: suffix)
                 .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -1228,7 +1233,7 @@ private struct DurationLabel: View {
     private func part(_ value: Int, unit: String) -> some View {
         HStack(spacing: 0) {
             Text(value.formatted())
-            Text(verbatim: unit).foregroundStyle(.tertiary)
+            Text(verbatim: unit).foregroundStyle(.secondary)
         }
     }
 }
@@ -1273,7 +1278,11 @@ private struct PassportMapShape: ViewModifier {
 /// a cut chosen a fortnight ago is a chart that answers a question nobody
 /// asked. Held by the Passport, so the card drawn as a picture is cut as it
 /// is on screen.
+///
+/// The total is on the card only as a picture sent by itself: on screen the
+/// figures under the map, right over it, have just said it.
 private struct PassportEventsCard: View {
+    @Environment(\.drawsPassportImage) private var isImage
     let stats: PassportStats
     /// Whether the card is the chart alone, as a year's picture draws it under
     /// the map, which has the total already.
@@ -1301,7 +1310,7 @@ private struct PassportEventsCard: View {
                 PassportShareButton(action: share)
             }
 
-            if !isBrief {
+            if isImage, !isBrief {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(stats.totalEvents.formatted())
                         .font(.system(size: 40, weight: .bold))
@@ -1310,9 +1319,8 @@ private struct PassportEventsCard: View {
                     if let change = stats.comparison?.events { PassportChangeLabel(change: change) }
                 }
                 .accessibilityElement(children: .combine)
-
-                picker(of: cadences, shown: shown)
             }
+            if !isBrief { picker(of: cadences, shown: shown) }
             chart(of: tallies, by: shown)
                 .frame(height: isBrief ? 112 : 148)
                 .accessibilityLabel(Text("Events per \(Text(shown.label))"))
@@ -1646,7 +1654,8 @@ private struct PassportRankingSheet: View {
 private struct PageUnderBar<Page: Hashable>: ViewModifier {
     let page: Page
     @Binding var pages: Set<Page>
-    /// Whether there is a band to show: on an iPad and a Mac, not on the Duo.
+    /// Whether there is a band to show: everywhere but over the Duo's two
+    /// pages.
     let isTracking: Bool
 
     func body(content: Content) -> some View {
@@ -2907,7 +2916,7 @@ private struct PassportSpendingCard: View {
     private func symbol(_ text: String) -> some View {
         Text(verbatim: text)
             .font(.system(size: 24, weight: .bold))
-            .foregroundStyle(.tertiary)
+            .foregroundStyle(.secondary)
     }
 
     private func money(_ amount: Double?) -> String {

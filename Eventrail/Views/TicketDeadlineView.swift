@@ -39,6 +39,8 @@ struct TicketDeadlineView: View {
     @State private var isConfirmingDiscard = false
     /// The step as the form opened on it, to tell whether anything changed.
     private let opened: TicketMoment
+    /// Handed the way to put the step back, once it is deleted here.
+    private let removed: (RemovalUndo) -> Void
 
     /// Where a ticket is usually paid for and issued in Japan, offered ready
     /// written, as they are printed.
@@ -53,6 +55,7 @@ struct TicketDeadlineView: View {
         isNew = true
         canChooseStage = TicketStage.allCases.allSatisfy { entry[$0] == nil }
         opened = moment
+        removed = { _ in }
         _stage = State(initialValue: stage)
         _draft = State(initialValue: moment)
         _amount = State(initialValue: nil)
@@ -61,13 +64,14 @@ struct TicketDeadlineView: View {
     }
 
     /// `entry`'s `stage` on `event`, to be changed.
-    init(event: Event, entry: LotteryEntry, editing stage: TicketStage) {
+    init(event: Event, entry: LotteryEntry, editing stage: TicketStage, removed: @escaping (RemovalUndo) -> Void) {
         let moment = entry[stage] ?? TicketMoment(day: CalendarDay(event.date, in: .gregorian(in: event.timeZone)))
         self.event = event
         entryID = entry.id
         isNew = false
         canChooseStage = false
         opened = moment
+        self.removed = removed
         _stage = State(initialValue: stage)
         _draft = State(initialValue: moment)
         _amount = State(initialValue: moment.owed?.amount)
@@ -336,10 +340,13 @@ struct TicketDeadlineView: View {
         }
     }
 
-    /// Not asked about first, as a reminder's own delete is not.
+    /// Not asked about first, as a reminder's own delete is not: the to-do's
+    /// sheet offers it back.
     private var deleteButton: some View {
         Button(role: .destructive) {
+            let store = store, event = event, entryID = entryID, stage = stage, gone = opened
             store.setTracking(tracking.updatingLottery(entryID) { $0[stage] = nil }, for: event)
+            removed(RemovalUndo("Deadline deleted") { store.putBack(gone, as: stage, of: entryID, on: event) })
             dismiss()
         } label: {
             Label("Delete Deadline", systemImage: "trash")

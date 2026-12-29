@@ -606,6 +606,46 @@ struct EventReminderTests {
         #expect(store.tracking(for: show).queueTickets.isEmpty)
     }
 
+    /// A time and a deadline deleted from their own pages go back as they
+    /// were, and give way to one written since.
+    @Test func aTimeAndADeadlineDeletedArePutBack() throws {
+        let store = store()
+        let show = event()
+        store.toggleLibraryMembership(show)
+        let time = EventReminder(kind: .queueTime, for: show)
+        store.setGoodsReminder(time, for: show)
+        let kind = try #require(time.goodsKind)
+        let gone = store.tracking(for: show).reminders
+        store.removeGoodsReminder(kind, from: show)
+        #expect(store.tracking(for: show).goodsReminder(kind) == nil)
+        store.putBack(gone, on: show)
+        store.putBack(gone, on: show)
+        #expect(store.tracking(for: show).reminders == gone)
+
+        let other = EventReminder(kind: .queueTime, for: show)
+        store.removeGoodsReminder(kind, from: show)
+        store.setGoodsReminder(other, for: show)
+        store.putBack(gone, on: show)
+        #expect(store.tracking(for: show).reminders.map(\.id) == [other.id])
+
+        var won = LotteryEntry()
+        won.payment = TicketMoment(day: notice)
+        let moment = try #require(won.payment)
+        store.setTracking(Tracking(lotteries: [won]), for: show)
+        func delete() {
+            store.setTracking(store.tracking(for: show).updatingLottery(won.id) { $0[.payment] = nil }, for: show)
+        }
+        delete()
+        #expect(store.tracking(for: show).lotteries.first?.payment == nil)
+        store.putBack(moment, as: .payment, of: won.id, on: show)
+        #expect(store.tracking(for: show).lotteries.first?.payment == moment)
+
+        let later = TicketMoment(day: CalendarDay(year: 2026, month: 11, day: 20))
+        store.setTracking(store.tracking(for: show).updatingLottery(won.id) { $0[.payment] = later }, for: show)
+        store.putBack(moment, as: .payment, of: won.id, on: show)
+        #expect(store.tracking(for: show).lotteries.first?.payment == later)
+    }
+
     @Test func aNoticeIsWrittenAndTakenOut() throws {
         let store = store()
         let show = event()

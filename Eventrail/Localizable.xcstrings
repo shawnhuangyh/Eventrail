@@ -3397,13 +3397,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "标着“未付款”的中签从未标记为已付款。选中后会标记为已付款。"
+            "value" : "标着“未付款”的当选从未标记为已付款。选中后会标记为已付款。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "標著「未付款」的中籤從未標記為已付款。選中後會標記為已付款。"
+            "value" : "標著「未付款」的當選從未標記為已付款。選中後會標記為已付款。"
           }
         }
       }
@@ -6062,29 +6062,6 @@
         }
       }
     },
-    "Check back in ^[%lld day](inflect: true) (%@)." : {
-      "comment" : "Under No Forecast Yet. The number is how many days until the event can be forecast, and %@ the day that is, such as Dec 15.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld日後（%2$@）からご覧いただけます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld 天后（%2$@）再来看看。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$lld 天後（%2$@）再回來看看。"
-          }
-        }
-      }
-    },
     "Check back later." : {
       "comment" : "Under Weather Not Available.",
       "localizations" : {
@@ -7377,6 +7354,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "申請截止提醒"
+          }
+        }
+      }
+    },
+    "Deadline deleted" : {
+      "comment" : "The prompt in the field that narrows a prefecture's venues by name.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "締切を削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除截止时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除截止時間"
           }
         }
       }
@@ -14571,29 +14571,6 @@
         }
       }
     },
-    "No Forecast Yet" : {
-      "comment" : "On an event's weather card, while the event is too far off to be forecast.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天気予報はまだありません"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无天气预报"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暫無天氣預報"
-          }
-        }
-      }
-    },
     "No groups yet. Add one with +, or with Group Members on a group's page." : {
       "comment" : "Performer Groups with none kept.",
       "localizations" : {
@@ -15376,29 +15353,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未填寫"
-          }
-        }
-      }
-    },
-    "Not Issued" : {
-      "comment" : "A ticket to-do's step.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未発券"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未出票"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未出票"
           }
         }
       }
@@ -17793,7 +17747,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已刷卡支付"
+            "value" : "已刷卡付款"
           }
         },
         "zh-Hant" : {
@@ -18318,6 +18272,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "藝人組合"
+          }
+        }
+      }
+    },
+    "Performer name" : {
+      "comment" : "The prompt in the field that narrows a prefecture's venues by name.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出演者名"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "艺人名称"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "藝人名稱"
           }
         }
       }
@@ -21996,13 +21973,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示按支付货币计的价格"
+            "value" : "显示按付款货币计的价格"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示按支付貨幣計的價格"
+            "value" : "顯示按付款貨幣計的價格"
           }
         }
       }
@@ -22018,13 +21995,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示按支付货币计的价格区间"
+            "value" : "显示按付款货币计的价格区间"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示按支付貨幣計的價格區間"
+            "value" : "顯示按付款貨幣計的價格區間"
           }
         }
       }
@@ -22085,13 +22062,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这里列出行程和关注中三个月内、演出者或场馆相同的场次。"
+            "value" : "这里列出行程和关注中三个月内、艺人或场馆相同的场次。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這裡列出行程和關注中三個月內、演出者或場館相同的場次。"
+            "value" : "這裡列出行程和關注中三個月內、藝人或場館相同的場次。"
           }
         }
       }
@@ -23987,6 +23964,29 @@
         }
       }
     },
+    "Time deleted" : {
+      "comment" : "The prompt in the field that narrows a prefecture's venues by name.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時刻を削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除時間"
+          }
+        }
+      }
+    },
     "Time Zone" : {
       "localizations" : {
         "ja" : {
@@ -25708,13 +25708,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中签率"
+            "value" : "当选率"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中籤率"
+            "value" : "當選率"
           }
         }
       }

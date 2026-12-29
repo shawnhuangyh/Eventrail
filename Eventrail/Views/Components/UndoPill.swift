@@ -55,8 +55,8 @@ struct UndoPill: View {
 }
 
 /// Something just deleted without a question first, for as long as the pill
-/// that puts it back stands: a queue ticket, a serial code, a performer group,
-/// a round of the reader's own.
+/// that puts it back stands: a queue ticket, a time, a deadline, a serial
+/// code, a performer group, a round of the reader's own.
 struct RemovalUndo: Identifiable, Equatable {
     let id = UUID()
     /// What went, as the pill says it: "Queue ticket deleted".
@@ -72,14 +72,24 @@ struct RemovalUndo: Identifiable, Equatable {
     static func == (lhs: RemovalUndo, rhs: RemovalUndo) -> Bool { lhs.id == rhs.id }
 }
 
+/// The pill that puts back what `removal` took.
+struct RemovalUndoPill: View {
+    let removal: RemovalUndo
+    let dismiss: () -> Void
+
+    var body: some View {
+        UndoPill(id: removal.id, symbol: "trash", tint: .secondary, words: Text(removal.words),
+                 takeBack: removal.putBack, dismiss: dismiss)
+    }
+}
+
 extension View {
     /// Stands the pill that puts `removal` back over the foot of this screen
     /// for as long as there is one.
     func undoPill(_ removal: Binding<RemovalUndo?>) -> some View {
         safeAreaInset(edge: .bottom) {
             if let removed = removal.wrappedValue {
-                UndoPill(id: removed.id, symbol: "trash", tint: .secondary, words: Text(removed.words),
-                         takeBack: removed.putBack) { removal.wrappedValue = nil }
+                RemovalUndoPill(removal: removed) { removal.wrappedValue = nil }
                     .padding(.bottom, 8)
             }
         }
