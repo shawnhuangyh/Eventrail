@@ -1113,7 +1113,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "入金期限"
+            "value" : "入金締切"
           }
         },
         "zh-Hans" : {
@@ -1513,7 +1513,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結果待ちの抽選と、入金期限が近い当選。発表されたら、その場で当選・落選を記録できます。"
+            "value" : "結果待ちの抽選と、入金締切が近い当選。発表されたら、その場で当選・落選を記録できます。"
           }
         },
         "zh-Hans" : {

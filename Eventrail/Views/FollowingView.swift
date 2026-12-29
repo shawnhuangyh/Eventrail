@@ -336,9 +336,11 @@ struct FollowingView: View {
                 // them, and stands apart: the search, the filter and the
                 // envelope together, then the pencil.
                 ToolbarItem(placement: .primaryAction) {
+                    // Lines behind the glass, since it searches this list: the
+                    // plain one is the Search tab's, beside it on an iPad.
                     // Plain, as the filter and the envelope are while off: in
                     // this group the tint says something is on.
-                    Button("Search", systemImage: "magnifyingglass") { isSearching = true }
+                    Button("Search", systemImage: "text.magnifyingglass") { isSearching = true }
                         .tint(nil)
                 }
                 ToolbarItem(placement: .primaryAction) {

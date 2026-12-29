@@ -55,6 +55,9 @@ struct EventDetailView: View {
     @State private var recordSheet: EventRecordSheet?
     /// What was last marked on the tickets' card, while it can be taken back.
     @State private var undo: TicketTodoUndo?
+    /// What was last deleted on the goods sale's card, while it can be put
+    /// back.
+    @State private var removal: RemovalUndo?
     /// Whether the bar's button or the menu has asked to take the event out —
     /// one question for both, hung off the button.
     @State private var isConfirmingRemoval = false
@@ -295,6 +298,7 @@ struct EventDetailView: View {
     private var pane: some View {
         Apart { detail }
             .undoPill($undo)
+            .undoPill($removal)
             .toolbar {
                 if let closeBeside {
                     ToolbarItem(placement: .primaryAction) {
@@ -329,6 +333,7 @@ struct EventDetailView: View {
                 // root's safe area, and nothing here has to know its height.
                 .refreshNotices(aboveBar: true, showing: path.isEmpty)
                 .undoPill($undo)
+                .undoPill($removal)
                 .venueDestination()
         }
         // A performer's or a hall's page pushed here draws its own above its
@@ -543,15 +548,25 @@ struct EventDetailView: View {
                 } makeStub: {
                     isMakingStub = true
                 } marked: {
-                    undo = $0 ?? undo
+                    guard let mark = $0 else { return }
+                    // One pill at a time.
+                    removal = nil
+                    undo = mark
                 }
             }
-            Apart { noteCard }
+            if !tracking.note.isEmpty { Apart { noteCard } }
             // What to be there for and what is in hand, and on an event gone
             // by, what is written down afterwards.
             EventPlanCard(event: event, clock: clock, editing: $editingReminder,
                           isPicking: $isPickingCode, isScanning: $isScanningCode,
-                          setListSheet: $setListSheet, releaseHold: releaseHold)
+                          setListSheet: $setListSheet, releaseHold: releaseHold) {
+                recordSheet = .note
+            } removed: { gone in
+                withAnimation(.snappy) {
+                    undo = nil
+                    removal = gone
+                }
+            }
         }
         Apart { summaryCard }
     }
@@ -1223,37 +1238,19 @@ struct EventDetailView: View {
 
     // MARK: - The reader's own record
 
-    /// The reader's note on the event, whole, or the way to write one.
+    /// The reader's note on the event, whole. One not written yet is offered
+    /// on ``EventPlanCard``'s row of what is still to add.
     private var noteCard: some View {
         let note = tracking.note
         return Button { recordSheet = .note } label: {
-            if note.isEmpty {
-                HStack(spacing: 10) {
-                    Image(systemName: "text.alignleft")
-                        .scalingFont(size: 14, weight: .semibold)
-                        .foregroundStyle(.tertiary)
-                        .frame(width: 20)
-                    Text("Notes")
-                        .scalingFont(size: 14.5, weight: .semibold)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Text("Add Note")
-                        .scalingFont(size: 14.5, weight: .medium)
-                        .foregroundStyle(Color.brandTint)
-                    RowChevron()
-                }
-                .padding(.horizontal, 18)
-                .padding(.vertical, 14)
+            NoteLabel(note: note)
                 .contentShape(.rect)
-            } else {
-                NoteLabel(note: note)
-                    .contentShape(.rect)
-            }
         }
         .buttonStyle(.plain)
         .panel(cornerRadius: 22)
         .padding(.horizontal, 18)
         .accessibilityLabel(Text("Notes"))
-        .accessibilityValue(note.isEmpty ? Text("Add Note") : Text(verbatim: note))
+        .accessibilityValue(Text(verbatim: note))
     }
 
     // MARK: - Actions
@@ -1290,8 +1287,9 @@ struct EventDetailView: View {
         }
     }
 
-    /// Keep it, a Live Activity for it, share it, and the rest behind the
-    /// ellipsis — in the sheet's bar, or in the list's beside a list.
+    /// Keep it, the heart, a Live Activity for it, share it, and the rest
+    /// behind the ellipsis — in the sheet's bar, or in the list's beside a
+    /// list.
     @ViewBuilder
     private var actions: some View {
         Button {
@@ -1310,6 +1308,16 @@ struct EventDetailView: View {
             withAnimation(.snappy) { store.remove(CollectionOfOne(event)) }
         }
 
+        if !keepsBarShort {
+            Button {
+                withAnimation(.snappy) { store.toggleFavorite(event) }
+            } label: {
+                favoriteLabel
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .tint(store.isFavorite(event) ? .favorite : .brandTint)
+        }
+
         if offersLiveActivity, !keepsBarShort {
             Button(action: toggleLiveActivity) {
                 Label(liveActivity == nil ? "Enable Live Activity" : "Disable Live Activity",
@@ -1326,11 +1334,17 @@ struct EventDetailView: View {
             .tint(.brandTint)
     }
 
+    private var favoriteLabel: some View {
+        Label(store.isFavorite(event) ? "Remove from Favorites" : "Add to Favorites",
+              systemImage: store.isFavorite(event) ? "heart.fill" : "heart")
+    }
+
     /// Whether the bar keeps to keeping the event, Share and the menu, leaving
-    /// the clock to the menu, which carries it again. Beside a list, where the
-    /// close button heads the list's bar and the list's own buttons follow:
-    /// on the Duo's rail, with the clock and Share both in the bar, Following's
-    /// filter and pencil were folded into a second ⋯ to make room for them.
+    /// the heart and the clock to the menu, which carries them again. Beside a
+    /// list, where the close button heads the list's bar and the list's own
+    /// buttons follow: on the Duo's rail, with the clock and Share both in the
+    /// bar, Following's filter and pencil were folded into a second ⋯ to make
+    /// room for them.
     private var keepsBarShort: Bool {
         closeBeside != nil
     }
@@ -1351,8 +1365,7 @@ struct EventDetailView: View {
             Button {
                 withAnimation(.snappy) { store.toggleFavorite(event) }
             } label: {
-                Label(store.isFavorite(event) ? "Remove from Favorites" : "Add to Favorites",
-                      systemImage: store.isFavorite(event) ? "heart.fill" : "heart")
+                favoriteLabel
             }
 
             Divider()

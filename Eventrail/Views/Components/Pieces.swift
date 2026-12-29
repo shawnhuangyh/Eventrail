@@ -379,7 +379,7 @@ struct FlowLayout: Layout {
         for row in rows(within: bounds.width, subviews: subviews) {
             var x = bounds.minX
             for index in row.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
+                let size = size(of: subviews[index], within: bounds.width)
                 subviews[index].place(
                     at: CGPoint(x: x, y: y + (row.height - size.height) / 2),
                     proposal: ProposedViewSize(size)
@@ -388,6 +388,13 @@ struct FlowLayout: Layout {
             }
             y += row.height + lineGap
         }
+    }
+
+    /// A chip at the size it asks for — or, longer than a whole line, at the
+    /// line's width: asked for no more, one ran off the edge of the screen.
+    private func size(of chip: LayoutSubview, within maxWidth: CGFloat) -> CGSize {
+        let size = chip.sizeThatFits(.unspecified)
+        return size.width > maxWidth ? chip.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil)) : size
     }
 
     private struct Row {
@@ -400,7 +407,7 @@ struct FlowLayout: Layout {
         var rows: [Row] = []
         var current = Row()
         for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
+            let size = size(of: subviews[index], within: maxWidth)
             let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
             if needed > maxWidth, !current.indices.isEmpty {
                 rows.append(current)
@@ -433,7 +440,7 @@ struct FavoriteEventRow: View {
     /// that show a list of them: the card on the Me tab and the full list
     /// behind its See All are the same list, and were saying the same sentence
     /// in two copies.
-    static let emptyNote: LocalizedStringKey = "Tap the heart on any event to keep it here."
+    static let emptyNote: LocalizedStringKey = "Tap the heart on an event's page, or in its ⋯ menu, to keep it here."
 
     let event: Event
     var showsDivider = false

@@ -140,12 +140,12 @@ struct WelcomeView: View {
             AppIconBadge(width: 104)
             VStack(spacing: 12) {
                 Text("Welcome to\nEventrail")
-                    .font(.system(size: 36, weight: .bold))
+                    .scalingFont(size: 36, weight: .bold)
                     .kerning(-1.2)
                     .lineSpacing(-2)
                     .multilineTextAlignment(.center)
                 Text("Your Eventernote live history and the shows still ahead — kept on this device, in your hands.")
-                    .font(.system(size: 15))
+                    .scalingFont(size: 15)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -279,14 +279,14 @@ struct WelcomeView: View {
                          _ detail: LocalizedStringKey) -> some View {
         HStack(alignment: .top, spacing: 14) {
             Image(systemName: symbol)
-                .font(.system(size: 20, weight: .medium))
+                .scalingFont(size: 20, weight: .medium)
                 .foregroundStyle(Color.brandTint)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 14, weight: .semibold))
+                    .scalingFont(size: 14, weight: .semibold)
                 Text(detail)
-                    .font(.system(size: 12.5))
+                    .scalingFont(size: 12.5)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -306,7 +306,7 @@ struct WelcomeView: View {
                     chosen = nil
                     step = .records
                 }
-                .font(.system(size: 14.5, weight: .medium))
+                .scalingFont(size: 14.5, weight: .medium)
                 .foregroundStyle(Color.brandTint)
                 .padding(.top, 6)
                 .padding(.bottom, 8)
@@ -317,7 +317,7 @@ struct WelcomeView: View {
             // reads as the way on.
             Button(action: advance) {
                 callToAction
-                    .font(.system(size: 16.5, weight: .semibold))
+                    .scalingFont(size: 16.5, weight: .semibold)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }

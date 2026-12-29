@@ -19,6 +19,8 @@ struct PerformerGroupsView: View {
     /// sheet over the window's root — see ``RootEnvironment``.
     @Environment(\.rootEnvironment) private var root
     @State private var sheet: GroupSheet?
+    /// The group just deleted, while it can be put back.
+    @State private var removal: RemovalUndo?
 
     var body: some View {
         let kept = store.performerGroups
@@ -84,6 +86,7 @@ struct PerformerGroupsView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .undoPill($removal)
         .washBackground()
         .navigationTitle("Performer Groups")
         .navigationBarTitleDisplayMode(.inline)
@@ -117,7 +120,15 @@ struct PerformerGroupsView: View {
     }
 
     private func remove(_ name: String) {
-        withAnimation(.snappy) { store.setMembers([], of: name) }
+        guard let group = store.performerGroups.groups.first(where: { $0.name == name }) else { return }
+        withAnimation(.snappy) {
+            store.setMembers([], of: name)
+            removal = RemovalUndo("Group deleted") {
+                // Unless it was made again meanwhile.
+                guard !store.performerGroups.groups.contains(where: { $0.name == name }) else { return }
+                store.setMembers(group.members, of: name)
+            }
+        }
     }
 
     /// Kept as a name that is no group, so it is not suggested again.

@@ -60,6 +60,18 @@ struct FoldTests {
         #expect(Fold(parting: CGSize(width: 750, height: 600)) != nil)
     }
 
+    /// Me stands in two columns on an iPad held either way, down to a mini
+    /// upright; a window narrower than that, and a phone, stay one.
+    @Test func meIsHalvedOnAnIPadHeldEitherWay() throws {
+        let mini = try #require(Fold(halving: CGSize(width: 744, height: 1040)))
+        #expect(mini.axis == .vertical)
+        #expect(mini.frame == CGRect(x: 372, y: 0, width: 0, height: 1040))
+        let size = CGSize(width: 1180, height: 726)
+        #expect(Fold(halving: size) == Fold(parting: size))
+        #expect(Fold(halving: CGSize(width: 700, height: 1040)) == nil)
+        #expect(Fold(halving: CGSize(width: 440, height: 956)) == nil)
+    }
+
     /// A Mac's window keeps a list's width before the event beside it, however
     /// wide it is pulled, and stays whole where that leaves too little room
     /// for the event — whatever its shape, since a Mac's window is not turned.

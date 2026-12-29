@@ -307,6 +307,12 @@ nonisolated extension Tracking {
     /// wrote one each.
     var goodsNotice: GoodsNotice? { GoodsNotice.inOrder(goodsNotices).last }
 
+    /// Whether anything is written about the goods sale: its notice, a time
+    /// of it, or a queue ticket.
+    var hasGoodsSale: Bool {
+        goodsNotice != nil || !queueTickets.isEmpty || ReminderKind.goods.contains { goodsReminder($0) != nil }
+    }
+
     /// This, with `link` as the goods sale's notice — in the place of the one
     /// shown, where there is one, and every other taken out.
     func settingGoodsNotice(_ link: URL, at now: Date = .now) -> Tracking {

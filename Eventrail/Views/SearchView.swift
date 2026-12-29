@@ -144,7 +144,7 @@ struct SearchView: View {
             .washBackground()
             .navigationTitle("Search")
             .largeTitleOnMac(Text("Search"))
-            .searchable(text: $query, prompt: Text("Search Eventernote events"))
+            .searchable(text: $query, prompt: Text(scope.prompt))
             .searchPresentationToolbarBehavior(searchToolbarBehavior)
             .modifier(SearchScopes(scope: $scope))
             .onSubmit(of: .search) { if link == nil { store.remember(search: term) } }
@@ -680,6 +680,7 @@ struct SearchView: View {
                         Button { query = recent } label: {
                             Text(verbatim: recent)
                                 .font(.system(size: 13, weight: .medium))
+                                .lineLimit(1)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
                                 .contentShape(.capsule)
@@ -877,6 +878,17 @@ private struct SearchScopes: ViewModifier {
                     }
                 }
             }
+    }
+}
+
+private extension SearchScope {
+    /// What the empty field says it searches.
+    var prompt: LocalizedStringKey {
+        switch self {
+        case .events: "Search Eventernote events"
+        case .performers: "Search Eventernote performers"
+        case .venues: "Search Eventernote venues"
+        }
     }
 }
 

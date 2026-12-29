@@ -140,9 +140,10 @@ struct EventsView: View {
                 // the search and the filter.
                 if !isSelecting {
                     ToolbarItem(placement: .primaryAction) {
-                        // Plain, as the filter is while nothing is held back:
+                        // Lines behind the glass, as on Following. Plain, as
+                        // the filter is while nothing is held back:
                         // in its group the tint says something is on.
-                        Button("Search", systemImage: "magnifyingglass") { isSearching = true }
+                        Button("Search", systemImage: "text.magnifyingglass") { isSearching = true }
                             .tint(nil)
                     }
                     ToolbarItem(placement: .primaryAction) {

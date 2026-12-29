@@ -123,6 +123,27 @@ struct SerialCodesTests {
         #expect(single.applications == 2)
     }
 
+    /// A code deleted by a slip of the finger goes back where it stood, as it
+    /// was marked, and is counted again — once.
+    @Test func aCodeDeletedIsPutBackAsItWas() {
+        var entry = LotteryEntry()
+        entry.addCodes(["AAAA-1111", "BBBB-2222", "CCCC-3333"], for: ["1"])
+        entry.setEntered(true, code: entry.codes[1].id, for: "1")
+        let whole = entry
+        let gone = entry.codes[1]
+        entry.removeCode(gone.id)
+        #expect(entry.applications == 2)
+        entry.putBack(gone, at: 1)
+        #expect(entry == whole)
+        entry.putBack(gone, at: 1)
+        #expect(entry == whole)
+        // Typed in again meanwhile, it is there already.
+        entry.removeCode(gone.id)
+        entry.addCodes(["BBBB-2222"], for: ["1"])
+        entry.putBack(gone, at: 1)
+        #expect(entry.codes.map(\.code) == ["AAAA-1111", "CCCC-3333", "BBBB-2222"])
+    }
+
     /// Groups that were each written with a count of their own read as the
     /// most of them, and each is written with the round's, for a build that
     /// still asks it of every group. One show's groups are counted once.

@@ -110,10 +110,10 @@ struct ScreenHeading: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 28, weight: .bold))
                 .kerning(-0.84)
+                .scalingFont(size: 28, weight: .bold)
             Text(detail)
-                .font(.system(size: 13.5))
+                .scalingFont(size: 13.5)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }

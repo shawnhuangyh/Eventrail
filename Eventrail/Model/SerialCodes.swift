@@ -121,6 +121,16 @@ nonisolated extension LotteryEntry {
         countCodes()
     }
 
+    /// Puts a code just taken out back at `index`, as it was marked — for the
+    /// groups the round still has — unless it has been added again since.
+    mutating func putBack(_ code: SerialCode, at index: Int) {
+        let text = SerialCodeText.comparable(code.code)
+        guard !codes.contains(where: { $0.id == code.id || SerialCodeText.comparable($0.code) == text }) else { return }
+        codes.insert(code, at: min(index, codes.count))
+        keepCodes(to: groups.map(\.id))
+        countCodes()
+    }
+
     /// Takes `groups` — the round's, as they now stand — as all its codes can
     /// go in for: one no longer the round's is no code's, and a code left
     /// with none is for every one of them.

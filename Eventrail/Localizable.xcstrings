@@ -1568,13 +1568,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当选其他票种 %lld 次"
+            "value" : "当选其他席种 %lld 次"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "當選其他票種 %lld 次"
+            "value" : "當選其他席種 %lld 次"
           }
         }
       }
@@ -3766,6 +3766,29 @@
         }
       }
     },
+    "Add Goods Sale" : {
+      "comment" : "A button on an event's sheet with nothing written about the goods sale at the venue: opens its card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会場物販を追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加场贩"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增場販"
+          }
+        }
+      }
+    },
     "Add Group" : {
       "comment" : "A button on Performer Groups that adds a group.",
       "localizations" : {
@@ -5383,6 +5406,29 @@
         }
       }
     },
+    "Awaiting Pickup" : {
+      "comment" : "A step on a round's card on Tickets, the one it stands on: the ticket is paid for and not issued or picked up yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発券待ち"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待取票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待取票"
+          }
+        }
+      }
+    },
     "Awaiting Results" : {
       "comment" : "A round's badge on Tickets: a lottery waiting on its results day.",
       "localizations" : {
@@ -5778,13 +5824,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按票种"
+            "value" : "按席种"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按票種"
+            "value" : "按席種"
           }
         }
       }
@@ -6506,6 +6552,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第 %1$lld 個碼（%2$@）"
+          }
+        }
+      }
+    },
+    "Code deleted" : {
+      "comment" : "The pill after a lottery round's serial code is deleted, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除抽选码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除抽選碼"
           }
         }
       }
@@ -11161,6 +11230,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽選組%lld"
+          }
+        }
+      }
+    },
+    "Group deleted" : {
+      "comment" : "The pill after a performer group is deleted, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "グループを削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除组合"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除組合"
           }
         }
       }
@@ -17363,13 +17455,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其他票种"
+            "value" : "其他席种"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "其他票種"
+            "value" : "其他席種"
           }
         }
       }
@@ -18854,6 +18946,29 @@
         }
       }
     },
+    "Queue ticket deleted" : {
+      "comment" : "The pill after a queue ticket is deleted, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整理券を削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除整理券"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除整理券"
+          }
+        }
+      }
+    },
     "Queue Ticket Number" : {
       "comment" : "The title of the box asking for the number printed on a queue ticket, 整理番号.",
       "localizations" : {
@@ -19279,24 +19394,25 @@
         }
       }
     },
-    "Refresh All Venues" : {
+    "Include Placed Venues" : {
+      "comment" : "A switch over Refresh Venue Locations: whether the refresh also asks Apple Maps again about the venues it has already placed.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべての会場を更新"
+            "value" : "位置が決まった会場も含める"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刷新所有场馆"
+            "value" : "包括已定位的场馆"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新整理所有場館"
+            "value" : "包含已定位的場館"
           }
         }
       }
@@ -20195,6 +20311,29 @@
         }
       }
     },
+    "Round deleted" : {
+      "comment" : "The pill after a ticket round of the reader's own is deleted in Settings, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除輪次"
+          }
+        }
+      }
+    },
     "Rounds" : {
       "localizations" : {
         "ja" : {
@@ -20418,6 +20557,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "場販資訊"
+          }
+        }
+      }
+    },
+    "Sale info deleted" : {
+      "comment" : "The pill after the link to the goods sale's notice is deleted, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "物販情報を削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除场贩信息"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除場販資訊"
           }
         }
       }
@@ -20818,6 +20980,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜尋 Eventernote 活動"
+          }
+        }
+      }
+    },
+    "Search Eventernote performers" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernoteの出演者を検索"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索 Eventernote 艺人"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋 Eventernote 藝人"
+          }
+        }
+      }
+    },
+    "Search Eventernote venues" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eventernoteの会場を検索"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索 Eventernote 场馆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜尋 Eventernote 場館"
           }
         }
       }
@@ -21262,6 +21468,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "歌單 %lld"
+          }
+        }
+      }
+    },
+    "Set list deleted" : {
+      "comment" : "The pill after an event's set list is deleted, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "セットリストを削除しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除歌单"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已刪除歌單"
           }
         }
       }
@@ -22634,24 +22863,24 @@
         }
       }
     },
-    "Tap the heart on any event to keep it here." : {
+    "Tap the heart on an event's page, or in its ⋯ menu, to keep it here." : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "イベントのハートをタップすると、ここに保存できます。"
+            "value" : "イベントのページのハート、または「⋯」メニューからお気に入りに追加すると、ここに表示されます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "轻点任一活动上的心形图标，即可将其保存在这里。"
+            "value" : "在活动页面轻点心形图标，或在「⋯」菜单中收藏，即可将其保存在这里。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "輕點任一活動上的心形圖標，即可將其儲存在這裡。"
+            "value" : "在活動頁面輕點心形圖標，或在「⋯」選單中收藏，即可將其儲存在這裡。"
           }
         }
       }
@@ -23314,13 +23543,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此票种"
+            "value" : "此席种"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此票種"
+            "value" : "此席種"
           }
         }
       }

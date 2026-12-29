@@ -12,6 +12,11 @@ import SwiftUI
 /// On an event gone by it stays, for what is written down afterwards, and
 /// nothing on it comes as a notification.
 ///
+/// **What nothing is written for yet takes one row, not a card** — the goods
+/// sale, and the note with it (``addRow(note:goods:)``): empty, the two were a
+/// card and a half of Add buttons between the ticket and the overview. Add
+/// Goods Sale opens the card in its place.
+///
 /// The sheets it opens are held by ``EventDetailView`` through these bindings,
 /// since nothing may move the page while one is up (``EventSheetsHold``).
 struct EventPlanCard: View {
@@ -28,6 +33,10 @@ struct EventPlanCard: View {
     @Binding var setListSheet: SetListSheet?
     /// Lets the page move again, once the last of its sheets has gone.
     let releaseHold: () -> Void
+    /// Opens writing a note on the event.
+    let addNote: () -> Void
+    /// Handed what was just deleted here, and how to put it back.
+    let removed: (RemovalUndo) -> Void
 
     /// What a QR code being read is for: each list asks from its own button,
     /// and one camera and one picker serve them all.
@@ -61,6 +70,8 @@ struct EventPlanCard: View {
         }
     }
 
+    /// The event whose goods sale was opened with nothing written for it yet.
+    @State private var openedGoods: Event.ID?
     @State private var codeList = CodeList.queueTickets
     @State private var isReading = false
     /// The links a code held, until the reader has seen where they go.
@@ -87,44 +98,25 @@ struct EventPlanCard: View {
 
     var body: some View {
         let tracking = store.tracking(for: event)
-        VStack(alignment: .leading, spacing: 12) {
-            CardHeader(title: "Goods Sale")
-            VStack(spacing: 0) {
-                noticeRow(tracking.goodsNotice)
-                // A time gone by dims without anyone touching the sheet.
-                TimelineView(.everyMinute) { context in
-                    VStack(spacing: 0) {
-                        ForEach(ReminderKind.goods) { kind in
-                            row(kind, written: tracking.goodsReminder(kind), at: context.date)
-                        }
-                    }
+        let showsGoods = tracking.hasGoodsSale || openedGoods == event.id
+        // A set list comes out as the show ends, which is before any end
+        // time printed can be trusted to have passed, so from the morning
+        // of the day. One already kept stands wherever the event has moved.
+        let showsSetLists = !tracking.setLists.isEmpty || event.dayHasCome()
+        VStack(spacing: 14) {
+            if showsGoods || showsSetLists {
+                VStack(alignment: .leading, spacing: 12) {
+                    if showsGoods { goodsSale(tracking) }
+                    if showsGoods, showsSetLists { Divider() }
+                    if showsSetLists { setListPart(tracking) }
                 }
-                ForEach(tracking.queueTickets) { ticket in
-                    row(ticket, position: tracking.queueTickets.count > 1
-                            ? (tracking.queueTickets.firstIndex(of: ticket) ?? 0) + 1 : nil)
-                }
-                addCodeControl(for: .queueTickets) { addTicketLabel }
+                .padding(18)
+                .panel(cornerRadius: 28)
             }
-            // A set list comes out as the show ends, which is before any end
-            // time printed can be trusted to have passed, so from the morning
-            // of the day. One already kept stands wherever the event has moved.
-            if !tracking.setLists.isEmpty || event.dayHasCome() {
-                Divider()
-                CardHeader(title: "Set List") {
-                    addCodeControl(for: .setLists) {
-                        addCodeLabel(for: .setLists)
-                    } others: {
-                        Button("Add Apple Music Playlist", systemImage: "music.note.list") {
-                            typedPlaylist = ""
-                            isAddingPlaylist = true
-                        }
-                    }
-                }
-                setListRows(tracking.setLists)
+            if tracking.note.isEmpty || !showsGoods {
+                addRow(note: tracking.note.isEmpty, goods: !showsGoods)
             }
         }
-        .padding(18)
-        .panel(cornerRadius: 28)
         .padding(.horizontal, 18)
         .readsQRCodes(isPicking: $isPicking, isScanning: $isScanning, isReading: $isReading,
                       prompt: codeList.cameraPrompt, nothingFound: codeList.nothingFound,
@@ -177,6 +169,82 @@ struct EventPlanCard: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("Paste the link to a shared playlist in Apple Music. It starts with music.apple.com.")
+        }
+    }
+
+    // MARK: - What nothing is written for yet
+
+    /// One row for what the page has nothing of: a note, the goods sale, or
+    /// both side by side.
+    private func addRow(note: Bool, goods: Bool) -> some View {
+        HStack(spacing: 0) {
+            if note { addButton("Add Note", symbol: "text.alignleft", action: addNote) }
+            if note, goods { Divider().frame(height: 22) }
+            if goods {
+                addButton("Add Goods Sale", symbol: "bag") {
+                    withAnimation(.snappy) { openedGoods = event.id }
+                }
+            }
+        }
+        .panel(cornerRadius: 22)
+    }
+
+    private func addButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: symbol)
+                    .scalingFont(size: 13, weight: .semibold)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .scalingFont(size: 14.5, weight: .medium)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundStyle(Color.brandTint)
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - The two parts of the card
+
+    private func goodsSale(_ tracking: Tracking) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: "Goods Sale")
+            VStack(spacing: 0) {
+                noticeRow(tracking.goodsNotice)
+                // A time gone by dims without anyone touching the sheet.
+                TimelineView(.everyMinute) { context in
+                    VStack(spacing: 0) {
+                        ForEach(ReminderKind.goods) { kind in
+                            row(kind, written: tracking.goodsReminder(kind), at: context.date)
+                        }
+                    }
+                }
+                ForEach(tracking.queueTickets) { ticket in
+                    row(ticket, position: tracking.queueTickets.count > 1
+                            ? (tracking.queueTickets.firstIndex(of: ticket) ?? 0) + 1 : nil)
+                }
+                addCodeControl(for: .queueTickets) { addTicketLabel }
+            }
+        }
+    }
+
+    private func setListPart(_ tracking: Tracking) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CardHeader(title: "Set List") {
+                addCodeControl(for: .setLists) {
+                    addCodeLabel(for: .setLists)
+                } others: {
+                    Button("Add Apple Music Playlist", systemImage: "music.note.list") {
+                        typedPlaylist = ""
+                        isAddingPlaylist = true
+                    }
+                }
+            }
+            setListRows(tracking.setLists)
         }
     }
 
@@ -238,7 +306,7 @@ struct EventPlanCard: View {
         if let notice {
             linkRow(to: notice.link, symbol: "megaphone", detail: Self.shown(notice.link),
                     hint: "Opens the goods sale's notice") {
-                store.removeGoodsNotice(from: event)
+                deleteNotice()
             } title: {
                 Text("Sale Info")
             } actions: {
@@ -284,12 +352,33 @@ struct EventPlanCard: View {
     /// it is not a link, said so with the field coming back as it was.
     private func saveNotice() {
         if typedLink.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            if store.tracking(for: event).goodsNotice != nil { store.removeGoodsNotice(from: event) }
+            if store.tracking(for: event).goodsNotice != nil { deleteNotice() }
         } else if let link = QRCodeLink.link(typed: typedLink) {
             store.setGoodsNotice(link, for: event)
         } else {
             isNotALink = true
         }
+    }
+
+    // MARK: - Deleting
+
+    // At once, from a row's own menu, with the pill to put it back: the
+    // queue ticket is on a slip the reader may have thrown away.
+
+    private func deleteNotice() {
+        let notices = store.tracking(for: event).goodsNotices
+        withAnimation(.snappy) { store.removeGoodsNotice(from: event) }
+        removed(RemovalUndo("Sale info deleted") { store.putBack(notices, on: event) })
+    }
+
+    private func delete(_ ticket: QueueTicket) {
+        withAnimation(.snappy) { store.removeQueueTicket(ticket.id, from: event) }
+        removed(RemovalUndo("Queue ticket deleted") { store.putBack(ticket, on: event) })
+    }
+
+    private func delete(_ setList: SetList) {
+        withAnimation(.snappy) { store.removeSetList(setList.id, from: event) }
+        removed(RemovalUndo("Set list deleted") { store.putBack(setList, on: event) })
     }
 
     // MARK: - What a QR code holds
@@ -415,12 +504,14 @@ struct EventPlanCard: View {
                 Image(systemName: "ellipsis")
                     .scalingFont(size: 14, weight: .semibold)
                     .foregroundStyle(.secondary)
-                    .frame(width: 30, height: 30)
+                    .frame(width: 44, height: 44)
                     .contentShape(.rect)
             }
             .menuOrder(.fixed)
             .buttonStyle(.plain)
             .accessibilityLabel(Text("More"))
+            // A finger's width to tap, in the room its dots need.
+            .padding(-7)
         }
         .padding(.vertical, 8)
     }
@@ -431,7 +522,7 @@ struct EventPlanCard: View {
         linkRow(to: ticket.link, symbol: "qrcode",
                 detail: "\(ticket.link.host() ?? ticket.link.absoluteString) · \(ticket.added.formatted(date: .omitted, time: .shortened))",
                 hint: "Opens the queue status in your browser") {
-            store.removeQueueTicket(ticket.id, from: event)
+            delete(ticket)
         } title: {
             if let number = ticket.number {
                 Text("No. \(number)")
@@ -456,7 +547,7 @@ struct EventPlanCard: View {
     private func row(_ setList: SetList, position: Int?, detail: String, canArrange: Bool) -> some View {
         linkRow(to: setList.link, symbol: "music.note.list", detail: detail,
                 hint: "Opens the set list in your browser") {
-            store.removeSetList(setList.id, from: event)
+            delete(setList)
         } title: {
             if let position {
                 Text("Set List \(position)")

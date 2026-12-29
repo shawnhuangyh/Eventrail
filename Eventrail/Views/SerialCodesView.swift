@@ -33,6 +33,8 @@ struct SerialCodesView: View {
     let id: LotteryEntry.ID
 
     @State private var intake = CodeIntake()
+    /// The code just deleted, while it can be put back.
+    @State private var removal: RemovalUndo?
     /// Whether the round's own page is up over this one.
     @State private var isEditingRound = false
     /// The code copied last, which says so until another is or it is marked.
@@ -126,6 +128,7 @@ struct SerialCodesView: View {
                                        description: Text("Add the codes from photos of their slips, or paste them."))
             }
         }
+        .undoPill($removal)
         .washBackground()
         .navigationTitle("Serial Codes")
         .navigationSubtitle(subtitle(entry, made: made, of: entries.count))
@@ -418,8 +421,14 @@ struct SerialCodesView: View {
         isEditing = true
     }
 
+    /// At once, with the pill to put it back: a code is off a slip, and takes
+    /// with it what it was marked as having gone in for.
     private func delete(_ code: SerialCode) {
+        guard let index = round?.codes.firstIndex(where: { $0.id == code.id }) else { return }
         answer { $0.removeCode(code.id) }
+        withAnimation(.snappy) {
+            removal = RemovalUndo("Code deleted") { answer { $0.putBack(code, at: index) } }
+        }
     }
 
     private func codeRow(_ code: SerialCode, number: Int, entries: [CodeEntry], next: CodeEntry?,

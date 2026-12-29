@@ -19,6 +19,8 @@ struct TicketRoundsView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.editMode) private var editMode
     @State private var isAdding = false
+    /// The round just deleted, while it can be put back.
+    @State private var removal: RemovalUndo?
 
     var body: some View {
         let own = ownRounds
@@ -55,6 +57,7 @@ struct TicketRoundsView: View {
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
+        .undoPill($removal)
         .washBackground()
         .navigationTitle("Ticket Rounds")
         .navigationBarTitleDisplayMode(.inline)
@@ -83,13 +86,28 @@ struct TicketRoundsView: View {
     }
 
     private func remove(_ round: SaleRound) {
-        withAnimation(.snappy) { store.setSaleRounds(store.saleRounds.filter { $0.name != round.name }) }
+        remove(named: [round.name])
     }
 
     private func remove(at offsets: IndexSet) {
         let own = ownRounds
-        let going = Set(offsets.filter { own.indices.contains($0) }.map { own[$0].name })
-        withAnimation(.snappy) { store.setSaleRounds(store.saleRounds.filter { !going.contains($0.name) }) }
+        remove(named: Set(offsets.filter { own.indices.contains($0) }.map { own[$0].name }))
+    }
+
+    private func remove(named going: Set<String>) {
+        let before = store.saleRounds
+        withAnimation(.snappy) {
+            store.setSaleRounds(before.filter { !going.contains($0.name) })
+            removal = RemovalUndo("Round deleted") {
+                // Each where it stood, over the list as it is by then.
+                var rounds = store.saleRounds
+                for (index, round) in before.enumerated()
+                where going.contains(round.name) && !rounds.contains(where: { $0.name == round.name }) {
+                    rounds.insert(round, at: min(index, rounds.count))
+                }
+                store.setSaleRounds(rounds)
+            }
+        }
     }
 }
 

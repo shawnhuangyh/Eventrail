@@ -693,7 +693,7 @@
         }
       }
     },
-    "Not won" : {
+    "Lost" : {
       "comment" : "Under an event every lottery for which was lost.",
       "localizations" : {
         "ja" : {
@@ -782,24 +782,24 @@
         }
       }
     },
-    "Purchased" : {
+    "Ticketed" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "購入済み"
+            "value" : "チケットあり"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已购票"
+            "value" : "已持票"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已購票"
+            "value" : "已持票"
           }
         }
       }

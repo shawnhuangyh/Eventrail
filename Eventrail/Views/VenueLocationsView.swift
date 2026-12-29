@@ -47,7 +47,7 @@ struct VenueLocationsView: View {
                     SettingRowDivider()
 
                     Toggle(isOn: $refreshIncludesMaps) {
-                        SettingRowLabel("map", "Refresh All Venues")
+                        SettingRowLabel("map", "Include Placed Venues")
                     }
                     .settingSwitch()
                     .settingRowPadding()

@@ -1246,6 +1246,37 @@ final class EventStore {
         save()
     }
 
+    /// Puts a queue ticket just deleted back on `event`, as it was.
+    func putBack(_ ticket: QueueTicket, on event: Event) {
+        restorePlan(of: event) { record in
+            guard !record.queueTickets.contains(where: { $0.id == ticket.id || $0.link == ticket.link }) else { return }
+            record.queueTickets = QueueTicket.inOrder(record.queueTickets + [ticket])
+        }
+    }
+
+    /// Puts a set list just deleted back on `event`, where it stood.
+    func putBack(_ setList: SetList, on event: Event) {
+        restorePlan(of: event) { record in
+            guard !record.setLists.contains(where: { $0.id == setList.id || $0.link == setList.link }) else { return }
+            record.setLists = SetList.inOrder(record.setLists + [setList])
+        }
+    }
+
+    /// Puts the goods sale's notice just deleted back on `event`, unless
+    /// another has been written since.
+    func putBack(_ notices: [GoodsNotice], on event: Event) {
+        restorePlan(of: event) { record in
+            if record.goodsNotices.isEmpty { record.goodsNotices = notices }
+        }
+    }
+
+    /// Nothing goes back on an event taken out of the library meanwhile.
+    private func restorePlan(of event: Event, _ change: (inout Tracking) -> Void) {
+        guard isInLibrary(event) else { return }
+        edit(event) { change(&$0.tracking) }
+        save()
+    }
+
     /// Adds a set list for `link` to `event`, where it has none for it.
     func addSetList(_ link: URL, to event: Event) {
         edit(event) { answers in

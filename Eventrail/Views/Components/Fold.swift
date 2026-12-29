@@ -48,6 +48,9 @@ nonisolated struct Fold: Equatable, Sendable {
     enum Parting: Sendable {
         /// Down the middle: an iPad held on its side (``init(parting:)``).
         case middle
+        /// Down the middle held upright too, for short cards that stand two
+        /// and two: Me on an iPad (``init(halving:)``).
+        case halves
         /// After a list's width, the rest beside it: a Mac's window
         /// (``init(listBeside:)``).
         case list
@@ -77,6 +80,7 @@ nonisolated struct Fold: Equatable, Sendable {
         #endif
         switch parting {
         case .middle: return Fold(parting: proxy.size)
+        case .halves: return Fold(halving: proxy.size)
         case .list: return Fold(listBeside: proxy.size)
         case nil: return nil
         }
@@ -107,6 +111,17 @@ nonisolated struct Fold: Equatable, Sendable {
         guard size.width > size.height, size.width / 2 >= Self.leastWindowHalf else { return nil }
         self.init(frame: CGRect(x: size.width / 2, y: 0, width: 0, height: size.height),
                   axis: .vertical)
+    }
+
+    /// How wide a view has to be for ``init(halving:)``: an iPad mini held
+    /// upright, whose halves are three points short of ``leastWindowHalf``.
+    static let leastHalvedWidth: CGFloat = 744
+
+    /// The middle of a view of `size` whichever way it is held, where it is as
+    /// wide as the narrowest iPad's screen.
+    init?(halving size: CGSize) {
+        guard size.width >= Self.leastHalvedWidth else { return nil }
+        self.init(frame: CGRect(x: size.width / 2, y: 0, width: 0, height: size.height), axis: .vertical)
     }
 
     /// The fold `frame` makes of a view of `bounds`, if it parts it into two
@@ -158,10 +173,12 @@ extension View {
     /// wide enough: down the middle on an iPad, and on a Mac as the screen
     /// asks — a list keeps its width with the event beside it (`.list`),
     /// while the Me tab and the Passport part down the middle as on an iPad.
+    /// An iPad takes `.halves` as asked, parted upright as well, which a Mac
+    /// takes as `.middle`.
     func readingFold(into fold: Binding<Fold?>, parting: Fold.Parting = .middle) -> some View {
         let parting: Fold.Parting? = switch UIDevice.current.userInterfaceIdiom {
-        case .pad: .middle
-        case .mac: parting
+        case .pad: parting == .halves ? .halves : .middle
+        case .mac: parting == .halves ? .middle : parting
         default: nil
         }
         return background {

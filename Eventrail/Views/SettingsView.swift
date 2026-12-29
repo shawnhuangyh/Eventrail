@@ -173,7 +173,7 @@ struct SettingsView: View {
     /// Who is in each of the reader's performer groups, and how a group and
     /// its members are counted — see ``PerformerGroupsView``.
     private var performerGroupsRow: some View {
-        SettingLink("person.3", "Performer Groups") { PerformerGroupsView() }
+        SettingLink("person.2", "Performer Groups") { PerformerGroupsView() }
     }
 
     private static let systemSettings = URL(string: UIApplication.openSettingsURLString)!

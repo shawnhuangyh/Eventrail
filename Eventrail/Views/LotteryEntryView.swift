@@ -109,6 +109,9 @@ struct LotteryEntryView: View {
     /// it no longer holds (``Tracking/leavesSeatOrCostBehind(since:)``).
     @State private var ticketless: Tracking?
     @State private var isConfirmingDelete = false
+    /// Whether what a lottery is seldom asked is unfolded
+    /// (``moreSection(_:)``): from the start where any of it is written.
+    @State private var showsMore: Bool
     /// The event the round is for, whose hall's clock the times are asked on.
     private let event: Event
 
@@ -132,6 +135,7 @@ struct LotteryEntryView: View {
         _folded = State(initialValue: entry.groups.count > 1 ? Set(entry.groups.map(\.id)) : [])
         _original = State(initialValue: tracking)
         _saleOrder = State(initialValue: tracking.saleOrder)
+        _showsMore = State(initialValue: entry.opens != nil || entry.link != nil || entry.lotteryCost != nil)
         self.event = event
     }
 
@@ -337,7 +341,8 @@ struct LotteryEntryView: View {
         }
     }
 
-    /// What is asked of the round once it is known which it was.
+    /// What is asked of the round once it is known which it was — of a
+    /// lottery, what was applied for before its days, and its result last.
     @ViewBuilder
     private func answers(_ entry: LotteryEntry) -> some View {
         Apart { showsSection(entry) }
@@ -346,21 +351,72 @@ struct LotteryEntryView: View {
             if asksPage(entry) { Apart { pageSection(entry) } }
         } else {
             Apart { applicationsSection(entry) }
+            if entry.groups.isEmpty { Apart { choicesSection(entry) } }
             Apart { codesSection(entry) }
-            Apart { momentSection(.opens, of: entry) }
             Apart { momentSection(.deadline, of: entry) }
-            if asksPage(entry) { Apart { pageSection(entry) } }
             Apart { momentSection(.results, of: entry) }
+            Apart { moreSection(entry) }
         }
-        if !entry.isFirstCome || entry.isResale { Apart { costSection(entry) } }
+        if entry.isResale { Apart { costSection(entry) } }
         if entry.groups.isEmpty {
-            drawSections(entry)
-            // Seats got first come are one round's however many kinds
-            // there are.
-            if !entry.isFirstCome { Apart { addGroupButton } }
+            if entry.isFirstCome {
+                drawSections(entry)
+            } else {
+                Apart { resultSection(entry) }
+                // Seats got first come are one round's however many kinds
+                // there are.
+                Apart { addGroupButton }
+            }
         } else {
             Apart { groupsSection(entry) }
         }
+    }
+
+    /// What a lottery is seldom asked — when it opens, the page it is applied
+    /// for on and what applying cost — folded behind one line that names
+    /// them. Not to be folded away over a page that is no link, which keeps
+    /// the checkmark off.
+    private func moreSection(_ entry: LotteryEntry) -> some View {
+        let isOpen = showsMore || isPageUnreadable
+        return VStack(alignment: .leading, spacing: 24) {
+            Button {
+                guard !isPageUnreadable else { return }
+                withAnimation(.snappy) { showsMore = !isOpen }
+            } label: {
+                HStack(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("More")
+                            .scalingFont(size: 16, weight: .bold)
+                        if !isOpen {
+                            moreNames(entry)
+                                .scalingFont(size: 13)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "chevron.right")
+                        .scalingFont(size: 12, weight: .bold)
+                        .foregroundStyle(.tertiary)
+                        .rotationEffect(.degrees(isOpen ? 90 : 0))
+                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(isOpen ? Text("Expanded") : Text("Collapsed"))
+            if isOpen {
+                Apart { momentSection(.opens, of: entry) }
+                if asksPage(entry) { Apart { pageSection(entry) } }
+                Apart { costSection(entry) }
+            }
+        }
+    }
+
+    private func moreNames(_ entry: LotteryEntry) -> Text {
+        let ends = Text("\(Text("Applications Open")) · \(Text("Lottery Cost"))")
+        guard asksPage(entry) else { return ends }
+        return Text("\(Text("\(Text("Applications Open")) · \(Text("Application Page"))")) · \(Text("Lottery Cost"))")
     }
 
     /// Whether which round it was is still to be said: of a new one, or of a

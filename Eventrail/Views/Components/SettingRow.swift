@@ -24,6 +24,8 @@ struct SettingRowLabel<Trailing: View>: View {
     var tint: Color = .secondary
     var titleTint: Color = .primary
     @ViewBuilder var trailing: Trailing
+    /// The icons' column, as wide as they grow with the reader's text.
+    @ScaledMetric(relativeTo: .footnote) private var iconColumn: CGFloat = 20
 
     init(_ symbol: String, _ title: LocalizedStringKey, status: Text? = nil,
          needsAttention: Bool = false, tint: Color = .secondary, titleTint: Color = .primary,
@@ -42,7 +44,7 @@ struct SettingRowLabel<Trailing: View>: View {
             Image(systemName: symbol)
                 .scalingFont(size: 14, weight: .semibold)
                 .foregroundStyle(tint)
-                .frame(width: 20)
+                .frame(width: iconColumn)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .scalingFont(size: 14, weight: .semibold)
@@ -141,8 +143,11 @@ struct OpenSettingsLink: View {
 /// an overlay renders at the mercy of whatever the row is made of, and went
 /// missing over the one row in Settings built from a `ShareLink`.
 struct SettingRowDivider: View {
+    /// ``SettingRowLabel``'s column of icons.
+    @ScaledMetric(relativeTo: .footnote) private var iconColumn: CGFloat = 20
+
     var body: some View {
-        Divider().padding(.leading, 48)
+        Divider().padding(.leading, 28 + iconColumn)
     }
 }
 

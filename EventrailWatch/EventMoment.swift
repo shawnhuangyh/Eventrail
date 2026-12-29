@@ -252,10 +252,10 @@ struct EventMoment {
         // A win before the ticket: a win is the ticket, and the phone sends
         // the ticket as held for one — read first, every win said Purchased.
         if lotteryStanding == .won { return (Text("Won"), EventActivityStage.doorsOpen.tint) }
-        if event.hasTicket { return (Text("Purchased"), EventActivityStage.beforeDoors.tint) }
+        if event.hasTicket { return (Text("Ticketed"), EventActivityStage.beforeDoors.tint) }
         switch lotteryStanding {
         case .pending: return (Text("Results pending"), Self.ahead)
-        case .lost: return (Text("Not won"), .white.opacity(0.55))
+        case .lost: return (Text("Lost"), .white.opacity(0.55))
         case .won, nil: break
         }
         return (Text("Add one on iPhone"), .white.opacity(0.55))

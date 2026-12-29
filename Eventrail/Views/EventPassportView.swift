@@ -317,8 +317,11 @@ struct EventPassportView: View {
                     tickets(stats)
                     rankings(stats)
                 }
-                .safeAreaInset(edge: .top) {
-                    if !isMac { yearBar(years) }
+                // In the bar's own blur, which comes in as a card slides
+                // under: a band of its own ended in a hard line across the
+                // wash with nothing under it yet.
+                .safeAreaBar(edge: .top) {
+                    if !isMac { yearChips(years).padding(.vertical, 10) }
                 }
             }
         }
@@ -708,25 +711,15 @@ struct EventPassportView: View {
         PassportStats.years(of: past.filter { store.hasAttended($0) || !store.tracking(for: $0).lotteryRounds.isEmpty })
     }
 
-    /// Kept above the scroll rather than in it, because it governs every card
+    /// The year chips, in a row that scrolls sideways once there are more of
+    /// them than fit.
+    ///
+    /// Kept above the scroll rather than in it, because they govern every card
     /// underneath: the reader has to be able to see which year they are reading
     /// without scrolling back for it.
     ///
     /// Hidden entirely for a library that spans one year — a filter offering
     /// All Time and 2026 over the same events is a control with nothing to do.
-    @ViewBuilder
-    private func yearBar(_ years: [Int]) -> some View {
-        if years.count > 1 {
-            yearChips(years)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity)
-                .background(.bar)
-        }
-    }
-
-    /// The year chips themselves, in a row that scrolls sideways once there
-    /// are more of them than fit — on a bar of their own on one page, under
-    /// the title on the Duo's first.
     @ViewBuilder
     private func yearChips(_ years: [Int]) -> some View {
         if years.count > 1 {
@@ -1956,10 +1949,11 @@ struct PassportSheetHeader: View {
             Spacer(minLength: 12)
             Button { if let close { close() } else { dismiss() } } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 13, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.secondary)
-                    .frame(width: 30, height: 30)
+                    .frame(width: 44, height: 44)
                     .glassBackground(in: .circle)
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close")
@@ -2963,11 +2957,11 @@ private struct PassportSpendingCard: View {
                 PassportScaleEnds {
                     Text(verbatim: money(axis.lowerBound))
                     if let cheapest = paid(stats.tickets.last?.paid) {
-                        Text(verbatim: cheapest).foregroundStyle(.quaternary)
+                        Text(verbatim: cheapest)
                     }
                     Spacer(minLength: 8)
                     if let dearest = paid(stats.tickets.first?.paid) {
-                        Text(verbatim: dearest).foregroundStyle(.quaternary)
+                        Text(verbatim: dearest)
                     }
                     Text(verbatim: money(axis.upperBound))
                 }

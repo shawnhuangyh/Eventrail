@@ -117,7 +117,7 @@ private struct PassportRegionCard: View {
         .panel(cornerRadius: 22)
     }
 
-    /// A prefecture's name — on the tint with its events beside it, or faint
+    /// A prefecture's name — on the tint with its events beside it, or grey
     /// where the reader has not been.
     private func chip(_ prefecture: String, count: Int?) -> some View {
         HStack(spacing: 4) {
@@ -135,7 +135,7 @@ private struct PassportRegionCard: View {
         .font(.system(size: 13.5, weight: .semibold))
         // White on the tint, and black on the dark one, as the map's bubbles
         // are.
-        .foregroundStyle(count == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color(.systemBackground)))
+        .foregroundStyle(count == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color(.systemBackground)))
         .padding(.horizontal, 10)
         .padding(.vertical, 10)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous)

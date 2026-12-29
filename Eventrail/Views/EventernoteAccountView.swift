@@ -43,6 +43,7 @@ struct EventernoteAccountSheet: View {
                         dismiss()
                     }
                     .font(.system(size: 15, weight: .semibold))
+                    .buttonStyle(.glassProminent)
                     .tint(.solidTint)
                     .disabled(chosen == nil)
                 }
@@ -127,7 +128,7 @@ struct AccountFinder: View {
                 note(Text(verbatim: failure))
             } else {
                 Text("It is the name in your Eventernote profile's address, after /users/.")
-                    .font(.system(size: 11.5))
+                    .scalingFont(size: 11.5)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 6)
@@ -154,12 +155,12 @@ struct AccountFinder: View {
     private var field: some View {
         HStack(spacing: 9) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 14, weight: .medium))
+                .scalingFont(size: 14, weight: .medium)
                 .foregroundStyle(.tertiary)
             // A login name, so none of the keyboard's help applies to it: every
             // correction it would make here is a wrong one.
             TextField("Eventernote username", text: $typed)
-                .font(.system(size: 16))
+                .scalingFont(size: 16)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.done)
@@ -172,7 +173,7 @@ struct AccountFinder: View {
                     isFocused = true
                 } label: {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 15))
+                        .scalingFont(size: 15)
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
@@ -189,7 +190,7 @@ struct AccountFinder: View {
     /// would find nothing.
     private func note(_ text: Text) -> some View {
         text
-            .font(.system(size: 12.5))
+            .scalingFont(size: 12.5)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -282,20 +283,20 @@ struct FoundAccount: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: profile.name)
-                    .font(.system(size: 16, weight: .semibold))
+                    .scalingFont(size: 16, weight: .semibold)
                     .lineLimit(1)
                 Text(verbatim: "@\(profile.handle)")
-                    .font(.system(size: 12))
+                    .scalingFont(size: 12)
                     .foregroundStyle(.secondary)
                 profile.holdings
-                    .font(.system(size: 12))
+                    .scalingFont(size: 12)
                     .foregroundStyle(Color.trackTicket)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 22))
+                .scalingFont(size: 22)
                 .foregroundStyle(isChosen ? AnyShapeStyle(Color.trackAttended)
                                           : AnyShapeStyle(.tertiary))
         }

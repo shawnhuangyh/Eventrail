@@ -70,7 +70,7 @@ struct MeView: View {
     var body: some View {
         NavigationStack {
             cards
-            .readingFold(into: $fold)
+            .readingFold(into: $fold, parting: .halves)
             .onGeometryChange(for: Bool.self) {
                 isMac && $0.size.width >= Self.leastTwoColumnWidth
             } action: { isTwoColumn = $0 }
@@ -135,8 +135,8 @@ struct MeView: View {
     private static let spacing: CGFloat = 14
 
     /// The cards in one scrolling column — or, on an open iPhone Duo,
-    /// laid out around the fold, and on an iPad on its side around its
-    /// middle, as the Duo open on its side.
+    /// laid out around the fold, and on an iPad around its middle, whichever
+    /// way it is held, as the Duo open on its side.
     ///
     /// With the fold running down the screen, the Duo open on its side, each
     /// half is a column scrolling on its own, as the Passport's pages do: the

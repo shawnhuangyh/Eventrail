@@ -571,6 +571,41 @@ struct EventReminderTests {
         #expect(both.settingGoodsNotice(second, at: Fixtures.date(2026, 11, 4)).goodsNotices.count == 1)
     }
 
+    /// What was deleted from the plan goes back as it was — once, and not on
+    /// an event taken out of the library meanwhile.
+    @Test func whatWasDeletedFromThePlanIsPutBack() throws {
+        let store = store()
+        let show = event()
+        store.toggleLibraryMembership(show)
+        #expect(!store.tracking(for: show).hasGoodsSale)
+        let page = try #require(URL(string: "https://example.jp"))
+        let first = try #require(store.addQueueTicket(page.appending(path: "q1"), to: show))
+        let second = try #require(store.addQueueTicket(page.appending(path: "q2"), to: show))
+        store.addSetList(page.appending(path: "songs"), to: show)
+        store.setGoodsNotice(page.appending(path: "goods"), for: show)
+        let whole = store.tracking(for: show)
+        #expect(whole.hasGoodsSale)
+
+        store.removeQueueTicket(first.id, from: show)
+        #expect(store.tracking(for: show).queueTickets.map(\.id) == [second.id])
+        store.putBack(first, on: show)
+        store.putBack(first, on: show)
+        #expect(store.tracking(for: show).queueTickets == whole.queueTickets)
+
+        let setList = try #require(whole.setLists.first)
+        store.removeSetList(setList.id, from: show)
+        store.putBack(setList, on: show)
+        #expect(store.tracking(for: show).setLists == whole.setLists)
+
+        store.removeGoodsNotice(from: show)
+        store.putBack(whole.goodsNotices, on: show)
+        #expect(store.tracking(for: show).goodsNotices == whole.goodsNotices)
+
+        store.remove([show])
+        store.putBack(first, on: show)
+        #expect(store.tracking(for: show).queueTickets.isEmpty)
+    }
+
     @Test func aNoticeIsWrittenAndTakenOut() throws {
         let store = store()
         let show = event()

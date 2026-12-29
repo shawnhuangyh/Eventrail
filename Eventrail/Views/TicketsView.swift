@@ -199,15 +199,15 @@ struct TicketsView: View {
                 Text(count, format: .number)
                     .font(.system(size: 11, weight: .bold))
                     .monospacedDigit()
-                    .foregroundStyle(isOn ? AnyShapeStyle(Color(.systemBackground).opacity(0.75)) : AnyShapeStyle(.secondary))
+                    .foregroundStyle(isOn ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(.secondary))
             }
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(isOn ? AnyShapeStyle(Color(.systemBackground))
+            .foregroundStyle(isOn ? AnyShapeStyle(Color.white)
                              : AnyShapeStyle(option.map { TicketRoundText.tint(of: $0) } ?? .primary))
             .padding(.horizontal, 14)
             .frame(height: 34)
             .background {
-                if isOn { Capsule().fill(Color.primary) }
+                if isOn { Capsule().fill(Color.solidTint) }
             }
             .contentShape(.capsule)
         }
@@ -464,7 +464,9 @@ struct TicketRoundCard: View {
             }
             .buttonStyle(.plain)
 
-            if !round.plan.isEmpty {
+            // With the result out, or the sale open, the badge and the day
+            // beside it have said the only date there is.
+            if !isOut, !round.plan.isEmpty {
                 plan(tint: tint)
             }
 
@@ -650,7 +652,7 @@ struct TicketStepBar: View {
                     Capsule()
                         .fill(fill(of: step))
                         .frame(height: 4)
-                    TicketRoundText.name(of: step.name)
+                    TicketRoundText.name(of: step)
                         .font(.system(size: 10.5, weight: step.status == .now ? .bold : .semibold))
                         .foregroundStyle(ink(of: step))
                         .lineLimit(1)
@@ -661,7 +663,8 @@ struct TicketStepBar: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Progress"))
-        .accessibilityValue(TicketRoundText.name(of: (steps.first(where: { $0.status == .now }) ?? steps.last)?.name ?? .issued))
+        .accessibilityValue((steps.first(where: { $0.status == .now }) ?? steps.last)
+            .map { TicketRoundText.name(of: $0) } ?? Text(verbatim: ""))
     }
 
     private func fill(of step: TicketRound.Step) -> AnyShapeStyle {
@@ -1311,14 +1314,20 @@ enum TicketRoundText {
         }
     }
 
-    static func name(of step: TicketRound.Step.Name) -> Text {
-        switch step {
-        case .applied: Text("Applied")
-        case .bought: Text("Bought")
-        case .results: Text("Results")
-        case .won: Text("Won")
-        case .paid: Text("Paid")
-        case .issued: Text("Issued")
+    /// A step's name under the bar: what was done, once it is — and for the
+    /// one the round stands on, what it waits on, since "Paid" over a Mark as
+    /// Paid button said the opposite.
+    static func name(of step: TicketRound.Step) -> Text {
+        switch (step.name, step.status) {
+        case (.applied, _): Text("Applied")
+        case (.bought, .now): Text("On Sale")
+        case (.bought, _): Text("Bought")
+        case (.results, _): Text("Results")
+        case (.won, _): Text("Won")
+        case (.paid, .now): Text("Awaiting Payment")
+        case (.paid, _): Text("Paid")
+        case (.issued, .now): Text("Awaiting Pickup")
+        case (.issued, _): Text("Issued")
         }
     }
 
@@ -1476,54 +1485,17 @@ extension View {
     }
 }
 
-/// What was just marked, and the button that takes it back: over the foot of
-/// the list, the page or the sheet for a few seconds, then gone.
+/// The pill for a result just given or a step just marked (``UndoPill``).
 struct TicketTodoUndoPill: View {
     @Environment(EventStore.self) private var store
 
     let undo: TicketTodoUndo
     let dismiss: () -> Void
 
-    /// How long it stands.
-    private static let patience: Duration = .seconds(6)
-
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: isLetGo ? "xmark" : "checkmark")
-                .font(.system(size: 13, weight: .heavy))
-                .foregroundStyle(isLetGo ? Color.secondary : Color.trackAttended)
-            words
-                .font(.system(size: 13.5, weight: .medium))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Button {
-                withAnimation(.snappy) {
-                    store.take(back: undo)
-                    dismiss()
-                }
-            } label: {
-                Text("Undo")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(Color.brandTint)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .background(Color.brandTint.opacity(0.14), in: .capsule)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-        }
-        .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .frame(height: 44)
-        .glassCapsule()
-        .padding(.horizontal, 16)
-        .transition(.move(edge: .bottom).combined(with: .opacity))
-        .task(id: undo.id) {
-            try? await Task.sleep(for: Self.patience)
-            guard !Task.isCancelled else { return }
-            withAnimation(.snappy) { dismiss() }
-        }
-        .accessibilityElement(children: .contain)
+        UndoPill(id: undo.id, symbol: isLetGo ? "xmark" : "checkmark",
+                 tint: isLetGo ? .secondary : .trackAttended, words: words,
+                 takeBack: { store.take(back: undo) }, dismiss: dismiss)
     }
 
     /// Whether the mark let the ticket go rather than got it.

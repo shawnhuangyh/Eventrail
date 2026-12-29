@@ -111,6 +111,9 @@ struct AddCodesView: View {
                             .font(.system(size: 15, weight: .semibold))
                             .monospacedDigit()
                     }
+                    // Filled, as every page's checkmark is: the tint alone
+                    // coloured the words, too dark to read in dark mode.
+                    .buttonStyle(.glassProminent)
                     .tint(.solidTint)
                     .disabled(picked == 0 || isReading)
                 }
