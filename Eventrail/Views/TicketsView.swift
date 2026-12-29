@@ -612,7 +612,7 @@ private extension View {
             .frame(maxWidth: .infinity)
             .frame(height: 42)
             .foregroundStyle(filled ? Color.white : Color.brandTint)
-            .background(filled ? Color.brandTint : Color.brandTint.opacity(0.12), in: .capsule)
+            .background(filled ? Color.solidTint : Color.brandTint.opacity(0.12), in: .capsule)
             .contentShape(.capsule)
     }
 }
@@ -631,7 +631,7 @@ struct TicketStageBadge: View {
             .foregroundStyle(isFilled ? Color.white : tint)
             .padding(.horizontal, 9)
             .frame(height: 22)
-            .background(isFilled ? tint : tint.opacity(0.12), in: .capsule)
+            .background(isFilled ? Color.solidTint : tint.opacity(0.12), in: .capsule)
     }
 }
 
@@ -740,7 +740,7 @@ struct RoundResultControl: View {
                     Image(systemName: "checkmark").fontWeight(.bold)
                     LotteryText.result(.won(nil), firstCome: entry.isFirstCome)
                 }
-                .resultButton(ink: .white, fill: Color.trackAttended)
+                .resultButton(ink: .white, fill: Color.solidWon)
             }
             .buttonStyle(.plain)
             Button {
@@ -790,7 +790,7 @@ struct RoundResultControl: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 13)
                 .frame(height: 34)
-                .background(Color.brandTint, in: .capsule)
+                .background(Color.solidTint, in: .capsule)
                 .contentShape(.capsule)
         }
         .menuOrder(.fixed)
@@ -885,6 +885,8 @@ struct TicketCardRow: View {
     let open: () -> Void
     let fill: () -> Void
     let mark: () -> Void
+    /// Handed how to take a result just given back.
+    let given: (TicketTodoUndo?) -> Void
 
     var body: some View {
         let isOut = round.stage == .resultsOut
@@ -916,7 +918,7 @@ struct TicketCardRow: View {
             .buttonStyle(.plain)
 
             if round.canBeDrawn() {
-                RoundResultControl(round: round, style: .menu)
+                RoundResultControl(round: round, style: .menu, given: given)
             } else if round.hasCodesToFillIn {
                 Button(action: fill) { StripButton(label: Text("Fill In"), isFilled: true) }
                     .buttonStyle(.plain)
@@ -1008,7 +1010,7 @@ struct TicketDayTile: View {
             return (AnyShapeStyle(.secondary), AnyShapeStyle(.secondary), AnyShapeStyle(.clear))
         }
         if round.stage == .resultsOut {
-            return (AnyShapeStyle(.white), AnyShapeStyle(.white.opacity(0.85)), AnyShapeStyle(Color.brandTint))
+            return (AnyShapeStyle(.white), AnyShapeStyle(.white.opacity(0.85)), AnyShapeStyle(Color.solidTint))
         }
         if round.isUrgentPayment {
             return (AnyShapeStyle(.white), AnyShapeStyle(.white.opacity(0.85)), AnyShapeStyle(Color.red))
@@ -1459,8 +1461,23 @@ extension EventStore {
     }
 }
 
+extension View {
+    /// Stands the pill that takes `undo` back over the foot of this screen
+    /// for as long as there is one, on a screen with nothing else there: Me,
+    /// and an event's page. Outside the screen's ``refreshNotices(aboveBar:showing:)``,
+    /// so a notice stands above it.
+    func undoPill(_ undo: Binding<TicketTodoUndo?>) -> some View {
+        safeAreaInset(edge: .bottom) {
+            if let mark = undo.wrappedValue {
+                TicketTodoUndoPill(undo: mark) { undo.wrappedValue = nil }
+                    .padding(.bottom, 8)
+            }
+        }
+    }
+}
+
 /// What was just marked, and the button that takes it back: over the foot of
-/// the list or the sheet for a few seconds, then gone.
+/// the list, the page or the sheet for a few seconds, then gone.
 struct TicketTodoUndoPill: View {
     @Environment(EventStore.self) private var store
 

@@ -132,6 +132,7 @@ struct SettingsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
+                        .tint(.solidTint)
                         // Not under the welcome replayed over it, which a key
                         // it does not take would otherwise fall through to.
                         .keyboardShortcut(isReplayingWelcome ? nil : .cancelAction)

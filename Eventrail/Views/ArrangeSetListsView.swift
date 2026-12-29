@@ -47,6 +47,7 @@ struct ArrangeSetListsView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
+                        .tint(.solidTint)
                         .keyboardShortcut(.cancelAction)
                 }
             }

@@ -68,6 +68,7 @@ struct EventNoteView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: save)
+                        .tint(.solidTint)
                 }
             }
         }

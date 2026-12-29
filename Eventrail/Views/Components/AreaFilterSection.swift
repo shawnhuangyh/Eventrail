@@ -213,7 +213,7 @@ private struct AreaCheck: View {
             if mark == .none {
                 Circle().strokeBorder(.tertiary, lineWidth: 1.6)
             } else {
-                Circle().fill(Color.brandTint)
+                Circle().fill(Color.solidTint)
                 Image(systemName: mark == .all ? "checkmark" : "minus")
                     .font(.system(size: 11, weight: .heavy))
                     .foregroundStyle(.white)
@@ -256,7 +256,7 @@ private struct PrefectureChip: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isOn ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.fill.tertiary)))
+                .fill(isOn ? AnyShapeStyle(Color.solidTint) : AnyShapeStyle(.fill.tertiary)))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)

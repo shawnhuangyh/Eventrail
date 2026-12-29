@@ -54,6 +54,7 @@ struct ArrangePerformersView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
+                        .tint(.solidTint)
                         .keyboardShortcut(.cancelAction)
                 }
             }

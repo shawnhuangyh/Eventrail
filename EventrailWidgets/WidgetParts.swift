@@ -145,9 +145,9 @@ struct WidgetHeader: View {
 }
 
 /// A round's results day as a calendar tile — the month over the day — as
-/// the Lotteries widgets draw it: filled in the ticket's orange once the day
-/// has come, the app's blue while it is ahead, and an outline reading DAY ?
-/// where none was written down.
+/// the Lotteries widgets draw it: filled in the app's blue once the day has
+/// come, a wash of it while it is ahead, and an outline reading DAY ? where
+/// none was written down.
 struct LotteryTile: View {
     let round: WidgetRound
     let now: Date
@@ -179,7 +179,7 @@ struct LotteryTile: View {
                          : round.day == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.brandTint))
         .background {
             if isOut {
-                shape.fill(Color.solidTicket)
+                shape.fill(Color.solidTint)
             } else if round.day == nil {
                 shape.strokeBorder(Color.primary.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2.5]))
             } else {
@@ -191,8 +191,9 @@ struct LotteryTile: View {
 }
 
 /// A payment's deadline as a calendar tile, as a round's results day is drawn:
-/// filled red once it is under 72 hours away, the app's blue before — on the
-/// clock the deadline is printed on.
+/// filled red once it is under 72 hours away, a wash of the ticket's orange
+/// before, as a round to pay for is in the app — on the clock the deadline is
+/// printed on.
 struct PaymentTile: View {
     let payment: WidgetPayment
     let now: Date
@@ -215,12 +216,12 @@ struct PaymentTile: View {
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .frame(width: 36, height: 40)
-        .foregroundStyle(urgent ? AnyShapeStyle(.white) : AnyShapeStyle(Color.brandTint))
+        .foregroundStyle(urgent ? AnyShapeStyle(.white) : AnyShapeStyle(Color.ticketInk))
         .background {
             if urgent {
                 shape.fill(Color.red)
             } else {
-                shape.fill(Color.trackInterest.opacity(0.14))
+                shape.fill(Color.trackTicket.opacity(0.14))
             }
         }
         .widgetAccentable()
@@ -228,10 +229,10 @@ struct PaymentTile: View {
 }
 
 extension Color {
-    /// The design's orange and green at full strength in either appearance,
-    /// for what is filled behind white type — the out tile, the Won button.
-    /// The palette's own lighten in dark mode, and white on them did not read.
-    static let solidTicket = Color(red: 0xBE / 255, green: 0x71 / 255, blue: 0)
+    /// The design's green at full strength in either appearance, for what is
+    /// filled behind white type — the Won button, as `solidTint` is for the
+    /// out tile. The palette's own lighten in dark mode, and white on them did
+    /// not read. A copy of the app's `solidWon`.
     static let solidWon = Color(red: 0x1D / 255, green: 0x87 / 255, blue: 0x42 / 255)
 }
 

@@ -74,6 +74,7 @@ struct EventReminderView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: save)
+                        .tint(.solidTint)
                         .disabled(!hasChanges)
                 }
             }

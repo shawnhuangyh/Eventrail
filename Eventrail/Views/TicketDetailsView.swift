@@ -104,6 +104,7 @@ struct TicketDetailsView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: save)
+                        .tint(.solidTint)
                 }
             }
             // Photos' own picker, which runs outside the app: it asks for no
@@ -631,7 +632,7 @@ enum TicketForm {
                 .foregroundStyle(isOn ? Color.white : Color.primary)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .background(isOn ? Color.brandTint : Color(.systemBackground), in: .capsule)
+                .background(isOn ? Color.solidTint : Color(.systemBackground), in: .capsule)
                 .overlay {
                     if !isOn { Capsule().strokeBorder(Color.primary.opacity(0.14), lineWidth: 1) }
                 }
@@ -657,7 +658,7 @@ enum TicketForm {
         HStack(spacing: 7) {
             badge
                 .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(isOn ? Color.brandTint : Color(.systemBackground))
+                .foregroundStyle(isOn ? Color.solidTint : Color(.systemBackground))
                 .padding(.horizontal, 4)
                 .frame(minWidth: 18, minHeight: 18)
                 .background(isOn ? Color.white : Color.primary, in: .capsule)

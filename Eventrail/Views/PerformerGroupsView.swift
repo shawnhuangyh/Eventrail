@@ -429,6 +429,7 @@ struct PerformerGroupMembers: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm) { save(order: (proposed ?? []) + candidates.map(\.name)) }
+                    .tint(.solidTint)
             }
             if !suggestedNames.isEmpty && !suggestedNames.isSubset(of: selection) {
                 ToolbarItem(placement: .bottomBar) {

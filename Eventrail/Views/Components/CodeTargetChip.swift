@@ -24,7 +24,7 @@ struct CodeTargetChip: View {
                 Text(verbatim: name)
             }
             .foregroundStyle(isOn ? Color.white : coverage == .some ? Color.brandTint : Color.primary)
-            .modifier(Look(fill: isOn ? Color.brandTint
+            .modifier(Look(fill: isOn ? Color.solidTint
                            : coverage == .some ? Color.brandTint.opacity(0.14) : TicketForm.fieldFill))
         }
         .buttonStyle(.plain)

@@ -262,7 +262,7 @@ struct LotteriesFace: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Payment due")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(urgent ? Color.red : Color.brandTint)
+                        .foregroundStyle(urgent ? Color.red : Color.ticketInk)
                         .widgetAccentable()
                     Text(verbatim: WidgetText.deadline(payment.due, in: payment.timeZone, asOf: now))
                         .font(.system(size: 11, weight: .semibold))
@@ -296,11 +296,11 @@ struct LotteriesFace: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Results out")
                         .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(Color.trackTicket)
+                        .foregroundStyle(Color.brandTint)
                         .widgetAccentable()
                     Text("Record it")
                         .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.ticketInk)
+                        .foregroundStyle(Color.brandTint)
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)

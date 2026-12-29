@@ -169,6 +169,7 @@ struct TicketDeadlineView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: save)
+                        .tint(.solidTint)
                         .disabled(isPageUnreadable)
                 }
             }
@@ -192,7 +193,7 @@ struct TicketDeadlineView: View {
     private func kindTile(_ option: TicketStage) -> some View {
         let isOn = stage == option
         let kind: TicketTodo.Kind = option == .payment ? .pay : .pickUp
-        let tint = TicketTodoText.tint(of: kind)
+        let fill: Color = option == .payment ? .solidTicket : .solidWon
         return Button {
             withAnimation(.snappy) { stage = option }
         } label: {
@@ -209,7 +210,7 @@ struct TicketDeadlineView: View {
             .frame(maxWidth: .infinity)
             .frame(minHeight: 70)
             .padding(.horizontal, 4)
-            .background(isOn ? AnyShapeStyle(tint) : AnyShapeStyle(TicketForm.fieldFill),
+            .background(isOn ? AnyShapeStyle(fill) : AnyShapeStyle(TicketForm.fieldFill),
                         in: .rect(cornerRadius: 16, style: .continuous))
             .contentShape(.rect(cornerRadius: 16, style: .continuous))
         }

@@ -43,6 +43,7 @@ struct EventernoteAccountSheet: View {
                         dismiss()
                     }
                     .font(.system(size: 15, weight: .semibold))
+                    .tint(.solidTint)
                     .disabled(chosen == nil)
                 }
             }

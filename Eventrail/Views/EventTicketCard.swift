@@ -24,6 +24,8 @@ struct EventTicketCard: View {
     let clock: TimeDisplay
     let open: (EventRecordSheet) -> Void
     let makeStub: () -> Void
+    /// Handed how to take back a result given or a step marked on the card.
+    let marked: (TicketTodoUndo?) -> Void
 
     /// Whether what applying cost is counted in the price — see
     /// ``LotteryCostChip``.
@@ -85,18 +87,22 @@ struct EventTicketCard: View {
     }
 
     /// Where it all stands, in a word: been, held, won and still to be paid
-    /// for, given up, waiting on results, or no ticket.
+    /// for, given up, results out to be recorded, waiting on results, or no
+    /// ticket — in the colours of ``TicketRoundText/tint(of:)-(TicketRound)``.
     private func standing(_ tracking: Tracking) -> (Text, Color) {
         if tracking.hasTicket {
             return isAhead ? (Text("Ticketed"), .trackTicket) : (Text("Attended"), .trackAttended)
         }
         if tracking.winAwaitsPayment {
-            return isAhead ? (Text("Awaiting Payment"), .trackInterest) : (Text("Not Paid"), .secondary)
+            return isAhead ? (Text("Awaiting Payment"), .trackTicket) : (Text("Not Paid"), .secondary)
         }
         // Won, and its payment given up.
         if tracking.draws.contains(where: \.isWon) { return (Text("Not Paid"), .secondary) }
-        let pending = tracking.lotteryRounds.count(where: \.isPending)
-        if isAhead, pending > 0 { return (Text("\(pending) pending"), .trackInterest) }
+        let pending = tracking.lotteryRounds.filter(\.isPending)
+        if isAhead, pending.contains(where: { $0.resultsAreOut(in: event.timeZone) }) {
+            return (Text("Results Out"), .brandTint)
+        }
+        if isAhead, !pending.isEmpty { return (Text("\(pending.count) pending"), .trackInterest) }
         return (isAhead ? Text("No ticket yet") : Text("No Ticket"), .secondary)
     }
 
@@ -256,7 +262,7 @@ struct EventTicketCard: View {
             .buttonStyle(.plain)
             .accessibilityHint(Text("Opens the lottery entry"))
             if let draw, isOut {
-                RoundResultControl(round: TicketRound(event: event, entry: draw, cost: nil), style: .menu)
+                RoundResultControl(round: TicketRound(event: event, entry: draw, cost: nil), style: .menu, given: marked)
             }
         }
         // Where a payment made and a ticket picked up are still opened from,
@@ -394,7 +400,7 @@ struct EventTicketCard: View {
                 Button("Add Payment Deadline", systemImage: "calendar.badge.clock") { open(.deadline(draw)) }
                 Button("Paid by Card", systemImage: "creditcard") {
                     withAnimation(.snappy) {
-                        _ = store.payByCard(TicketRound(event: event, entry: draw, cost: tracking.price))
+                        marked(store.payByCard(TicketRound(event: event, entry: draw, cost: tracking.price)))
                     }
                 }
             } label: {
@@ -433,7 +439,7 @@ struct EventTicketCard: View {
             .accessibilityElement(children: .combine)
             if let action = TicketTodoText.action(of: todo) {
                 Button {
-                    withAnimation(.snappy) { _ = store.advance(todo) }
+                    withAnimation(.snappy) { marked(store.advance(todo)) }
                 } label: {
                     StripButton(label: action)
                 }
@@ -507,7 +513,7 @@ struct StripButton: View {
             .foregroundStyle(isFilled ? Color.white : Color.brandTint)
             .padding(.horizontal, 13)
             .frame(height: 32)
-            .background(isFilled ? Color.brandTint : Color.brandTint.opacity(0.12), in: .capsule)
+            .background(isFilled ? Color.solidTint : Color.brandTint.opacity(0.12), in: .capsule)
             .contentShape(.capsule)
             .fixedSize()
     }
@@ -530,7 +536,7 @@ private struct RoundStanding: View {
 #Preview {
     ScrollView {
         ForEach(PreviewData.events) { event in
-            EventTicketCard(event: event, clock: .venue) { _ in } makeStub: {}
+            EventTicketCard(event: event, clock: .venue) { _ in } makeStub: {} marked: { _ in }
         }
     }
     .library(EventStore.preview)

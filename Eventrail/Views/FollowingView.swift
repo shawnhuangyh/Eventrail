@@ -902,13 +902,13 @@ private struct PerformerRail: View {
             HStack(spacing: 6) {
                 if hasUnread {
                     Circle()
-                        .fill(isOn ? Self.inkOnTint : Color.brandTint)
+                        .fill(isOn ? Color.white : Color.brandTint)
                         .frame(width: 6, height: 6)
                 }
                 if isStarred {
                     Image(systemName: "star.fill")
                         .font(.system(size: 11))
-                        .foregroundStyle(isOn ? Self.inkOnTint : Color.starred)
+                        .foregroundStyle(isOn ? Color.white : Color.starred)
                 }
                 // The count on the name's baseline, as a count beside a name
                 // is everywhere else.
@@ -922,18 +922,18 @@ private struct PerformerRail: View {
                         Text(count, format: .number)
                             .font(.system(size: 12, weight: .semibold))
                             .monospacedDigit()
-                            .foregroundStyle(isOn ? AnyShapeStyle(Self.inkOnTint.opacity(0.8)) : AnyShapeStyle(.secondary))
+                            .foregroundStyle(isOn ? AnyShapeStyle(Color.white.opacity(0.8)) : AnyShapeStyle(.secondary))
                     }
                 }
             }
             .fixedSize()
             .padding(.horizontal, 15)
             .frame(height: Self.height)
-            .foregroundStyle(isOn ? AnyShapeStyle(Self.inkOnTint) : AnyShapeStyle(.primary))
+            .foregroundStyle(isOn ? AnyShapeStyle(Color.white) : AnyShapeStyle(.primary))
             // The choice is the tint alone, as a chip's is.
             .background {
                 if isOn {
-                    Capsule().fill(Color.brandTint)
+                    Capsule().fill(Color.solidTint)
                 } else {
                     Color.clear.capsulePanel()
                 }
@@ -946,11 +946,6 @@ private struct PerformerRail: View {
         .accessibilityValue(states.dropFirst().reduce(states.first ?? Text(verbatim: "")) { Text("\($0), \($1)") })
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
-
-    /// What is written on the tint: near white where the tint is deep, near
-    /// black where dark mode makes it pale — white there left the count
-    /// unreadable.
-    private static let inkOnTint = Color.washBase
 }
 
 /// Its content at the size it asks for, but no wider than `most` — where a

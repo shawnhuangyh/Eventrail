@@ -331,7 +331,7 @@ struct TicketTodoSheet: View {
                 .font(.system(size: 10, weight: .heavy))
                 .foregroundStyle(.white)
                 .frame(width: 20, height: 20)
-                .background(row.isMissed ? Color(.systemGray) : Color.trackAttended, in: .circle)
+                .background(row.isMissed ? Color(.systemGray) : Color.solidWon, in: .circle)
         case .now:
             Circle()
                 .fill(tint)
@@ -524,7 +524,7 @@ struct TicketTodoSheet: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
                         .foregroundStyle(isLeading ? Color.white : Color.brandTint)
-                        .background(isLeading ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(Color.washBase), in: .capsule)
+                        .background(isLeading ? AnyShapeStyle(Color.solidTint) : AnyShapeStyle(Color.washBase), in: .capsule)
                         .background(Color.brandTint.opacity(isLeading ? 0 : 0.12), in: .capsule)
                         .contentShape(.capsule)
                 }

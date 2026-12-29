@@ -58,6 +58,7 @@ struct FilterSheet<Content: View>: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
+                        .tint(.solidTint)
                         .keyboardShortcut(.cancelAction)
                 }
             }
@@ -134,7 +135,7 @@ struct FilterChip: View {
             .padding(.horizontal, 13)
             .padding(.vertical, 8)
             .background {
-                if isOn { Capsule().fill(Color.brandTint) }
+                if isOn { Capsule().fill(Color.solidTint) }
             }
             .contentShape(.capsule)
         }

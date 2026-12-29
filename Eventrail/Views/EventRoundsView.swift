@@ -90,6 +90,7 @@ struct EventRoundsView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
+                        .tint(.solidTint)
                         .keyboardShortcut(.cancelAction)
                 }
             }

@@ -765,7 +765,7 @@ struct EventPassportView: View {
                 .padding(.horizontal, 15)
                 .padding(.vertical, 9)
                 .background {
-                    if isOn { Capsule().fill(Color.brandTint) }
+                    if isOn { Capsule().fill(Color.solidTint) }
                 }
         }
         .buttonStyle(.plain)
@@ -1070,7 +1070,7 @@ struct EventPassportView: View {
                     reviewing = TicketReviewList(events: unticketed)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Color.brandTint)
+                .tint(.solidTint)
                 .padding(.top, 6)
             }
         }
@@ -2123,9 +2123,9 @@ private struct LotteryListRow: Identifiable {
 /// colours of the legend over them.
 ///
 /// A dot is a choice. Under Top Lottery Entries and By Round: each choice
-/// before the one won grey, the one won orange, nothing after it, so a seat
-/// won with the first choice is one orange dot. Under By Seat the same,
-/// save that a choice won in a lower class than the row's is tan.
+/// before the one won grey, the one won green, nothing after it, so a seat
+/// won with the first choice is one green dot. Under By Seat the same,
+/// save that a choice won in a lower class than the row's is pale green.
 ///
 /// A hairline between one round's dots and the next's: run together, an S
 /// seat lost in one round and S then General asked for in the next read as
@@ -2496,7 +2496,8 @@ private struct PassportLotteryCard: View {
 }
 
 /// What a lottery round came to, as the lottery card counts it, and the
-/// colour it is drawn in: the ticket's orange for a win, grey for a loss, and
+/// colour it is drawn in: green for a win, as a round won is drawn everywhere
+/// else (``TicketRoundText/tint(of:)-(TicketRound)``), grey for a loss, and
 /// next to nothing for a round nobody wrote a result on.
 private enum LotteryOutcome: Hashable {
     case won
@@ -2529,8 +2530,8 @@ private enum LotteryOutcome: Hashable {
 
     var color: Color {
         switch self {
-        case .won: .trackTicket
-        case .otherSeat: .trackTicket.opacity(0.3)
+        case .won: .trackAttended
+        case .otherSeat: .trackAttended.opacity(0.3)
         case .lost: Color(.systemGray3)
         case .unknown: .primary.opacity(0.12)
         }
@@ -2557,7 +2558,7 @@ private enum LotteryLine {
     }
 }
 
-/// A win rate, in the ticket's orange — a dash where nothing was drawn.
+/// A win rate, in the green of a win — a dash where nothing was drawn.
 private struct LotteryRate: View {
     let rate: Double?
     let size: CGFloat
@@ -2573,7 +2574,7 @@ private struct LotteryRate: View {
         .font(.system(size: size, weight: .bold))
         .kerning(-size * 0.03)
         .monospacedDigit()
-        .foregroundStyle(Color.trackTicket)
+        .foregroundStyle(Color.trackAttended)
         .lineLimit(1)
         .fixedSize()
     }
@@ -3185,7 +3186,7 @@ private struct SeatStyle {
     /// since what they share is that nothing was written.
     static let unspecified = SeatStyle(label: Text("Unspecified"),
                                        badge: Text(verbatim: "–"),
-                                       color: Color(.systemGray2))
+                                       color: Color(.systemGray))
 
     /// A style for every class in the slice — the spending card's and the
     /// lottery card's alike, so the two draw a class the same way.
@@ -3255,7 +3256,9 @@ private struct SeatBadge: View {
                     .fixedSize()
             }
         }
-        .foregroundStyle(.white)
+        // White on the colour, and black on the dark one, as the map's
+        // bubbles are.
+        .foregroundStyle(Color(.systemBackground))
         .padding(.horizontal, 1.5)
         .frame(width: 22, height: 22)
         .background(style.color, in: .circle)

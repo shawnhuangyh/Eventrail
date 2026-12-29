@@ -53,6 +53,8 @@ struct EventDetailView: View {
     /// What the reader's record has up over this sheet: a round's page, the
     /// ticket's seat and price, its payment, or the note.
     @State private var recordSheet: EventRecordSheet?
+    /// What was last marked on the tickets' card, while it can be taken back.
+    @State private var undo: TicketTodoUndo?
     /// Whether the bar's button or the menu has asked to take the event out —
     /// one question for both, hung off the button.
     @State private var isConfirmingRemoval = false
@@ -292,6 +294,7 @@ struct EventDetailView: View {
     /// and puts nothing in the bar.
     private var pane: some View {
         Apart { detail }
+            .undoPill($undo)
             .toolbar {
                 if let closeBeside {
                     ToolbarItem(placement: .primaryAction) {
@@ -325,6 +328,7 @@ struct EventDetailView: View {
                 // action bar rather than over it — the bar is part of the
                 // root's safe area, and nothing here has to know its height.
                 .refreshNotices(aboveBar: true, showing: path.isEmpty)
+                .undoPill($undo)
                 .venueDestination()
         }
         // A performer's or a hall's page pushed here draws its own above its
@@ -534,7 +538,13 @@ struct EventDetailView: View {
         // alone until it is added.
         if store.isInLibrary(event) {
             Apart {
-                EventTicketCard(event: event, clock: clock) { recordSheet = $0 } makeStub: { isMakingStub = true }
+                EventTicketCard(event: event, clock: clock) {
+                    recordSheet = $0
+                } makeStub: {
+                    isMakingStub = true
+                } marked: {
+                    undo = $0 ?? undo
+                }
             }
             Apart { noteCard }
             // What to be there for and what is in hand, and on an event gone

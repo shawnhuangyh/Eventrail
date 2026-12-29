@@ -6,6 +6,12 @@ import SwiftUI
 // large figure. Nor is `.secondary` set inside something already
 // `.secondary`, which dims it twice: inside, name the colour
 // (`Color.secondary`) or say nothing.
+//
+// **White is never written on `brandTint`, `trackAttended` or `trackTicket`.**
+// They are for words, symbols and washes, and lighten in dark mode: white on
+// them is about 2:1 there, half of what a button's name needs. What is filled
+// behind white — a button, a chip picked, a badge, a system button's `.tint` —
+// is filled in `solidTint`, `solidWon` or `solidTicket`.
 
 extension View {
     /// The system font at the design's `size`, grown and shrunk with the

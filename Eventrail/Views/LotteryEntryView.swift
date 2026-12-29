@@ -322,6 +322,7 @@ struct LotteryEntryView: View {
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .confirm, action: save)
+                    .tint(.solidTint)
                     .disabled(isPageUnreadable || isNew && isUnsaid(entry))
                     .confirmationDialog("Clear the seat and cost too?",
                                         isPresented: Binding { ticketless != nil } set: { if !$0 { ticketless = nil } },

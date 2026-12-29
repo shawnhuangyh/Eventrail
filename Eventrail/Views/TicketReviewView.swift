@@ -106,6 +106,7 @@ struct TicketReviewView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .confirm, action: save)
+                        .tint(.solidTint)
                 }
                 ToolbarItem(placement: .bottomBar) {
                     Button(selection == allIDs ? "Deselect All" : "Select All") {

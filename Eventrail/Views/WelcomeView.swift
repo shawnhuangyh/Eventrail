@@ -324,7 +324,7 @@ struct WelcomeView: View {
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
             .controlSize(.extraLarge)
-            .tint(Color.brandTint)
+            .tint(.solidTint)
         }
         .padding(.horizontal, 14)
         .padding(.top, 8)

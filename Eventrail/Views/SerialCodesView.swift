@@ -294,14 +294,14 @@ struct SerialCodesView: View {
                     Button { copyAndOpen(next, at: link) } label: {
                         Label("Copy & Open", systemImage: "arrow.up.right.square")
                             .foregroundStyle(.white)
-                            .modifier(NextButtonLook(fill: .brandTint))
+                            .modifier(NextButtonLook(fill: .solidTint))
                     }
                 } else {
                     // With no page to come back from, said here.
                     Button { setEntered(true, next) } label: {
                         Label("Mark Entered", systemImage: "checkmark")
                             .foregroundStyle(.white)
-                            .modifier(NextButtonLook(fill: .trackAttended))
+                            .modifier(NextButtonLook(fill: .solidWon))
                     }
                 }
             }
@@ -322,7 +322,7 @@ struct SerialCodesView: View {
                 .font(.system(size: 15, weight: .heavy))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(Color.trackAttended, in: .circle)
+                .background(Color.solidWon, in: .circle)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Every entry is in")
@@ -434,8 +434,8 @@ struct SerialCodesView: View {
                     .minimumScaleFactor(0.7)
                     .foregroundStyle(isDone || isNext ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
                     .frame(width: 22, height: 22)
-                    .background(isDone ? AnyShapeStyle(Color.trackAttended)
-                                : isNext ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(TicketForm.fieldFill),
+                    .background(isDone ? AnyShapeStyle(Color.solidWon)
+                                : isNext ? AnyShapeStyle(Color.solidTint) : AnyShapeStyle(TicketForm.fieldFill),
                                 in: .circle)
                 Text(verbatim: code.code)
                     .kerning(0.6)
@@ -611,7 +611,7 @@ private struct EnteredQuestion: View {
                     mark()
                     dismiss()
                 } label: {
-                    look(Label("Mark Entered", systemImage: "checkmark"), fill: .trackAttended, ink: .white)
+                    look(Label("Mark Entered", systemImage: "checkmark"), fill: .solidWon, ink: .white)
                 }
                 .keyboardShortcut(.defaultAction)
             }

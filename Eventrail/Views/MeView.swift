@@ -29,6 +29,8 @@ struct MeView: View {
     @State private var editingRound: TicketRound?
     /// The round whose serial codes are being put in.
     @State private var fillingRound: TicketRound?
+    /// What was last marked on the Tickets card, while it can be taken back.
+    @State private var undo: TicketTodoUndo?
     /// Which clock the card's deadlines are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     /// How a group and its members are counted in Performers Seen — see
@@ -72,6 +74,10 @@ struct MeView: View {
             .onGeometryChange(for: Bool.self) {
                 isMac && $0.size.width >= Self.leastTwoColumnWidth
             } action: { isTwoColumn = $0 }
+            // The tab draws the notices, save while the pill stands where it
+            // would draw them.
+            .refreshNotices(aboveBar: true, showing: undo != nil)
+            .undoPill($undo)
             .washBackground()
             .navigationTitle("Me")
             .largeTitleOnMac(Text("Me"))
@@ -633,12 +639,13 @@ struct MeView: View {
     /// deal with, the rest a line under them.
     private static let ticketLimit = 3
 
-    /// Every round in progress — a lottery waiting on its result, a win to
-    /// pay for or pick up — the ones that need the reader first, then the
-    /// soonest, each with the button for its next step: Record for a result,
-    /// a round check for a step, which marks it with no pill. The way into
-    /// the whole list (``TicketsView``), which holds the done ones too, as
-    /// `Me.dc.html` on the Tickets page draws it.
+    /// Every round in progress — a lottery waiting on its result, a win to pay
+    /// for or pick up — the ones that need the reader first, then the soonest,
+    /// each with the button for its next step: Record for a result, a round
+    /// check for a step, either taken back from the pill it leaves
+    /// (``View/undoPill(_:)``). The way into the whole list (``TicketsView``),
+    /// which holds the done ones too, as `Me.dc.html` on the Tickets page draws
+    /// it.
     ///
     /// Always there, even with nothing in progress: what the card is for is
     /// said where its rows would be. See All stands wherever there is a round
@@ -681,8 +688,10 @@ struct MeView: View {
                             fillingRound = round
                         } mark: {
                             if let todo = round.todo {
-                                withAnimation(.snappy) { _ = store.advance(todo) }
+                                withAnimation(.snappy) { undo = store.advance(todo) ?? undo }
                             }
+                        } given: { given in
+                            undo = given ?? undo
                         }
                     }
                     // The ones the card has no room for, by the next of them.

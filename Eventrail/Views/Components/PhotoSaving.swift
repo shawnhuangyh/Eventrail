@@ -184,7 +184,7 @@ struct PictureFileButtons: View {
                 .foregroundStyle(share.ink)
         } else {
             button
-                .tint(Color.brandTint)
+                .tint(.solidTint)
         }
     }
 

@@ -236,6 +236,7 @@ private struct PassportSongsMissing: View {
                 note("Allow Eventrail to read Apple Music, and the songs on your set lists are counted here.") {
                     Button("Allow Access") { Task { await ApplePlaylists.shared.askForAccess() } }
                         .buttonStyle(.borderedProminent)
+                        .tint(.solidTint)
                 }
             } else if reading.access != .authorized {
                 note("Eventrail isn't allowed to read Apple Music. You can allow it in Settings.") {

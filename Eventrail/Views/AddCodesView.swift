@@ -111,6 +111,7 @@ struct AddCodesView: View {
                             .font(.system(size: 15, weight: .semibold))
                             .monospacedDigit()
                     }
+                    .tint(.solidTint)
                     .disabled(picked == 0 || isReading)
                 }
             }
