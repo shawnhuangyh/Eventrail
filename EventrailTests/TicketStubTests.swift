@@ -76,9 +76,26 @@ struct TicketStubTests {
 
     @Test func theMaskIsAsLongAsTheSeatWouldPrint() {
         // Full-width one em each, a space under a third, the rest two thirds.
-        let width = TicketStubFace.maskWidth(of: "A5ブロック 12番")
+        let width = TicketStubFace.ems(of: "A5ブロック 12番")
         #expect(abs(width - 7.78) < 0.001)
-        #expect(TicketStubFace.maskWidth(of: "") == 0)
+        #expect(TicketStubFace.ems(of: "") == 0)
+    }
+
+    // MARK: Its title
+
+    @Test func aLongerTitleIsSetSmaller() {
+        let sizes = ["朗読劇", "水瀬いのり LIVE TOUR 2027 ＜東京公演＞ Day2", String(repeating: "夜の部", count: 40)].map(TicketStub.titleSize)
+        #expect(sizes == [30, 26, 18])
+    }
+
+    @Test func aBracketedPartOfATitleIsNotBrokenAcrossLines() {
+        let joined = "＜\u{2060}昼\u{2060}公\u{2060}演\u{2060}＞"
+        #expect(TicketStub.keepingBracketsWhole("1st LIVE ＜昼公演＞ Day2") == "1st LIVE \(joined) Day2")
+        // Too long for a line: the brackets alone are held to it.
+        #expect(TicketStub.keepingBracketsWhole("「僕たちのいまを越えて」") == "「\u{2060}僕たちのいまを越えて\u{2060}」")
+        // Nothing to hold: no brackets, or one with no other.
+        #expect(TicketStub.keepingBracketsWhole("18:00～ Day1") == "18:00～ Day1")
+        #expect(TicketStub.keepingBracketsWhole("") == "")
     }
 
     // MARK: Its colours

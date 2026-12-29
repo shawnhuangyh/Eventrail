@@ -26,7 +26,7 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
     /// The class the ticket is (``Tracking/ticketClass``), empty for none.
     let seatClass: String
     let seat: String
-    /// The rubber stamp over the seat, where the record earns one.
+    /// The rubber stamp beside the day, where the record earns one.
     let stamp: Stamp?
 
     /// The stamp's word: 使用済 once the reader has been — the day over with
@@ -83,11 +83,12 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
 
     var hasTimes: Bool { doors != nil || starts != nil }
 
-    /// How wide `seat` prints, in ems: a full-width character one, a space
-    /// under a third, anything else about two thirds. The mask is drawn this
-    /// long, so it reads as a seat without saying which.
-    static func maskWidth(of seat: String) -> CGFloat {
-        seat.unicodeScalars.reduce(0) { width, scalar in
+    /// How wide `text` prints, in ems: a full-width character one, a space
+    /// under a third, anything else about two thirds. The mask is drawn as long
+    /// as the seat under it, so it reads as one without saying which, and the
+    /// title is set as large as its length leaves room for.
+    static func ems(of text: String) -> CGFloat {
+        text.unicodeScalars.reduce(0) { width, scalar in
             if scalar.properties.isWhitespace { return width + 0.3 }
             switch scalar.value {
             case 0x3000...0x9FFF, 0xFF00...0xFFEF: return width + 1
@@ -279,8 +280,9 @@ nonisolated struct TicketPalette: Hashable, Sendable {
 // MARK: - The ticket
 
 /// The ticket itself, 312 points wide: the flyer where it is asked for, the
-/// day, the event and its hall, the times and the price — then, past a row of
-/// punched holes, the seat, on a block of the ticket's colour.
+/// event in the largest type on it and its hall, then the day, the times and
+/// the price in a table — and, past a row of punched holes, the seat, on a
+/// block of the ticket's colour.
 ///
 /// What is saved and shared, and what the composer previews. A masked seat is
 /// not drawn under its mask: the mask stands in its place, so the picture
@@ -294,7 +296,6 @@ struct TicketStub: View {
 
     static let width: CGFloat = 312
     private static let margin: CGFloat = 22
-    private static let daySize: CGFloat = 92
     private static let seatSize: CGFloat = 25
 
     var body: some View {
@@ -324,34 +325,89 @@ struct TicketStub: View {
         VStack(alignment: .leading, spacing: 0) {
             if options.showsFlyer, let flyer { poster(flyer) }
             VStack(alignment: .leading, spacing: 18) {
-                day
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(verbatim: face.title)
-                        .font(.system(size: 19, weight: .heavy))
-                        .lineSpacing(2)
-                        // Nearly any title whole: a long one ends in which
-                        // night it was.
-                        .lineLimit(6)
-                    if !face.venue.isEmpty {
-                        Text(verbatim: face.venue)
-                            .font(.system(size: 13, weight: .semibold))
-                            .lineSpacing(2)
-                            .foregroundStyle(palette.muted)
-                    }
+                name
+                VStack(alignment: .leading, spacing: 12) {
+                    day
+                    if !facts.isEmpty { factsRow }
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                if !facts.isEmpty { factsRow }
             }
             .padding(EdgeInsets(top: 20, leading: Self.margin, bottom: 26, trailing: Self.margin))
         }
     }
 
+    /// The event and its hall: what the ticket is for, and the first thing
+    /// read on it.
+    private var name: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(verbatim: Self.keepingBracketsWhole(face.title))
+                .font(.system(size: Self.titleSize(face.title), weight: .heavy))
+                .lineSpacing(1)
+                // Nearly any title whole: a long one ends in which night it
+                // was.
+                .lineLimit(7)
+            if !face.venue.isEmpty {
+                Text(verbatim: face.venue)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .lineSpacing(2)
+                    .foregroundStyle(palette.muted)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The largest type `title` is set in without running to more lines than
+    /// that size is good for: a short one fills two, and a long one is set
+    /// smaller rather than cut.
+    static func titleSize(_ title: String) -> CGFloat {
+        let ems = TicketStubFace.ems(of: title)
+        let sizes: [(size: CGFloat, lines: CGFloat)] = [(30, 2), (26, 3), (23, 4), (20, 5)]
+        // A line is seldom filled to its end, so each counts for a little less.
+        return sizes.first { ems * $0.size <= $0.lines * (width - margin * 2) * 0.93 }?.size ?? 18
+    }
+
+    /// `title` with what it sets in brackets (＜昼公演＞) kept on one line, by
+    /// word joiners between its characters: a line of Japanese breaks anywhere,
+    /// and a full-width ＞ was left on one of its own. What is too long for a
+    /// line has only its brackets held to it.
+    static func keepingBracketsWhole(_ title: String) -> String {
+        let closers: [Character: Character] = [
+            "＜": "＞", "<": ">", "〈": "〉", "《": "》", "「": "」", "『": "』", "【": "】",
+            "（": "）", "(": ")", "［": "］", "[": "]", "～": "～", "〜": "〜",
+        ]
+        let characters = Array(title)
+        var held = Set<Int>()
+        var index = 0
+        while index < characters.count {
+            guard let closer = closers[characters[index]],
+                  let end = characters[(index + 1)...].firstIndex(of: closer)
+            else {
+                index += 1
+                continue
+            }
+            if TicketStubFace.ems(of: String(characters[index...end])) <= 8 {
+                held.formUnion(index..<end)
+            } else {
+                held.formUnion([index, end - 1])
+            }
+            index = end + 1
+        }
+        var whole = ""
+        for (index, character) in characters.enumerated() {
+            whole.append(character)
+            // Not inside a word, which breaks nowhere and would lose its kerning.
+            if held.contains(index), !(character.isASCII && character.isLetter && characters[index + 1].isASCII && characters[index + 1].isLetter) {
+                whole.append("\u{2060}")
+            }
+        }
+        return whole
+    }
+
     /// The flyer across the ticket, as deep as its own shape makes it between
-    /// a banner's and most of a square. What a tall one loses is lost from its
-    /// foot more than its head, where the faces and the title are.
+    /// a banner's and two thirds of a square. What a tall one loses is lost
+    /// from its foot more than its head, where the faces and the title are.
     private func poster(_ flyer: UIImage) -> some View {
         let whole = Self.width * flyer.size.height / max(1, flyer.size.width)
-        let height = min(max(whole, 150), 224)
+        let height = min(max(whole, 150), 200)
         let drawn = max(whole, height)
         return Image(uiImage: flyer)
             .resizable()
@@ -362,36 +418,46 @@ struct TicketStub: View {
             .clipped()
     }
 
-    /// The weekday and the year over the day in figures, and the stamp in the
-    /// room beside them.
+    /// The day on a line of the table to itself, and the stamp in the room
+    /// beside it.
     private var day: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 7) {
+        cell("DATE") {
+            HStack(alignment: .firstTextBaseline, spacing: 7) {
+                Text(verbatim: "\(face.year).\(face.monthDay)")
+                    .font(Self.label(28, .heavy))
+                    .monospacedDigit()
                 Text(verbatim: face.weekday)
-                Text(verbatim: face.year)
+                    .font(Self.label(17))
                     .foregroundStyle(palette.muted)
             }
-            .font(Self.label(17))
-            .tracking(0.8)
-            Text(verbatim: face.monthDay)
-                .font(.system(size: Self.daySize, weight: .heavy).width(.compressed))
-                .monospacedDigit()
-                .lineLimit(1)
-                .fixedSize()
-                // The figures' own height: a line is taller than they are, by
-                // about a quarter over them and under.
-                .padding(.vertical, -Self.daySize * 0.235)
+            .lineLimit(1)
+            .fixedSize()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .trailing) {
             // Always, where the record earns one: it is what the ticket went
             // on to be, not a detail to leave off.
-            // Level with the figures, in the room their size leaves it: over
-            // them it read as neither.
             if let stamp = face.stamp {
                 stampMark(stamp)
-                    .offset(x: 6, y: 13)
+                    .offset(x: 6, y: 5)
             }
+        }
+    }
+
+    /// One cell of the table: a rule, what it is, and what it says.
+    private func cell(_ label: String, @ViewBuilder value: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(verbatim: label)
+                .font(Self.label(11.5))
+                .tracking(0.8)
+                .foregroundStyle(palette.muted)
+            value()
+        }
+        .padding(.top, 9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(palette.rule)
+                .frame(height: 1.5)
         }
     }
 
@@ -418,25 +484,15 @@ struct TicketStub: View {
     private var factsRow: some View {
         HStack(alignment: .top, spacing: 12) {
             ForEach(facts) { fact in
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: fact.label)
-                        .font(Self.label(11.5))
-                        .tracking(0.8)
-                        .foregroundStyle(palette.muted)
+                cell(fact.label) {
                     fact.value
                         .font(Self.label(23))
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
-                .padding(.top, 9)
                 // A price is longer than a time, so beside both it has more.
-                .frame(maxWidth: facts.count == 3 && fact.label != "PRICE" ? 74 : .infinity, alignment: .leading)
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(palette.rule)
-                        .frame(height: 1.5)
-                }
+                .frame(maxWidth: facts.count == 3 && fact.label != "PRICE" ? 74 : .infinity)
             }
         }
     }
@@ -522,7 +578,7 @@ struct TicketStub: View {
             // tall as one with its seat showing.
             seatText(" ")
                 .hidden()
-                .frame(maxWidth: TicketStubFace.maskWidth(of: face.seat) * Self.seatSize, alignment: .leading)
+                .frame(maxWidth: TicketStubFace.ems(of: face.seat) * Self.seatSize, alignment: .leading)
                 .overlay {
                     SeatMask(color: palette.blockInk)
                         .frame(height: Self.seatSize * 0.84)
