@@ -33,11 +33,7 @@ final class OnThisDayReminders {
             guard isEnabled != oldValue else { return }
             UserDefaults.standard.set(isEnabled, forKey: Self.storageKey)
             Task {
-                if isEnabled, await center.askIfUnanswered() {
-                    // Settings reads every switch's refusal off the
-                    // results-day reminders'.
-                    await LotteryReminders.shared.refreshAuthorization()
-                }
+                if isEnabled { await center.askAsSwitchedOn() }
                 if let store { schedule(from: store) }
             }
         }

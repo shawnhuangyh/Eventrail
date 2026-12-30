@@ -16,8 +16,6 @@ import VisionKit
 ///
 /// `others` are ways to add the same thing without a code, under the two.
 struct QRCodeMenu<Label: View, Others: View>: View {
-    @Environment(\.openURL) private var openURL
-
     @Binding var isPicking: Bool
     @Binding var isScanning: Bool
     /// Whether a picture is being read, which nothing else can be meanwhile.
@@ -57,12 +55,7 @@ struct QRCodeMenu<Label: View, Others: View>: View {
         }
         .buttonStyle(.plain)
         .disabled(isReading)
-        .alert("Couldn't Open the Camera", isPresented: $isCameraRefused) {
-            Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Eventrail isn't allowed to use the camera. You can allow it in Settings.")
-        }
+        .cameraRefusedAlert(isPresented: $isCameraRefused)
     }
 
     private func openPhotos() {

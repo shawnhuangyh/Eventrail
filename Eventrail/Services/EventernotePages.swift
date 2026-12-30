@@ -192,21 +192,27 @@ nonisolated enum EventernotePages {
             row.advance(past: #"<a href="/actors/"#)
             // A row that cannot be read is passed over rather than ending the
             // list there.
-            guard let path = row.take(upTo: "\""), let id = Int(path.split(separator: "/").last ?? "")
+            guard let link = row.take(upTo: "\"").map(performerLink), let id = link.id,
+                  row.advance(past: ">")
             else { continue }
-            guard row.advance(past: ">") else { continue }
             let billed = (row.take(upTo: "<span") ?? row.rest).htmlText
             let count = row.text(after: ">", upTo: "</span>").flatMap(number(in:))
             let (name, reading) = splitReading(billed)
             guard !name.isEmpty else { continue }
-            profiles.append(PerformerProfile(id: id, name: name, reading: reading,
-                                             fanCount: count,
-                                             slug: String(path.split(separator: "/").dropLast().joined(separator: "/"))))
+            profiles.append(PerformerProfile(id: id, name: name, reading: reading, fanCount: count, slug: link.slug))
         }
         try confirmsRowsRead(profiles.count, of: printed)
 
         return EventernotePage(items: profiles, total: totalCount(in: html) ?? profiles.count,
                                page: page, pageSize: pageSize)
+    }
+
+    /// A performer's link, from what follows `/actors/` in it: the slug their
+    /// event list is addressed by, escaped as printed, and their number at the
+    /// end.
+    private static func performerLink(_ path: Substring) -> (slug: String, id: Int?) {
+        let parts = path.split(separator: "/")
+        return (parts.dropLast().joined(separator: "/"), parts.last.flatMap { Int($0) })
     }
 
     /// Whether a page without its list is a listing with nothing in it.
@@ -376,13 +382,12 @@ nonisolated enum EventernotePages {
             for slice in HTMLCursor(block).slices(startingAt: #"<a href="/actors/"#) {
                 var row = HTMLCursor(slice)
                 row.advance(past: #"<a href="/actors/"#)
-                guard let path = row.take(upTo: "\""), let id = Int(path.split(separator: "/").last ?? ""),
+                guard let link = row.take(upTo: "\"").map(performerLink), let id = link.id,
                       let listed = row.text(after: ">", upTo: "</a>")
                 else { continue }
                 let (name, fans) = splitCount(listed)
                 guard !name.isEmpty else { continue }
-                newest.append(PerformerProfile(id: id, name: name, reading: nil, fanCount: fans,
-                                               slug: String(path.split(separator: "/").dropLast().joined(separator: "/"))))
+                newest.append(PerformerProfile(id: id, name: name, reading: nil, fanCount: fans, slug: link.slug))
             }
         }
 
@@ -469,15 +474,12 @@ nonisolated enum EventernotePages {
         var rows = HTMLCursor(list)
         var performers: [PerformerProfile] = []
         while rows.advance(past: #"<a href="/actors/"#) {
-            guard let path = rows.take(upTo: "\""),
-                  let id = Int(path.split(separator: "/").last ?? ""),
+            guard let link = rows.take(upTo: "\"").map(performerLink), let id = link.id,
                   let name = rows.text(after: ">", upTo: "</a>")
             else { continue }
-            let slug = path.split(separator: "/").dropLast().joined(separator: "/")
             // The block prints no reading, and the number beside a name here is
             // the site's fan count, which this page does not carry at all.
-            performers.append(PerformerProfile(id: id, name: name, reading: nil,
-                                               fanCount: nil, slug: slug))
+            performers.append(PerformerProfile(id: id, name: name, reading: nil, fanCount: nil, slug: link.slug))
         }
         return performers
     }
@@ -540,10 +542,10 @@ nonisolated enum EventernotePages {
             // A name that cannot be read is passed over rather than ending the
             // bill there, as in every list read here.
             while names.advance(past: #"<a href="/actors/"#) {
-                guard let path = names.take(upTo: "\""),
+                guard let link = names.take(upTo: "\"").map(performerLink),
                       let name = names.text(after: ">", upTo: "</a>")
                 else { continue }
-                performers.append(Performer(name: name, actorID: Int(path.split(separator: "/").last ?? "")))
+                performers.append(Performer(name: name, actorID: link.id))
             }
         }
 

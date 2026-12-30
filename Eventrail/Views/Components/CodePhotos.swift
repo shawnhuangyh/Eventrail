@@ -40,8 +40,6 @@ struct CodeSource: Identifiable {
 /// by ``SwiftUI/View/takesCodePhotos(_:)`` on the screen that holds it, over
 /// the same binding. `others` are ways to add codes without a photo.
 struct CodePhotosMenu<Label: View, Others: View>: View {
-    @Environment(\.openURL) private var openURL
-
     @Binding var intake: CodeIntake
     @ViewBuilder let label: Label
     @ViewBuilder let others: Others
@@ -68,12 +66,7 @@ struct CodePhotosMenu<Label: View, Others: View>: View {
             }
         }
         .buttonStyle(.plain)
-        .alert("Couldn't Open the Camera", isPresented: $isCameraRefused) {
-            Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Eventrail isn't allowed to use the camera. You can allow it in Settings.")
-        }
+        .cameraRefusedAlert(isPresented: $isCameraRefused)
     }
 
     /// The camera, once it is allowed: asked for the first time here, and

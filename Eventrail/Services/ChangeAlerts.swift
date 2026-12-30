@@ -53,7 +53,7 @@ final class ChangeAlerts {
             UserDefaults.standard.set(isEnabled, forKey: Self.storageKey)
             if !isEnabled { waiting = [:] }
             guard isEnabled else { return }
-            Task { await askIfNeeded() }
+            Task { await center.askAsSwitchedOn() }
         }
     }
 
@@ -79,14 +79,6 @@ final class ChangeAlerts {
 
     private init() {
         isEnabled = UserDefaults.standard.object(forKey: Self.storageKey) as? Bool ?? true
-    }
-
-    /// Asks the system for the right to notify, where nobody has answered yet
-    /// — the switch thrown on is the reader asking.
-    private func askIfNeeded() async {
-        guard await center.askIfUnanswered() else { return }
-        // Settings reads every switch's refusal off the results-day reminders'.
-        await LotteryReminders.shared.refreshAuthorization()
     }
 
     // MARK: - Saying it

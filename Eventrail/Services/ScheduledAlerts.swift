@@ -157,6 +157,14 @@ extension UNUserNotificationCenter {
         return true
     }
 
+    /// Asks as a switch is thrown on, which is the reader asking — and has
+    /// Settings told the answer: it reads every switch's refusal off the
+    /// results-day reminders'.
+    func askAsSwitchedOn() async {
+        guard await askIfUnanswered() else { return }
+        await LotteryReminders.shared.refreshAuthorization()
+    }
+
     /// What is pending under the names `isOwn` knows made to match `due`,
     /// adding only what differs and taking back what is no longer owed; and
     /// what was already shown taken out of Notification Center, except what

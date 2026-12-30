@@ -42,3 +42,25 @@ struct DocumentCamera: UIViewControllerRepresentable {
         }
     }
 }
+
+extension View {
+    /// What a button that opens the camera says where it was refused, with the
+    /// way to Settings.
+    func cameraRefusedAlert(isPresented: Binding<Bool>) -> some View {
+        modifier(CameraRefusedAlert(isPresented: isPresented))
+    }
+}
+
+private struct CameraRefusedAlert: ViewModifier {
+    @Binding var isPresented: Bool
+    @Environment(\.openURL) private var openURL
+
+    func body(content: Content) -> some View {
+        content.alert("Couldn't Open the Camera", isPresented: $isPresented) {
+            Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Eventrail isn't allowed to use the camera. You can allow it in Settings.")
+        }
+    }
+}

@@ -19,7 +19,6 @@ import VisionKit
 struct TicketDetailsView: View {
     @Environment(EventStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
 
     /// The record as it stood when the sheet opened, which the copy is held
     /// against — see ``save()``. State rather than a `let`, so a sheet redrawn
@@ -130,12 +129,7 @@ struct TicketDetailsView: View {
             } message: {
                 Text("Try again with a picture that shows the ticket's seat and price clearly.")
             }
-            .alert("Couldn't Open the Camera", isPresented: $isCameraRefused) {
-                Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Eventrail isn't allowed to use the camera. You can allow it in Settings.")
-            }
+            .cameraRefusedAlert(isPresented: $isCameraRefused)
         }
         .interactiveDismissDisabled(hasChanges)
         .opensFromOutside()
