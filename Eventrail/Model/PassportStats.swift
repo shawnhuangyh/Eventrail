@@ -755,14 +755,21 @@ nonisolated struct PassportStats {
         let draws: [LotteryEntry]
 
         static func rounds(of draws: [LotteryEntry]) -> [CountedRound] {
-            var order: [[String]] = []
-            var held: [[String]: [LotteryEntry]] = [:]
+            var order: [Key] = []
+            var held: [Key: [LotteryEntry]] = [:]
             for draw in draws {
-                let key = draw.part.map { [$0.round.uuidString, $0.show] } ?? [draw.id.uuidString]
+                let key = draw.part.map { Key(round: $0.round, show: $0.show) } ?? Key(round: draw.id, show: nil)
                 if held[key] == nil { order.append(key) }
                 held[key, default: []].append(draw)
             }
             return order.map { CountedRound(draws: held[$0] ?? []) }
+        }
+
+        /// What is counted as one round: a round's groups for one show, or a
+        /// round with no groups, which names none.
+        private struct Key: Hashable {
+            let round: LotteryEntry.ID
+            let show: String?
         }
 
         var round: String { draws[0].round }

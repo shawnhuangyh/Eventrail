@@ -523,8 +523,13 @@ nonisolated extension Tracking {
     /// (``LotteryEntry/draws``): **what everything reads of how the reader's
     /// rounds went** — the ticket, the to-dos, the Passport, the
     /// notifications. ``lotteries`` is the rounds as written.
-    var draws: [LotteryEntry] {
-        lotteries.contains { !$0.groups.isEmpty } ? lotteries.flatMap(\.draws) : lotteries
+    var draws: [LotteryEntry] { Self.draws(of: lotteries) }
+
+    /// The draws of `rounds`, in their order. A round with no groups is its
+    /// own one draw, so rounds with none among them are handed back as they
+    /// are: every list over the library asks this of every event in it.
+    static func draws(of rounds: [LotteryEntry]) -> [LotteryEntry] {
+        rounds.contains { !$0.groups.isEmpty } ? rounds.flatMap(\.draws) : rounds
     }
 
     /// The round `id` names, by its own id or one of its draws'.

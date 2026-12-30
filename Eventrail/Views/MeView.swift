@@ -47,7 +47,6 @@ struct MeView: View {
     private static let cardLimit = 5
 
     private var library: [Event] { store.library }
-    private var favorites: [Event] { store.favorites.upcomingFirst() }
     private var performers: [PerformerProfile] { store.followedProfiles }
 
     /// The linked handle, and how the account presents itself — only while
@@ -769,7 +768,9 @@ struct MeView: View {
     /// the reader records about a ticket: it says "keep this in front of me",
     /// not "I have a ticket".
     private var favoritesCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        // Once a drawing: each ask puts them all in order again.
+        let favorites = store.favorites.upcomingFirst()
+        return VStack(alignment: .leading, spacing: 0) {
             CardHeader(title: "Favorite Events",
                        count: favorites.isEmpty ? nil : favorites.count) {
                 if !favorites.isEmpty {

@@ -1077,14 +1077,16 @@ final class EventStore {
     /// asked about once.
     ///
     /// Read cheapest first: past every review but the first, the dates leave
-    /// almost nothing for the record to be read for.
+    /// almost nothing for the record to be read for. Whether a day ended after
+    /// a review is whether the event was still upcoming at it, which asks a
+    /// calendar only about the days around it (``Event/isUpcoming(at:)``).
     func awaitingTickets(_ events: some Sequence<Event>, since reviewed: Date,
                          unpaidSince unpaidReviewed: Date? = nil) -> [Event] {
         let unpaidReviewed = unpaidReviewed ?? reviewed
         return events.filter { event in
             guard !event.isUpcoming else { return false }
-            let blankIsNew = event.dayEnds > reviewed || added(event.id) > reviewed
-            let unpaidIsNew = event.dayEnds > unpaidReviewed || added(event.id) > unpaidReviewed
+            let blankIsNew = event.isUpcoming(at: reviewed) || added(event.id) > reviewed
+            let unpaidIsNew = event.isUpcoming(at: unpaidReviewed) || added(event.id) > unpaidReviewed
             guard blankIsNew || unpaidIsNew else { return false }
             let record = tracking(for: event)
             return blankIsNew && record.isTicketBlank || unpaidIsNew && record.winAwaitsPayment

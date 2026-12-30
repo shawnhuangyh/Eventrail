@@ -701,18 +701,15 @@ nonisolated extension Tracking {
     /// sheet lists them; the list itself is kept as written, so reading it in
     /// order writes nothing.
     var lotteriesInOrder: [LotteryEntry] {
+        guard lotteries.count > 1 else { return lotteries }
         let order = roundOrder
-        return lotteries.enumerated()
-            .sorted {
-                (SaleRounds.order(of: $0.element.round, in: order), $0.offset)
-                    < (SaleRounds.order(of: $1.element.round, in: order), $1.offset)
-            }
-            .map(\.element)
+        let places = lotteries.map { SaleRounds.order(of: $0.round, in: order) }
+        return lotteries.indices.sorted { (places[$0], $0) < (places[$1], $1) }.map { lotteries[$0] }
     }
 
     /// ``draws``, in the order the sale ran their rounds
     /// (``lotteriesInOrder``).
-    var drawsInOrder: [LotteryEntry] { lotteriesInOrder.flatMap(\.draws) }
+    var drawsInOrder: [LotteryEntry] { Self.draws(of: lotteriesInOrder) }
 
     /// The draws that were lotteries (``LotteryEntry/isLottery``), in the
     /// order the sale ran them (``drawsInOrder``). What the Passport reads
