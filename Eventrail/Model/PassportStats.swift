@@ -435,16 +435,9 @@ nonisolated struct PassportStats {
 
     // MARK: - Reading the lotteries back
 
-    /// How many events the reader wrote a lottery entry on.
-    ///
-    /// What every other lottery figure is counted over: ``lotteryEntries`` is
-    /// a total over the events they answered for, not over the slice, and the
-    /// screen says so rather than letting a part-filled column read as a whole.
-    var lotteryEvents: Int { topLotteries.count }
-
-    /// How many of those had a round drawn, won or lost: what the win rate is
-    /// out of, beside ``LotteryTally/drawn``. Over ``lotteryEvents``, seven
-    /// drawn rounds were said to be "across 9 events".
+    /// How many of the events with a lottery entry had a round drawn, won or
+    /// lost: what the win rate is out of, beside ``LotteryTally/drawn``. Over
+    /// all of them, seven drawn rounds were said to be "across 9 events".
     var drawnLotteryEvents: Int {
         topLotteries.count { $0.outcomes.contains { $0 != .pending } }
     }

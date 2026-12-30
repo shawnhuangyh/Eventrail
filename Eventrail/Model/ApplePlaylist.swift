@@ -84,7 +84,6 @@ nonisolated struct ApplePlaylist: Sendable {
     }
 
     let name: String
-    let curator: String?
     let artwork: Artwork?
     /// In the playlist's order, which is the order they were played in. One
     /// played twice is in it twice.
@@ -99,8 +98,8 @@ nonisolated extension ApplePlaylist {
             Song(title: $0.title, artist: $0.artistName, artwork: $0.artwork, page: $0.url, recording: $0.isrc)
         }
         // One somebody made for themselves may have no cover of its own.
-        self.init(name: playlist.name, curator: playlist.curatorName,
-                  artwork: playlist.artwork ?? songs.lazy.compactMap(\.artwork).first, songs: songs)
+        self.init(name: playlist.name, artwork: playlist.artwork ?? songs.lazy.compactMap(\.artwork).first,
+                  songs: songs)
     }
 
     /// The playlist in an answer from ``ApplePlaylistLink/address(in:)``, which

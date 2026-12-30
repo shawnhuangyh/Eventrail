@@ -416,7 +416,7 @@ final class FollowedDates {
         if let pendingTick, pendingTick.at > now, pendingTick.at <= soonest { return }
         pendingTick?.task.cancel()
         pendingTick = (soonest, Task { [weak self] in
-            // A second's margin: ``Event/hasEnded`` counts an end that is now.
+            // A second's margin: an end that is now is over (``isOver(_:at:)``).
             try? await Task.sleep(for: .seconds(soonest.timeIntervalSinceNow + 1))
             guard !Task.isCancelled, let self else { return }
             self.pendingTick = nil

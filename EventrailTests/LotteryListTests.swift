@@ -54,8 +54,6 @@ struct LotteryListTests {
     @Test func theWidgetListsTheWaitingSoonestFirst() {
         let next = list.next
         #expect(next.map(\.entry.day) == [Self.day(-2), Self.day(0), Self.day(5), nil])
-        #expect(next.first?.isResultsOut() == true)
-        #expect(next[2].isResultsOut() == false)
     }
 
     @Test func aResultCanBeGivenOnlyOnceItsDayHasCome() {

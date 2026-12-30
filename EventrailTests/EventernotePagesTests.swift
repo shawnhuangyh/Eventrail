@@ -454,7 +454,7 @@ struct EventernotePagesTests {
         let prefectures = EventernotePages.prefectures(in: html)
         #expect(prefectures.map(\.name) == ["北海道", "東京都", "海外"])
         #expect(prefectures.map(\.count) == [536, 6151, 1541])
-        #expect(prefectures.last?.id == PrefectureListing.abroadID)
+        #expect(prefectures.last?.id == 90)
         #expect(EventernotePages.prefectures(in: "<html>maintenance</html>").isEmpty)
     }
 

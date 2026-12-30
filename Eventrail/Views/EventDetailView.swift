@@ -931,12 +931,6 @@ struct EventDetailView: View {
         .padding(.horizontal, 18)
     }
 
-    /// Whether the event is still ahead, as ``Event/isUpcoming`` draws that
-    /// line — the end of its day rather than of its show, the same line every
-    /// list in the app draws. The ticket tile reads it; the timeline card
-    /// reads the event's own times through ``EventProgress``.
-    private var isAhead: Bool { event.isUpcoming }
-
     /// Whether there is a ticket to say anything about: a lottery won or a
     /// first-come round got (``Tracking/hasTicket``), past or ahead alike.
     /// With it and the day over, the reader went.

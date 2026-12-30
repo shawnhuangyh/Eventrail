@@ -90,7 +90,7 @@ struct SaleOpeningTests {
         var entry = Self.sale(opening: Self.opening(inDays: 2))
         entry.day = Self.opening(inDays: 5).day
         #expect(entry.isPlannedSale)
-        #expect(Tracking(lotteries: [entry]).nextResults() == nil)
+        #expect(entry.answerDay == entry.opens?.day)
     }
 
     /// Its result can be given once it is on sale: from the start of the day

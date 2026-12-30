@@ -741,18 +741,6 @@ nonisolated extension Tracking {
         return rounds.first(where: \.holdsTicket) ?? rounds.first(where: \.isWon)
     }
 
-    /// The lottery still to be announced whose results come soonest: the
-    /// next day from today on, or, where every day written has gone by, the
-    /// latest, which is the one most likely to be in.
-    func nextResults(from now: Date = .now) -> LotteryEntry? {
-        // A first-come round draws nothing: a day left on it from when it was
-        // a lottery is no results day.
-        let dated = draws.filter { !$0.isFirstCome && $0.isPending && $0.day != nil }
-        let today = CalendarDay(now)
-        return dated.filter { $0.day! >= today }.min { $0.day! < $1.day! }
-            ?? dated.max { $0.day! < $1.day! }
-    }
-
     /// Whether the reader holds a ticket: a lottery won, or a first-come
     /// round got, and paid for where a payment was written
     /// (``LotteryEntry/holdsTicket``) — the entries say it, and nothing else

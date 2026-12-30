@@ -13,7 +13,7 @@ struct HeardSongsTests {
 
     private func show(_ month: Int, _ setLists: [Song]...) -> HeardSongs.Show {
         HeardSongs.Show(event: event(month),
-                        playlists: setLists.map { ApplePlaylist(name: "セットリスト", curator: nil, artwork: nil, songs: $0) })
+                        playlists: setLists.map { ApplePlaylist(name: "セットリスト", artwork: nil, songs: $0) })
     }
 
     private func song(_ title: String, _ artist: String = "バンド", page: String? = nil,

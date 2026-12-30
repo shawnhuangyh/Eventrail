@@ -71,7 +71,7 @@ struct FollowedDatesTests {
                                       doorsOpen: now.addingTimeInterval(4 * 3600),
                                       startsAt: now.addingTimeInterval(-19 * 3600),
                                       endsAt: now.addingTimeInterval(-14 * 3600))
-        #expect(!allNight.hasEnded)
+        #expect(dates([allNight]).events(for: [performer]).map(\.id) == ["night"])
     }
 
     @Test func anEndPastMidnightIsTheNextMorning() {
@@ -80,7 +80,7 @@ struct FollowedDatesTests {
         // before the start.
         let late = Fixtures.event(id: "late", date: now, startsAt: now.addingTimeInterval(-3600),
                                   endsAt: now.addingTimeInterval(-7200))
-        #expect(!late.hasEnded)
+        #expect(dates([late]).events(for: [performer]).map(\.id) == ["late"])
     }
 
     @Test func anEventWhoseEndHasPassedIsGoneThoughItsDayIsNot() {

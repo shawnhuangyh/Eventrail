@@ -67,18 +67,6 @@ nonisolated struct LotteryRow: Identifiable, Hashable {
         }
     }
 
-    /// Whether the event is over. Its rounds are only looked back on: one
-    /// still pending is No Result — its page's word for it — rather
-    /// than out.
-    var isOver: Bool { !event.isUpcoming }
-
-    /// Whether the round is still waiting and its results are out
-    /// (``LotteryEntry/resultsAreOut(asOf:in:)``), for an event still ahead.
-    func isResultsOut(asOf now: Date = .now) -> Bool {
-        guard !isOver, entry.isPending else { return false }
-        return entry.resultsAreOut(asOf: now, in: event.timeZone)
-    }
-
     /// The results day, soonest first and no day last, then the event.
     static func byResultsDay(_ lhs: LotteryRow, _ rhs: LotteryRow) -> Bool {
         switch (lhs.entry.day, rhs.entry.day) {

@@ -209,8 +209,6 @@ struct TrackingTests {
         #expect(entry.wonChoice == seat)
         #expect(!entry.isPending)
         #expect(Tracking(lotteries: [entry]).lotteryStanding == .won)
-        #expect(Tracking(lotteries: [LotteryEntry(round: "一般発売", day: CalendarDay(year: 2026, month: 10, day: 9))])
-            .nextResults() == nil)
         entry.round = "プレイガイド先行"
         #expect(entry.outcome == .lost)
     }
@@ -461,16 +459,6 @@ struct TrackingTests {
         #expect(Tracking(lotteries: [got, givenUp]).wonLottery == got)
         // With nothing holding it, still the first won.
         #expect(Tracking(lotteries: [givenUp]).wonLottery == givenUp)
-    }
-
-    @Test func theNextResultsAreTheSoonestStillToCome() {
-        let now = Calendar.gregorian().date(from: DateComponents(year: 2026, month: 10, day: 4, hour: 12))!
-        func day(_ d: Int) -> CalendarDay { CalendarDay(year: 2026, month: 10, day: d) }
-        let past = LotteryEntry(day: day(1)), soon = LotteryEntry(day: day(9))
-        let later = LotteryEntry(day: day(20)), decided = LotteryEntry(day: day(5), result: .lost)
-        #expect(Tracking(lotteries: [later, past, soon, decided]).nextResults(from: now) == soon)
-        #expect(Tracking(lotteries: [past, decided]).nextResults(from: now) == past)
-        #expect(Tracking(lotteries: [LotteryEntry()]).nextResults(from: now) == nil)
     }
 
     @Test func aDayIsWrittenAsItReads() throws {

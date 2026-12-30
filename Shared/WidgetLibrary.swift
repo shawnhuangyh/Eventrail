@@ -120,7 +120,7 @@ nonisolated struct WidgetRound: Codable, Hashable, Identifiable, Sendable {
     /// The one choice a win goes to, where the round applied with exactly one.
     let onlyChoice: UUID?
     /// The end of the event's day on its hall's clock, when the round leaves
-    /// the list (`LotteryRow.isOver`).
+    /// the list (`Event.isUpcoming`).
     let eventEnds: Date
 
     var id: String { ResultsReminderID.of(event: eventID, entry: entryID) }

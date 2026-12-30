@@ -75,9 +75,6 @@ nonisolated struct PrefectureListing: Identifiable, Hashable, Codable, Sendable 
     let id: Int
     let name: String
     let count: Int
-
-    /// The site's number for the halls abroad.
-    static let abroadID = 90
 }
 
 /// The site's performer directory, `/actors`: the performers most recently
@@ -779,9 +776,9 @@ nonisolated enum EventernotePages {
         // A clock with no date: "終演 00:30", or an all-night show's 開演
         // 00:30 after 開場 23:30, is the next morning rather than the start of
         // the same day — which put the show over before its doors opened, in
-        // the calendar entry and in ``Event/hasEnded`` alike. So each time is
-        // taken as the first of its clock after the one before it, in the order
-        // an event runs. (25:00 already rolls over by itself.)
+        // the calendar entry and on Following alike. So each time is taken as
+        // the first of its clock after the one before it, in the order an event
+        // runs. (25:00 already rolls over by itself.)
         let (doorsOpen, startsAt, endsAt) = Event.inOrder(
             time(labelled: "開場", in: times, on: day, calendar: calendar),
             time(labelled: "開演", in: times, on: day, calendar: calendar),

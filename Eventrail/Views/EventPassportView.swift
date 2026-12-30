@@ -2509,10 +2509,6 @@ private enum LotteryOutcome: Hashable {
     case lost
     case unknown
 
-    init(_ result: LotteryResult) {
-        self.init(PassportStats.RoundOutcome(result))
-    }
-
     init(_ outcome: PassportStats.RoundOutcome) {
         switch outcome {
         case .won: self = .won

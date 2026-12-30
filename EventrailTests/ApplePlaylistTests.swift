@@ -102,7 +102,6 @@ struct ApplePlaylistTests {
     @Test func songsAreReadInOrder() throws {
         let playlist = ApplePlaylist(try #require(try ApplePlaylist.playlist(in: answer())))
         #expect(playlist.name == "LIVE セットリスト")
-        #expect(playlist.curator == "レーベル")
         #expect(playlist.songs.map(\.title) == ["一曲目", "二曲目", "一曲目"])
         #expect(playlist.songs.allSatisfy { $0.artist == "バンド" })
         #expect(playlist.artwork?.url(width: 100, height: 100)?.absoluteString.contains("cover") == true)
