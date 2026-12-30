@@ -360,12 +360,15 @@ nonisolated extension LotteryEntry {
     }
 
     /// This with its one group apart, by the name `others` has it: the group
-    /// with a choice of this one's, else one for the event it is read on.
+    /// with a choice of this one's, else one for the event it is read on —
+    /// which is a group of its own where that show's was taken out elsewhere,
+    /// never another show's: a win given here was put down to that show.
     private func apart(like others: [LotteryGroup]) -> LotteryEntry {
-        guard groups.isEmpty else { return self }
+        guard groups.isEmpty, !others.isEmpty else { return self }
         let own = Set(choices.map(\.id))
         guard let same = others.first(where: { $0.choices.contains { own.contains($0.id) } })
-                ?? others.first(where: { $0.show == readOn }) ?? others.first else { return self }
+                ?? others.first(where: { $0.show == readOn })
+                ?? readOn.map({ LotteryGroup(id: $0, show: $0) }) ?? others.first else { return self }
         var round = self
         round.apart(on: same.id)
         round.groups[0].show = same.isPass ? readOn ?? same.show : same.show
@@ -433,9 +436,10 @@ private nonisolated extension LotteryGroup {
         if edited.pickup != original.pickup { group.pickup = edited.pickup }
         group.choices = LotteryEntry.inOrder(of: edited.choices, since: original.choices, Tracking.list(
             choices, changedFrom: original.choices, to: edited.choices))
-        // What it was won with stays with the win, though taken off the copy.
+        // What it was won with stays with the win, whichever side gave the win
+        // and whichever took the choice off.
         if let id = group.result.choice, !group.choices.contains(where: { $0.id == id }),
-           let won = choices.first(where: { $0.id == id }) {
+           let won = (choices + edited.choices).first(where: { $0.id == id }) {
             group.choices.append(won)
         }
         return group

@@ -84,7 +84,32 @@ struct RoundMergeTests {
         #expect(round.choices.map(\.seatClass) == ["A席", "S席"])
     }
 
+    /// The other way about: given on the page, with its choice taken off
+    /// elsewhere meanwhile.
+    @Test func aWinGivenOnThePageBringsItsChoiceBack() {
+        let opened = single()
+        let won = opened.choices[0].id
+        let round = merged(opened) {
+            $0.removeChoice(won)
+            $0.choices.append(LotteryChoice(seatClass: "A席"))
+        } page: { $0.result = .won(won) }
+        #expect(round.wonChoice?.seatClass == "S席")
+        #expect(round.choices.map(\.seatClass) == ["A席", "S席"])
+    }
+
     // MARK: Several
+
+    /// Its show's group taken out elsewhere, with another show's left: the win
+    /// is still its show's.
+    @Test func aWinIsNotPutDownToTheShowLeft() {
+        let opened = single()
+        let round = merged(opened) {
+            $0.addShow("2", besides: "1")
+            $0.removeGroup("1")
+        } page: { $0.result = .won(opened.choices[0].id) }
+        #expect(round.draw(for: "1")?.wonChoice?.seatClass == "S席")
+        #expect(round.draw(for: "2")?.result == .pending)
+    }
 
     @Test func eachGroupKeepsItsOwn() {
         let round = merged(both()) { $0.groups[1].result = .lost } page: {
