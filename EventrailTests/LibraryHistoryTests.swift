@@ -216,6 +216,26 @@ struct LibraryImportTests {
         }
     }
 
+    /// A backup is folded into the library as it stands with what iCloud has
+    /// just landed, not as it was a moment before.
+    @Test func aRestoreTakesInWhatHasLandedFirst() async throws {
+        try await keepingLastFetched {
+            let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
+                                   pageReads: nil, editHistories: nil, readCopies: nil)
+            // Named by its day, and by one no other test writes.
+            let file = try LibraryBackup(archive: LibraryArchive(), created: Fixtures.date(2001, 1, 1)).write()
+            defer { try? FileManager.default.removeItem(at: file) }
+            #expect(store.library.isEmpty)
+            try land("1")
+            let ended = Date.now
+            database.importEnded(at: ended, succeeded: true)
+            // Nothing came back: the event was iCloud's, not the backup's.
+            #expect(try store.restore(from: file).isEmpty)
+            #expect(database.lastFetched == ended)
+            #expect(store.library.map(\.id) == ["1"])
+        }
+    }
+
     @Test func importsOneAfterAnotherAreReadAsOne() async throws {
         try await keepingLastFetched {
             var reads = 0

@@ -3117,6 +3117,7 @@ final class EventStore {
     func restore(from url: URL) throws -> RestoreSummary {
         let backup = try LibraryBackup.read(at: url)
         if database.isBlocked { moveInLibraryFile() }
+        database.takeImport()
         let context = database.context
         // Thrown rather than taken as empty: the merge would then have nothing
         // of this device's to weigh the file against, and an older note in the

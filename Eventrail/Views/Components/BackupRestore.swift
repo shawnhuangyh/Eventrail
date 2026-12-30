@@ -115,19 +115,33 @@ struct BackupRestore: ViewModifier {
 /// device can still be rescued.
 ///
 /// No second question, on either screen: the reader picked this out of a picker
-/// they opened from a row that says Restore.
+/// they opened from a row that says Restore. A file that could not be handed
+/// over is said to have restored nothing, as one that could not be read is.
 struct BackupPicker: ViewModifier {
     @Binding var isPresented: Bool
 
     @State private var picked: URL?
+    @State private var failure: String?
 
     func body(content: Content) -> some View {
         content
             .fileImporter(isPresented: $isPresented,
                           allowedContentTypes: [.eventrailBackup, .json]) { result in
-                picked = try? result.get()
+                switch result {
+                case .success(let file): picked = file
+                case .failure(let error): failure = error.localizedDescription
+                }
+            }
+            .alert("Nothing Restored", isPresented: hasFailed, presenting: failure) { _ in
+                Button("OK", role: .cancel) {}
+            } message: { failure in
+                Text(verbatim: failure)
             }
             .restoringBackup($picked, asking: false)
+    }
+
+    private var hasFailed: Binding<Bool> {
+        Binding { failure != nil } set: { if !$0 { failure = nil } }
     }
 }
 
