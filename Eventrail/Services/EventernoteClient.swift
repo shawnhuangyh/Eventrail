@@ -462,6 +462,9 @@ nonisolated struct EventernoteClient: Sendable {
         var request = URLRequest(url: url)
         request.setValue(Self.userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("text/html", forHTTPHeaderField: "Accept")
+        // The site hands every visitor a session cookie. None is kept or sent
+        // back: these are the pages a logged-out visitor loads, each by itself.
+        request.httpShouldHandleCookies = false
 
         let (data, response) = try await session.data(for: request)
         if let status = (response as? HTTPURLResponse)?.statusCode, status != 200 {
