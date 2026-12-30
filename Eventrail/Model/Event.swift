@@ -355,8 +355,13 @@ nonisolated extension Event {
     /// calendar a phone set to the Japanese one headed October with the year
     /// 8, a Buddhist one with 2569, and a Chinese one with a lunar month —
     /// while Tickets' Done, headed by when a round finished, said 2026.
-    var monthGroupLabel: String {
-        formatted(Self.monthGroupStyle).localizedUppercase
+    var monthGroupLabel: String { Self.monthGroupLabel(of: date, in: timeZone) }
+
+    /// The month `date` falls in on `zone`'s clock, as a group header names it.
+    fileprivate static func monthGroupLabel(of date: Date, in zone: TimeZone) -> String {
+        var style = monthGroupStyle
+        style.timeZone = zone
+        return date.formatted(style).localizedUppercase
     }
 
     fileprivate static let monthGroupStyle = Date.FormatStyle.gregorian().month(.wide).year()
@@ -586,8 +591,8 @@ nonisolated extension Event {
 /// month once: a list grouped by month named every event's month at every
 /// redraw, and formatting a date costs several times reading its month.
 ///
-/// Read on the calendar the label is formatted on, in each event's zone, so
-/// two events share a label exactly where their labels would read the same.
+/// Read on the calendar the label is formatted on, in each date's zone, so
+/// two dates share a label exactly where their labels would read the same.
 nonisolated struct MonthGroupLabels {
     private var calendar = Event.monthGroupStyle.calendar
     private var known: [Month: String] = [:]
@@ -598,13 +603,16 @@ nonisolated struct MonthGroupLabels {
         let month: Int
     }
 
-    mutating func label(of event: Event) -> String {
-        if calendar.timeZone != event.timeZone { calendar.timeZone = event.timeZone }
-        let parts = calendar.dateComponents([.era, .year, .month], from: event.date)
-        guard let year = parts.year, let month = parts.month else { return event.monthGroupLabel }
+    mutating func label(of event: Event) -> String { label(of: event.date, in: event.timeZone) }
+
+    /// The month `date` falls in on `zone`'s clock.
+    mutating func label(of date: Date, in zone: TimeZone) -> String {
+        if calendar.timeZone != zone { calendar.timeZone = zone }
+        let parts = calendar.dateComponents([.era, .year, .month], from: date)
+        guard let year = parts.year, let month = parts.month else { return Event.monthGroupLabel(of: date, in: zone) }
         let key = Month(era: parts.era ?? 0, year: year, month: month)
         if let label = known[key] { return label }
-        let label = event.monthGroupLabel
+        let label = Event.monthGroupLabel(of: date, in: zone)
         known[key] = label
         return label
     }

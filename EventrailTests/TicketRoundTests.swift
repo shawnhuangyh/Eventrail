@@ -216,7 +216,8 @@ struct TicketRoundTests {
         var sale = LotteryEntry(round: LotteryRound.generalSale.rawValue, day: Self.day(11, 5), result: .lost)
         sale.opens = SaleOpening(day: Self.day(10, 20))
         let october = Fixtures.date(2026, 10, 20).formatted(.gregorian(in: Fixtures.tokyo).month(.wide).year())
-        #expect(round(sale).finishedMonth(on: Fixtures.tokyo) == october.localizedUppercase)
+        let months = list(["show": Tracking(lotteries: [sale])]).doneGroups(by: .step, in: .gregorian(in: Fixtures.tokyo))
+        #expect(months.map(\.kind) == [.month(october.localizedUppercase)])
     }
 
     // MARK: - From the list

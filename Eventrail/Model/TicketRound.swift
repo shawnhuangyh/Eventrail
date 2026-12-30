@@ -192,23 +192,9 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     var isUrgentPayment: Bool { stage == .awaitingPayment && urgency == .needsYou }
 
     /// When it was finished, for Done: the last step reached; for a round
-    /// lost, or looked back on, its results day; else the event's day.
-    var finished: Date { finish.date }
-
-    /// The month ``finished`` falls in, as Done's months are headed: a step
-    /// reached on the reader's clock (`zone`), where it was marked; a results
-    /// day or an event's day on the hall's, where it is written. Read on the
-    /// reader's, midnight at a hall in Tokyo is the evening before anywhere
-    /// west of it, and a round lost on the 1st went under the month before.
-    func finishedMonth(on zone: TimeZone) -> String {
-        let finish = finish
-        return finish.date.formatted(.gregorian(in: finish.isMarked ? zone : event.timeZone).month(.wide).year())
-            .localizedUppercase
-    }
-
-    /// When it was finished, and whether that is a moment the reader marked
-    /// rather than a day written.
-    private var finish: (date: Date, isMarked: Bool) {
+    /// lost, or looked back on, its results day; else the event's day — and
+    /// whether that is a moment the reader marked rather than a day written.
+    fileprivate var finish: (date: Date, isMarked: Bool) {
         switch stage {
         case .paid, .issued, .notPaid:
             if let finished = todo?.finished { return (finished, true) }
@@ -436,10 +422,21 @@ nonisolated struct TicketRoundList {
         let shown = done(showingPast: showingPast)
         switch order {
         case .step:
-            let sorted = shown.sortedIndirectly { lhs, rhs in
-                lhs.finished != rhs.finished ? lhs.finished > rhs.finished : Self.byEvent(lhs, rhs)
+            // When each was finished is a calendar's work, so it is asked
+            // once a round rather than at every comparison.
+            let sorted = shown.map { (round: $0, finish: $0.finish) }.sortedIndirectly { lhs, rhs in
+                lhs.finish.date != rhs.finish.date ? lhs.finish.date > rhs.finish.date
+                    : Self.byEvent(lhs.round, rhs.round)
             }
-            return TicketRoundGroup.bucketed(sorted) { $0.finishedMonth(on: calendar.timeZone) }
+            var labels = MonthGroupLabels()
+            // A step reached goes under its month on the reader's clock,
+            // where it was marked; a results day or an event's day under its
+            // month on the hall's, where it is written. Read on the reader's,
+            // midnight at a hall in Tokyo is the evening before anywhere west
+            // of it, and a round lost on the 1st went under the month before.
+            return TicketRoundGroup.bucketed(sorted.map { round, finish in
+                (round, labels.label(of: finish.date, in: finish.isMarked ? calendar.timeZone : round.event.timeZone))
+            })
         case .event:
             let sorted = showingPast ? shown.sortedIndirectly { Self.byEvent($1, $0) }
                 : shown.sortedIndirectly(by: Self.byEvent)
@@ -476,19 +473,18 @@ nonisolated struct TicketRoundGroup: Identifiable {
         case month(String)
     }
 
-    /// Rounds already in order, cut wherever the month they fall under
-    /// changes.
     /// By the month of each round's event, as ``Event/monthGroupLabel`` names it.
     static func bucketedByEvent(_ rounds: [TicketRound]) -> [TicketRoundGroup] {
         var labels = MonthGroupLabels()
-        return bucketed(rounds) { labels.label(of: $0.event) }
+        return bucketed(rounds.map { ($0, labels.label(of: $0.event)) })
     }
 
-    static func bucketed(_ rounds: [TicketRound], by month: (TicketRound) -> String) -> [TicketRoundGroup] {
+    /// Rounds already in order, cut wherever the month they fall under
+    /// changes.
+    static func bucketed(_ rounds: [(round: TicketRound, month: String)]) -> [TicketRoundGroup] {
         var order: [String] = []
         var buckets: [String: [TicketRound]] = [:]
-        for round in rounds {
-            let key = month(round)
+        for (round, key) in rounds {
             if buckets[key] == nil { order.append(key) }
             buckets[key, default: []].append(round)
         }
