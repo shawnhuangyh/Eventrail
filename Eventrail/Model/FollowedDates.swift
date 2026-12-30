@@ -281,16 +281,17 @@ final class FollowedDates {
         failure = nil
         generation += 1
         let writing = pendingSave
-        pendingSave?.cancel()
+        writing?.cancel()
         pendingSave = nil
         guard persists else { return }
         let url = Self.cacheURL
         try? FileManager.default.removeItem(at: url)
         // A write already under way goes on past the cancel, and landed after
         // the removal: the next launch read the cleared dates back as fresh.
-        // So the file is taken away again once that write is down.
+        // So the file is taken away again once that write is down — and before
+        // the next one, which waits for this as for any.
         if let writing {
-            Task {
+            pendingSave = Task {
                 await writing.value
                 try? FileManager.default.removeItem(at: url)
             }
@@ -830,12 +831,17 @@ final class FollowedDates {
     /// them would re-encode the whole cache once per performer. The pause
     /// coalesces those into one write, the way ``EventStore/persist()``
     /// coalesces a burst of edits.
+    ///
+    /// One write at a time: one already under way goes on past the cancel, and
+    /// ending after the next it left the older listings in the file.
     private func save() {
         guard persists else { return }
-        pendingSave?.cancel()
+        let previous = pendingSave
+        previous?.cancel()
         let cache = Cache(dates: dates, readAt: readAt)
         let url = Self.cacheURL
         pendingSave = Task {
+            await previous?.value
             try? await Task.sleep(for: .milliseconds(400))
             guard !Task.isCancelled else { return }
             let failure = await Task.detached(priority: .utility) { () -> String? in

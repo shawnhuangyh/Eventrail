@@ -116,6 +116,23 @@ struct SiteRefusalTests {
 
         #expect(SiteStub.asked.count { $0.hasPrefix("/events/") } == 2)
     }
+
+    /// An arrival's page, and the sheet opened on it while that is read.
+    @Test func aPageAskedForTwiceAtOnceIsReadOnce() async {
+        let store = store()
+        let event = Fixtures.event(id: "1")
+        store.toggleLibraryMembership(event)
+        SiteStub.answer { _ in (500, "") }
+
+        let arrival = Task { try? await store.loadDetail(for: event) }
+        let sheet = Task { await store.reloadDetail(for: event) }
+        _ = await (arrival.value, sheet.value)
+        #expect(SiteStub.asked == ["/events/1"])
+
+        // That one over, the next asks again.
+        _ = await store.reloadDetail(for: event)
+        #expect(SiteStub.asked == ["/events/1", "/events/1"])
+    }
 }
 
 /// Stands in for the site: answers every request itself, and keeps the path of

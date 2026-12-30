@@ -481,7 +481,7 @@ final class EventStore {
     /// The page read going on now for each event, so a pull that lands while
     /// the sheet's own read is running — or a return to the foreground in the
     /// middle of one — waits for it rather than asking for the page again.
-    private var detailReads: [Event.ID: Task<PageRead, Never>] = [:]
+    private var detailReads: [Event.ID: Task<Event, any Error>] = [:]
     /// When this launch last read the account's lists by itself, and the read
     /// while it runs — see ``refreshAccountIfStale()`` and ``readAccountNow()``.
     private var accountReadTried: Date?
@@ -1847,16 +1847,30 @@ final class EventStore {
 
     // MARK: - Importing
 
-    /// Imports one arrival's own page: the times, billing and head count a
+    /// Imports one event's own page: the times, billing and head count a
     /// search row does not carry — its hall's page read once for the run
-    /// `halls` is of. Throws where Eventernote did not answer, for the run to
-    /// tell a refusal from a page that failed (``placeAdded(_:)``).
-    private func loadDetail(for event: Event, halls: EventernoteClient.HallPages) async throws -> Event {
-        let asked = Date.now
-        let imported = try await client.detail(for: event, halls: halls)
-        apply(imported, asked: asked)
-        save()
-        return imported
+    /// `halls` is of, where it is one of a run. Throws where Eventernote did
+    /// not answer, for the run to tell a refusal from a page that failed
+    /// (``placeAdded(_:)``).
+    ///
+    /// One read per event at a time: a second caller joins the one running and
+    /// is told what it came to, the way a pull on Following joins
+    /// ``FollowedDates``' read — two answers landing over each other would be
+    /// two requests for one page and a race over which copy is kept. An
+    /// arrival and the sheet opened on it are two such callers.
+    func loadDetail(for event: Event, halls: EventernoteClient.HallPages? = nil) async throws -> Event {
+        if let running = detailReads[event.id] { return try await running.value }
+        let client = client
+        let task = Task { () -> Event in
+            let asked = Date.now
+            let imported = try await client.detail(for: event, halls: halls)
+            apply(imported, asked: asked)
+            save()
+            return imported
+        }
+        detailReads[event.id] = task
+        defer { detailReads[event.id] = nil }
+        return try await task.value
     }
 
     /// Reads an event known only by its id — a link pasted into Search — and
@@ -1916,30 +1930,14 @@ final class EventStore {
     /// reader saw nothing happen at all. ``FollowedDates`` reads the same way,
     /// for its own reasons, which is why its pull never went quiet. A read
     /// that outlives its sheet still lands in the library and is still
-    /// reported, which is true either way.
-    ///
-    /// One read per event at a time: a second caller joins the one running and
-    /// is told what it came to, the way a pull on Following joins
-    /// ``FollowedDates``' read — two answers landing over each other would be
-    /// two requests for one page and a race over which copy is kept.
+    /// reported, which is true either way (``loadDetail(for:halls:)``).
     func reloadDetail(for event: Event) async -> PageRead {
-        if let running = detailReads[event.id] { return await running.value }
-        let client = client
-        let task = Task { () -> PageRead in
-            do {
-                let asked = Date.now
-                let imported = try await client.detail(for: event)
-                apply(imported, asked: asked)
-                save()
-                return .updated
-            } catch {
-                return .failed(error.localizedDescription)
-            }
+        do {
+            _ = try await loadDetail(for: event)
+            return .updated
+        } catch {
+            return .failed(error.localizedDescription)
         }
-        detailReads[event.id] = task
-        let read = await task.value
-        detailReads[event.id] = nil
-        return read
     }
 
     /// Brings the library up to date — the one thing this screen asks for.
