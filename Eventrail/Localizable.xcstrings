@@ -9020,29 +9020,6 @@
         }
       }
     },
-    "Event" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "イベント"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "活動"
-          }
-        }
-      }
-    },
     "Event Date" : {
       "comment" : "The Tickets screen's sort: by the date of the event the round was for.",
       "localizations" : {
@@ -20149,30 +20126,6 @@
         }
       }
     },
-    "Results Day" : {
-      "comment" : "The Lotteries screen's sort: by the day a lottery's results are announced.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "発表日"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公布日"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "公布日"
-          }
-        }
-      }
-    },
     "Results day not announced" : {
       "comment" : "A line on a round's card on Tickets with no results day written.",
       "localizations" : {
@@ -20192,30 +20145,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "公布日未定"
-          }
-        }
-      }
-    },
-    "Results out" : {
-      "comment" : "On the Lotteries card on the Me tab: a round's results day has come and nothing is written down.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "結果発表済み"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已公布结果"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已公布結果"
           }
         }
       }
@@ -20443,30 +20372,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "為即將舉行的活動參加的抽選會顯示在這裡，從公布結果一直到拿到票。"
-          }
-        }
-      }
-    },
-    "Rounds you enter for an upcoming event wait here for their results." : {
-      "comment" : "The Lotteries card on the Me tab, and the Lotteries screen, when nothing is waiting.",
-      "extractionState" : "stale",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今後のイベントに応募した抽選は、結果が出るまでここに表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "为即将举行的活动参加的抽选会在这里等待结果。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "為即將舉行的活動參加的抽選會在這裡等待結果。"
           }
         }
       }
