@@ -196,7 +196,7 @@ struct FollowingFilterTests {
     @Test func theLibraryFilesItsPerformersTheSameWay() {
         let names = ["Roselia", "さくら", "あおい", "あいな", "あおい"]
         let library = names.enumerated().map { index, name in
-            Fixtures.event(id: "\(index)", date: Fixtures.date(2027, 5, 9 + index), performers: [name])
+            Fixtures.event(id: "\(index)", date: Fixtures.day(fromToday: 9 + index), performers: [name])
         }
         let groups = EventGroup.groups(of: library, filter: .upcoming, grouping: .performer)
         #expect(groups.map(\.label) == ["あいな", "あおい", "さくら", "Roselia"])
