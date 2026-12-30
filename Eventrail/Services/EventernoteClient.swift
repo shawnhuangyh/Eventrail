@@ -46,6 +46,11 @@ nonisolated struct EventernoteClient: Sendable {
             return false
         }
 
+        /// The same of whatever a read threw.
+        static func isRefusal(_ error: any Error) -> Bool {
+            (error as? Failure)?.isRateLimited == true
+        }
+
         var errorDescription: String? {
             switch self {
             case .http(404): String(localized: "That Eventernote page is no longer there.")

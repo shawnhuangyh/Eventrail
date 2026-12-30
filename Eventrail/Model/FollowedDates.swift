@@ -479,7 +479,7 @@ final class FollowedDates {
                 // Refused for asking too often: the rest of the list would be
                 // refused too, and asking anyway only lengthens the refusal.
                 // Everybody not reached keeps what was cached for them.
-                if (error as? EventernoteClient.Failure)?.isRateLimited == true {
+                if EventernoteClient.Failure.isRefusal(error) {
                     failure = error.localizedDescription
                     return Outcome(asked: performers.count, read: landed, failure: failure)
                 }

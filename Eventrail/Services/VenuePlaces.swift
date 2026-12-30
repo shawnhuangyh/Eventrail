@@ -434,7 +434,10 @@ final class VenuePlaces {
     /// one hall at a time with a gap between them, which is slow — a few
     /// hundred halls is a couple of minutes — and is the price of getting an
     /// answer for all of them rather than for the first few.
-    private static let pace: Duration = .milliseconds(500)
+    ///
+    /// Events arriving one by one are each a run of their own here, so
+    /// ``EventStore`` waits this long between them itself.
+    static let pace: Duration = .milliseconds(500)
 
     /// How many halls in a row may fail before a refresh gives up.
     ///

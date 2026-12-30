@@ -477,7 +477,7 @@ final class EventStore {
     /// Events the reader has just added by hand, waiting for their hall to be
     /// looked up — see ``placeAdded(_:)``.
     private var arrivals: [Event.ID] = []
-    private var arrivalPlacement: Task<Void, Never>?
+    private(set) var arrivalPlacement: Task<Void, Never>?
     /// The page read going on now for each event, so a pull that lands while
     /// the sheet's own read is running — or a return to the foreground in the
     /// middle of one — waits for it rather than asking for the page again.
@@ -1839,13 +1839,13 @@ final class EventStore {
 
     // MARK: - Importing
 
-    /// Imports one event's own page: the times, billing and head count a search
-    /// row does not carry. Returns the event unchanged if Eventernote cannot be
-    /// reached, so the sheet still shows what the row already knew.
-    @discardableResult
-    func loadDetail(for event: Event) async -> Event {
+    /// Imports one arrival's own page: the times, billing and head count a
+    /// search row does not carry — its hall's page read once for the run
+    /// `halls` is of. Throws where Eventernote did not answer, for the run to
+    /// tell a refusal from a page that failed (``placeAdded(_:)``).
+    private func loadDetail(for event: Event, halls: EventernoteClient.HallPages) async throws -> Event {
         let asked = Date.now
-        guard let imported = try? await client.detail(for: event) else { return event }
+        let imported = try await client.detail(for: event, halls: halls)
         apply(imported, asked: asked)
         save()
         return imported
@@ -1943,11 +1943,13 @@ final class EventStore {
     /// A linked account is required. Without one there is no list to read, and
     /// the second pass alone is not what the reader is asking for when they tap
     /// Refresh; an event they added from Search still fills its own page in when
-    /// they open it, through ``loadDetail(for:)``.
+    /// they open it, through ``reloadDetail(for:)``.
     ///
     /// Only imported fields are replaced. On failure the previous snapshot and
     /// its timestamp are kept: the app reports when it last *succeeded*, never
-    /// that what it holds is current.
+    /// that what it holds is current. A pass the site refused for being asked
+    /// too often is the last: the next would be refused too, and asking only
+    /// lengthens it.
     ///
     /// Answers whether it ran at all — a tap while one is already going, or
     /// with no account to read, is not a refresh worth a notice.
@@ -1965,19 +1967,25 @@ final class EventStore {
             refreshStage = nil
         }
 
-        let followed = await refreshAccount(restoring: true)
+        let (followed, accountRefused) = await refreshAccount(restoring: true)
 
         // A history that failed still leaves events worth re-reading, so the
-        // second pass runs either way and the first failure is the one reported.
+        // second pass runs either way and the first failure is the one
+        // reported — unless what failed it was the site asking for quiet.
         var landed = false
-        if let history = await importHistory(restoring: true) {
-            // An account with nothing on it yet was read all the same.
-            landed = true
-            if history.read > 0 {
-                importSummary = ImportSummary(read: history.read, added: history.added.count)
+        var isRefused = accountRefused
+        if !isRefused {
+            let history = await importHistory(restoring: true)
+            isRefused = history.isRefused
+            if let taken = history.taken {
+                // An account with nothing on it yet was read all the same.
+                landed = true
+                if taken.read > 0 {
+                    importSummary = ImportSummary(read: taken.read, added: taken.added.count)
+                }
             }
         }
-        if await reimportDetails() { landed = true }
+        if !isRefused, await reimportDetails() { landed = true }
 
         // The summary is the history's, written only where it read something.
         // Follows adopted beside a history that reached nothing still have
@@ -2067,9 +2075,12 @@ final class EventStore {
     ///
     /// Queued and taken one at a time, because a reader can add a screenful of
     /// rows faster than either site answers and a burst of searches is exactly
-    /// what gets this app throttled. Never upgraded from the block to the
-    /// building, for the reason an import's run never is: that one is the
-    /// sheet's to ask, for the hall in front of the reader.
+    /// what gets this app throttled — with ``VenuePlaces/pace`` between them,
+    /// since each is a run of one to Maps. Once Eventernote refuses a page, no
+    /// other is asked for in this run: an event still waiting is placed only
+    /// where its address is held, and read as it is opened. Never upgraded from
+    /// the block to the building, for the reason an import's run never is: that
+    /// one is the sheet's to ask, for the hall in front of the reader.
     private func placeAdded(_ event: Event) {
         guard venues != nil, !arrivals.contains(event.id) else { return }
         arrivals.append(event.id)
@@ -2077,9 +2088,12 @@ final class EventStore {
         // rather than one queue.
         guard arrivalPlacement == nil else { return }
         arrivalPlacement = Task { [weak self] in
+            let halls = EventernoteClient.HallPages()
+            var isRefused = false
             while let next = self?.arrivals.first {
                 self?.arrivals.removeFirst()
-                await self?.placeArrival(next)
+                await self?.placeArrival(next, halls: halls, isRefused: &isRefused)
+                if self?.arrivals.isEmpty == false { try? await Task.sleep(for: VenuePlaces.pace) }
             }
             self?.arrivalPlacement = nil
         }
@@ -2091,10 +2105,16 @@ final class EventStore {
     /// Read afresh rather than taken as handed in, because the reader may have
     /// taken it back out again while the queue was working — and an event no
     /// longer theirs is not one to go asking about.
-    private func placeArrival(_ id: Event.ID) async {
+    private func placeArrival(_ id: Event.ID, halls: EventernoteClient.HallPages, isRefused: inout Bool) async {
         guard var event = event(id: id), isInLibrary(event) else { return }
         if event.publishedAddress == nil {
-            event = await loadDetail(for: event)
+            guard !isRefused else { return }
+            do {
+                event = try await loadDetail(for: event, halls: halls)
+            } catch {
+                isRefused = EventernoteClient.Failure.isRefusal(error)
+                return
+            }
         }
         guard event.publishedAddress != nil else { return }
 
@@ -2119,19 +2139,25 @@ final class EventStore {
     /// without asking the reader to link it again. A page that will not load
     /// leaves what is already held and is not reported: a refresh is about the
     /// library, and failing it over a portrait would be the wrong thing to tell
-    /// the reader.
+    /// the reader. A refusal is, since it ends the read.
     ///
     /// Returns how many performers this pass newly followed — `restoring`
     /// the ones the reader unfollowed only where they asked for the read (see
-    /// ``adoptFollows(_:restoring:)``).
-    @discardableResult
-    private func refreshAccount(restoring: Bool) async -> Int {
-        guard let handle = eventernoteHandle,
-              let read = try? await client.profile(forUser: handle),
-              // Let go of, or another linked, while the page was on its way —
-              // see ``importHistory(restoring:)``.
-              let row = recentsRow(of: handle)
-        else { return 0 }
+    /// ``adoptFollows(_:restoring:)``) — and whether the site refused it for
+    /// being asked too often.
+    private func refreshAccount(restoring: Bool) async -> (followed: Int, isRefused: Bool) {
+        guard let handle = eventernoteHandle else { return (0, false) }
+        let read: EventernoteProfile
+        do {
+            read = try await client.profile(forUser: handle)
+        } catch {
+            guard EventernoteClient.Failure.isRefusal(error) else { return (0, false) }
+            refreshFailure = error.localizedDescription
+            return (0, true)
+        }
+        // Let go of, or another linked, while the page was on its way — see
+        // ``importHistory(restoring:)``.
+        guard let row = recentsRow(of: handle) else { return (0, false) }
 
         let profile = LinkedProfile(name: read.name, avatarURL: read.avatarURL)
         let changedProfile = profile != recents.profile
@@ -2139,7 +2165,7 @@ final class EventStore {
 
         let follows = adoptFollows(read.favoritePerformers, restoring: restoring)
         if changedProfile || follows.changed { save() }
-        return follows.added
+        return (follows.added, false)
     }
 
     /// Follows the performers the linked account has favourited on Eventernote.
@@ -2251,7 +2277,7 @@ final class EventStore {
                     do {
                         return (try await client.detail(for: event, halls: halls), false)
                     } catch {
-                        return (nil, (error as? EventernoteClient.Failure)?.isRateLimited == true)
+                        return (nil, EventernoteClient.Failure.isRefusal(error))
                     }
                 }
             }
@@ -2270,7 +2296,7 @@ final class EventStore {
         }
 
         if throttled, refreshFailure == nil {
-            refreshFailure = String(localized: "Eventernote is asking the app to slow down. What did arrive was kept; try again in a few minutes.")
+            refreshFailure = Self.refusedPartway
         }
 
         guard landed > 0 else {
@@ -2287,6 +2313,12 @@ final class EventStore {
             refreshFailure = String(localized: "\(missed) of \(events.count) event pages could not be read. Those events keep what was read before.")
         }
         return true
+    }
+
+    /// Said where the site refused a run for asking too often once some of it
+    /// had arrived.
+    private static var refusedPartway: String {
+        String(localized: "Eventernote is asking the app to slow down. What did arrive was kept; try again in a few minutes.")
     }
 
     // MARK: - The linked Eventernote account
@@ -2401,12 +2433,9 @@ final class EventStore {
     /// on, because putting the event in the library is the whole of what the
     /// account evidences.
     ///
-    /// Reports how many events it read and which of them it added, so
-    /// ``refresh()`` knows whether the pass is worth stamping — or nil where
-    /// the site could not be reached at all. `restoring` is
-    /// ``adopt(_:restoring:)``'s.
-    private func importHistory(restoring: Bool) async -> (read: Int, added: [Event])? {
-        guard let handle = eventernoteHandle else { return nil }
+    /// `restoring` is ``adopt(_:restoring:)``'s.
+    private func importHistory(restoring: Bool) async -> HistoryRead {
+        guard let handle = eventernoteHandle else { return HistoryRead() }
         refreshStage = .readingHistory(read: 0, total: 0)
 
         var imported: [Event] = []
@@ -2415,15 +2444,21 @@ final class EventStore {
         /// Whether the run reached the history's last page, rather than
         /// stopping at a page that failed.
         var whole = false
+        var isRefused = false
 
         while eventernoteHandle == handle {
             let read: EventernotePage<Event>
             do {
                 read = try await client.events(forUser: handle, page: page)
             } catch {
-                refreshFailure = page == 1
-                    ? String(localized: "Could not reach Eventernote. Nothing was imported.")
-                    : String(localized: "Eventernote stopped answering partway through. What did arrive was imported.")
+                isRefused = EventernoteClient.Failure.isRefusal(error)
+                refreshFailure = switch (page == 1, isRefused) {
+                case (true, true): error.localizedDescription
+                case (true, false): String(localized: "Could not reach Eventernote. Nothing was imported.")
+                case (false, true): Self.refusedPartway
+                case (false, false):
+                    String(localized: "Eventernote stopped answering partway through. What did arrive was imported.")
+                }
                 break
             }
             reached = true
@@ -2436,6 +2471,7 @@ final class EventStore {
                 break
             }
             page += 1
+            try? await Task.sleep(for: ListingCache.pace)
         }
 
         // Stamped whenever the site answered, an empty history included:
@@ -2448,7 +2484,7 @@ final class EventStore {
         // comes straight back, and a read already under way — the app's own,
         // every few hours — would have put the account's events back after
         // it, a Refresh every one of them.
-        guard reached, let row = recentsRow(of: handle) else { return nil }
+        guard reached, let row = recentsRow(of: handle) else { return HistoryRead(isRefused: isRefused) }
         row.lastImported = .now
         // The site lists the odd event twice, on two adjacent rows of the same
         // page. Adopting it twice is harmless, but counting it twice would
@@ -2458,7 +2494,18 @@ final class EventStore {
         // Only whole: a history cut short would have Not on Your Account name
         // what the account does list.
         if whole { accountEvents?.record(seen, for: handle) }
-        return (distinct.count, adopt(distinct, restoring: restoring))
+        return HistoryRead(taken: (distinct.count, adopt(distinct, restoring: restoring)), isRefused: isRefused)
+    }
+
+    /// What a read of the account's history came to.
+    private struct HistoryRead {
+        /// How many events it read and which of them it added, so
+        /// ``refresh()`` knows whether the pass is worth stamping — nil where
+        /// the site could not be reached at all.
+        var taken: (read: Int, added: [Event])?
+        /// Whether the site refused a page for being asked too often, after
+        /// which nothing more is asked of it.
+        var isRefused = false
     }
 
     /// Folds an imported history into the archive under the rules above, and
@@ -2655,16 +2702,18 @@ final class EventStore {
             refreshStage = nil
         }
 
-        let followed = await refreshAccount(restoring: false)
-        let history = await importHistory(restoring: false)
-        let added = history?.added ?? []
+        let (followed, accountRefused) = await refreshAccount(restoring: false)
+        let history = accountRefused ? HistoryRead(isRefused: true) : await importHistory(restoring: false)
+        let added = history.taken?.added ?? []
         // Said on the Me card only where something arrived: a read that found
         // the library as it was leaves the card saying when it was refreshed.
         if !added.isEmpty || followed > 0 {
-            importSummary = ImportSummary(read: history?.read ?? 0, added: added.count, followed: followed)
+            importSummary = ImportSummary(read: history.taken?.read ?? 0, added: added.count, followed: followed)
         }
         save()
 
+        // Refused, the pages of what did arrive wait to be opened, or for Refresh.
+        guard !history.isRefused else { return }
         let upcoming = added.filter(\.isUpcoming).sortedIndirectly { $0.date < $1.date }
         let past = added.filter { !$0.isUpcoming }.sortedIndirectly { $0.date > $1.date }
         for event in (upcoming + past).prefix(Self.arrivalPagesRead) { placeAdded(event) }
