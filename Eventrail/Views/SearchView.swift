@@ -240,17 +240,14 @@ struct SearchView: View {
             }
             await events.load(from: source)
             // Where the rows the filter wants begin pages in, the pages in
-            // front are skipped rather than read. A page that will not come is
-            // no reason to give up the first one: the reading goes on from it,
-            // a page at a time, as it would have anyway.
+            // front are skipped rather than read (``Feed/skip(to:)``).
             if let last = events.items.last, events.hasMore,
                filter.comesBeforeMatches(last, reading: order) {
                 isSkipping = true
                 defer { isSkipping = false }
                 let pages = (events.total + EventernoteClient.pageSize - 1) / EventernoteClient.pageSize
-                if let first = try? await Self.firstPage(of: source, pages: pages, reading: order, filter: filter),
-                   first > 1, !Task.isCancelled {
-                    await events.load(startingAt: first, from: source)
+                await events.skip {
+                    try await Self.firstPage(of: source, pages: pages, reading: order, filter: filter)
                 }
             }
             store.remember(events.items)

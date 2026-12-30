@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import Eventrail
 
@@ -108,6 +109,51 @@ struct FeedTests {
         release.finish()
         await late.value
         #expect(feed.items.isEmpty)
+    }
+
+    /// Past the pages in front of what a filter wants, and read on from there.
+    @Test func skippingGoesOnFromThePageFound() async {
+        let listing = Listing()
+        let feed = Feed<Row>()
+        await feed.load { try listing.page($0) }
+        await feed.skip { 3 }
+        #expect(feed.items.map(\.id) == [5, 6])
+        #expect(feed.page == 3)
+        #expect(!feed.hasMore)
+    }
+
+    /// What is on screen stays, and is read on from.
+    @Test func aPageSkippedToThatWillNotComeCostsNothingRead() async {
+        let listing = Listing()
+        let feed = Feed<Row>()
+        await feed.load { try listing.page($0) }
+        await feed.skip { 2 }
+        await feed.skip { throw Unreachable() }
+        #expect(feed.items.map(\.id) == [1, 2])
+        #expect(feed.page == 1 && feed.hasMore)
+        #expect(feed.failure == nil && feed.moreFailure == nil)
+    }
+
+    /// Refused while it looked, or on the page itself, the site is asked
+    /// nothing more until the reader says so.
+    @Test(arguments: [true, false]) func aRefusalWhileSkippingStopsTheReading(whileLooking: Bool) async {
+        let refusal = EventernoteClient.Failure.http(429)
+        let asked = Mutex(0)
+        let feed = Feed<Row>()
+        await feed.load { page in
+            asked.withLock { $0 += 1 }
+            if page > 1 { throw refusal }
+            return EventernotePage(items: [Row(id: 1)], total: 4, page: 1, pageSize: 1)
+        }
+        await feed.skip {
+            if whileLooking { throw refusal }
+            return 3
+        }
+        #expect(feed.items.map(\.id) == [1])
+        #expect(feed.moreFailure == refusal.localizedDescription)
+        let before = asked.withLock { $0 }
+        await feed.loadMore()
+        #expect(asked.withLock { $0 } == before)
     }
 
     @Test func aNewLoadForgetsTheFailedPage() async {

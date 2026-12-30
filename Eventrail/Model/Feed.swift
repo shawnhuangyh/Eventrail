@@ -40,11 +40,7 @@ final class Feed<Item: Identifiable & Sendable> {
 
     /// Points the feed at a listing and loads its first page, replacing whatever
     /// was on screen.
-    ///
-    /// Or the page `first`, for a screen that has worked out the pages in
-    /// front of it hold nothing it wants: the feed reads on from there as if
-    /// it were the first.
-    func load(startingAt first: Int = 1, from source: @escaping Source) async {
+    func load(from source: @escaping Source) async {
         self.source = source
         generation += 1
         let generation = generation
@@ -59,20 +55,50 @@ final class Feed<Item: Identifiable & Sendable> {
         defer { if generation == self.generation { isLoading = false } }
 
         do {
-            let result = try await source(first)
+            let result = try await source(1)
             guard generation == self.generation else { return }
             items = result.items
             total = result.total
             hasMore = result.hasMore
-            page = first
+            page = 1
         } catch is CancellationError {
             // A retyped query supersedes this one; the newer load owns the state.
         } catch {
             guard !Task.isCancelled, generation == self.generation else { return }
             items = []
             total = 0
-            page = first
+            page = 1
             failure = error.localizedDescription
+        }
+    }
+
+    /// Goes on to the page `find` works out, for a screen that wants nothing of
+    /// the pages in front of it: the feed reads on from there as if it were the
+    /// first.
+    ///
+    /// Where it can't be found or will not come, what is on screen stays, and
+    /// is read on from a page at a time. Not by itself, though, once the site
+    /// has refused (``EventernoteClient/Failure/isRefusal(_:)``): that is the
+    /// next page's failure, and waits on a Try Again as one does.
+    func skip(to find: () async throws -> Int) async {
+        guard let source, hasMore else { return }
+        let generation = generation
+        do {
+            let first = try await find()
+            guard generation == self.generation, !Task.isCancelled else { return }
+            let result = try await source(first)
+            guard generation == self.generation else { return }
+            // A page on its way after the ones on screen follows nothing now.
+            self.generation += 1
+            isLoadingMore = false
+            items = result.items
+            total = result.total
+            hasMore = result.hasMore
+            page = first
+        } catch {
+            guard !Task.isCancelled, generation == self.generation,
+                  EventernoteClient.Failure.isRefusal(error) else { return }
+            moreFailure = error.localizedDescription
         }
     }
 
