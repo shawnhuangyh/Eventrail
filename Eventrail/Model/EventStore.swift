@@ -1686,8 +1686,16 @@ final class EventStore {
     /// order: the six, then their own (Settings › Ticket Rounds)
     /// (``SaleRounds``), synced with the library.
     var saleRounds: [SaleRound] {
-        SaleRounds.whole(settings?.rounds.value ?? [])
+        let text = settings?.saleRounds ?? ""
+        if let keptRounds, keptRounds.text == text { return keptRounds.rounds }
+        let rounds = SaleRounds.whole(SaleRounds.rounds(inText: text))
+        keptRounds = (text, rounds)
+        return rounds
     }
+
+    /// ``saleRounds`` as last read from its column: a round's page asks it
+    /// with every drawing, and the column is JSON.
+    @ObservationIgnored private var keptRounds: (text: String, rounds: [SaleRound])?
 
     /// Keeps `rounds` as the reader's rounds, in that order — and as the
     /// order every list of rounds reads from now on (``SaleRounds/inForce``).

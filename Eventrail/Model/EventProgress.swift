@@ -6,7 +6,7 @@ import Foundation
 /// Worked out from the event's instants rather than from the clock it is
 /// printed on, so it is right on either setting of ``TimeDisplay``. Computed
 /// for a moment it is handed, which is what lets the sheet redraw it every
-/// second and the tests pin it to one.
+/// minute and the tests pin it to one.
 nonisolated struct EventProgress: Equatable {
     enum Phase: Equatable {
         /// A day still to come, counted as ``Event/daysAway`` counts it.
@@ -87,15 +87,6 @@ nonisolated struct EventProgress: Equatable {
         switch phase {
         case .doorsOpen, .onNow: true
         default: false
-        }
-    }
-
-    /// Whether this is the day itself, when what the card says changes by the
-    /// minute rather than by the day.
-    var isToday: Bool {
-        switch phase {
-        case .ahead, .over: false
-        default: true
         }
     }
 }

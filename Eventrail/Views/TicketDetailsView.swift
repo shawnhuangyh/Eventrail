@@ -508,20 +508,28 @@ enum LotteryText {
 
     /// "today", "tomorrow", "in 8 days", "3 days ago".
     static func relative(_ day: CalendarDay) -> String {
-        relative(day, context: .unknown)
+        relative(day, by: inSentence)
     }
 
     /// The same, standing on its own rather than in a sentence — "Today",
     /// "In 8 days".
     static func relativeStandalone(_ day: CalendarDay) -> String {
-        relative(day, context: .beginningOfSentence)
+        relative(day, by: standalone)
     }
 
-    private static func relative(_ day: CalendarDay, context: Formatter.Context) -> String {
+    // Kept rather than made for each row of a list as it is drawn.
+    private static let inSentence = formatter(in: .unknown)
+    private static let standalone = formatter(in: .beginningOfSentence)
+
+    private static func formatter(in context: Formatter.Context) -> RelativeDateTimeFormatter {
         let formatter = RelativeDateTimeFormatter()
         formatter.dateTimeStyle = .named
         formatter.unitsStyle = .full
         formatter.formattingContext = context
+        return formatter
+    }
+
+    private static func relative(_ day: CalendarDay, by formatter: RelativeDateTimeFormatter) -> String {
         // Kept on one line where the line it ends is wrapped: "in" over
         // "3 days" read as two things.
         return formatter.localizedString(from: DateComponents(day: day.daysAway()))

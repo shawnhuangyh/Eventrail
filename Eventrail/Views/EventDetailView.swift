@@ -843,17 +843,14 @@ struct EventDetailView: View {
     /// How far off the event is, its doors, start and end on one line, and how
     /// long it runs — and on the day itself, how far along it has got.
     ///
-    /// Redrawn every second on the day, so the bars fill between the times as
-    /// the event does. Any other day it only has to notice midnight.
+    /// Redrawn as each minute turns: its countdowns are in whole minutes, and
+    /// the doors, the start, the end and midnight all fall on one, so each
+    /// stage gives way on time.
     ///
     /// An em dash stands in for a time the public page does not carry — the
     /// app never fills one in itself.
     private var timelineCard: some View {
-        // Drawn again as the day turns, or a page standing open beside the
-        // list overnight went on being redrawn by the minute all its day.
-        _ = today
-        let isToday = EventProgress(event: event, at: .now).isToday
-        return TimelineView(.periodic(from: .now, by: isToday ? 1 : 60)) { context in
+        TimelineView(.everyMinute) { context in
             timelineCard(EventProgress(event: event, at: context.date), at: context.date)
         }
     }

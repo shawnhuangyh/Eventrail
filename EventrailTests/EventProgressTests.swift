@@ -15,14 +15,12 @@ struct EventProgressTests {
         let progress = EventProgress(event: event(), at: Fixtures.date(2027, 5, 7, 12))
         #expect(progress.phase == .ahead(days: 2))
         #expect(progress.fraction == 0)
-        #expect(!progress.isToday)
     }
 
     @Test func beforeTheDoorsOnTheDayCountsToTheDoors() {
         let progress = EventProgress(event: event(), at: Fixtures.date(2027, 5, 9, 15))
         #expect(progress.phase == .beforeDoors(opening: Fixtures.date(2027, 5, 9, 17, 30)))
         #expect(progress.fraction == 0)
-        #expect(progress.isToday)
     }
 
     @Test func withNoDoorsPublishedTheDayCountsToTheStart() {
@@ -62,7 +60,6 @@ struct EventProgressTests {
         let progress = EventProgress(event: event(), at: Fixtures.date(2027, 5, 10, 12))
         #expect(progress.phase == .over)
         #expect(progress.fraction == 1)
-        #expect(!progress.isToday)
     }
 
     /// The page prints 01:00 for an end after midnight; read in order, that is
