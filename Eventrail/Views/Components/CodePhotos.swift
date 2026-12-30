@@ -107,10 +107,10 @@ extension View {
 
     /// Adds serial codes to `entry`, a round written on `event`: the picker,
     /// the camera, and Add Codes over whatever they or the clipboard gave.
-    /// The round with the codes on it is handed to `take`, and `closed` called
-    /// once Add Codes has gone, whether or not any were added.
+    /// The change that puts the codes on the round is handed to `take`, and
+    /// `closed` called once Add Codes has gone, whether or not any were added.
     func addsCodes(_ intake: Binding<CodeIntake>, to entry: LotteryEntry, of event: Event,
-                   take: @escaping (LotteryEntry) -> Void, closed: @escaping () -> Void = {}) -> some View {
+                   take: @escaping ((inout LotteryEntry) -> Void) -> Void, closed: @escaping () -> Void = {}) -> some View {
         takesCodePhotos(intake)
             .sheet(item: intake.source, onDismiss: closed) { source in
                 AddCodesView(source: source, to: entry, of: event, add: take)

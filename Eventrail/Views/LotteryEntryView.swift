@@ -277,9 +277,7 @@ struct LotteryEntryView: View {
             }
             .macSheetSize(.form)
         }
-        .addsCodes($intake, to: entry, of: event) { round in
-            change { $0 = round }
-        }
+        .addsCodes($intake, to: entry, of: event) { change(nil, $0) }
         .alert("Seat Type", isPresented: $isTypingClass) {
             TextField("Seat Type", text: $typedClass, prompt: Text(verbatim: "SS席"))
             Button("Cancel", role: .cancel) {}

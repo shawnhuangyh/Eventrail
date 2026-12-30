@@ -193,6 +193,44 @@ struct SerialCodesTests {
         #expect(entry.applications == 2)
     }
 
+    /// Add Codes works on a copy of the round: what came in for the round while
+    /// it was open stays, and only the codes are taken from the copy.
+    @Test func codesTakenFromACopyLeaveWhatCameInMeanwhile() {
+        let opened = Self.round(shows: ["1"])
+        var edited = opened
+        edited.addCodes(["CCCC-3333"], for: ["1"])
+
+        // Nothing came in: the round is the copy.
+        var untouched = opened
+        untouched.takeCodes(from: edited, since: opened, on: "1")
+        #expect(untouched == edited)
+
+        var now = opened
+        now.result = .won(nil)
+        now.codes[0].entered = ["1"]
+        now.takeCodes(from: edited, since: opened, on: "1")
+        #expect(now.result == .won(nil))
+        #expect(now.codes.map(\.code) == ["AAAA-1111", "BBBB-2222", "CCCC-3333"])
+        #expect(now.codes[0].entered == ["1"])
+        #expect(now.applications == 3)
+    }
+
+    /// With the shows added there, and left out of the groups they were there.
+    @Test func codesTakenFromACopyBringItsShows() {
+        let opened = Self.round()
+        var edited = opened
+        edited.addShow("3", besides: "1")
+        edited.addCodes(["CCCC-3333"], for: ["1", "3"])
+
+        var now = opened
+        now.groups[1].result = .lost
+        now.takeCodes(from: edited, since: opened, on: "1")
+        #expect(now.shows == ["1", "2", "3"])
+        #expect(now.groups.map(\.result) == [.pending, .lost, .pending])
+        #expect(now.codes.last?.code == "CCCC-3333")
+        #expect(now.codes.last?.groups == ["1", "3"])
+    }
+
     /// A show added after the codes is every code's too, whatever they have
     /// gone in for already: what is left is the new day's.
     @Test func aShowAddedIsEveryCodes() throws {

@@ -155,9 +155,7 @@ struct SerialCodesView: View {
                 .tint(.primary)
             }
         }
-        .addsCodes($intake, to: entry, of: event) { round in
-            answer { $0 = round }
-        }
+        .addsCodes($intake, to: entry, of: event) { answer($0) }
         .sheet(isPresented: $isEditingRound) {
             LotteryEntryView(event: event, tracking: store.tracking(for: event), entry: entry)
                 .macSheetSize(.form)

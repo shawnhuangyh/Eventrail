@@ -76,6 +76,32 @@ nonisolated extension LotteryEntry {
         countCodes()
     }
 
+    /// Takes the codes, and the shows, that `edited` was given since
+    /// `original`, a copy of this round Add Codes had open — and nothing else
+    /// of it: a result or a payment that came in for the round meanwhile, from
+    /// a notification or another device, stays. `event` is the one the round
+    /// is written on.
+    ///
+    /// Each code goes in for the round's groups as they now stand, but for
+    /// those it was left out of.
+    mutating func takeCodes(from edited: LotteryEntry, since original: LotteryEntry, on event: String) {
+        guard self != original else {
+            self = edited
+            return
+        }
+        for show in edited.shows where show != event && !original.shows.contains(show) && !shows.contains(show) {
+            addShow(show, besides: event)
+        }
+        let held = Set(original.codes.map(\.id))
+        let offered = Set(edited.groups.map(\.id))
+        let standing = groups.isEmpty ? [event] : groups.map(\.id)
+        for code in edited.codes where !held.contains(code.id) {
+            let leftOut = offered.subtracting(code.groups)
+            let wanted = standing.filter { !leftOut.contains($0) }
+            addCodes([code.code], for: wanted.isEmpty ? standing : wanted)
+        }
+    }
+
     /// Says whether a code went in for one of its groups.
     mutating func setEntered(_ isEntered: Bool, code id: SerialCode.ID, for group: LotteryGroup.ID) {
         changeCode(id) { code in

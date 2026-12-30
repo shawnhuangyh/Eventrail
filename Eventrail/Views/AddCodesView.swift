@@ -9,8 +9,8 @@ import SwiftUI
 /// (``LotteryEntry/groups``) — all of them, to begin with.
 ///
 /// A show more is added to it as its page adds one (``PassShowPicker``), with
-/// its groups. Nothing is written here: Add hands the round back with the
-/// codes on it.
+/// its groups. Nothing is written here: Add hands back the change to make to
+/// the round as it then stands (``LotteryEntry/takeCodes(from:since:on:)``).
 ///
 /// The photos are read on the device (``SerialCodeScanner``) and go with the
 /// sheet.
@@ -22,10 +22,11 @@ struct AddCodesView: View {
 
     let source: CodeSource
     let event: Event
-    let add: (LotteryEntry) -> Void
+    let add: ((inout LotteryEntry) -> Void) -> Void
 
-    /// The round, shows added to it here.
+    /// The round, shows added to it here, and as it was when this opened.
     @State private var round: LotteryEntry
+    @State private var original: LotteryEntry
     @State private var finds: CodeFinds
     @State private var pictures: [CodePicture] = []
     /// The picture shown large.
@@ -45,11 +46,13 @@ struct AddCodesView: View {
     @State private var edited: CodeFinds.Find.ID?
     @State private var typed = ""
 
-    init(source: CodeSource, to round: LotteryEntry, of event: Event, add: @escaping (LotteryEntry) -> Void) {
+    init(source: CodeSource, to round: LotteryEntry, of event: Event,
+         add: @escaping ((inout LotteryEntry) -> Void) -> Void) {
         self.source = source
         self.event = event
         self.add = add
         _round = State(initialValue: round)
+        _original = State(initialValue: round)
         _finds = State(initialValue: CodeFinds(held: round.codes.map(\.code)))
     }
 
@@ -61,9 +64,9 @@ struct AddCodesView: View {
     private var chosen: [LotteryGroup.ID] { groups.map(\.id).filter { !leftOut.contains($0) } }
 
     private func save() {
-        var round = round
-        round.addCodes(finds.picked, for: chosen)
-        add(round)
+        var edited = round
+        edited.addCodes(finds.picked, for: chosen)
+        add { $0.takeCodes(from: edited, since: original, on: event.id) }
         dismiss()
     }
 
