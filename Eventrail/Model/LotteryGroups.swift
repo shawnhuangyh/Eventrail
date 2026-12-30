@@ -298,6 +298,150 @@ nonisolated extension LotteryEntry {
     }
 }
 
+// MARK: - Changed in two places
+
+nonisolated extension LotteryEntry {
+    /// This round, as it now stands, with what `edited` was changed in since
+    /// `original` — the copy of it a page had open — laid over it answer by
+    /// answer, its groups, choices and codes one by one. A result or a payment
+    /// that came in meanwhile, from a notification or another device, stays
+    /// where the page left it alone. Where both gave an answer, the page's is
+    /// the reader's last word.
+    func applying(changesFrom original: LotteryEntry, to edited: LotteryEntry) -> LotteryEntry {
+        guard self != original else { return edited }
+        guard edited != original else { return self }
+        // On one footing: a round of one group has it apart where another of
+        // the three does.
+        let others = [original, edited, self].flatMap(\.groups)
+        let now = apart(like: others), before = original.apart(like: others), after = edited.apart(like: others)
+        func isChanged(_ answer: KeyPath<LotteryEntry, some Equatable>) -> Bool {
+            after[keyPath: answer] != before[keyPath: answer]
+        }
+
+        var round = now
+        if isChanged(\.round) || isChanged(\.firstCome) {
+            (round.round, round.firstCome) = (after.round, after.firstCome)
+        }
+        if isChanged(\.day) || isChanged(\.minute) { (round.day, round.minute) = (after.day, after.minute) }
+        if isChanged(\.applications) { round.applications = after.applications }
+        if isChanged(\.opens) { round.opens = after.opens }
+        if isChanged(\.deadline) { round.deadline = after.deadline }
+        if isChanged(\.link) { round.link = after.link }
+        if isChanged(\.cost) || isChanged(\.currency) { (round.cost, round.currency) = (after.cost, after.currency) }
+        if isChanged(\.lotteryCost) { round.lotteryCost = after.lotteryCost }
+        if isChanged(\.markup) { round.markup = after.markup }
+        round.codes = Self.codes(of: now, changedFrom: before, to: after)
+
+        guard !others.isEmpty else {
+            let own = now.asOne.applying(changesFrom: before.asOne, to: after.asOne)
+            (round.choices, round.result) = (own.choices, own.result)
+            (round.payment, round.pickup) = (own.payment, own.pickup)
+            round.countCodes()
+            return round
+        }
+        let shows = Self.names(now.showsNamed, changedFrom: before.showsNamed, to: after.showsNamed)
+        round.shows = shows.count > 1 ? shows : []
+        round.groups = Self.inOrder(of: after.groups, since: before.groups, Tracking.list(
+            now.groups, changedFrom: before.groups, to: after.groups) { $0.applying(changesFrom: $1, to: $2) })
+        round.groups.removeAll { $0.isPass ? shows.isEmpty : !shows.contains($0.show) }
+        // Each took off the show the other kept: the page's word.
+        guard !round.groups.isEmpty else { return edited }
+        if let only = shows.first, shows.count == 1 {
+            for index in round.groups.indices { round.groups[index].show = only }
+        }
+        for group in after.groups where group.isWon && before.groups.first(where: { $0.id == group.id })?.isWon != true {
+            round.keepOneWin(of: group.id)
+        }
+        round.keepCodes(to: round.groups.map(\.id))
+        round.orderCodes()
+        round.countCodes()
+        round.together(on: round.groups[0].show)
+        return round
+    }
+
+    /// This with its one group apart, by the name `others` has it: the group
+    /// with a choice of this one's, else one for the event it is read on.
+    private func apart(like others: [LotteryGroup]) -> LotteryEntry {
+        guard groups.isEmpty else { return self }
+        let own = Set(choices.map(\.id))
+        guard let same = others.first(where: { $0.choices.contains { own.contains($0.id) } })
+                ?? others.first(where: { $0.show == readOn }) ?? others.first else { return self }
+        var round = self
+        round.apart(on: same.id)
+        round.groups[0].show = same.isPass ? readOn ?? same.show : same.show
+        return round
+    }
+
+    /// The events it is for, the one it is written on named too where it is
+    /// for that alone.
+    private var showsNamed: [String] { spansShows ? shows : groups.first.map { [$0.show] } ?? [] }
+
+    /// The codes of `now` with those `after` was changed in since `before`: a
+    /// code the other took in meanwhile is not added twice, and one added on
+    /// either side goes in for the groups added on the other.
+    private static func codes(of now: LotteryEntry, changedFrom before: LotteryEntry,
+                              to after: LotteryEntry) -> [SerialCode] {
+        let list = Tracking.list(now.codes, changedFrom: before.codes, to: after.codes) { held, was, code in
+            var merged = held
+            if code.code != was.code { merged.code = code.code }
+            merged.groups = names(held.groups, changedFrom: was.groups, to: code.groups)
+            merged.entered = names(held.entered, changedFrom: was.entered, to: code.entered)
+            return merged
+        }
+        let held = Set(now.codes.map(\.id))
+        let texts = Set(now.codes.map { SerialCodeText.comparable($0.code) })
+        let known = Set(before.codes.map(\.id))
+        let groups = Set(before.groups.map(\.id))
+        return inOrder(of: after.codes, since: before.codes, list).compactMap { code in
+            guard !known.contains(code.id) else { return code }
+            if !held.contains(code.id), texts.contains(SerialCodeText.comparable(code.code)) { return nil }
+            var code = code
+            for group in (held.contains(code.id) ? after : now).groups.map(\.id)
+            where !groups.contains(group) && !code.groups.contains(group) {
+                code.groups.append(group)
+            }
+            return code
+        }
+    }
+
+    /// `current` with the names `edited` added to `original` added, and those
+    /// it took out taken out, in its order.
+    private static func names(_ current: [String], changedFrom original: [String], to edited: [String]) -> [String] {
+        guard edited != original else { return current }
+        return edited.filter { !original.contains($0) || current.contains($0) }
+            + current.filter { !original.contains($0) && !edited.contains($0) }
+    }
+
+    /// `list` in the order `edited` has its items, any it has not after them —
+    /// or as it is, where that is `original`'s order still.
+    fileprivate static func inOrder<Item: Identifiable>(of edited: [Item], since original: [Item],
+                                                        _ list: [Item]) -> [Item] {
+        let order = edited.map(\.id)
+        guard order != original.map(\.id) else { return list }
+        func place(_ item: Item) -> Int { order.firstIndex(of: item.id) ?? order.endIndex }
+        return list.sortedIndirectly { place($0) < place($1) }
+    }
+}
+
+private nonisolated extension LotteryGroup {
+    /// The same of a group (``LotteryEntry/applying(changesFrom:to:)``).
+    func applying(changesFrom original: LotteryGroup, to edited: LotteryGroup) -> LotteryGroup {
+        var group = self
+        if edited.show != original.show { group.show = edited.show }
+        if edited.result != original.result { group.result = edited.result }
+        if edited.payment != original.payment { group.payment = edited.payment }
+        if edited.pickup != original.pickup { group.pickup = edited.pickup }
+        group.choices = LotteryEntry.inOrder(of: edited.choices, since: original.choices, Tracking.list(
+            choices, changedFrom: original.choices, to: edited.choices))
+        // What it was won with stays with the win, though taken off the copy.
+        if let id = group.result.choice, !group.choices.contains(where: { $0.id == id }),
+           let won = choices.first(where: { $0.id == id }) {
+            group.choices.append(won)
+        }
+        return group
+    }
+}
+
 // MARK: - Rounds from before them
 
 nonisolated extension LotteryEntry {

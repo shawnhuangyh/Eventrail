@@ -378,22 +378,27 @@ nonisolated extension Tracking {
 
     /// `current` with each round `edited` changed from `original` laid over
     /// it: a round added there added, one taken out taken out, one changed
-    /// taken as changed — and every other round as it now stands.
+    /// changed in what was changed of it
+    /// (``LotteryEntry/applying(changesFrom:to:)``) — and every other round as
+    /// it now stands.
     static func lotteries(_ current: [LotteryEntry], changedFrom original: [LotteryEntry],
                           to edited: [LotteryEntry]) -> [LotteryEntry] {
-        list(current, changedFrom: original, to: edited)
+        list(current, changedFrom: original, to: edited) { $0.applying(changesFrom: $1, to: $2) }
     }
 
-    /// The same for any list whose items are told apart by their ids.
+    /// The same for any list whose items are told apart by their ids. One
+    /// changed is taken whole, or as `merge` makes it of the item as it now
+    /// stands, as it was and as it was changed.
     static func list<Item: Identifiable & Equatable>(
-        _ current: [Item], changedFrom original: [Item], to edited: [Item]
+        _ current: [Item], changedFrom original: [Item], to edited: [Item],
+        merging merge: (Item, Item, Item) -> Item = { $2 }
     ) -> [Item] {
         let before = Dictionary(original.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let after = Set(edited.map(\.id))
         var list = current.filter { before[$0.id] == nil || after.contains($0.id) }
         for entry in edited where entry != before[entry.id] {
             if let index = list.firstIndex(where: { $0.id == entry.id }) {
-                list[index] = entry
+                list[index] = before[entry.id].map { merge(list[index], $0, entry) } ?? entry
             } else {
                 list.append(entry)
             }

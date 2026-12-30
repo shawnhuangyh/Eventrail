@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// A show more is added to it as its page adds one (``PassShowPicker``), with
 /// its groups. Nothing is written here: Add hands back the change to make to
-/// the round as it then stands (``LotteryEntry/takeCodes(from:since:on:)``).
+/// the round as it then stands (``LotteryEntry/applying(changesFrom:to:)``).
 ///
 /// The photos are read on the device (``SerialCodeScanner``) and go with the
 /// sheet.
@@ -66,7 +66,7 @@ struct AddCodesView: View {
     private func save() {
         var edited = round
         edited.addCodes(finds.picked, for: chosen)
-        add { $0.takeCodes(from: edited, since: original, on: event.id) }
+        add { $0 = $0.applying(changesFrom: original, to: edited) }
         dismiss()
     }
 

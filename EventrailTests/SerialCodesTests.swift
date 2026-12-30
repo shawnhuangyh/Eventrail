@@ -202,13 +202,13 @@ struct SerialCodesTests {
 
         // Nothing came in: the round is the copy.
         var untouched = opened
-        untouched.takeCodes(from: edited, since: opened, on: "1")
+        untouched = untouched.applying(changesFrom: opened, to: edited)
         #expect(untouched == edited)
 
         var now = opened
         now.result = .won(nil)
         now.codes[0].entered = ["1"]
-        now.takeCodes(from: edited, since: opened, on: "1")
+        now = now.applying(changesFrom: opened, to: edited)
         #expect(now.result == .won(nil))
         #expect(now.codes.map(\.code) == ["AAAA-1111", "BBBB-2222", "CCCC-3333"])
         #expect(now.codes[0].entered == ["1"])
@@ -224,7 +224,7 @@ struct SerialCodesTests {
 
         var now = opened
         now.groups[1].result = .lost
-        now.takeCodes(from: edited, since: opened, on: "1")
+        now = now.applying(changesFrom: opened, to: edited)
         #expect(now.shows == ["1", "2", "3"])
         #expect(now.groups.map(\.result) == [.pending, .lost, .pending])
         #expect(now.codes.last?.code == "CCCC-3333")
