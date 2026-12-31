@@ -216,10 +216,17 @@ struct LotteriesFace: View {
         }
     }
 
-    /// "General Sale · Pay ¥17,600".
-    private func paymentLine(_ payment: WidgetPayment) -> Text {
-        guard let amount = payment.amount else { return Text(verbatim: payment.round) }
-        return Text("\(Text(verbatim: payment.round)) · \(Text("Pay \(amount)"))")
+    /// "General Sale · Pay ¥17,600", or what is owed alone where both do not
+    /// fit: cut at its end, the line read "Pay ¥…".
+    private func paymentLine(_ payment: WidgetPayment) -> some View {
+        ViewThatFits(in: .horizontal) {
+            if let amount = payment.amount {
+                Text("\(Text(verbatim: payment.round)) · \(Text("Pay \(amount)"))")
+                Text("Pay \(amount)")
+            } else {
+                Text(verbatim: payment.round)
+            }
+        }
     }
 
     /// "4 rounds · 1 out · 1 to pay".
@@ -276,7 +283,7 @@ struct LotteriesFace: View {
             Spacer(minLength: 4)
             Text(verbatim: payment.title)
                 .font(.system(size: 12.5, weight: .semibold))
-                .lineLimit(2)
+                .titleLines()
             paymentLine(payment)
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
@@ -309,7 +316,7 @@ struct LotteriesFace: View {
             Spacer(minLength: 4)
             Text(verbatim: round.title)
                 .font(.system(size: 12.5, weight: .semibold))
-                .lineLimit(2)
+                .titleLines()
             roundLine(round)
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
@@ -356,7 +363,7 @@ struct LotteriesFace: View {
             Spacer(minLength: 4)
             Text(verbatim: round.title)
                 .font(.system(size: 12.5, weight: .semibold))
-                .lineLimit(2)
+                .titleLines()
             Text("^[\(entry.rounds.count) round](inflect: true) awaiting")
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
@@ -407,7 +414,7 @@ struct LotteriesFace: View {
                         Text(verbatim: round.title)
                             .font(.system(size: 12.5, weight: .semibold))
                             .foregroundStyle(.primary)
-                            .lineLimit(2)
+                            .titleLines()
                         roundLine(round)
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
@@ -453,7 +460,7 @@ struct LotteriesFace: View {
                     Text(verbatim: payment.title)
                         .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(.primary)
-                        .lineLimit(2)
+                        .titleLines()
                     paymentLine(payment)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
@@ -553,6 +560,8 @@ struct LotteriesFace: View {
             if case .payment(let payment)? = items.first {
                 Text("Pay by \(WidgetText.deadline(payment.due, in: payment.timeZone, asOf: now))")
                     .font(.system(size: 15, weight: .bold))
+                    // "Pay by Tomorrow 23:59" lost its time otherwise.
+                    .minimumScaleFactor(0.7)
                     .widgetAccentable()
                 Text(verbatim: payment.title)
                     .font(.system(size: 13.5, weight: .medium))

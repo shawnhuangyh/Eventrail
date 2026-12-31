@@ -246,7 +246,7 @@ struct NextEventFace: View {
             Spacer(minLength: 4)
             Text(verbatim: moment.event.title)
                 .font(.system(size: 13, weight: .semibold))
-                .lineLimit(2)
+                .titleLines()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -277,7 +277,7 @@ struct NextEventFace: View {
                 if moment.event.seat.isEmpty {
                     Text(verbatim: moment.event.title)
                         .font(.system(size: 12.5, weight: .semibold))
-                        .lineLimit(2)
+                        .titleLines()
                 } else {
                     SeatCapsule(seat: moment.event.seat)
                 }
@@ -325,7 +325,7 @@ struct NextEventFace: View {
                 }
                 Text(verbatim: moment.event.title)
                     .font(.system(size: 13.5, weight: .semibold))
-                    .lineLimit(2)
+                    .titleLines()
                 Text(verbatim: [moment.dayLine, moment.event.venue].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)

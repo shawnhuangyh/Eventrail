@@ -43,27 +43,41 @@ struct WidgetWash: View {
 
 // MARK: - Pieces
 
-/// The seat, in the ticket's orange — "SEAT 2階 C列 14番".
+/// The seat, in the ticket's orange — "SEAT 2階 C列 14番". One too long for
+/// its line goes without the label, then onto a second: cut at its end, it
+/// lost the row and the number, which is what it is read for at the door.
+/// Never cut in the middle, which printed row 12 as "…2列".
 struct SeatCapsule: View {
     let seat: String
 
     var body: some View {
-        HStack(spacing: 5) {
-            Text("Seat")
-                .font(.system(size: 8, weight: .bold))
-                .kerning(0.6)
-                .textCase(.uppercase)
-                .opacity(0.8)
-            Text(verbatim: seat)
-                .font(.system(size: 11.5, weight: .bold))
-                .monospacedDigit()
-                .minimumScaleFactor(0.8)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 5) {
+                Text("Seat")
+                    .font(.system(size: 8, weight: .bold))
+                    .kerning(0.6)
+                    .textCase(.uppercase)
+                    .opacity(0.8)
+                value
+            }
+            .lineLimit(1)
+            value.lineLimit(1)
+            value
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .padding(.vertical, 3)
         }
-        .lineLimit(1)
         .foregroundStyle(Color.ticketInk)
         .padding(.horizontal, 9)
-        .frame(height: 22)
-        .background(Color.trackTicket.opacity(0.14), in: .capsule)
+        .frame(minHeight: 22)
+        .background(Color.trackTicket.opacity(0.14), in: .rect(cornerRadius: 11, style: .continuous))
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var value: some View {
+        Text(verbatim: seat)
+            .font(.system(size: 11.5, weight: .bold))
+            .monospacedDigit()
     }
 }
 

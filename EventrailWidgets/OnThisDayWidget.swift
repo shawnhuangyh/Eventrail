@@ -264,7 +264,7 @@ struct OnThisDayFace: View {
                     .widgetAccentable()
                 Text(verbatim: memory.title)
                     .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(2)
+                    .titleLines()
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
@@ -314,7 +314,7 @@ struct OnThisDayFace: View {
                     .widgetAccentable()
                 Text(verbatim: memory.title)
                     .font(.system(size: 13.5, weight: .semibold))
-                    .lineLimit(2)
+                    .titleLines()
                 Text(verbatim: memory.venue)
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)

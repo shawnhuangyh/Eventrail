@@ -654,16 +654,21 @@ struct EventMoment {
     func seatCapsule(height: CGFloat = 28, value: CGFloat = 14, label: CGFloat = 9.5,
                      padding: CGFloat = 11, spacing: CGFloat = 6) -> some View {
         if !state.seat.isEmpty {
-            HStack(spacing: spacing) {
-                Text("Seat")
-                    .font(.system(size: label, weight: .bold))
-                    .kerning(label * 0.08)
-                    .textCase(.uppercase)
-                    .opacity(0.7)
-                Text(verbatim: state.seat)
-                    .font(.system(size: value, weight: .bold))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.7)
+            let seat = Text(verbatim: state.seat)
+                .font(.system(size: value, weight: .bold))
+                .monospacedDigit()
+            // A long seat goes without the label before its own row and
+            // number are cut off.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: spacing) {
+                    Text("Seat")
+                        .font(.system(size: label, weight: .bold))
+                        .kerning(label * 0.08)
+                        .textCase(.uppercase)
+                        .opacity(0.7)
+                    seat
+                }
+                seat.minimumScaleFactor(0.65)
             }
             .lineLimit(1)
             .foregroundStyle(.black)
