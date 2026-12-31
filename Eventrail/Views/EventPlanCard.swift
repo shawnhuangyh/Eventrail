@@ -666,7 +666,7 @@ struct EventPlanCard: View {
     private func row(_ setList: SetList, playlist link: ApplePlaylistLink, detail: String,
                      canArrange: Bool) -> some View {
         let playlists = ApplePlaylists.shared
-        let remove = { store.removeSetList(setList.id, from: event) }
+        let remove = { delete(setList) }
         return VStack(spacing: 0) {
             switch playlists.state(of: link) {
             case .read(let playlist):

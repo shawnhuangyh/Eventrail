@@ -605,8 +605,8 @@ nonisolated enum EventernotePages {
         var cursor = HTMLCursor(markup)
         var tags: [Hashtag] = []
         while let href = cursor.text(after: #"<a href=""#, upTo: "\""),
-              let tag = cursor.text(after: ">", upTo: "</a>"),
-              let url = URL(string: href) {
+              let tag = cursor.text(after: ">", upTo: "</a>") {
+            guard let url = URL(string: href) else { continue }
             let hashtag = Hashtag(tag: tag, searchURL: url)
             // The same tag twice is one identity too few for a `ForEach`.
             if !tags.contains(hashtag) { tags.append(hashtag) }

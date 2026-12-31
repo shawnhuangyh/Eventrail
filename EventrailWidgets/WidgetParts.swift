@@ -287,12 +287,17 @@ enum WidgetText {
         return date.formatted(style)
     }
 
+    /// How many days until `date`'s, on `zone`'s calendar.
+    static func days(to date: Date, in zone: TimeZone, asOf now: Date) -> Int {
+        let calendar = Calendar.gregorian(in: zone)
+        return calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                       to: calendar.startOfDay(for: date)).day ?? 0
+    }
+
     /// When a payment must be made by: "Today 23:59", "Tomorrow 23:59", else
     /// "Nov 25 23:59" — on `zone`'s clock.
     static func deadline(_ date: Date, in zone: TimeZone, asOf now: Date) -> String {
-        let calendar = Calendar.gregorian(in: zone)
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
-                                           to: calendar.startOfDay(for: date)).day ?? 0
+        let days = days(to: date, in: zone, asOf: now)
         let clock = time(date, in: zone)
         guard !(0...1).contains(days) else { return "\(relative(days: days)) \(clock)" }
         var style = Date.FormatStyle.dateTime.month(.abbreviated).day()

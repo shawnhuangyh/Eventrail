@@ -585,7 +585,8 @@ struct SearchView: View {
 
     @ViewBuilder
     private var performerResults: some View {
-        if performers.isLoading {
+        // No page yet is a search still to be sent, not one that found none.
+        if performers.isLoading || performers.page == 0 {
             SearchProgress()
         } else if let failure = performers.failure {
             SearchFailure(message: failure) { await search() }
@@ -616,7 +617,8 @@ struct SearchView: View {
     /// are read.
     @ViewBuilder
     private var venueResults: some View {
-        if venues.isLoading {
+        // No page yet is a search still to be sent, not one that found none.
+        if venues.isLoading || venues.page == 0 {
             SearchProgress()
         } else if let failure = venues.failure {
             SearchFailure(message: failure) { await search() }

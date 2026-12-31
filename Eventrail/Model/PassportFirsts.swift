@@ -29,7 +29,7 @@ nonisolated struct PassportFirsts: Hashable {
         }
         let known = Set(before.filter(\.isAtHall).map(\.venue))
         let halls = Set(during.filter(\.isAtHall).map(\.venue))
-        let reached = Set(during.filter(\.isAtHall).compactMap(PassportStats.prefecture(of:)))
+        let reached = Set(halls.compactMap { prefecture[$0] })
 
         self.year = year
         venues = halls.subtracting(known).count

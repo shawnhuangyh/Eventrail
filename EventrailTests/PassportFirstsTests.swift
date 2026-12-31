@@ -44,6 +44,19 @@ struct PassportFirstsTests {
         #expect(firsts.prefectures == 0)
     }
 
+    /// The year's own event was never read; a later one at its hall says the
+    /// year was the first in Osaka.
+    @Test func aHallNewThatYearIsPlacedByAnyOfItsEvents() throws {
+        let events = [
+            event("a", 2024, "日本武道館", address: "東京都千代田区北の丸公園2-3"),
+            event("b", 2025, "大阪城ホール"),
+            event("c", 2026, "大阪城ホール", address: "大阪府大阪市中央区大阪城3-1"),
+        ]
+        let firsts = try #require(PassportFirsts(in: 2025, attended: events))
+        #expect(firsts.venues == 1)
+        #expect(firsts.prefectures == 1)
+    }
+
     @Test func aStreamIsNoHall() {
         let events = [event("a", 2024, "日本武道館"), event("b", 2025, "!_国内外各所 (ライブビューイング等)")]
         #expect(PassportFirsts(in: 2025, attended: events) == nil)

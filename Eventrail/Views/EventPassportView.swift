@@ -1479,6 +1479,7 @@ private struct PassportSpanRow: View {
 
             DurationLabel(seconds: span.duration, size: 15)
         }
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }

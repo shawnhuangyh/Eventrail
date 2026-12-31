@@ -497,8 +497,18 @@ struct LotteriesFace: View {
 
     // MARK: Lock Screen
 
+    /// How many days until the first of ``items``, which a tap opens: results
+    /// or a payment's deadline, whichever comes sooner.
+    private var daysToNext: Int? {
+        switch items.first {
+        case .round(let round)?: round.day?.daysToResults(from: now)
+        case .payment(let payment)?: WidgetText.days(to: payment.due, in: payment.timeZone, asOf: now)
+        case nil: nil
+        }
+    }
+
     /// How many rounds are out — or, with none, how many payments are close,
-    /// or how many days until the next results.
+    /// or how many days until the next results or deadline.
     private var circular: some View {
         VStack(spacing: 1) {
             Image(systemName: "ticket")
@@ -517,8 +527,7 @@ struct LotteriesFace: View {
                     .font(.system(size: 9, weight: .bold))
                     .kerning(0.4)
                     .opacity(0.8)
-            } else if let day = entry.rounds.lazy.compactMap(\.day).first {
-                let days = day.daysToResults(from: now)
+            } else if let days = daysToNext {
                 (days == 0 ? Text("Today") : Text("\(days)d"))
                     .font(.system(size: 17, weight: .bold))
                 Text("NEXT")

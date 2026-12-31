@@ -944,7 +944,7 @@ struct LotteryEntryView: View {
         return TicketForm.field(symbol: "calendar", trailingInset: day != nil && minute != nil ? 6 : 14) {
             Button {
                 let range = selectableDays(moment, of: entry)
-                let shown = day?.date() ?? Calendar.current.startOfDay(for: .now)
+                let shown = day?.date() ?? Calendar.gregorian().startOfDay(for: .now)
                 // Within what the calendar offers, so its checkmark gives a
                 // day that keeps the deadline before the results.
                 pickedDay = min(max(shown, range.lowerBound), range.upperBound)

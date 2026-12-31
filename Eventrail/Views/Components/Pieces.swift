@@ -572,6 +572,7 @@ struct PerformerRow: View {
                 RowChevron()
             }
             .padding(13)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .panel()
