@@ -765,6 +765,7 @@ struct EventPassportView: View {
                 .background {
                     if isOn { Capsule().fill(Color.solidTint) }
                 }
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .glassCapsule(interactive: true)
@@ -1464,7 +1465,7 @@ private struct PassportSpanRow: View {
                 // nights differ only in how their titles end.
                 Text(verbatim: span.event.title)
                     .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(2)
+                    .titleLines()
                     .multilineTextAlignment(.leading)
                 // Day then hall, the way ``PassportLotteryRow`` reads it: two
                 // cards of rows a screen apart should not put the same two
@@ -2071,7 +2072,7 @@ private struct PassportLotteryRow: View {
             HStack(spacing: 8) {
                 Text(verbatim: row.event.title)
                     .font(.system(size: 13.5, weight: .semibold))
-                    .lineLimit(2)
+                    .titleLines()
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LotteryDots(rounds: row.rounds)
@@ -3540,7 +3541,7 @@ private struct PassportTicketRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: ticket.event.title)
                     .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(2)
+                    .titleLines()
                     .multilineTextAlignment(.leading)
                 // A pass, counted once on its first show, says how many it was for.
                 Group {

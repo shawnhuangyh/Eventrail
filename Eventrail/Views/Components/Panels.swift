@@ -32,6 +32,7 @@ struct LibraryToggle: View {
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(isSaved ? Color.trackAttended : Color.brandTint)
                 .frame(width: 38, height: 38)
+                .contentShape(.circle)
                 .contentTransition(.symbolEffect(.replace))
         }
         .buttonStyle(.plain)

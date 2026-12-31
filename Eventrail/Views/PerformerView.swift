@@ -235,10 +235,13 @@ struct PerformerGroupCard: View {
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: title, count: names.count) {
                 if let edit {
-                    Button("Edit", action: edit)
-                        .scalingFont(size: 14, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .buttonStyle(.plain)
+                    Button(action: edit) {
+                        Text("Edit")
+                            .widerTapArea()
+                    }
+                    .scalingFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                    .buttonStyle(.plain)
                 }
             }
 

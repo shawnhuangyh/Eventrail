@@ -164,7 +164,7 @@ struct TicketTodoSheet: View {
                 Text(todo.event.title)
                     .scalingFont(size: 17, weight: .bold)
                     .multilineTextAlignment(.leading)
-                    .lineLimit(3)
+                    .titleLines(3)
                 HStack(spacing: 3) {
                     Text(verbatim: "\(todo.event.shown(on: timeDisplay).dayLine) · \(todo.event.venue)")
                         .lineLimit(1)

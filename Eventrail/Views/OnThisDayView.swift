@@ -317,7 +317,7 @@ struct OnThisDayCard: View {
                 // only in how their titles end.
                 Text(memory.event.title)
                     .scalingFont(size: 14, weight: .semibold)
-                    .lineLimit(2)
+                    .titleLines()
                     .multilineTextAlignment(.leading)
                 Text(memory.event.venue)
                     .scalingFont(size: 11.5)

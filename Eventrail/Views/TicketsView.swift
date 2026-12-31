@@ -440,7 +440,7 @@ struct TicketRoundCard: View {
                             Text(round.event.title)
                                 .scalingFont(size: 14.5, weight: .semibold)
                                 .foregroundStyle(Color.primary)
-                                .lineLimit(2)
+                                .titleLines()
                                 .multilineTextAlignment(.leading)
                             // A pass names its shows rather than the one day.
                             if round.entry.isPass {
@@ -843,7 +843,7 @@ struct TicketDoneRow: View {
                     Text(round.event.title)
                         .scalingFont(size: 14, weight: .semibold)
                         .foregroundStyle(Color.primary)
-                        .lineLimit(2)
+                        .titleLines()
                         .multilineTextAlignment(.leading)
                     if let detail = TicketRoundText.detail(of: round, adding: .total) {
                         detail
@@ -904,7 +904,7 @@ struct TicketCardRow: View {
                             .lineLimit(1)
                         Text(round.event.title)
                             .scalingFont(size: 14, weight: .semibold)
-                            .lineLimit(2)
+                            .titleLines()
                             .multilineTextAlignment(.leading)
                         TicketRoundText.dueLine(of: round, on: clock)
                             .scalingFont(size: 11.5, weight: .semibold)

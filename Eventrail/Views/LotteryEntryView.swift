@@ -1586,7 +1586,7 @@ struct PassShowPicker: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: show.title)
                     .scalingFont(size: 15, weight: .semibold)
-                    .lineLimit(2)
+                    .titleLines()
                 Text(verbatim: "\(show.shown(on: timeDisplay).dayLine) · \(show.venue)")
                     .scalingFont(size: 12.5)
                     .monospacedDigit()

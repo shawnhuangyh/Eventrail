@@ -99,7 +99,7 @@ struct EventCard: View {
                 Text(verbatim: moment.event.title)
                     .font(.system(size: 15.5, weight: .medium))
                     .kerning(-0.155)
-                    .lineLimit(2)
+                    .titleLines()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Flyer(event: moment.event)
                     .frame(width: 28, height: 28)

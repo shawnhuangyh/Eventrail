@@ -166,7 +166,7 @@ private struct PassportReviewEventRow: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: event.title)
                 .font(.system(size: 14, weight: .semibold))
-                .lineLimit(2)
+                .titleLines()
             Text(verbatim: "\(event.shown(on: timeDisplay).dayLine) · \(event.venue)")
                 .font(.system(size: 11.5))
                 .monospacedDigit()

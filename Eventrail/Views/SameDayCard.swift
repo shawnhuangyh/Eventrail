@@ -54,7 +54,7 @@ struct SameDayCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(other.title)
                         .scalingFont(size: 14, weight: .semibold)
-                        .lineLimit(2)
+                        .titleLines()
                         .fixedSize(horizontal: false, vertical: true)
                     caption(of: other)
                         .scalingFont(size: 12)

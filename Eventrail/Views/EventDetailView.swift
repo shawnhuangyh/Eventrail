@@ -2006,6 +2006,7 @@ struct EventDetailView: View {
                             .foregroundStyle(Color.brandTint)
                             .padding(.horizontal, 15)
                             .padding(.vertical, 9)
+                            .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
                     .capsulePanel()

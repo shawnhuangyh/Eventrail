@@ -501,6 +501,7 @@ private struct PassportOpenMap: View {
                 .lineLimit(1)
                 .padding(.horizontal, 15)
                 .padding(.vertical, 9)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .glassCapsule(interactive: true)

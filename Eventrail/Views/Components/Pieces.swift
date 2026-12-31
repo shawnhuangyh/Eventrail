@@ -459,6 +459,7 @@ struct FavoriteEventRow: View {
                     .font(.system(size: 15))
                     .foregroundStyle(Color.favorite)
                     .frame(width: 38, height: 38)
+                    .contentShape(.circle)
             }
             .buttonStyle(.plain)
             .circlePanel()
@@ -506,7 +507,7 @@ struct CompactEventRow<Control: View>: View {
                         // differ only in how their titles end.
                         Text(event.title)
                             .scalingFont(size: 14, weight: .semibold)
-                            .lineLimit(2)
+                            .titleLines()
                             .multilineTextAlignment(.leading)
                         Text(verbatim: "\(event.shown(on: timeDisplay).dayLine) · \(event.venue)")
                             .scalingFont(size: 11.5)
@@ -675,6 +676,7 @@ struct FollowedPerformerRow: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Color.trackAttended)
                         .frame(width: 38, height: 38)
+                        .contentShape(.circle)
                 }
                 .buttonStyle(.plain)
                 .circlePanel()
@@ -889,6 +891,7 @@ struct VenueMap: View {
                         .foregroundStyle(Color.brandTint)
                         .padding(.horizontal, 15)
                         .padding(.vertical, 8)
+                        .contentShape(.capsule)
                 }
                 .buttonStyle(.plain)
                 .capsulePanel()

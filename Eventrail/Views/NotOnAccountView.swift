@@ -55,6 +55,7 @@ struct NotOnAccountView: View {
                                         .font(.system(size: 15, weight: .medium))
                                         .foregroundStyle(Color.brandTint)
                                         .frame(width: 38, height: 38)
+                                        .contentShape(.circle)
                                 }
                                 .buttonStyle(.plain)
                                 .circlePanel()
