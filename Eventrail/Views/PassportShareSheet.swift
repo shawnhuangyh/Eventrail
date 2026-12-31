@@ -257,6 +257,8 @@ struct PassportShareSheet<Card: View>: View {
     @ViewBuilder let content: (PassportMapPicture?, Set<PassportReviewPart>) -> Card
 
     @State private var drawn: Drawn?
+    /// What could not be drawn, or written to a file, when last tried.
+    @State private var failed: Key?
     /// The map as last taken: a part left off, or a playlist come in, draws
     /// the picture again but not the map.
     @State private var taken: (picture: PassportMapPicture, rect: MKMapRect, scheme: ColorScheme)?
@@ -305,7 +307,8 @@ struct PassportShareSheet<Card: View>: View {
                         }
                     }
                 }
-                PictureFileButtons(file: drawn?.key == key ? drawn?.file : nil, saves: $saves)
+                PictureFileButtons(file: drawn?.key == key ? drawn?.file : nil, saves: $saves,
+                                   retry: failed == key ? { Task { await draw(key) } } : nil)
             }
             .padding(.horizontal, 18)
             .padding(.top, 8)
@@ -368,8 +371,17 @@ struct PassportShareSheet<Card: View>: View {
                         .frame(width: proxy.size.width, height: proxy.size.height)
                 }
             } else {
-                ProgressView()
-                    .frame(width: proxy.size.width, height: proxy.size.height)
+                Group {
+                    if failed == nil {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "photo.badge.exclamationmark")
+                            .font(.system(size: 34, weight: .light))
+                            .foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .frame(width: proxy.size.width, height: proxy.size.height)
             }
         }
     }
@@ -388,11 +400,15 @@ struct PassportShareSheet<Card: View>: View {
     /// Draws the picture for `key` and writes it to a file, throwing away the
     /// one it replaces.
     private func draw(_ key: Key) async {
+        failed = nil
         let picture = await mapPicture(in: key.scheme)
         guard !Task.isCancelled else { return }
         guard let image = PassportCardImage.render(content(picture, key.parts), scope: scope, scheme: key.scheme),
               let file = try? await Self.files.write(image, named: fileName)
-        else { return }
+        else {
+            if !Task.isCancelled { failed = key }
+            return
+        }
         guard !Task.isCancelled else {
             Self.files.discard(file)
             return

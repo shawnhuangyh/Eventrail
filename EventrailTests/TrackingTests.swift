@@ -643,6 +643,9 @@ struct TrackingTests {
         ("０．５", "0.5"),
         (".75", "0.75"),
         ("12.345", "12.34"),
+        ("Rs. 1,234.50", "1234.5"),
+        ("Rs. 1,234", "1234"),
+        ("1.234,56", "1234.56"),
         ("", nil),
     ])
     func parsesCents(typed: String, expected: String?) {
@@ -650,15 +653,21 @@ struct TrackingTests {
         #expect(style.parseStrategy.parse(typed) == expected.flatMap { Decimal(string: $0) })
     }
 
-    /// A locale whose decimal point is a comma reads its own point.
-    @Test func parsesTheLocalesOwnDecimalPoint() {
+    /// A locale whose decimal point is a comma reads its own point, and a
+    /// point after a comma as the point it is.
+    @Test(arguments: [
+        ("1.234,50", "1234.5"), ("12,5", "12.5"), ("1,234.56", "1234.56"), ("1,234,567", "1234567"),
+        ("1.234.567,8", "1234567.8"),
+    ])
+    func parsesCentsWhereThePointIsAComma(typed: String, expected: String) {
         let style = MoneyAmount(fractionDigits: 2, locale: Locale(identifier: "de_DE"))
-        #expect(style.parseStrategy.parse("1.234,50") == Decimal(string: "1234.5"))
+        #expect(style.parseStrategy.parse(typed) == Decimal(string: expected))
     }
 
     /// Where the point is a comma, yen pasted with its thousands set off by
     /// one, as a Japanese page prints it, is still the whole of it.
-    @Test(arguments: [("¥8,800", 8800), ("1,234,567", 1_234_567), ("8.800,00", 8800), ("8.80", 880)])
+    @Test(arguments: [("¥8,800", 8800), ("1,234,567", 1_234_567), ("8.800,00", 8800), ("8,800.00", 8800),
+                      ("8.80", 880)])
     func parsesYenWhereThePointIsAComma(typed: String, expected: Int) {
         let style = MoneyAmount(fractionDigits: 0, locale: Locale(identifier: "de_DE"))
         #expect(style.parseStrategy.parse(typed) == Decimal(expected))

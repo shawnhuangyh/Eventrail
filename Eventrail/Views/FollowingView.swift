@@ -298,6 +298,9 @@ struct FollowingView: View {
                 : Text("^[\(selection.count) event](inflect: true) selected")
         }
         let people = Text("^[\(performers.count) performer](inflect: true)")
+        // No count of dates before any listing has been read: "0 events" over
+        // the first read's spinner said nobody had any.
+        guard holdsAnything else { return people }
         guard filter.isNarrowing || unreadOnly || !search.isEmpty else {
             let dates = Text("^[\(listing.everyone.count) event](inflect: true)")
             let unread = listing.unread.count
@@ -395,7 +398,7 @@ struct FollowingView: View {
                 ? listing.performers
                 : followed.pillOrder(of: listing.performers, starred: store.starredPerformers, ahead: whole),
             starred: store.starredPerformers,
-            everyone: left.count,
+            everyone: holdsAnything ? left.count : nil,
             ahead: isHeld ? followed.ahead(in: left, isUnread: isUnread) : whole,
             showPerformers: { path.append(FollowingPage.performers) },
             arrange: { arranging = ArrangingPerformers() }
@@ -764,8 +767,9 @@ private struct PerformerRail: View {
     let performers: [PerformerProfile]
     /// Whoever of them is starred.
     let starred: Set<PerformerProfile.ID>
-    /// How many dates everyone's leave as the rest of the filter stands.
-    let everyone: Int
+    /// How many dates everyone's leave as the rest of the filter stands; nil
+    /// before any listing has been read.
+    let everyone: Int?
     /// What each performer's leave; nothing for a listing still to be read.
     let ahead: [PerformerProfile.ID: FollowedDates.Ahead]
     let showPerformers: () -> Void
@@ -872,7 +876,7 @@ private struct PerformerRail: View {
             Button("Arrange Performers", systemImage: "arrow.up.arrow.down", action: arrange)
         }
         // Nothing of theirs to show, as the search and the filter stand.
-        .opacity((ahead?.count ?? 0) == 0 && !isOn ? 0.55 : 1)
+        .opacity(ahead?.count == 0 && !isOn ? 0.55 : 1)
         .id(performer.id)
     }
 

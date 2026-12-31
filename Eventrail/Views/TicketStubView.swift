@@ -773,6 +773,8 @@ struct TicketStubView: View {
     @State private var ticketHeight: CGFloat = 0
     /// The image as last drawn, and what it was drawn from.
     @State private var drawn: Drawn?
+    /// What could not be drawn, or written to a file, when last tried.
+    @State private var failed: Drawing?
     /// Counted up as each save lands, for the tap and the word that say so.
     @State private var saves = 0
 
@@ -804,7 +806,8 @@ struct TicketStubView: View {
         VStack(spacing: 0) {
             header
             preview(drawing)
-            controls(face, palette: palette, file: file)
+            controls(face, palette: palette, file: file,
+                     retry: failed == drawing ? { Task { await draw(drawing) } } : nil)
         }
         .background { palette.canvas.ignoresSafeArea() }
         .environment(\.colorScheme, options.look.colorScheme)
@@ -844,10 +847,14 @@ struct TicketStubView: View {
     /// Draws the image for `drawing` and writes it to a file, throwing away
     /// the one it replaces.
     private func draw(_ drawing: Drawing) async {
+        failed = nil
         let ticket = ticket(drawing)
         guard let image = TicketStubImage.render(ticket),
               let file = try? await TicketStubImage.files.write(image, named: ImageCache.fileName(drawing.face.title))
-        else { return }
+        else {
+            if !Task.isCancelled { failed = drawing }
+            return
+        }
         guard !Task.isCancelled else {
             TicketStubImage.files.discard(file)
             return
@@ -899,12 +906,13 @@ struct TicketStubView: View {
     // MARK: Controls
 
     /// What the ticket prints, and what to do with it.
-    private func controls(_ face: TicketStubFace, palette: TicketPalette, file: URL?) -> some View {
+    private func controls(_ face: TicketStubFace, palette: TicketPalette, file: URL?,
+                          retry: (() -> Void)?) -> some View {
         VStack(spacing: 14) {
             HStack(spacing: 8) {
                 optionTiles(face)
             }
-            PictureFileButtons(file: file, saves: $saves)
+            PictureFileButtons(file: file, saves: $saves, retry: retry)
         }
         .environment(\.pictureControlColors, palette.controls)
         .padding(.horizontal, 18)

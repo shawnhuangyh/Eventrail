@@ -207,6 +207,11 @@ nonisolated extension Decimal {
 /// style itself wrote survive an edit, and a full-width １２３４ from a
 /// Japanese keyboard is the same number as 1234. Yen has no decimals, so what
 /// follows the point there is dropped: a pasted 8,800.00 is 8,800.
+///
+/// Where a point and a comma are both there, the decimal point is the one
+/// written last, whatever the locale's: 1,234.56 pasted where the point is a
+/// comma is no 1.23. The locale's own, written twice, sets off thousands. One
+/// with no digit after it is neither: the point of "Rs. 1,234".
 nonisolated struct MoneyAmount: ParseableFormatStyle {
     /// How many decimals the currency has — see ``Currencies/fractionDigits(of:)``.
     var fractionDigits: Int
@@ -228,6 +233,13 @@ nonisolated struct MoneyAmount: ParseableFormatStyle {
         /// is leaning on a key rather than recording a ticket.
         func parse(_ value: String) -> Decimal? {
             let text = value.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? value
+            let marks = text.indices.filter { index in
+                (".,".contains(text[index]) || String(text[index]) == decimalSeparator)
+                    && text[text.index(after: index)...].first?.isWholeNumber == true
+            }
+            let holdsBoth = Set(marks.map { text[$0] }).count > 1
+            let point = holdsBoth ? marks.last
+                : marks.count == 1 ? marks.first { String(text[$0]) == decimalSeparator } : nil
             var whole = "", fraction = "", pastPoint = false
             for (index, character) in zip(text.indices, text) {
                 if let digit = character.wholeNumberValue, (0 ... 9).contains(digit) {
@@ -236,11 +248,11 @@ nonisolated struct MoneyAmount: ParseableFormatStyle {
                     } else if whole.count < 9 {
                         whole.append(String(digit))
                     }
-                } else if String(character) == decimalSeparator, !pastPoint {
+                } else if index == point {
                     // ¥8,800 pasted where the decimal point is a comma: a
                     // currency with no decimals has thousands after it.
                     let following = text[text.index(after: index)...].prefix(while: \.isWholeNumber).count
-                    pastPoint = fractionDigits > 0 || following != 3
+                    pastPoint = holdsBoth || fractionDigits > 0 || following != 3
                 }
             }
             guard !whole.isEmpty || !fraction.isEmpty else { return nil }

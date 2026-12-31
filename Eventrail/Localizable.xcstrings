@@ -6888,6 +6888,29 @@
         }
       }
     },
+    "Couldn't make the picture. This device may be low on storage." : {
+      "comment" : "Over Save Image and Share, beside Try Again: a ticket stub or a Passport card could not be drawn or written to a file.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像を作成できませんでした。デバイスの空き容量が不足している可能性があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法生成图片。此设备的存储空间可能不足。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法產生圖片。此裝置的儲存空間可能不足。"
+          }
+        }
+      }
+    },
     "Couldn't Open the Camera" : {
       "localizations" : {
         "ja" : {

@@ -149,7 +149,7 @@ struct ListingHalfView: View {
             // the spinner comes and goes with `isLoadingMore`, and a task on a
             // view that leaves the screen is cancelled with it — which would
             // cancel the very load it is waiting on.
-            .task(id: feed.items.count) { await readOn() }
+            .task(id: feed.page) { await readOn() }
         }
         .washBackground()
         .navigationTitle(half.title(of: subject))
@@ -168,10 +168,10 @@ struct ListingHalfView: View {
     /// The past half can sit entirely behind a page the page before this one
     /// never needed — it stops as soon as the upcoming half is whole — and with
     /// no row on screen there is nothing for the row-by-row paging to hang off.
-    /// Keyed on the item count so it asks again for each page that turns up
-    /// nothing, and does nothing at all the moment a first row of this half
-    /// arrives. A page that adds no row of any kind leaves the count where it
-    /// was, so this stops rather than spinning.
+    /// Keyed on the page so it asks again for each that turns up nothing — one
+    /// of rows all held already too, which left the spinner with nothing on
+    /// its way — and does nothing at all the moment a first row of this half
+    /// arrives. The site's total ends it.
     private func readOn() async {
         guard events.isEmpty, feed.hasMore, !feed.isLoadingMore else { return }
         await feed.loadMore()

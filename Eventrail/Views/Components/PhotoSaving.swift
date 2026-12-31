@@ -127,15 +127,32 @@ struct PictureOptionTile: View {
 struct PictureFileButtons: View {
     let file: URL?
     @Binding var saves: Int
+    /// Draws the picture again, where it could not be made: said over the
+    /// buttons, which would otherwise stay grey with no word of why.
+    var retry: (() -> Void)?
 
     @Environment(\.pictureControlColors) private var colors
     @State private var saveFailure: PhotoSaveFailure?
 
     var body: some View {
-        HStack(spacing: 10) {
-            saveButton
-                .disabled(file == nil)
-            shareButton
+        VStack(spacing: 12) {
+            if let retry {
+                HStack(spacing: 10) {
+                    Text("Couldn't make the picture. This device may be low on storage.")
+                        .font(.system(size: 13, weight: .medium))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Try Again", action: retry)
+                        .font(.system(size: 13, weight: .semibold))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                }
+            }
+            HStack(spacing: 10) {
+                saveButton
+                    .disabled(file == nil)
+                shareButton
+            }
         }
         .font(.system(size: 16, weight: .semibold))
         .buttonBorderShape(.capsule)
