@@ -32,7 +32,8 @@ struct FlyerThumbnail: View {
                 shape.strokeBorder(.white.opacity(0.35), lineWidth: 0.5)
             }
             .frame(width: width, height: width * 7 / 5)
-            .accessibilityLabel("Event flyer")
+            // Beside the event's name everywhere, which VoiceOver reads.
+            .accessibilityHidden(true)
     }
 }
 

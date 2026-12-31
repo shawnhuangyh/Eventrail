@@ -69,13 +69,9 @@ struct LocaleSettingsView: View {
     /// Into is, for the same reason.
     private var currencyRow: some View {
         SettingRowLabel("banknote", "Default Currency") {
-            Menu {
+            SettingRowMenu(Text(verbatim: currency)) {
                 CurrencyChoices(selection: $currency)
-            } label: {
-                SettingRowValue(Text(verbatim: currency), accessory: "chevron.up.chevron.down")
-                    .fixedSize()
             }
-            .buttonStyle(.plain)
             .accessibilityValue(Text(verbatim: Currencies.name(of: currency)))
         }
         .settingRowPadding()
@@ -131,7 +127,7 @@ struct LocaleSettingsView: View {
     /// first, set off from the rest.
     private var translationRow: some View {
         SettingRowLabel("translate", "Translate Into") {
-            Menu {
+            SettingRowMenu(targetName) {
                 Picker("Translate Into", selection: $target) {
                     Text("Same as App Language").tag("")
                     if !languages.isEmpty {
@@ -145,11 +141,7 @@ struct LocaleSettingsView: View {
                 // The choices in the menu itself, as iOS lists them: left to
                 // the default, a Mac put them in a submenu of their own.
                 .pickerStyle(.inline)
-            } label: {
-                SettingRowValue(targetName, accessory: "chevron.up.chevron.down")
-                    .fixedSize()
             }
-            .buttonStyle(.plain)
         }
         .settingRowPadding()
         .sensoryFeedback(.selection, trigger: target)

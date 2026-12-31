@@ -367,6 +367,12 @@ nonisolated extension PerformerGroups {
         groups.insert(updated, at: min(index, groups.count))
         return groups
     }
+
+    /// The names in `kept` without `name` where it was turned down, so it may
+    /// be suggested again; a group made of it since stays.
+    static func suggesting(_ name: String, in kept: [PerformerGroup]) -> [PerformerGroup] {
+        kept.filter { $0.name != name || !$0.members.isEmpty }
+    }
 }
 
 // MARK: - As the library keeps them

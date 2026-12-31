@@ -559,21 +559,27 @@ struct TicketTodoSheet: View {
                 .capsulePanel()
             }
             if todo.state == .awaitingPayment {
-                Button("Didn’t Pay in Time") { isConfirmingGiveUp = true }
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.red)
-                    .buttonStyle(.plain)
-                    .frame(minHeight: 30)
-                    // Asked from the button, so the dialog points at it.
-                    .confirmationDialog("Mark this ticket as not paid?", isPresented: $isConfirmingGiveUp,
-                                        titleVisibility: .visible) {
-                        Button("Mark as Not Paid", role: .destructive) {
-                            withAnimation(.snappy) { marked(store.giveUp(todo)) }
-                        }
-                        Button("Cancel", role: .cancel) {}
-                    } message: {
-                        Text("Its reminders stop and it moves to Done. The lottery round stays as you recorded it.")
+                Button { isConfirmingGiveUp = true } label: {
+                    Text("Didn’t Pay in Time")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(.red)
+                        // Wider than its words, and no taller: the button that
+                        // says it was paid is close above.
+                        .padding(.horizontal, 24)
+                        .frame(minHeight: 30)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                // Asked from the button, so the dialog points at it.
+                .confirmationDialog("Mark this ticket as not paid?", isPresented: $isConfirmingGiveUp,
+                                    titleVisibility: .visible) {
+                    Button("Mark as Not Paid", role: .destructive) {
+                        withAnimation(.snappy) { marked(store.giveUp(todo)) }
                     }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text("Its reminders stop and it moves to Done. The lottery round stays as you recorded it.")
+                }
             }
         }
         .padding(.horizontal, 16)

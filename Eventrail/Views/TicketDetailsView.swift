@@ -199,6 +199,8 @@ struct TicketDetailsView: View {
             }
         }
         .buttonStyle(.plain)
+        // A finger's height to tap, in the room its words need.
+        .padding(-14)
         .disabled(isReadingTicket)
         // Asked from the button, so the dialog points at what opened it.
         .confirmationDialog(scanTitle,
@@ -227,6 +229,7 @@ struct TicketDetailsView: View {
         }
         .scalingFont(size: 14, weight: .semibold)
         .foregroundStyle(Color.brandTint)
+        .padding(14)
         .contentShape(.rect)
     }
 

@@ -237,7 +237,13 @@ struct EventPlanCard: View {
             CardHeader(title: "Set List") {
                 // With none kept, the row under it is the one way to add one.
                 if !tracking.setLists.isEmpty {
-                    addSetListControl { addCodeLabel(for: .setLists) }
+                    addSetListControl {
+                        addCodeLabel(for: .setLists)
+                            .frame(width: 44, height: 44)
+                            .contentShape(.rect)
+                    }
+                    // A finger's width to tap, in the room the plus needs.
+                    .padding(-7)
                 }
             }
             if tracking.setLists.isEmpty {

@@ -113,7 +113,7 @@ struct NotificationSettingsView: View {
     private func leadMenu(_ symbol: String, _ title: LocalizedStringKey, lead: Binding<Int?>,
                           choices: [Int], isEnabled: Bool) -> some View {
         SettingRowLabel(symbol, title) {
-            Menu {
+            SettingRowMenu(lead.wrappedValue.map { Text(verbatim: ReminderLead.label(of: $0)) } ?? Text("No Alert")) {
                 Picker(title, selection: lead) {
                     Text("No Alert").tag(Int?.none)
                     Divider()
@@ -123,13 +123,7 @@ struct NotificationSettingsView: View {
                 }
                 // The choices in the menu itself, as Translate Into's are.
                 .pickerStyle(.inline)
-            } label: {
-                SettingRowValue(lead.wrappedValue.map { Text(verbatim: ReminderLead.label(of: $0)) }
-                                    ?? Text("No Alert"),
-                                accessory: "chevron.up.chevron.down")
-                    .fixedSize()
             }
-            .buttonStyle(.plain)
         }
         .settingRowPadding()
         .disabled(!isEnabled)

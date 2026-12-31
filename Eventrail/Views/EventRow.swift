@@ -4,6 +4,7 @@ import SwiftUI
 struct EventRowContent<Billing: View, Trailing: View>: View {
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
+    @Environment(\.dynamicTypeSize) private var textSize
 
     let event: Event
     /// Shown after the date: the start time in the library, the listed head
@@ -43,7 +44,9 @@ struct EventRowContent<Billing: View, Trailing: View>: View {
                     Text(event.title)
                         .scalingFont(size: 14.5, weight: .semibold)
                         .foregroundStyle(style(changed: changes?.titleChanged, else: .primary))
-                        .lineLimit(2)
+                        // A third at the largest sizes: two there ended before
+                        // the Day1 or Day2 a tour's nights are told apart by.
+                        .lineLimit(textSize >= .xxLarge ? 3 : 2)
                         .fixedSize(horizontal: false, vertical: true)
                     caption
                         .scalingFont(size: 12)

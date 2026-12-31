@@ -133,7 +133,10 @@ struct PerformerGroupsView: View {
 
     /// Kept as a name that is no group, so it is not suggested again.
     private func turnDown(_ name: String) {
-        withAnimation(.snappy) { store.setMembers([], of: name) }
+        withAnimation(.snappy) {
+            store.setMembers([], of: name)
+            removal = RemovalUndo("Suggestion removed") { store.suggestGroup(name) }
+        }
     }
 
     private enum GroupSheet: Identifiable, Hashable {

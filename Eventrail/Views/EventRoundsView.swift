@@ -59,7 +59,7 @@ struct EventRoundsView: View {
                                         .symbolRenderingMode(.palette)
                                         .foregroundStyle(.white, .green)
                                         .font(.system(size: 20))
-                                        .contentShape(.circle)
+                                        .widerTapArea()
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(Text("Add \(round.label)"))

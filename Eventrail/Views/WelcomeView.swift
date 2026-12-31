@@ -302,12 +302,15 @@ struct WelcomeView: View {
     private var footer: some View {
         VStack(spacing: 2) {
             if step == .account {
-                Button("Skip for now") {
+                Button {
                     chosen = nil
                     step = .records
+                } label: {
+                    Text("Skip for now")
+                        .scalingFont(size: 14.5, weight: .medium)
+                        .foregroundStyle(Color.brandTint)
+                        .widerTapArea()
                 }
-                .scalingFont(size: 14.5, weight: .medium)
-                .foregroundStyle(Color.brandTint)
                 .padding(.top, 6)
                 .padding(.bottom, 8)
             }

@@ -716,6 +716,8 @@ struct EventDetailView: View {
         .shadow(color: .black.opacity(0.12), radius: 10, y: 8)
         .accessibilityLabel("Event flyer")
         .accessibilityHint(flyerFile == nil ? Text(verbatim: "") : Text("Opens the flyer"))
+        // No flyer is nothing to open.
+        .accessibilityHidden(event.imageURL == nil)
     }
 
     /// Adds the flyer to the reader's photos as the host sent it — see

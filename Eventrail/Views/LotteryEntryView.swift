@@ -635,11 +635,14 @@ struct LotteryEntryView: View {
             rounds.append(SaleRound(name: entry.round, isFirstCome: entry.isFirstCome))
         }
         return TicketForm.section(entry.isBareTicket && !isNew ? "How You Got It" : "Round") {
-            Button("Edit") { isEditingRounds = true }
-                .scalingFont(size: 14, weight: .semibold)
-                .foregroundStyle(Color.brandTint)
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Edit Rounds"))
+            Button { isEditingRounds = true } label: {
+                Text("Edit")
+                    .scalingFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                    .widerTapArea()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Edit Rounds"))
         } content: {
             VStack(alignment: .leading, spacing: 14) {
                 roundChips(rounds.filter { !$0.isFirstCome }, "Lottery", isSale: false, in: entry)
@@ -746,7 +749,7 @@ struct LotteryEntryView: View {
                     Image(systemName: "xmark.circle.fill")
                         .scalingFont(size: 18)
                         .foregroundStyle(.tertiary)
-                        .contentShape(.circle)
+                        .widerTapArea()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Remove \(name)"))

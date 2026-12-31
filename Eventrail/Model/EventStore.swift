@@ -1747,9 +1747,18 @@ final class EventStore {
     /// Keeps `members` as who is in `group` — and `group` as no group at all
     /// where nobody is, not suggested again (``PerformerGroups/dismissed``).
     func setMembers(_ members: [String], of group: String) {
+        changeGroups { PerformerGroups.setting(members, of: group, in: $0) }
+    }
+
+    /// Takes back that `name` is no group (``PerformerGroups/dismissed``).
+    func suggestGroup(_ name: String) {
+        changeGroups { PerformerGroups.suggesting(name, in: $0) }
+    }
+
+    private func changeGroups(_ change: ([PerformerGroup]) -> [PerformerGroup]) {
         database.takeImport()
         let kept = performerGroups.kept
-        let groups = PerformerGroups.setting(members, of: group, in: kept)
+        let groups = change(kept)
         guard groups != kept else { return }
         makeSettingsRow().groups = Stamped(groups)
         save()

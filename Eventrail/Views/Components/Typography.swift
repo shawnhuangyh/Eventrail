@@ -259,7 +259,8 @@ struct Footnote: View {
             // saying "just now".
             TimelineView(.everyMinute) { _ in
                 if let text {
-                    styled(Text("\(Self.updated(updated)) \(text)"))
+                    styled(Text("sentences.joined \(Self.updated(updated)) \(text)",
+                                comment: "Two sentences side by side, a full stop ending the first."))
                 } else {
                     styled(Self.updated(updated))
                 }

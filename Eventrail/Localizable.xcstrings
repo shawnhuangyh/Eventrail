@@ -21286,6 +21286,35 @@
         }
       }
     },
+    "sentences.joined %@ %@" : {
+      "comment" : "Two sentences side by side, a full stop ending the first.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@%@"
+          }
+        }
+      }
+    },
     "Serial Codes" : {
       "comment" : "The codes a lottery round is applied for with, printed on a slip in a CD.",
       "localizations" : {
@@ -22701,6 +22730,29 @@
         }
       }
     },
+    "Suggestion removed" : {
+      "comment" : "The pill after a suggested group is turned down on Performer Groups, beside Undo.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "候補から外しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除建议"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已移除建議"
+          }
+        }
+      }
+    },
     "Suggestions" : {
       "localizations" : {
         "ja" : {
@@ -23198,7 +23250,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ページは %@ が %@ に最終編集しました。"
+            "value" : "ページは%@が%@に最終編集しました。"
           }
         },
         "zh-Hans" : {

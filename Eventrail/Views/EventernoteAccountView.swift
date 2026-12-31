@@ -175,6 +175,7 @@ struct AccountFinder: View {
                     Image(systemName: "xmark.circle.fill")
                         .scalingFont(size: 15)
                         .foregroundStyle(.tertiary)
+                        .widerTapArea()
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear")

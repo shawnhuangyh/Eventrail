@@ -114,6 +114,14 @@ struct PerformerGroupsTests {
         #expect(again.dismissed.isEmpty)
     }
 
+    /// Undone, a name turned down may be suggested again, and a group made of
+    /// it meanwhile stays.
+    @Test func aNameTurnedDownIsTakenBack() {
+        let kept = [PerformerGroup(name: "MyGO!!!!!", members: []), Self.roselia]
+        #expect(PerformerGroups.suggesting("MyGO!!!!!", in: kept) == [Self.roselia])
+        #expect(PerformerGroups.suggesting("Roselia", in: kept) == kept)
+    }
+
     /// A name turned down is no group, and can still be somebody's member.
     @Test func aNameTurnedDownIsNoGroup() {
         let kept = PerformerGroups([PerformerGroup(name: "相羽あいな", members: []), Self.roselia])

@@ -184,6 +184,34 @@ struct SettingRowValue: View {
     }
 }
 
+/// The answer at the end of a row, opening a menu of the others.
+struct SettingRowMenu<Choices: View>: View {
+    let value: Text
+    @ViewBuilder let choices: Choices
+
+    init(_ value: Text, @ViewBuilder choices: () -> Choices) {
+        self.value = value
+        self.choices = choices()
+    }
+
+    /// Round the answer, which alone is a line of small words to hit: laid out
+    /// and taken back, since a menu takes no ``SwiftUI/View/widerTapArea()``.
+    private static var room: CGFloat { 14 }
+
+    var body: some View {
+        Menu {
+            choices
+        } label: {
+            SettingRowValue(value, accessory: "chevron.up.chevron.down")
+                .fixedSize()
+                .padding(Self.room)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(-Self.room)
+    }
+}
+
 /// The sign at the end of a row saying what a tap does, in the one fixed grey
 /// every row shares — see ``SettingRowValue`` for why it is not `.tertiary`.
 struct SettingRowAccessory: View {

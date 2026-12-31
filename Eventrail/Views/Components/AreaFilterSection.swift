@@ -247,7 +247,7 @@ private struct PrefectureChip: View {
                     Text(count, format: .number)
                         .font(.system(size: 11, weight: .semibold))
                         .monospacedDigit()
-                        .opacity(0.75)
+                        .opacity(count == 0 ? 1 : 0.75)
                 }
             }
             .font(.system(size: 13.5, weight: .semibold))
