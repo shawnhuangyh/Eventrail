@@ -1745,6 +1745,12 @@ struct EventDetailView: View {
     /// Files a run's result under the target it was started for; a change
     /// while it ran leaves the result under the old one, which
     /// ``hasTranslation(of:)`` then declines to show.
+    ///
+    /// Lets go of the request once it is answered: a request still held is run
+    /// again whenever the card is drawn anew, as it is where a Mac's window is
+    /// resized from one column to two, and the translation came back over the
+    /// original the reader had asked for. A run cut short keeps its request,
+    /// to be finished when the card is next drawn.
     private func finishTranslating(_ summary: String, into target: String, _ outcome: TranslationOutcome) {
         switch outcome {
         case .translated(let text):
@@ -1756,6 +1762,7 @@ struct EventDetailView: View {
             break
         }
         isTranslating = false
+        if !Task.isCancelled { translationRequest = nil }
     }
 
     /// Whether a line has words in it to translate — not blank, and not an
