@@ -199,7 +199,9 @@ struct TicketsView: View {
                 Text(count, format: .number)
                     .font(.system(size: 11, weight: .bold))
                     .monospacedDigit()
-                    .foregroundStyle(isOn ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(.secondary))
+                    // The colour and not the style, which would be half the
+                    // tint of the word beside it.
+                    .foregroundStyle(isOn ? Color.white.opacity(0.85) : Color.secondary)
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(isOn ? AnyShapeStyle(Color.white)
