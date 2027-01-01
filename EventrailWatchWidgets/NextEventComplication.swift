@@ -159,9 +159,11 @@ struct NextEventComplicationFace: View {
     }
 
     /// "In 4 days · 17:00", or on the day the countdown; the title; and the
-    /// hall, or on the day the seat, where one is written.
+    /// hall, or on the day the seat, where one is written — set smaller before
+    /// it is cut, since its row and number are the end of it.
     private func rectangular(_ moment: EventMoment) -> some View {
-        VStack(alignment: .leading, spacing: 1) {
+        let showsSeat = moment.daysAway == 0 && !moment.event.seat.isEmpty
+        return VStack(alignment: .leading, spacing: 1) {
             moment.line
                 .font(.system(size: 16, weight: .semibold))
                 .monospacedDigit()
@@ -170,8 +172,9 @@ struct NextEventComplicationFace: View {
                 .widgetAccentable()
             Text(verbatim: moment.event.title)
                 .font(.system(size: 15, weight: .medium))
-            Text(verbatim: moment.daysAway == 0 && !moment.event.seat.isEmpty ? moment.event.seat : moment.event.venue)
+            Text(verbatim: showsSeat ? moment.event.seat : moment.event.venue)
                 .font(.system(size: 14, weight: .medium))
+                .minimumScaleFactor(showsSeat ? 0.7 : 1)
                 .foregroundStyle(.secondary)
         }
         .lineLimit(1)
