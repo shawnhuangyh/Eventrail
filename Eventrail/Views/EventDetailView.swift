@@ -1294,21 +1294,7 @@ struct EventDetailView: View {
     /// list.
     @ViewBuilder
     private var actions: some View {
-        Button {
-            if store.isInLibrary(event) {
-                isConfirmingRemoval = true
-            } else {
-                withAnimation(.snappy) { store.toggleLibraryMembership(event) }
-            }
-        } label: {
-            Label(store.isInLibrary(event) ? "Remove from my events" : "Add to my events",
-                  systemImage: store.isInLibrary(event) ? "checkmark" : "plus")
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .tint(store.isInLibrary(event) ? .trackAttended : .brandTint)
-        .confirmingRemoval(isPresented: $isConfirmingRemoval) {
-            withAnimation(.snappy) { store.remove(CollectionOfOne(event)) }
-        }
+        keepControl
 
         if !keepsBarShort {
             Button {
@@ -1334,6 +1320,27 @@ struct EventDetailView: View {
 
         moreMenu
             .tint(.brandTint)
+    }
+
+    /// Add to My Events, in words; and once the event is there, that it is,
+    /// over a menu that can take it out again. A tap on the mark alone never
+    /// does, and the menu's way out asks first.
+    private var keepControl: some View {
+        BarMembership(isMember: store.isInLibrary(event), isWorded: !keepsBarShort && verticalBarEdge == nil,
+                      joined: Text("event.kept",
+                                   comment: "On an event's bar, over a menu: the event is one of the reader's own."),
+                      join: "Add to my events") {
+            withAnimation(.snappy) { store.toggleLibraryMembership(event) }
+        } menu: {
+            Button(role: .destructive) {
+                isConfirmingRemoval = true
+            } label: {
+                Label { Text("Remove Event…") } icon: { removalIcon }
+            }
+        }
+        .confirmingRemoval(isPresented: $isConfirmingRemoval) {
+            withAnimation(.snappy) { store.remove(CollectionOfOne(event)) }
+        }
     }
 
     private var favoriteLabel: some View {
@@ -1423,12 +1430,11 @@ struct EventDetailView: View {
             // The same place either way, so the menu keeps its shape as the
             // event goes in and out of the library.
             if store.isInLibrary(event) {
-                // Asked from the bar's button beside the menu, which the menu
-                // has closed over by the time the question is up.
+                // Asked from the bar's other menu, beside this one.
                 Button(role: .destructive) {
                     isConfirmingRemoval = true
                 } label: {
-                    Label { Text("Remove Event") } icon: { removalIcon }
+                    Label { Text("Remove Event…") } icon: { removalIcon }
                 }
             } else {
                 Button {

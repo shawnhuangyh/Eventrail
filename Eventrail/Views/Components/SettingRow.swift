@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// One row of a settings card: an icon in the gutter, a name, a status line
-/// only when there is one, and whatever the row puts on the right — a switch,
+/// One row of a settings card: an icon in the gutter, a name, a line under it
+/// where the name alone leaves something unsaid, and whatever the row puts on the right — a switch,
 /// a spinner, a chevron.
 ///
 /// Settings draws every row this way, and the welcome draws the same switches
@@ -17,8 +17,11 @@ import SwiftUI
 struct SettingRowLabel<Trailing: View>: View {
     let symbol: String
     let title: LocalizedStringKey
+    /// What the row covers, where its name can't say it all: which dates an
+    /// alert is for, what a button takes away. Gives way to ``status``.
+    var detail: LocalizedStringKey?
     /// Said only when there is something to say *now* — a failure, a refresh
-    /// under way. What a row does in general is not repeated here.
+    /// under way.
     var status: Text?
     var needsAttention = false
     var tint: Color = .secondary
@@ -27,11 +30,12 @@ struct SettingRowLabel<Trailing: View>: View {
     /// The icons' column, as wide as they grow with the reader's text.
     @ScaledMetric(relativeTo: .footnote) private var iconColumn: CGFloat = 20
 
-    init(_ symbol: String, _ title: LocalizedStringKey, status: Text? = nil,
+    init(_ symbol: String, _ title: LocalizedStringKey, detail: LocalizedStringKey? = nil, status: Text? = nil,
          needsAttention: Bool = false, tint: Color = .secondary, titleTint: Color = .primary,
          @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
         self.symbol = symbol
         self.title = title
+        self.detail = detail
         self.status = status
         self.needsAttention = needsAttention
         self.tint = tint
@@ -61,6 +65,11 @@ struct SettingRowLabel<Trailing: View>: View {
                         .foregroundStyle(needsAttention ? Color.favorite : .secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .transition(.opacity)
+                } else if let detail {
+                    Text(detail)
+                        .scalingFont(size: 11.5)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

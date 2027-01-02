@@ -9,9 +9,10 @@ import SwiftUI
 /// event moved; a day one was gone to in an earlier year), and on all but a Mac the dates of the performers followed.
 /// Each switch with how long before to hear under it, where it has one.
 ///
-/// Every row is an icon, a name and a control, as on the screen behind; one
-/// speaks up underneath only for a refusal the reader can mend, with the way
-/// to the switch that mends it.
+/// Every row is an icon, a name and a control, as on the screen behind, with a
+/// line of what it covers under it: one switch answers for several dates, and
+/// its name can't list them. A refusal the reader can mend takes that line's
+/// place, with the way to the switch that mends it.
 struct NotificationSettingsView: View {
     private let reminders = LotteryReminders.shared
     private let activityReminders = ActivityReminders.shared
@@ -91,13 +92,13 @@ struct NotificationSettingsView: View {
         return Refusal(status: Text("Notifications are off in Settings"), mend: Self.notificationSettings)
     }
 
-    /// One switch, speaking up only for a refusal the reader can mend: the
-    /// switch on and the system saying no.
-    private func alertSwitch(_ symbol: String, _ title: LocalizedStringKey, isOn: Binding<Bool>,
-                             refusal: Refusal?) -> some View {
+    /// One switch and what it covers — or, with the switch on and the system
+    /// saying no, the refusal the reader can mend.
+    private func alertSwitch(_ symbol: String, _ title: LocalizedStringKey, detail: LocalizedStringKey,
+                             isOn: Binding<Bool>, refusal: Refusal?) -> some View {
         let refusal = isOn.wrappedValue ? refusal : nil
         return Toggle(isOn: isOn) {
-            SettingRowLabel(symbol, title, status: refusal?.status, needsAttention: true) {
+            SettingRowLabel(symbol, title, detail: detail, status: refusal?.status, needsAttention: true) {
                 if let refusal {
                     OpenSettingsLink(destination: refusal.mend)
                 }
@@ -110,9 +111,9 @@ struct NotificationSettingsView: View {
     /// How long before to hear, one answer for everything the switch above it
     /// governs. Chosen from a menu on the value, as Translate Into is, for the
     /// same reason; dimmed while that switch is off.
-    private func leadMenu(_ symbol: String, _ title: LocalizedStringKey, lead: Binding<Int?>,
-                          choices: [Int], isEnabled: Bool) -> some View {
-        SettingRowLabel(symbol, title) {
+    private func leadMenu(_ symbol: String, _ title: LocalizedStringKey, detail: LocalizedStringKey? = nil,
+                          lead: Binding<Int?>, choices: [Int], isEnabled: Bool) -> some View {
+        SettingRowLabel(symbol, title, detail: detail) {
             SettingRowMenu(lead.wrappedValue.map { Text(verbatim: ReminderLead.label(of: $0)) } ?? Text("No Alert")) {
                 Picker(title, selection: lead) {
                     Text("No Alert").tag(Int?.none)
@@ -139,7 +140,9 @@ struct NotificationSettingsView: View {
     /// does.
     private var remindersRow: some View {
         @Bindable var reminders = reminders
-        return alertSwitch("bell", "Lottery Reminders", isOn: $reminders.isEnabled, refusal: refusal)
+        return alertSwitch("bell", "Lottery and Payment Reminders",
+                           detail: "Sales opening, deadlines, results, payment and pickup",
+                           isOn: $reminders.isEnabled, refusal: refusal)
     }
 
     /// How long before a lottery round's application deadline, or a won
@@ -147,7 +150,7 @@ struct NotificationSettingsView: View {
     /// (``LotteryReminders/deadlineLead``).
     private var deadlineAlertRow: some View {
         @Bindable var reminders = reminders
-        return leadMenu("hourglass", "Deadline Alert", lead: $reminders.deadlineLead,
+        return leadMenu("hourglass", "Before a Deadline", detail: "To apply, and to pay", lead: $reminders.deadlineLead,
                         choices: LotteryReminders.deadlineLeads, isEnabled: reminders.isEnabled)
     }
 
@@ -156,7 +159,7 @@ struct NotificationSettingsView: View {
     /// (``LotteryReminders/openingLead``).
     private var openingAlertRow: some View {
         @Bindable var reminders = reminders
-        return leadMenu("alarm", "Sale Opening Alert", lead: $reminders.openingLead,
+        return leadMenu("alarm", "Before a Sale Opens", lead: $reminders.openingLead,
                         choices: LotteryReminders.openingLeads, isEnabled: reminders.isEnabled)
     }
 
@@ -166,7 +169,8 @@ struct NotificationSettingsView: View {
     /// of the goods sale at the hall.
     private var eventRemindersRow: some View {
         @Bindable var eventReminders = eventReminders
-        return alertSwitch("bag", "Goods Sale Reminders", isOn: $eventReminders.isEnabled, refusal: refusal)
+        return alertSwitch("bag", "Goods Sale Reminders", detail: "The goods sale times you write for an event",
+                           isOn: $eventReminders.isEnabled, refusal: refusal)
     }
 
     /// How long before a time of the goods sale its notification comes
@@ -186,22 +190,25 @@ struct NotificationSettingsView: View {
         @Bindable var activityReminders = activityReminders
         let activitiesOff = EventActivities.shared.isEnabled
             ? nil : Refusal(status: Text("Live Activities are off in Settings"), mend: Self.appSettings)
-        return alertSwitch("clock.badge", "Live Activity Reminders", isOn: $activityReminders.isEnabled,
-                           refusal: refusal ?? activitiesOff)
+        return alertSwitch("clock.badge", "Live Activity Reminders",
+                           detail: "On the day, for events you hold a ticket for",
+                           isOn: $activityReminders.isEnabled, refusal: refusal ?? activitiesOff)
     }
 
     /// On until the reader turns it off — see ``ChangeAlerts``.
     private var changeAlertsRow: some View {
         @Bindable var changeAlerts = changeAlerts
-        return alertSwitch("calendar.badge.exclamationmark", "Change Alerts", isOn: $changeAlerts.isEnabled,
-                           refusal: refusal)
+        return alertSwitch("calendar.badge.exclamationmark", "Change Alerts",
+                           detail: "When one of your events changes its date, time or venue",
+                           isOn: $changeAlerts.isEnabled, refusal: refusal)
     }
 
     /// On until the reader turns it off — see ``OnThisDayReminders``.
     private var onThisDayRow: some View {
         @Bindable var onThisDayReminders = onThisDayReminders
-        return alertSwitch("memories", "On This Day Reminders", isOn: $onThisDayReminders.isEnabled,
-                           refusal: refusal)
+        return alertSwitch("memories", "On This Day Reminders",
+                           detail: "On a day you went to an event in an earlier year",
+                           isOn: $onThisDayReminders.isEnabled, refusal: refusal)
     }
 
     // MARK: - Following
@@ -213,8 +220,9 @@ struct NotificationSettingsView: View {
         @Bindable var newDateAlerts = newDateAlerts
         let refreshOff = newDateAlerts.backgroundRefresh == .available
             ? nil : Refusal(status: Text("Background App Refresh is off in Settings"), mend: Self.appSettings)
-        return alertSwitch("bell.badge", "New Date Alerts", isOn: $newDateAlerts.isEnabled,
-                           refusal: refusal ?? refreshOff)
+        return alertSwitch("bell.badge", "New Date Alerts",
+                           detail: "When a performer you follow announces a new date",
+                           isOn: $newDateAlerts.isEnabled, refusal: refusal ?? refreshOff)
     }
 }
 

@@ -855,7 +855,7 @@ struct LotteryEntryView: View {
                 }
             }
             if entry.isPending {
-                Text("Once this is saved, put them in with Fill In on the event’s page.")
+                Text("Once this is saved, put them in with Enter Codes on the event’s page.")
                     .scalingFont(size: 12.5)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

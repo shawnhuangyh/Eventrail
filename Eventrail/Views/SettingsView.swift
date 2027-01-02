@@ -480,7 +480,8 @@ struct SettingsView: View {
         Button {
             isConfirmingClearCache = true
         } label: {
-            SettingRowLabel("clock.arrow.circlepath", "Clear Cache") {
+            SettingRowLabel("eraser", "Clear Cache",
+                            detail: "Removes downloaded images and lists. Your own records stay.") {
                 if cacheCleared {
                     Image(systemName: "checkmark")
                         .scalingFont(size: 14, weight: .semibold)
@@ -497,6 +498,8 @@ struct SettingsView: View {
                             titleVisibility: .visible) {
             Button("Clear Cache", role: .destructive) { clearCache() }
             Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Downloaded images and lists are removed, and read from Eventernote again as you need them. Your own records stay.")
         }
     }
 
@@ -540,13 +543,15 @@ struct SettingsView: View {
     // MARK: - Emptying the library
 
     /// Alone, and in the attention colour: it is the only thing on this
-    /// screen that takes something away. What goes is said in the confirmation
-    /// rather than on the button.
+    /// screen that takes something away. More than events go, so the row says
+    /// what does, and the confirmation says it in full.
     private var deleteAllButton: some View {
         Button {
             isConfirmingDeleteAll = true
         } label: {
-            SettingRowLabel("trash", "Delete All Events", tint: .favorite, titleTint: .favorite)
+            SettingRowLabel("trash", "Delete All Records…",
+                            detail: "Events, favorites, follows and notes, and your account is unlinked",
+                            tint: .favorite, titleTint: .favorite)
                 .settingRowPadding()
         }
         .buttonStyle(.plain)
@@ -554,9 +559,9 @@ struct SettingsView: View {
         .opacity(store.hasRecordsToDelete ? 1 : 0.4)
         // Asked from the button rather than from the screen, so the sheet
         // points at what opened it.
-        .confirmationDialog("Delete every event?", isPresented: $isConfirmingDeleteAll,
+        .confirmationDialog("Delete all your records?", isPresented: $isConfirmingDeleteAll,
                             titleVisibility: .visible) {
-            Button("Delete All Events", role: .destructive) { store.removeAllEvents() }
+            Button("Delete All Records", role: .destructive) { store.removeAllEvents() }
             Button("Cancel", role: .cancel) {}
         } message: {
             deleteAllDetail

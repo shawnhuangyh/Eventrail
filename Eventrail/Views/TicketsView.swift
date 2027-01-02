@@ -554,7 +554,7 @@ struct TicketRoundCard: View {
         return Button(action: fill) {
             HStack(spacing: 7) {
                 Image(systemName: "barcode").fontWeight(.bold)
-                Text("Fill In · \(Text("\(entries.count(where: \.isEntered)) of \(entries.count) entered"))")
+                Text("Enter Codes · \(Text("\(entries.count(where: \.isEntered)) of \(entries.count) entered"))")
                     .monospacedDigit()
             }
             .cardButton(filled: true)
@@ -878,8 +878,9 @@ struct TicketDoneRow: View {
 /// One round in progress on the Tickets card on the Me tab: the day of its
 /// next date as a tile — filled where its results are out, red where its
 /// payment is close — what it waits on, the event, how long is left, and
-/// the button for the next step: Fill In while it has serial codes to put in,
-/// Record for a result, a round check for a to-do's step.
+/// the button for the next step, in words: Enter Codes while it has serial
+/// codes to put in, Record for a result, Mark Paid or Mark Issued for a to-do's
+/// step.
 struct TicketCardRow: View {
     /// What stands where these rows would, when there are none.
     static let emptyNote: LocalizedStringKey = "Rounds you enter for an upcoming event follow here from their results to the ticket in hand."
@@ -925,19 +926,13 @@ struct TicketCardRow: View {
             if round.canBeDrawn() {
                 RoundResultControl(round: round, style: .menu, given: given)
             } else if round.hasCodesToFillIn {
-                Button(action: fill) { StripButton(label: Text("Fill In"), isFilled: true) }
+                Button(action: fill) { StripButton(label: Text("Enter Codes"), isFilled: true) }
                     .buttonStyle(.plain)
-            } else if let todo = round.todo, let action = TicketTodoText.action(of: todo) {
-                Button(action: mark) {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(TicketRoundText.tint(of: round))
-                        .frame(width: 38, height: 38)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .circlePanel()
-                .accessibilityLabel(action)
+            } else if let todo = round.todo, let action = TicketTodoText.action(of: todo),
+                      let short = TicketTodoText.shortAction(of: todo) {
+                Button(action: mark) { StripButton(label: short) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(action)
             }
         }
         .padding(.horizontal, 16)
@@ -1077,9 +1072,15 @@ enum TicketRoundText {
     /// The Me card's line over the title: as the badge, save that a round
     /// waiting on a results day still to come is named by its next date,
     /// which is what the line under the title says — its applications
-    /// closing tonight read as results out tonight, under "Results".
+    /// closing tonight read as results out tonight, under "Results". And one
+    /// with serial codes still to put in by that, whatever its next date:
+    /// under "Results" its button, Enter Codes, answered nothing.
     static func headline(of round: TicketRound) -> Text {
         guard round.stage == .awaitingResults else { return stage(of: round) }
+        if round.hasCodesToFillIn {
+            let entries = round.entry.codeEntries
+            return Text("Codes to Enter · \(entries.count(where: \.isEntered))/\(entries.count)")
+        }
         if round.entry.isFirstCome { return Text("On Sale") }
         return applying(round) ?? Text("Results")
     }
@@ -1136,6 +1137,10 @@ enum TicketRoundText {
         let due = due(of: round)
         if round.stage == .resultsOut {
             return Text("\(due) · \(LotteryText.round(of: round.entry))")
+        }
+        // The line over the title names the codes, so this one the date.
+        if round.hasCodesToFillIn {
+            return Text("\(applying(round) ?? Text("Results")) · \(due)")
         }
         guard let next = round.next, let day = next.day else { return due }
         let when = if next.minute != nil, let date = next.date {
@@ -1568,6 +1573,16 @@ enum TicketTodoText {
         case .awaitingPayment: Text("Mark as Paid")
         case .paid where todo.pickup != nil: Text("Mark as Issued")
         case .awaitingPickup: Text("Mark as Issued")
+        default: nil
+        }
+    }
+
+    /// The same in as few words as a row of the Me card has room for.
+    static func shortAction(of todo: TicketTodo) -> Text? {
+        switch todo.state {
+        case .awaitingPayment: Text("Mark Paid")
+        case .paid where todo.pickup != nil: Text("Mark Issued")
+        case .awaitingPickup: Text("Mark Issued")
         default: nil
         }
     }

@@ -33,6 +33,7 @@ nonisolated enum PerformerLink: Hashable {
 struct PerformerView: View {
     @Environment(EventStore.self) private var store
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
+    @Environment(\.verticalBarEdge) private var verticalBarEdge
 
     let link: PerformerLink
 
@@ -158,14 +159,18 @@ struct PerformerView: View {
         if let profile {
             let isFollowing = store.isFollowing(profile)
             ToolbarItemGroup(placement: .bottomBar) {
-                Button {
+                // In words, as an event's bar keeps it. Following again is the
+                // same button, so letting them go asks nothing.
+                BarMembership(isMember: isFollowing, isWorded: verticalBarEdge == nil,
+                              joined: Text("performer.followed",
+                                           comment: "On a performer's bar, over a menu: the reader follows them."),
+                              join: "Follow") {
                     withAnimation(.snappy) { store.toggleFollow(profile) }
-                } label: {
-                    Label(isFollowing ? "Unfollow" : "Follow",
-                          systemImage: isFollowing ? "checkmark" : "plus")
-                        .contentTransition(.symbolEffect(.replace))
+                } menu: {
+                    Button("Unfollow", systemImage: "person.badge.minus", role: .destructive) {
+                        withAnimation(.snappy) { store.toggleFollow(profile) }
+                    }
                 }
-                .tint(isFollowing ? .trackAttended : .brandTint)
 
                 if isFollowing {
                     StarButton(performer: profile)
@@ -187,7 +192,7 @@ struct PerformerView: View {
                         withAnimation(.snappy) { store.toggleFollow(profile) }
                     } label: {
                         Label(isFollowing ? "Unfollow" : "Follow",
-                              systemImage: isFollowing ? "checkmark" : "plus")
+                              systemImage: isFollowing ? "person.badge.minus" : "plus")
                     }
 
                     if isFollowing { StarButton(performer: profile) }

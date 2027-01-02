@@ -53,6 +53,8 @@ struct FollowingView: View {
     /// than opening it.
     @State private var isSelecting = false
     @State private var selection: Set<Event.ID> = []
+    /// The kept date whose removal a swipe has asked about.
+    @State private var swipedAway: Event.ID?
 
     /// Everyone followed, in the order ``EventStore/followedProfiles`` gives.
     private var performers: [PerformerProfile] { store.followedProfiles }
@@ -621,11 +623,31 @@ struct FollowingView: View {
                                 RowReadButton(isUnread: isUnread) { mark([event], read: isUnread) }
                             }
                         }
-                        // The swipe again, from a right-click on a Mac.
+                        // A date kept goes as it goes on My Events, and is
+                        // asked about first there as here.
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            if !isSelecting, store.isInLibrary(event) {
+                                Button("Remove", systemImage: "trash") { swipedAway = event.id }
+                                    .tint(.red)
+                            }
+                        }
+                        // The swipes again, from a right-click on a Mac.
                         .contextMenuOnMac {
                             if !isSelecting {
                                 RowReadButton(isUnread: isUnread, inMenu: true) { mark([event], read: isUnread) }
+                                if store.isInLibrary(event) {
+                                    Divider()
+                                    Button("Remove Event…", systemImage: "trash", role: .destructive) {
+                                        swipedAway = event.id
+                                    }
+                                }
                             }
+                        }
+                        .confirmingRemoval(isPresented: Binding(
+                            get: { swipedAway == event.id },
+                            set: { if !$0 { swipedAway = nil } }
+                        )) {
+                            withAnimation(.snappy) { store.remove(CollectionOfOne(event)) }
                         }
                 }
             } header: {

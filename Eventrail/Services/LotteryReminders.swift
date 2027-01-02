@@ -172,7 +172,7 @@ final class LotteryReminders: NSObject {
     /// or a deadline whose alert, `deadlineLead` ahead of it, is — or a round
     /// won with a payment whose alert, as far ahead, or a pickup still to
     /// come. So nothing is asked for what never notifies: a payment while
-    /// Deadline Alert says No Alert, or a step past the event's day.
+    /// Before a Deadline says No Alert, or a step past the event's day.
     private static func wantsReminding(_ entry: LotteryEntry, of event: Event, deadlineLead: Int?,
                                        openingLead: Int?) -> Bool {
         let row = LotteryRow(event: event, entry: entry)

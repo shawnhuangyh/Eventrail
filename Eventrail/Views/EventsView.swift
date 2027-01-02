@@ -324,7 +324,7 @@ struct EventsView: View {
                                         }
                                         Divider()
                                     }
-                                    Button("Remove Event", systemImage: "trash", role: .destructive) {
+                                    Button("Remove Event…", systemImage: "trash", role: .destructive) {
                                         swipedAway = event.id
                                     }
                                 }

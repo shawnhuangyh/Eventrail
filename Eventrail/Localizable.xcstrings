@@ -5586,6 +5586,52 @@
         }
       }
     },
+    "Before a Deadline" : {
+      "comment" : "A Settings row: how long before a lottery round's application deadline, or a won ticket's payment deadline, its notification comes.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "締切の前"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止前"
+          }
+        }
+      }
+    },
+    "Before a Sale Opens" : {
+      "comment" : "A Settings row: how long before a lottery starts taking applications, or a first-come ticket sale opens, its notification comes.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付開始の前"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开售前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開賣前"
+          }
+        }
+      }
+    },
     "Below the Price" : {
       "comment" : "VoiceOver: a switch saying a second-hand ticket was bought for less than its price.",
       "localizations" : {
@@ -6022,13 +6068,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "变更提醒"
+            "value" : "活动信息有变"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "變更提醒"
+            "value" : "活動資訊有變"
           }
         }
       }
@@ -6552,6 +6598,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已刪除抽選碼"
+          }
+        }
+      }
+    },
+    "Codes to Enter · %lld/%lld" : {
+      "comment" : "On the Tickets card on Me: a lottery round with serial codes still to put in. How many have gone in, out of how many.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未入力のコード · %lld/%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待填抽选码 · %lld/%lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待填抽選碼 · %lld/%lld"
           }
         }
       }
@@ -7358,29 +7427,6 @@
         }
       }
     },
-    "Deadline Alert" : {
-      "comment" : "A Settings row: how long before a lottery round's application deadline its notification comes, for every round.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "申込締切の通知"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "申请截止提醒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "申請截止提醒"
-          }
-        }
-      }
-    },
     "Deadline deleted" : {
       "comment" : "The prompt in the field that narrows a prefecture's venues by name.",
       "localizations" : {
@@ -7448,24 +7494,68 @@
         }
       }
     },
-    "Delete All Events" : {
+    "Delete All Records" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "すべてのイベントを削除"
+            "value" : "すべての記録を削除"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "删除所有活动"
+            "value" : "删除全部记录"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "刪除所有活動"
+            "value" : "刪除全部紀錄"
+          }
+        }
+      }
+    },
+    "Delete All Records…" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての記録を削除…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除全部记录…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除全部紀錄…"
+          }
+        }
+      }
+    },
+    "Delete all your records?" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての記録を削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除你的全部记录？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除你的全部紀錄？"
           }
         }
       }
@@ -7510,28 +7600,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除截止時間"
-          }
-        }
-      }
-    },
-    "Delete every event?" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "すべてのイベントを削除しますか？"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除所有活动？"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "刪除所有活動？"
           }
         }
       }
@@ -8304,6 +8372,28 @@
         }
       }
     },
+    "Downloaded images and lists are removed, and read from Eventernote again as you need them. Your own records stay." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードした画像とリストを削除し、必要なときにEventernoteから読み込み直します。あなたの記録は残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下载的图片和列表会被删掉，需要时再从 Eventernote 重新读取。你的记录不受影响。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已下載的圖片和列表會被刪掉，需要時再從 Eventernote 重新讀取。你的紀錄不受影響。"
+          }
+        }
+      }
+    },
     "Due today" : {
       "comment" : "A ticket deadline that falls today.",
       "localizations" : {
@@ -8776,6 +8866,52 @@
         }
       }
     },
+    "Enter Codes" : {
+      "comment" : "A button on a lottery round: opens putting its serial codes in on the application page, one after another.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを入力"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去填码"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去填碼"
+          }
+        }
+      }
+    },
+    "Enter Codes · %@" : {
+      "comment" : "A button on a round's card on Tickets: opens putting its serial codes in. The argument is how many have gone in, such as 3 of 10 entered.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを入力 · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去填码 · %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去填碼 · %@"
+          }
+        }
+      }
+    },
     "Entered" : {
       "localizations" : {
         "ja" : {
@@ -9106,6 +9242,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活動護照"
+          }
+        }
+      }
+    },
+    "event.kept" : {
+      "comment" : "On an event's bar, over a menu: the event is one of the reader's own.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入"
           }
         }
       }
@@ -9751,6 +9916,29 @@
         }
       }
     },
+    "Events, favorites, follows and notes, and your account is unlinked" : {
+      "comment" : "What Delete All Records takes away.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イベント、お気に入り、フォロー、メモ。アカウントの連携も解除されます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活动、收藏、关注和备注，并解除账号关联"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活動、收藏、關注和備註，並解除帳號連結"
+          }
+        }
+      }
+    },
     "event.tickets" : {
       "comment" : "An event's card for everything about getting in: the ticket held, and every lottery and sale.",
       "localizations" : {
@@ -10132,29 +10320,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "填寫"
-          }
-        }
-      }
-    },
-    "Fill In · %@" : {
-      "comment" : "A button on a round's card on Tickets: opens putting its serial codes in. The argument is how many have gone in, such as 3 of 10 entered.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入力 · %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "填写 · %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "填寫 · %@"
           }
         }
       }
@@ -12558,19 +12723,19 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ライブアクティビティの通知"
+            "value" : "ライブアクティビティ開始の通知"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "实时活动提醒"
+            "value" : "提醒开启实时活动"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "即時動態提醒"
+            "value" : "提醒開啟即時動態"
           }
         }
       }
@@ -12798,6 +12963,29 @@
         }
       }
     },
+    "Lottery and Payment Reminders" : {
+      "comment" : "A Settings switch: every notification about getting a ticket.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選と入金の通知"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽选与付款提醒"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抽選與付款提醒"
+          }
+        }
+      }
+    },
     "Lottery applications close soon" : {
       "comment" : "A notification's title, ahead of the moment a lottery round stops taking applications.",
       "localizations" : {
@@ -12930,28 +13118,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽選組"
-          }
-        }
-      }
-    },
-    "Lottery Reminders" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽選の通知"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽选提醒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽選提醒"
           }
         }
       }
@@ -13226,6 +13392,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "標為已填寫"
+          }
+        }
+      }
+    },
+    "Mark Issued" : {
+      "comment" : "A short button on a row: the reader has had the ticket issued or picked it up.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発券した"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标为已出票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標為已出票"
+          }
+        }
+      }
+    },
+    "Mark Paid" : {
+      "comment" : "A short button on a row: the reader has paid for the ticket.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入金した"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标为已付"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標為已付"
           }
         }
       }
@@ -16315,6 +16527,29 @@
         }
       }
     },
+    "On a day you went to an event in an earlier year" : {
+      "comment" : "What On This Day Reminders covers.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去の年に参加したイベントと同じ日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往年去过活动的同一天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往年去過活動的同一天"
+          }
+        }
+      }
+    },
     "On now" : {
       "localizations" : {
         "ja" : {
@@ -16498,6 +16733,29 @@
         }
       }
     },
+    "On the day, for events you hold a ticket for" : {
+      "comment" : "What Live Activity Reminders covers.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当日、チケットのあるイベントのみ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活动当天提醒，只限有票的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活動當天提醒，只限有票的活動"
+          }
+        }
+      }
+    },
     "On This Day" : {
       "comment" : "The Me tab's card, and the screen behind it, of the events the reader went to around today's date in earlier years.",
       "localizations" : {
@@ -16544,25 +16802,25 @@
         }
       }
     },
-    "Once this is saved, put them in with Fill In on the event’s page." : {
-      "comment" : "Under the serial codes on a lottery round's page. Fill In is the button's own name.",
+    "Once this is saved, put them in with Enter Codes on the event’s page." : {
+      "comment" : "Under the serial codes on a lottery round's page. Enter Codes is the button on the event's page.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存後、イベントのページの「入力」から申し込めます。"
+            "value" : "保存後、イベントのページの「コードを入力」から申し込めます。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保存后，在活动页点“填写”逐个申请。"
+            "value" : "保存后，在活动页点“去填码”逐个申请。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "儲存後，在活動頁點「填寫」逐個申請。"
+            "value" : "儲存後，在活動頁點「去填碼」逐個申請。"
           }
         }
       }
@@ -18299,6 +18557,35 @@
         }
       }
     },
+    "performer.followed" : {
+      "comment" : "On a performer's bar, over a menu: the reader follows them.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Following"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォロー中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关注"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已關注"
+          }
+        }
+      }
+    },
     "Performers" : {
       "localizations" : {
         "ja" : {
@@ -19659,24 +19946,24 @@
         }
       }
     },
-    "Remove Event" : {
+    "Remove Event…" : {
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "イベントを削除"
+            "value" : "イベントを削除…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除活动"
+            "value" : "移出行程…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "移除活動"
+            "value" : "移出行程…"
           }
         }
       }
@@ -19721,28 +20008,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "從收藏中移除"
-          }
-        }
-      }
-    },
-    "Remove from my events" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "マイイベントから削除"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "从行程中移除"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "從行程中移除"
           }
         }
       }
@@ -19833,6 +20098,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除：%@"
+          }
+        }
+      }
+    },
+    "Removes downloaded images and lists. Your own records stay." : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードした画像とリストを削除します。記録は残ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删掉已下载的图片和列表，你的记录不受影响。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪掉已下載的圖片和列表，你的紀錄不受影響。"
           }
         }
       }
@@ -20489,29 +20776,6 @@
         }
       }
     },
-    "Sale Opening Alert" : {
-      "comment" : "A Settings row: how long before a lottery starts taking applications, or a first-come ticket sale opens, its notification comes.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "受付開始の通知"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开售提醒"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開賣提醒"
-          }
-        }
-      }
-    },
     "Sale Page" : {
       "comment" : "A section title on a first-come round's page: the web page its tickets are bought on.",
       "localizations" : {
@@ -20531,6 +20795,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "購票頁面"
+          }
+        }
+      }
+    },
+    "Sales opening, deadlines, results, payment and pickup" : {
+      "comment" : "What Lottery and Payment Reminders covers.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付開始、締切、当落発表、入金、発券"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开售、截止、公布结果、付款和取票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開賣、截止、公布結果、付款和取票"
           }
         }
       }
@@ -23176,6 +23463,29 @@
         }
       }
     },
+    "The goods sale times you write for an event" : {
+      "comment" : "What Goods Sale Reminders covers.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イベントに書いた物販の時刻"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你为活动写下的场贩时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你為活動寫下的場販時間"
+          }
+        }
+      }
+    },
     "The latest %lld on Eventernote" : {
       "localizations" : {
         "ja" : {
@@ -24119,6 +24429,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "結束"
+          }
+        }
+      }
+    },
+    "To apply, and to pay" : {
+      "comment" : "Which deadlines Before a Deadline is for.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込と入金の締切"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请截止和付款截止"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請截止和付款截止"
           }
         }
       }
@@ -25449,6 +25782,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "時間"
+          }
+        }
+      }
+    },
+    "When a performer you follow announces a new date" : {
+      "comment" : "What New Date Alerts covers.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォロー中の出演者の新しい公演が載ったとき"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关注的艺人公布新场次时"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關注的藝人公布新場次時"
+          }
+        }
+      }
+    },
+    "When one of your events changes its date, time or venue" : {
+      "comment" : "What Change Alerts covers.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイイベントの日付、時刻、会場が変わったとき"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入的活动改了日期、时间或场馆"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入的活動改了日期、時間或場館"
           }
         }
       }

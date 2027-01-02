@@ -8,7 +8,7 @@ import SwiftUI
 /// **One card, one way in** (Shawn): Add Lottery or Ticket asks which round it
 /// is, drawn or first come. But each thing done about one opens by itself, and
 /// from here rather than from inside another: what a round is, on its own page
-/// (``LotteryEntryView``); putting its serial codes in, with Fill In
+/// (``LotteryEntryView``); putting its serial codes in, with Enter Codes
 /// (``SerialCodesView``); how it went, with Record, on the row; what a win has
 /// to be paid and picked up, its to-do (``TicketTodoSheet``); and the seat and
 /// the price of the ticket, Ticket Details (``TicketDetailsView``).
@@ -352,7 +352,7 @@ struct EventTicketCard: View {
                             .foregroundStyle(.secondary)
                     }
                 } trailing: {
-                    if standing.hasCodesToFillIn { StripButton(label: Text("Fill In"), isFilled: true) } else { RowChevron() }
+                    if standing.hasCodesToFillIn { StripButton(label: Text("Enter Codes"), isFilled: true) } else { RowChevron() }
                 }
             }
             .buttonStyle(.plain)

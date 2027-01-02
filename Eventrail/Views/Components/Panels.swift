@@ -1,45 +1,39 @@
 import SwiftUI
 
-/// The circular control that puts an event in the reader's library, or takes it
-/// back out.
+/// The circular control that puts an event in the reader's library — and, once
+/// it is there, where it stands, as My Events says it.
 ///
 /// It is the one gesture that turns something published into something the
 /// reader has decided about, and it is offered in two places that are not the
 /// library — a search result and a followed performer's date — so it has to
-/// read the same in both. The event's own sheet carries the same plus and
-/// checkmark at the head of its action bar.
+/// read the same in both.
 ///
 /// Always an explicit choice: nothing found on Eventernote joins the library by
-/// being looked at. Taking one out is asked first, as everywhere
-/// (``SwiftUI/View/confirmingRemoval(isPresented:remove:)``).
+/// being looked at. **No button once it is kept**: a mark that says an event is
+/// in has no business taking it out. That is the row's swipe, or a press held
+/// on it, and the event's own sheet.
 struct LibraryToggle: View {
     @Environment(EventStore.self) private var store
-    @State private var isConfirmingRemoval = false
 
     let event: Event
 
-    private var isSaved: Bool { store.isInLibrary(event) }
-
     var body: some View {
-        Button {
-            if isSaved {
-                isConfirmingRemoval = true
-            } else {
+        if store.isInLibrary(event) {
+            StatusBadge(status: store.status(for: event))
+                .transition(.scale(scale: 0.8).combined(with: .opacity))
+        } else {
+            Button {
                 withAnimation(.snappy) { store.toggleLibraryMembership(event) }
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Color.brandTint)
+                    .frame(width: 38, height: 38)
+                    .contentShape(.circle)
             }
-        } label: {
-            Image(systemName: isSaved ? "checkmark" : "plus")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(isSaved ? Color.trackAttended : Color.brandTint)
-                .frame(width: 38, height: 38)
-                .contentShape(.circle)
-                .contentTransition(.symbolEffect(.replace))
-        }
-        .buttonStyle(.plain)
-        .circlePanel()
-        .accessibilityLabel(isSaved ? "Remove from my events" : "Add to my events")
-        .confirmingRemoval(isPresented: $isConfirmingRemoval) {
-            withAnimation(.snappy) { store.remove(CollectionOfOne(event)) }
+            .buttonStyle(.plain)
+            .circlePanel()
+            .accessibilityLabel("Add to my events")
         }
     }
 }
@@ -47,8 +41,7 @@ struct LibraryToggle: View {
 // MARK: - Taking an event out
 
 /// What taking events out of the library is asked as, wherever it is done:
-/// the trash, a swipe, the event sheet's button and menu, the checkmark on a
-/// search result or a followed date. Each says what goes with the event —
+/// the trash, a swipe, a press held on a row, the event sheet's menus. Each says what goes with the event —
 /// everything the reader wrote on it, on every device — and that the linked
 /// account can bring the event back but not that.
 enum EventRemoval {

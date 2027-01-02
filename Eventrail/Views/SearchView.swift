@@ -755,13 +755,17 @@ private struct StartingPointRow: View {
     }
 }
 
-/// A search result. The circular control adds the event to the library, or
-/// removes it again — always an explicit choice.
+/// A search result. The circular control adds the event to the library, and
+/// gives way to where it stands once it is there (``LibraryToggle``). A press
+/// held on the row takes it out again, asking first.
 struct SearchResultRow: View {
+    @Environment(EventStore.self) private var store
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     let event: Event
     let open: () -> Void
+
+    @State private var isConfirmingRemoval = false
 
     /// A search row carries no head count, so it shows what the row does know
     /// — the listed head count where there is one, and otherwise whatever the
@@ -779,6 +783,19 @@ struct SearchResultRow: View {
         .onTapGesture(perform: open)
         .marksEventBeside(event.id)
         .panel()
+        .contentShape(.contextMenuPreview, .rect(cornerRadius: 26, style: .continuous))
+        .contextMenu {
+            if store.isInLibrary(event) {
+                Button("Remove Event…", systemImage: "trash", role: .destructive) { isConfirmingRemoval = true }
+            } else {
+                Button("Add Event", systemImage: "plus") {
+                    withAnimation(.snappy) { store.toggleLibraryMembership(event) }
+                }
+            }
+        }
+        .confirmingRemoval(isPresented: $isConfirmingRemoval) {
+            withAnimation(.snappy) { store.remove(CollectionOfOne(event)) }
+        }
     }
 }
 
