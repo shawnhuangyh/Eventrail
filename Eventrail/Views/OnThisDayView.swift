@@ -150,13 +150,22 @@ struct OnThisDayView: View {
                 ReliveRow(link: link, position: playlists.count > 1 ? index + 1 : nil)
             }
 
-            HStack(spacing: 24) {
+            HStack(spacing: 8) {
                 if TicketStubFace.offered(for: tracking) {
-                    link("Ticket Stub") { stubEvent = event }
+                    pill { stubEvent = event } label: {
+                        Label("Ticket Stub", systemImage: "ticket")
+                            .foregroundStyle(.primary)
+                    }
                 }
-                link("Open Event") { openEvent = event }
+                pill { openEvent = event } label: {
+                    HStack(spacing: 5) {
+                        Text("Open Event")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .foregroundStyle(Color.brandTint)
+                }
             }
-            .padding(.top, 2)
         }
         .padding(16)
         .marksEventBeside(event.id, cornerRadius: 28)
@@ -203,22 +212,19 @@ struct OnThisDayView: View {
         return Text("\(round) · \(Text("^[\(won.applications) entry](inflect: true)"))")
     }
 
-    /// One of the two ways on, along the foot of a card: words, and the chevron
-    /// of what opens.
-    private func link(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    /// One of the two buttons along the foot of a card.
+    private func pill<Content: View>(action: @escaping () -> Void,
+                                     @ViewBuilder label: () -> Content) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Text(title)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .accessibilityHidden(true)
-            }
-            .scalingFont(size: 14.5, weight: .semibold)
-            .foregroundStyle(Color.brandTint)
-            .lineLimit(1)
-            .widerTapArea()
+            label()
+                .font(.system(size: 13.5, weight: .semibold))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .frame(height: 40)
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
+        .capsulePanel()
     }
 }
 

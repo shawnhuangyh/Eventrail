@@ -626,8 +626,8 @@ struct MeView: View {
 
     /// Every round in progress — a lottery waiting on its result, a win to pay
     /// for or pick up — the ones that need the reader first, then the soonest,
-    /// each with the button for its next step: Record for a result, Mark Paid
-    /// or Mark Issued for a step, either taken back from the pill it leaves
+    /// each with the button for its next step: Record for a result, a round
+    /// check for a step, either taken back from the pill it leaves
     /// (``View/undoPill(_:)``). The way into the whole list (``TicketsView``),
     /// which holds the done ones too, as `Me.dc.html` on the Tickets page draws
     /// it.

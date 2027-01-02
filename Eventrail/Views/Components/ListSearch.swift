@@ -9,10 +9,15 @@ extension View {
     /// the screen, so it ran over the event too, and nothing narrows it. There
     /// the list carries a field of its own, as wide as its half.
     ///
+    /// `staysBeside` for a list with no button to search it by: there is no
+    /// pulling that field of its own down, so beside its event it always stands
+    /// over the list.
+    ///
     /// Goes inside ``largeTitleOnMac(_:subtitle:trailing:)``, for the field to
     /// stand under the title a Mac draws.
-    func listSearch(text: Binding<String>, isPresented: Binding<Bool>, prompt: LocalizedStringKey) -> some View {
-        modifier(ListSearch(text: text, isPresented: isPresented, prompt: prompt))
+    func listSearch(text: Binding<String>, isPresented: Binding<Bool>, prompt: LocalizedStringKey,
+                    staysBeside: Bool = false) -> some View {
+        modifier(ListSearch(text: text, isPresented: isPresented, prompt: prompt, staysBeside: staysBeside))
     }
 }
 
@@ -21,17 +26,18 @@ private struct ListSearch: ViewModifier {
     @Binding var text: String
     @Binding var isPresented: Bool
     let prompt: LocalizedStringKey
+    let staysBeside: Bool
 
     /// Up for as long as it holds anything too: a search carried over from the
     /// system's field, as an iPad turns or a Duo opens, is not left holding
     /// the list with nothing on screen to say so.
-    private var showsField: Bool { isBeside && (isPresented || !text.isEmpty) }
+    private var showsField: Bool { isBeside && (staysBeside || isPresented || !text.isEmpty) }
 
     func body(content: Content) -> some View {
         content
             .safeAreaBar(edge: .top, spacing: 0) {
                 if showsField {
-                    HalfSearchField(text: $text, isPresented: $isPresented, prompt: prompt)
+                    HalfSearchField(text: $text, isPresented: $isPresented, prompt: prompt, stays: staysBeside)
                         .transition(.opacity)
                 }
             }
@@ -50,11 +56,12 @@ private struct ListSearch: ViewModifier {
 }
 
 /// A search field as the system draws its own under a title, with the button
-/// that puts it away.
+/// that puts it away — or, where it `stays`, that ends the search in it.
 private struct HalfSearchField: View {
     @Binding var text: String
     @Binding var isPresented: Bool
     let prompt: LocalizedStringKey
+    let stays: Bool
 
     @FocusState private var isFocused: Bool
 
@@ -88,20 +95,25 @@ private struct HalfSearchField: View {
             .contentShape(.capsule)
             .onTapGesture { isFocused = true }
             .glassBackground(in: .capsule)
-            Button {
-                text = ""
-                isPresented = false
-            } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 16, weight: .medium))
-                    .frame(width: Self.height, height: Self.height)
-                    .contentShape(.circle)
+            if !stays || isFocused || !text.isEmpty {
+                Button {
+                    text = ""
+                    isPresented = false
+                    isFocused = false
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 16, weight: .medium))
+                        .frame(width: Self.height, height: Self.height)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .glassCircle(interactive: true)
+                .keyboardShortcut(.cancelAction)
+                .accessibilityLabel(Text("Cancel"))
+                .transition(.opacity)
             }
-            .buttonStyle(.plain)
-            .glassCircle(interactive: true)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityLabel(Text("Cancel"))
         }
+        .animation(.snappy, value: isFocused)
         .padding(.horizontal, 16)
         .padding(.top, 4)
         .padding(.bottom, 8)

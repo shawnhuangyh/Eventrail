@@ -12747,29 +12747,6 @@
         }
       }
     },
-    "Live Activity" : {
-      "comment" : "On an event's times card, over the button that turns its Live Activity on or off.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブアクティビティ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时活动"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時動態"
-          }
-        }
-      }
-    },
     "Live Activity available" : {
       "comment" : "A notification's title, once an event's Live Activity can be started.",
       "localizations" : {
@@ -13496,52 +13473,6 @@
         }
       }
     },
-    "Mark Issued" : {
-      "comment" : "A short button on a row: the reader has had the ticket issued or picked it up.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "発券した"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标为已出票"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標為已出票"
-          }
-        }
-      }
-    },
-    "Mark Paid" : {
-      "comment" : "A short button on a row: the reader has paid for the ticket.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入金した"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标为已付"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "標為已付"
-          }
-        }
-      }
-    },
     "Mark this ticket as not paid?" : {
       "localizations" : {
         "ja" : {
@@ -13740,29 +13671,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匹配"
-          }
-        }
-      }
-    },
-    "May not make it from another event" : {
-      "comment" : "On a row of My Events, in red under its date: too little time to get there from another event that day.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別の公演から間に合わない可能性"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可能赶不上另一场"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可能趕不上另一場"
           }
         }
       }
@@ -17801,29 +17709,6 @@
         }
       }
     },
-    "Overlaps another event" : {
-      "comment" : "On a row of My Events, in red under its date.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "別の公演と時間が重複"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "与另一场时间重叠"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "與另一場時間重疊"
-          }
-        }
-      }
-    },
     "Overlaps another event that day" : {
       "localizations" : {
         "ja" : {
@@ -21501,29 +21386,6 @@
         }
       }
     },
-    "Select" : {
-      "comment" : "A button in a list's bar: turns its rows into choices.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選擇"
-          }
-        }
-      }
-    },
     "Select All" : {
       "localizations" : {
         "ja" : {
@@ -22135,6 +21997,28 @@
         }
       }
     },
+    "Show Unread Only" : {
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未読のみ表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示未读"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅顯示未讀"
+          }
+        }
+      }
+    },
     "Showing what was read before." : {
       "localizations" : {
         "ja" : {
@@ -22330,29 +22214,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示這一類型的門票"
-          }
-        }
-      }
-    },
-    "Shows the times on the Lock Screen" : {
-      "comment" : "Under Live Activity, on an event's times card.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ロック画面に時刻と進行を表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在锁定屏幕上显示进度"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在鎖定畫面上顯示進度"
           }
         }
       }
@@ -24944,52 +24805,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請換一張清楚顯示座位和票價的門票圖片再試一次。"
-          }
-        }
-      }
-    },
-    "Turn Off" : {
-      "comment" : "The button that stops an event's Live Activity.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オフにする"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "關閉"
-          }
-        }
-      }
-    },
-    "Turn On" : {
-      "comment" : "The button that starts an event's Live Activity.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オンにする"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开启"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "開啟"
           }
         }
       }

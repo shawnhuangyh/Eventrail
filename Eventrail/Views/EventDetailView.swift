@@ -910,11 +910,6 @@ struct EventDetailView: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if offersLiveActivity {
-                Divider()
-                liveActivityRow
-            }
         }
         .padding(18)
         // Tinted, faintly, while the event is under way: the one time the
@@ -1273,6 +1268,14 @@ struct EventDetailView: View {
             .tint(store.isFavorite(event) ? .favorite : .brandTint)
         }
 
+        if offersLiveActivity, !keepsBarShort {
+            Button(action: toggleLiveActivity) {
+                liveActivityLabel
+                    .contentTransition(.symbolEffect(.replace))
+            }
+            .tint(liveActivity == .running ? .trackAttended : .brandTint)
+        }
+
         ShareLink(item: event.sourceURL)
             .tint(.brandTint)
 
@@ -1280,11 +1283,11 @@ struct EventDetailView: View {
             .tint(.brandTint)
     }
 
-    /// Add to My Events, in words; and once the event is there, that it is,
-    /// over a menu that can take it out again. A tap on the mark alone never
-    /// does, and the menu's way out asks first.
+    /// The plus that adds the event, and once it is there, a checkmark over a
+    /// menu that can take it out again. A tap on the mark alone never does, and
+    /// the menu's way out asks first.
     private var keepControl: some View {
-        BarMembership(isMember: store.isInLibrary(event), isWorded: !keepsBarShort && verticalBarEdge == nil,
+        BarMembership(isMember: store.isInLibrary(event),
                       joined: Text("event.kept",
                                    comment: "On an event's bar, over a menu: the event is one of the reader's own."),
                       join: "Add to my events") {
@@ -1307,9 +1310,9 @@ struct EventDetailView: View {
     }
 
     /// Whether the bar keeps to keeping the event, Share and the menu, leaving
-    /// the heart to the menu, which carries it again. Beside a list, where the
-    /// close button heads the list's bar and the list's own buttons follow, and
-    /// one too many folds them into a second ⋯.
+    /// the heart and the clock to the menu, which carries them again. Beside a
+    /// list, where the close button heads the list's bar and the list's own
+    /// buttons follow, and one too many folds them into a second ⋯.
     private var keepsBarShort: Bool {
         closeBeside != nil
     }
@@ -1429,7 +1432,7 @@ struct EventDetailView: View {
         EventActivities.shared.statuses[event.id]
     }
 
-    /// Whether the times' card and the menu offer the Live Activity: for an event the
+    /// Whether the bar and the menu offer the Live Activity: for an event the
     /// reader holds a ticket for — see ``EventActivities/canOffer(_:tracking:inLibrary:at:)``
     /// — and, whatever has changed since, for one already asked for, so it
     /// can always be turned off from here.
@@ -1442,32 +1445,17 @@ struct EventDetailView: View {
 
     private var liveActivityLabel: some View {
         Label(liveActivity == nil ? "Enable Live Activity" : "Disable Live Activity",
-              systemImage: EventActivities.symbol)
+              systemImage: liveActivitySymbol)
     }
 
-    /// The Live Activity's row at the foot of the times' card: it is those
-    /// times, on the Lock Screen. Only from the day it can be started
-    /// (``EventActivities/canOffer(_:tracking:inLibrary:at:)``).
-    private var liveActivityRow: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Live Activity", comment: "On an event's times card, over the button that turns its Live Activity on or off.")
-                    .scalingFont(size: 14.5, weight: .semibold)
-                Text("Shows the times on the Lock Screen", comment: "Under Live Activity, on an event's times card.")
-                    .scalingFont(size: 12.5)
-                    .foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true)
-            Button(action: toggleLiveActivity) {
-                (liveActivity == nil
-                    ? Text("Turn On", comment: "The button that starts an event's Live Activity.")
-                    : Text("Turn Off", comment: "The button that stops an event's Live Activity."))
-                    .tintedPill()
-                    .widerTapArea()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(Text(liveActivity == nil ? "Enable Live Activity" : "Disable Live Activity"))
+    /// A clock, with a tick on it once one is scheduled and filled in the
+    /// colour of an event under way once it is on — the design's plain, pale
+    /// and filled button.
+    private var liveActivitySymbol: String {
+        switch liveActivity {
+        case nil: "clock"
+        case .scheduled: "clock.badge.checkmark"
+        case .running: "clock.fill"
         }
     }
 
@@ -1931,10 +1919,10 @@ struct EventDetailView: View {
                                          weight: memberCount != nil ? .bold : isMember ? .medium : .semibold)
 
                         if isFollowed(performer) {
-                            Text("Followed")
-                                .scalingFont(size: 12)
-                                .foregroundStyle(.secondary)
-                                .fixedSize()
+                            Image(systemName: "person.fill.checkmark")
+                                .scalingFont(size: 12, weight: .semibold)
+                                .foregroundStyle(Color.trackAttended)
+                                .accessibilityLabel("Followed")
                         }
                     }
                     if let memberCount {

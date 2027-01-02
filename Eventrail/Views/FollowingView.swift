@@ -31,8 +31,7 @@ struct FollowingView: View {
     /// What the search field holds — see ``LibrarySearch``. Not remembered,
     /// as My Events' is not.
     @State private var query = ""
-    /// Whether the search field is up — by the magnifying glass in the bar,
-    /// or by pulling the list down to it.
+    /// Whether the search field is up, by pulling the list down to it.
     @State private var isSearching = false
     @State private var openEvent: Event?
     /// When the list was last pulled down, so the flyers on it are asked about
@@ -172,13 +171,16 @@ struct FollowingView: View {
                 } else {
                     // Sections of their own with no gap after them: the gap a
                     // month opens with is for the month before it, not for
-                    // the pills or the tokens.
-                    Section {
-                        rail(listing)
-                            .disabled(isSelecting)
-                            .headRow(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    // the pills or the tokens. One person followed is nobody
+                    // to pick among.
+                    if performers.count > 1 {
+                        Section {
+                            rail(listing)
+                                .disabled(isSelecting)
+                                .headRow(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                        }
+                        .listSectionSpacing(0)
                     }
-                    .listSectionSpacing(0)
                     if !shownTokens.isEmpty {
                         Section {
                             // How the list is broken up after what holds it
@@ -190,7 +192,8 @@ struct FollowingView: View {
                                 filter = FollowingFilter()
                             }
                             .disabled(isSelecting)
-                            .headRow(EdgeInsets(top: 0, leading: 0, bottom: 14, trailing: 0))
+                            .headRow(EdgeInsets(top: performers.count > 1 ? 0 : 8, leading: 0,
+                                                 bottom: 14, trailing: 0))
                         }
                         .listSectionSpacing(0)
                     }
@@ -246,7 +249,8 @@ struct FollowingView: View {
             .pickingEditMode(isSelecting)
             // As on My Events: the dates already read, searched here alone,
             // under the title and tucked away until asked for.
-            .listSearch(text: $query, isPresented: $isSearching, prompt: "Title, performer, venue or note")
+            .listSearch(text: $query, isPresented: $isSearching, prompt: "Title, performer, venue or note",
+                        staysBeside: true)
             .washBackground()
             .navigationTitle("Following")
             .largeSubtitle(subtitle)
@@ -333,20 +337,13 @@ struct FollowingView: View {
                     Spacer()
                 }
             } else {
-                // Picking rows is a different act from finding or narrowing
-                // them, and stands apart: the search and the filter together,
-                // then Select. Show only what is unread is the rail's.
-                ToolbarItem(placement: .primaryAction) {
-                    // Lines behind the glass, since it searches this list: the
-                    // plain one is the Search tab's, beside it on an iPad.
-                    // Plain, as the filter is while off: in this group the
-                    // tint says something is on.
-                    Button("Search", systemImage: "text.magnifyingglass") { isSearching = true }
-                        .tint(nil)
-                }
+                // Picking rows is a different act from narrowing them, and
+                // stands apart: the filter and the envelope together, then
+                // the pencil. No Search (Shawn): a pull brings its field down.
                 ToolbarItem(placement: .primaryAction) {
                     FilterButton(title: "Filter & Sort", active: tokens.count) { isFiltering = true }
                 }
+                ToolbarItem(placement: .primaryAction) { unreadButton }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
                 ToolbarItem(placement: .primaryAction) {
                     SelectButton(title: "Select Events") { isSelecting = true }
@@ -361,6 +358,19 @@ struct FollowingView: View {
         return MarkReadButton(marksRead: marksRead, isEnabled: !picked.isEmpty) {
             mark(picked, read: marksRead)
         }
+    }
+
+    /// Only the dates not looked at yet, in the bar and not among the
+    /// performers' pills, where it was overlooked (Shawn). Filled in and tinted
+    /// while it is on, so a short list is never a mystery.
+    private var unreadButton: some View {
+        Button {
+            withAnimation(.snappy) { unreadOnly.toggle() }
+        } label: {
+            Label(unreadOnly ? "Show All Events" : "Show Unread Only",
+                  systemImage: unreadOnly ? "envelope.badge.fill" : "envelope.badge")
+        }
+        .tint(unreadOnly ? Color.brandTint : nil)
     }
 
     // MARK: - The filter
@@ -379,14 +389,11 @@ struct FollowingView: View {
         let left = isHeld ? filtered(searched(listing.everyone)) : listing.everyone
         return PerformerRail(
             people: $filter.people,
-            unreadOnly: $unreadOnly,
-            // One person followed is nobody to pick among.
-            performers: listing.performers.count == 1 ? [] : store.isFollowedArranged
+            performers: store.isFollowedArranged
                 ? listing.performers
                 : followed.pillOrder(of: listing.performers, starred: store.starredPerformers, ahead: whole),
             starred: store.starredPerformers,
             everyone: holdsAnything ? left.count : nil,
-            unread: holdsAnything ? left.count(where: isUnread) : nil,
             ahead: isHeld ? followed.ahead(in: left, isUnread: isUnread) : whole,
             showPerformers: { path.append(FollowingPage.performers) },
             arrange: { arranging = ArrangingPerformers() }
@@ -395,8 +402,8 @@ struct FollowingView: View {
 
     /// The days, the location and the performers, each counted over what
     /// the other two leave — and the subtitle over what all three leave,
-    /// read or not, as every count in the sheet is: Unread is the rail's, not
-    /// the filter's, and counted in, the subtitle said 3 of 37
+    /// read or not, as every count in the sheet is: Show Unread Only is the
+    /// bar's, not the filter's, and counted in, the subtitle said 3 of 37
     /// over chips that added up to 18.
     private func filterSheet(_ listing: Listing) -> some View {
         let published = listing.published
@@ -749,8 +756,7 @@ private struct PeopleFilterSection: View {
     }
 }
 
-/// Whose dates Following is held to, at the head of its list: All (Shawn: not Everyone), then
-/// Unread, which shows only the dates not looked at yet of whoever is picked, then a
+/// Whose dates Following is held to, at the head of its list: All (Shawn: not Everyone), then a
 /// pill for each followed performer — a dot while any of their dates is unread,
 /// a star where the reader starred them, the name and how many they have, and
 /// nothing more (Shawn) — and everyone followed, in full, at the end
@@ -763,8 +769,8 @@ private struct PeopleFilterSection: View {
 ///
 /// Several at once (Shawn): a tap adds a performer and a tap on one picked
 /// lets them go, as the filter sheet's chips do over the same
-/// ``FollowingFilter/people``. While anything is on, a ✕ stands at the
-/// trailing end, out of the scroll, and lets it all go, as All does — there rather than
+/// ``FollowingFilter/people``. While anyone is picked, a ✕ stands at the
+/// trailing end, out of the scroll, and lets them all go — there rather than
 /// at the head, where its coming would move every pill from under the finger
 /// between one pick and the next.
 ///
@@ -772,18 +778,13 @@ private struct PeopleFilterSection: View {
 /// (``ArrangePerformersView``).
 private struct PerformerRail: View {
     @Binding var people: Set<PerformerProfile.ID>
-    /// Whether only what is unread is shown.
-    @Binding var unreadOnly: Bool
-    /// Everyone followed, in the order their pills stand — nobody where there
-    /// is one alone.
+    /// Everyone followed, in the order their pills stand.
     let performers: [PerformerProfile]
     /// Whoever of them is starred.
     let starred: Set<PerformerProfile.ID>
     /// How many dates everyone's leave as the rest of the filter stands; nil
     /// before any listing has been read.
     let everyone: Int?
-    /// How many of those are unread.
-    let unread: Int?
     /// What each performer's leave; nothing for a listing still to be read.
     let ahead: [PerformerProfile.ID: FollowedDates.Ahead]
     let showPerformers: () -> Void
@@ -796,20 +797,18 @@ private struct PerformerRail: View {
     /// What a tap has to land in, over and under the pill too.
     private static let reach: CGFloat = 44
     private static let everyoneID = -1
-    private static let unreadID = -2
-    private var isOn: Bool { unreadOnly || !people.isEmpty }
 
     var body: some View {
         HStack(spacing: 0) {
             pills
-            if isOn {
+            if !people.isEmpty {
                 clearButton
                     .padding(.trailing, 12)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
             }
         }
         // However they were let go: here, in the sheet, from the tokens.
-        .animation(.snappy, value: isOn)
+        .animation(.snappy, value: people.isEmpty)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("Performers"))
     }
@@ -821,7 +820,6 @@ private struct PerformerRail: View {
                 // hundreds, and the row is drawn again at every write.
                 LazyHStack(spacing: 8) {
                     everyonePill.id(Self.everyoneID)
-                    unreadPill.id(Self.unreadID)
                     ForEach(performers) { pill($0) }
                     allButton
                 }
@@ -861,7 +859,7 @@ private struct PerformerRail: View {
 
     private var clearButton: some View {
         Button {
-            withAnimation(.snappy) { letGo() }
+            withAnimation(.snappy) { people = [] }
         } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 12, weight: .bold))
@@ -876,20 +874,7 @@ private struct PerformerRail: View {
     }
 
     private var everyonePill: some View {
-        pill(Text("All"), count: everyone, isOn: !isOn, choose: letGo)
-    }
-
-    /// The dates not looked at yet, with the dot that marks them everywhere.
-    /// Always there, dimmed with none left, so nothing moves as the last is
-    /// read.
-    private var unreadPill: some View {
-        pill(Text("Unread"), count: unread, hasUnread: (unread ?? 0) > 0, isOn: unreadOnly) { unreadOnly.toggle() }
-            .opacity(unread == 0 && !unreadOnly ? 0.55 : 1)
-    }
-
-    private func letGo() {
-        people = []
-        unreadOnly = false
+        pill(Text("All"), count: everyone, isOn: people.isEmpty) { people = [] }
     }
 
     private func pill(_ performer: PerformerProfile) -> some View {

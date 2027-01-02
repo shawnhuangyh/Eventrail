@@ -440,26 +440,22 @@ struct EventTicketCard: View {
 
     // MARK: - The ticket stub
 
-    /// Opens ``TicketStubView``: the ticket as a keepsake image to share, in
-    /// the card's corner rather than on a row of its own (Shawn) — by its name,
-    /// since a share symbol there said the event would be sent, not that there
-    /// was a stub to look at. Offered only with a ticket — see
+    /// Opens ``TicketStubView``: the ticket as a keepsake image to share, so a
+    /// share button in the card's corner rather than a row of its own, and by
+    /// its symbol rather than its name (Shawn). Offered only with a ticket — see
     /// ``TicketStubFace/offered(for:)``.
     private var stubButton: some View {
         Button(action: makeStub) {
-            HStack(spacing: 4) {
-                Text("Ticket Stub")
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 10, weight: .semibold))
-                    .accessibilityHidden(true)
-            }
-            .scalingFont(size: 14, weight: .semibold)
-            .foregroundStyle(Color.brandTint)
-            .lineLimit(1)
-            .fixedSize()
-            .widerTapArea()
+            Image(systemName: "square.and.arrow.up")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(Color.brandTint)
+                .frame(width: 30, height: 30)
+                .background(Color.brandTint.opacity(0.12), in: .circle)
+                .widerTapArea()
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(Text("Ticket Stub"))
+        .help(Text("Ticket Stub"))
     }
 }
 

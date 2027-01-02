@@ -115,7 +115,8 @@ struct DaysAway: View {
 }
 
 /// The dot ahead of the day on a row the reader has not looked at yet, as in
-/// Mail, and as the Unread pill on Following wears it. See ``FollowingRead``.
+/// Mail, and as a performer's pill on Following wears it while any of
+/// theirs is unread. See ``FollowingRead``.
 /// Following and My Events both draw it, off the same record, so a date read
 /// in one is read in the other.
 struct UnreadDot: View {

@@ -221,7 +221,7 @@ struct LibraryRow: View {
     /// its day — nil where they have, and on every event already past.
     var unread: FollowingUnread? = nil
     /// Why it cannot be made beside another event the reader keeps that day,
-    /// for its last line — see ``SameDay``. Nil where it can, as
+    /// for the mark after its time — see ``SameDay``. Nil where it can, as
     /// far as is known, and on every list but My Events' Upcoming.
     var clash: SameDay.Clash? = nil
     /// How many songs the reader first heard live at this event, as far as the
@@ -238,21 +238,18 @@ struct LibraryRow: View {
     var showsYear = true
     let open: () -> Void
 
-    /// Which way the event clashes with another of the day, in words: a
-    /// triangle alone said something was wrong and not what. With which event
-    /// is the sheet's to say.
-    private var warning: Text? {
-        let line: Text
-        switch clash {
-        case nil: return nil
-        case .overlap:
-            line = Text("Overlaps another event")
-                .accessibilityLabel(Text("Overlaps another event that day"))
-        default:
-            line = Text("May not make it from another event")
-                .accessibilityLabel(Text("Not enough time to get there from another event that day"))
-        }
-        return line.fontWeight(.semibold).foregroundStyle(.red)
+    /// The time, and a warning after it where the event clashes with another
+    /// of the day. Only the mark: the event's sheet says what it clashes with
+    /// and why.
+    private var detail: Text {
+        let time = event.shown(on: timeDisplay).timeDetail
+        guard let clash else { return time }
+        let mark = Text(Image(systemName: "exclamationmark.triangle.fill"))
+            .foregroundStyle(.red)
+            .accessibilityLabel(clash == .overlap
+                                ? Text("Overlaps another event that day")
+                                : Text("Not enough time to get there from another event that day"))
+        return Text("\(time) \(mark)")
     }
 
     /// What its songs say: how many were heard there for the first time, or
@@ -272,9 +269,9 @@ struct LibraryRow: View {
 
     var body: some View {
         Button(action: open) {
-            EventRowContent(event: event, detail: event.shown(on: timeDisplay).timeDetail,
+            EventRowContent(event: event, detail: detail,
                             showsYear: showsYear, daysAway: event.daysAway, unread: unread,
-                            marks: .rowMarks([showsStatus ? store.status(for: event).rowText : nil, warning, songs]))
+                            marks: .rowMarks([showsStatus ? store.status(for: event).rowText : nil, songs]))
             // The row is only as tappable as it is drawn: a title that fits on
             // one line leaves the gap after it hittable by nothing, which on an
             // iPad is half the row. The panel behind it

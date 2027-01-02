@@ -33,7 +33,6 @@ nonisolated enum PerformerLink: Hashable {
 struct PerformerView: View {
     @Environment(EventStore.self) private var store
     @Environment(RefreshNotices.self) private var notices: RefreshNotices?
-    @Environment(\.verticalBarEdge) private var verticalBarEdge
 
     let link: PerformerLink
 
@@ -159,9 +158,9 @@ struct PerformerView: View {
         if let profile {
             let isFollowing = store.isFollowing(profile)
             ToolbarItemGroup(placement: .bottomBar) {
-                // In words, as an event's bar keeps it. Following again is the
-                // same button, so letting them go asks nothing.
-                BarMembership(isMember: isFollowing, isWorded: verticalBarEdge == nil,
+                // As an event's bar keeps it. Following again is the same
+                // button, so letting them go asks nothing.
+                BarMembership(isMember: isFollowing,
                               joined: Text("performer.followed",
                                            comment: "On a performer's bar, over a menu: the reader follows them."),
                               join: "Follow") {

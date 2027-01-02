@@ -75,7 +75,7 @@ struct PassportCountryMap: View {
                 .accessibilityLabel("Map of the venues you have been to")
                 .leftOutOfPassportImage()
                 Spacer()
-                PassportShareButton(isOnMap: true, action: share)
+                PassportShareButton(action: share)
             }
             .padding(12)
         }

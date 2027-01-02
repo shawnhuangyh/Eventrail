@@ -812,9 +812,9 @@ struct TicketDoneRow: View {
 
 /// One round in progress on the Tickets card on the Me tab: the day of its
 /// next date, the event, what it waits on and how long is left — the row's one
-/// line in colour — and the button for the next step, in words: Enter Codes
-/// while it has serial codes to put in, Record for a result, Mark Paid or Mark
-/// Issued for a to-do's step.
+/// line in colour — and the button for the next step: Enter Codes while it has
+/// serial codes to put in, Record for a result, a round check for a to-do's
+/// step.
 struct TicketCardRow: View {
     /// What stands where these rows would, when there are none.
     static let emptyNote: LocalizedStringKey = "Rounds you enter for an upcoming event follow here from their results to the ticket in hand."
@@ -856,11 +856,17 @@ struct TicketCardRow: View {
             } else if round.hasCodesToFillIn {
                 Button(action: fill) { StripButton(label: Text("Enter Codes")) }
                     .buttonStyle(.plain)
-            } else if let todo = round.todo, let action = TicketTodoText.action(of: todo),
-                      let short = TicketTodoText.shortAction(of: todo) {
-                Button(action: mark) { StripButton(label: short) }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(action)
+            } else if let todo = round.todo, let action = TicketTodoText.action(of: todo) {
+                Button(action: mark) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(TicketRoundText.tint(of: round))
+                        .frame(width: 38, height: 38)
+                        .contentShape(.circle)
+                }
+                .buttonStyle(.plain)
+                .circlePanel()
+                .accessibilityLabel(action)
             }
         }
         .padding(.horizontal, 16)
@@ -1408,16 +1414,6 @@ enum TicketTodoText {
         case .awaitingPayment: Text("Mark as Paid")
         case .paid where todo.pickup != nil: Text("Mark as Issued")
         case .awaitingPickup: Text("Mark as Issued")
-        default: nil
-        }
-    }
-
-    /// The same in as few words as a row of the Me card has room for.
-    static func shortAction(of todo: TicketTodo) -> Text? {
-        switch todo.state {
-        case .awaitingPayment: Text("Mark Paid")
-        case .paid where todo.pickup != nil: Text("Mark Issued")
-        case .awaitingPickup: Text("Mark Issued")
         default: nil
         }
     }
