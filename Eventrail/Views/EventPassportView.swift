@@ -3260,23 +3260,9 @@ private struct SeatStyle {
         }
         let styles = classes.enumerated().map { place, seatClass in
             (seatClass, SeatStyle(label: SeatClass(rawValue: seatClass)?.label ?? Text(verbatim: seatClass),
-                                  color: shade(place, of: classes.count)))
+                                  color: Color(uiColor: SeatShade.color(place, of: classes.count))))
         }
         return SeatStyles(styles: Dictionary(uniqueKeysWithValues: styles))
-    }
-
-    /// The `place`th of `count` blues, strongest first: dark to pale on a
-    /// light page, and bright to deep on a dark one. Two classes stand as far
-    /// apart as the first and second of three do.
-    private static func shade(_ place: Int, of count: Int) -> Color {
-        let share = Double(place) / Double(max(count - 1, 2))
-        return Color(uiColor: UIColor { traits in
-            let ends: (from: [Double], to: [Double]) = traits.userInterfaceStyle == .dark
-                ? ([0.62, 0.79, 1.00], [0.17, 0.32, 0.52])
-                : ([0.11, 0.30, 0.54], [0.70, 0.80, 0.93])
-            let mixed = zip(ends.from, ends.to).map { $0 + ($1 - $0) * share }
-            return UIColor(red: mixed[0], green: mixed[1], blue: mixed[2], alpha: 1)
-        })
     }
 }
 

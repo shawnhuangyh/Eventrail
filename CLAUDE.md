@@ -122,6 +122,7 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 - In a `List`, push through the stack's `path`, not a `NavigationLink`.
 - Put `.refreshable` on the `List`, inside the sheet modifiers, with the read in its own `Task`.
 - `ImageRenderer` draws maps and scroll views blank.
+- SwiftUI asks for colours off the main thread while it animates: make a `UIColor { traits in }` in something `nonisolated` (`SeatShade`), or it crashes.
 
 ## The Mac app, iPad and Duo
 
