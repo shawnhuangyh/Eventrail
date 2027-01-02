@@ -389,9 +389,9 @@ struct SerialCodesView: View {
     }
 
     /// One code: its number, itself — copied at a tap — and the button that
-    /// says it has gone in, or that it has, in grey and no button. Where it goes
-    /// in for several groups, a line for each with its own. Taking that back is
-    /// the code's ⋯, where a tap in passing can't do it.
+    /// says it has gone in, or that it has, ticked in green and no button. Where
+    /// it goes in for several groups, a line for each with its own. Taking that
+    /// back is the code's ⋯, where a tap in passing can't do it.
     private func codeRow(_ code: SerialCode, number: Int, of count: Int, entries: [CodeEntry], next: CodeEntry?,
                          among groups: [PassShows.Group]) -> some View {
         let isDone = code.isFinished
@@ -464,10 +464,14 @@ struct SerialCodesView: View {
     @ViewBuilder
     private func enteredMark(_ made: CodeEntry, among groups: [PassShows.Group]) -> some View {
         if made.isEntered {
-            Text("Entered")
-                .scalingFont(size: 14)
-                .foregroundStyle(.secondary)
-                .fixedSize()
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark.circle.fill")
+                    .accessibilityHidden(true)
+                Text("Entered")
+            }
+            .scalingFont(size: 14, weight: .semibold)
+            .foregroundStyle(Color.trackAttended)
+            .fixedSize()
         } else {
             Button { setEntered(true, made) } label: {
                 Text("Mark Entered")
