@@ -77,27 +77,40 @@ private struct LeftOutOfPassportImage: ViewModifier {
 }
 
 /// The Share on a Passport card: opens the card as a picture, to save or
-/// send (``PassportShareSheet``). Its word beside the symbol where the
-/// header has room for both, the symbol alone where it does not.
+/// send (``PassportShareSheet``). A word in the header's corner — and on the
+/// map, which has no header, a capsule to be read over it, its word beside the
+/// symbol where there is room for both.
 struct PassportShareButton: View {
+    var isOnMap = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 5) {
+            if isOnMap {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 5) {
+                        symbol
+                        word
+                    }
                     symbol
-                    Text("Share")
-                        .font(.system(size: 14, weight: .semibold))
-                        .lineLimit(1)
                 }
-                symbol
+                .passportHeaderCapsule()
+            } else {
+                word
+                    .foregroundStyle(Color.brandTint)
+                    .fixedSize()
+                    .widerTapArea()
             }
-            .passportHeaderCapsule()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Share"))
         .leftOutOfPassportImage()
+    }
+
+    private var word: some View {
+        Text("Share")
+            .font(.system(size: 14, weight: .semibold))
+            .lineLimit(1)
     }
 
     private var symbol: some View {

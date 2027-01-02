@@ -42,9 +42,7 @@ nonisolated enum PassportRanking: Hashable, Identifiable {
 
 /// Which end of the library the reader asked to see the whole of from.
 ///
-/// Both ends open every timed event, from their own end, as Highest and
-/// Lowest Price open every ticket: a See All that stopped at five would be
-/// the one on the screen that did not show all.
+/// Every timed event is a See All under the two, longest first.
 ///
 /// A sheet rather than a pushed screen, and rather than the run of rows the
 /// card used to unfold in place: growing the card pushed everything under it
@@ -57,8 +55,8 @@ nonisolated enum PassportExtreme: Identifiable, Hashable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .shortest: "Shortest Event"
-        case .longest: "Longest Event"
+        case .shortest: "Shortest"
+        case .longest: "Longest"
         }
     }
 
@@ -887,102 +885,90 @@ struct EventPassportView: View {
     /// in-store and a six-hour summer festival — and they are only worth
     /// printing once there are two timed events for them to be the ends of.
     private func timeCard(_ stats: PassportStats) -> some View {
-        let minutes = Int(stats.totalDuration / 60)
-        return VStack(alignment: .leading, spacing: 14) {
+        let hours = stats.totalDuration / 3600
+        return VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: "Time at Events") {
                 PassportShareButton { sharing = .time }
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    unit(minutes / 60, suffix: "h")
-                    unit(minutes % 60, suffix: "m").padding(.leading, 8)
-                }
+            VStack(alignment: .leading, spacing: 3) {
+                DurationLabel(seconds: stats.totalDuration, size: 38)
                 if let change = stats.comparison?.time { PassportChangeLabel(change: change) }
+                Group {
+                    // How long an average event runs — over the events that
+                    // can say, so the average is of the same events the total
+                    // is.
+                    if stats.timedEvents > 0 {
+                        Text("\(DurationLabel.text(of: stats.totalDuration / Double(stats.timedEvents))) per event on average",
+                             comment: "On the Passport's time card: how long an average event runs, such as 2h 52m.")
+                    }
+                    // In days from a full day, and in months too from a full
+                    // month: under either, a fraction that says nothing.
+                    if hours >= 24 * 30 {
+                        Text("Equal to \(Self.days(hours)) days, or \((hours / 720).formatted(.number.precision(.fractionLength(1)))) months",
+                             comment: "On the Passport's time card: the hours at events added up, in days and in months.")
+                    } else if hours >= 24 {
+                        Text("Equal to \(Self.days(hours)) days",
+                             comment: "On the Passport's time card: the hours at events added up, in days.")
+                    }
+                }
+                .font(.system(size: 13))
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
 
-            let hours = stats.totalDuration / 3600
-            HStack(spacing: 0) {
-                breakdown(hours / 24, format: .number.precision(.fractionLength(1)),
-                          label: "Days", isFirst: true)
-                breakdown(hours / 720, format: .number.precision(.fractionLength(2)),
-                          label: "Months", isFirst: false)
-                breakdown(hours / 8760, format: .number.precision(.fractionLength(3)),
-                          label: "Years", isFirst: false)
-                average(stats)
-            }
-
             if stats.timedEvents >= 2 {
-                extremes(.shortest, PassportExtreme.shortest.spans(of: stats))
-                extremes(.longest, PassportExtreme.longest.spans(of: stats))
+                VStack(alignment: .leading, spacing: 0) {
+                    extreme(.longest, of: stats)
+                    extreme(.shortest, of: stats)
+                    if stats.timedEvents > 2 {
+                        Button { openExtreme = .longest } label: { SeeAllLabel(title: "See All by Length") }
+                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 13)
+                            .overlay(alignment: .top) { Divider() }
+                            .leftOutOfPassportImage()
+                    }
+                }
             }
         }
         .padding(16)
         .panel(cornerRadius: 28)
     }
 
-    private func unit(_ value: Int, suffix: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text(value.formatted())
-                .font(.system(size: 40, weight: .bold))
-                .kerning(-1.4)
-                .monospacedDigit()
-            Text(verbatim: suffix)
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private func breakdown(
-        _ value: Double, format: FloatingPointFormatStyle<Double>,
-        label: LocalizedStringKey, isFirst: Bool
-    ) -> some View {
-        cell(Text(value.formatted(format)), label: label, isFirst: isFirst)
-    }
-
-    /// How long an average event runs — over the events that can say, so the
-    /// average is of the same events the total is.
-    private func average(_ stats: PassportStats) -> some View {
-        let seconds = stats.timedEvents > 0 ? stats.totalDuration / Double(stats.timedEvents) : 0
-        return cell(DurationLabel(seconds: seconds), label: "Avg. Time", isFirst: false)
-    }
-
-    /// An equal share of the row: the time card's four readings are one
-    /// figure said four ways at much the same width, and columns line them up.
-    private func cell(_ value: some View, label: LocalizedStringKey, isFirst: Bool) -> some View {
-        passportReading(value, label: label)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.leading, isFirst ? 0 : 14)
+    private static func days(_ hours: Double) -> String {
+        (hours / 24).formatted(.number.precision(.fractionLength(1)))
     }
 
     // MARK: - The briefest event and the longest
 
-    /// One end of the library, ruled off from whatever sits above it — the
-    /// breakdown for the shortest, the shortest for the longest.
-    ///
-    /// The event itself, and a See All to the rest under it. One row
-    /// rather than five, because these two sit inside the time card now: the
-    /// card is about the total, and ten rows of extremes under it would be the
-    /// larger half of a panel that is not about them.
+    /// One end of the library, on a row that opens the event. One row rather
+    /// than five, because these two sit inside the time card: the card is
+    /// about the total, and ten rows of extremes under it would be the larger
+    /// half of a panel that is not about them.
     @ViewBuilder
-    private func extremes(
-        _ extreme: PassportExtreme, _ spans: [PassportStats.Span]
-    ) -> some View {
-        if let first = spans.first {
-            VStack(alignment: .leading, spacing: 11) {
-                Text(extreme.title)
-                    .font(.system(size: 15.5, weight: .bold))
-                // The row itself is the target, the way a ranked row is: the
-                // whole line is the event.
-                Button { openEvent = first.event } label: { PassportSpanRow(span: first).opensPassportRow() }
-                    .buttonStyle(.plain)
-                if spans.count > 1 {
-                    PassportSeeAll { openExtreme = extreme }
+    private func extreme(_ extreme: PassportExtreme, of stats: PassportStats) -> some View {
+        if let span = extreme.spans(of: stats).first {
+            Button { openEvent = span.event } label: {
+                HStack(spacing: 11) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(extreme.title)
+                            .font(.system(size: 12.5))
+                            .foregroundStyle(.secondary)
+                        Text(verbatim: span.event.title)
+                            .font(.system(size: 14.5, weight: .semibold))
+                            .titleLines()
+                            .multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    DurationLabel(seconds: span.duration, size: 15)
                 }
+                .opensPassportRow()
+                .padding(.vertical, 11)
             }
-            .padding(.top, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
             .overlay(alignment: .top) { Divider() }
         }
     }
@@ -991,7 +977,7 @@ struct EventPassportView: View {
 
     private func performersCard(_ stats: PassportStats) -> some View {
         rankCard(.performers, title: "Top Performers", rows: stats.topPerformers, total: stats.totalEvents,
-                 tint: .trackAttended, showsShare: true,
+                 showsShare: true,
                  seeAll: stats.topPerformers.count > Self.cardLimit ? .performers(scope) : nil) {
             AttendedLink(subject: .performer($0.name), scope: scope, counting: counting)
         } control: {
@@ -1003,13 +989,13 @@ struct EventPassportView: View {
 
     private func venuesCard(_ stats: PassportStats) -> some View {
         rankCard(.venues, title: "Top Venues", rows: stats.topVenues, total: stats.totalEvents,
-                 tint: .brandTint, showsShare: false,
+                 showsShare: false,
                  seeAll: stats.topVenues.count > Self.cardLimit
                      ? .venues(scope) : nil) { AttendedLink(subject: .venue($0.name), scope: scope) }
     }
 
     /// The two ranked cards are one card: the same rows, the same bar, the same
-    /// way into the whole list. Only the tint and what a row pushes differ, and
+    /// way into the whole list. Only what a row pushes differs, and
     /// writing them twice is how the two drift apart.
     ///
     /// A row opens what the reader went to there, in this slice
@@ -1017,7 +1003,7 @@ struct EventPassportView: View {
     /// further on.
     private func rankCard<Value: Hashable, Control: View>(
         _ card: PassportCard, title: LocalizedStringKey, rows: [PassportStats.Ranking], total: Int,
-        tint: Color, showsShare: Bool, seeAll: PassportRanking?,
+        showsShare: Bool, seeAll: PassportRanking?,
         destination: @escaping (PassportStats.Ranking) -> Value,
         @ViewBuilder control: () -> Control = { EmptyView() }
     ) -> some View {
@@ -1035,7 +1021,7 @@ struct EventPassportView: View {
             ForEach(shown) { row in
                 PassportRowLink(value: destination(row)) {
                     PassportRankRow(row: row, most: most, total: total,
-                                    tint: tint, showsShare: showsShare)
+                                    showsShare: showsShare)
                 }
             }
             if let seeAll {
@@ -1214,27 +1200,45 @@ private struct DurationLabel: View {
     let seconds: TimeInterval
     var size: CGFloat = 16
 
-    private var minutes: Int { Int(seconds / 60) }
-
     var body: some View {
-        // A space in whatever size this is drawn at rather than a fixed
-        // number of points: "24h 50m" at 30pt and the same figure at 15pt in
-        // a row of events have to read as the same gap.
-        HStack(spacing: size * 0.3) {
-            if minutes >= 60 { part(minutes / 60, unit: "h") }
-            part(minutes % 60, unit: "m")
-        }
-        .font(.system(size: size, weight: .bold))
+        Text(written)
         .monospacedDigit()
-        .accessibilityElement(children: .combine)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
     }
 
-    /// The unit sits tight against its figure — "24h", not "24 h" — so the
-    /// gap in the line is the one between the hours and the minutes.
-    private func part(_ value: Int, unit: String) -> some View {
-        HStack(spacing: 0) {
-            Text(value.formatted())
-            Text(verbatim: unit).foregroundStyle(.secondary)
+    private var written: AttributedString {
+        // Small beside a figure at the head of a card, where a unit as large as
+        // it would be read first; at a row's size, as large.
+        let unit = size > 20 ? size * 0.5 : size
+        return Self.parts(of: seconds).reduce(into: AttributedString()) { written, part in
+            var piece = AttributedString(part.text)
+            piece.font = .system(size: part.isFigure ? size : unit, weight: .bold)
+            piece.foregroundColor = part.isFigure ? .primary : .secondary
+            written += piece
+        }
+    }
+
+    /// The same as words in a line.
+    static func text(of seconds: TimeInterval) -> String {
+        parts(of: seconds).map(\.text).joined()
+    }
+
+    private struct Part {
+        let text: String
+        let isFigure: Bool
+    }
+
+    /// The hours and the minutes in the reader's language, told apart from
+    /// their units — without the comma some put between the two.
+    private static func parts(of seconds: TimeInterval) -> [Part] {
+        let minutes = Int(seconds / 60)
+        let written = Duration.seconds(minutes * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).attributed)
+        return written.runs.map { run in
+            let text = String(written[run.range].characters)
+            guard run.measurement != nil else { return Part(text: text.replacing(",", with: ""), isFigure: false) }
+            return Part(text: text, isFigure: run.measurement == .value)
         }
     }
 }
@@ -1499,7 +1503,7 @@ private struct PassportExtremesSheet: View {
         // How many were timed, not how many were attended: an event with no
         // finish published is in neither list, and the count says so.
         PassportEventDrawer(eyebrow: Text("^[\(spans.count) timed event](inflect: true)"),
-                            title: Text(extreme.title)) { open in
+                            title: Text("By Length")) { open in
             PassportRuledRows(items: spans) { open($0.event) } row: { PassportSpanRow(span: $0) }
         }
     }
@@ -1624,7 +1628,7 @@ private struct PassportRankingSheet: View {
                     ForEach(rows) { row in
                         let label = PassportRankRow(
                             row: row, most: most, total: stats.totalEvents,
-                            tint: tint, showsShare: ranking.isPerformers)
+                            showsShare: ranking.isPerformers)
                         // What the reader went to there, as a card's row
                         // opens it.
                         NavigationLink(value: AttendedLink(
@@ -1647,8 +1651,6 @@ private struct PassportRankingSheet: View {
             ? Text("^[\(count) performer](inflect: true)")
             : Text("^[\(count) venue](inflect: true)")
     }
-
-    private var tint: Color { ranking.isPerformers ? .trackAttended : .brandTint }
 }
 
 /// Keeps whether one of the Passport's pages has been scrolled in under the
@@ -2034,7 +2036,6 @@ struct PassportRankRow: View {
     let most: Int
     /// The whole slice, which is what the share is taken of.
     let total: Int
-    let tint: Color
     /// Shown for performers and not for halls: "18 of your 128 events" is worth
     /// saying about somebody the reader follows, where a hall's share of the
     /// library is not a thing anybody asks.
@@ -2058,7 +2059,7 @@ struct PassportRankRow: View {
                         .frame(width: 34, alignment: .trailing)
                 }
             }
-            PassportBar(fraction: Double(row.count) / Double(most), fill: tint.gradient)
+            PassportBar(fraction: Double(row.count) / Double(most))
             if let prefecture = row.detail {
                 places.name(ofPrefecture: prefecture)
                     .font(.system(size: 11.5))
@@ -2098,7 +2099,7 @@ private struct PassportLotteryRow: View {
                     .lineLimit(1)
                     .fixedSize()
             }
-            PassportBar(fraction: Double(row.entries) / Double(most), fill: Color.trackTicket.gradient)
+            PassportBar(fraction: Double(row.entries) / Double(most))
             Text(verbatim: "\(row.event.shown(on: timeDisplay).dayLine) · \(row.event.venue)")
                 .font(.system(size: 11.5))
                 .monospacedDigit()
@@ -3667,20 +3668,21 @@ private struct PassportTicketSheet: View {
 /// Against the list's own maximum rather than against the library, so the
 /// shape of the ranking is legible whether the reader has been to four events
 /// or four hundred.
-struct PassportBar<Fill: ShapeStyle>: View {
+///
+/// Thin and in the one colour on every card: who, where and how often are told
+/// apart by their headings.
+struct PassportBar: View {
     let fraction: Double
-    let fill: Fill
-    var height: CGFloat = 8
 
     var body: some View {
         GeometryReader { proxy in
             Capsule()
-                .fill(fill)
+                .fill(Color.brandTint)
                 // Never nothing: a row that is in the list has a bar, however
                 // far down the ranking it sits.
                 .frame(width: max(4, proxy.size.width * min(1, max(0, fraction))))
         }
-        .frame(height: height)
+        .frame(height: 4)
         .background(Capsule().fill(.quaternary))
         .accessibilityHidden(true)
     }

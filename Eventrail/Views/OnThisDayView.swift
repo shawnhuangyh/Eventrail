@@ -57,7 +57,7 @@ struct OnThisDayView: View {
         }
         .washBackground()
         .navigationTitle("On This Day")
-        .navigationSubtitle(subtitle(of: today))
+        .largeSubtitle(subtitle(of: today))
         .largeTitleOnMac(Text("On This Day"), subtitle: subtitle(of: today))
         .eventPane($openEvent)
         .sheet(item: $stubEvent) { TicketStubView(event: $0).macSheetSize(.form) }
@@ -123,17 +123,23 @@ struct OnThisDayView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            HStack(spacing: 10) {
-                tile(symbol: "ticket", tint: .trackTicket,
-                     value: ticketValue(tracking), isWritten: true,
-                     detail: ticketDetail(tracking))
-                let seat = tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines)
-                tile(symbol: "sofa", tint: .primary,
-                     value: seat.isEmpty ? Text("No seat written down") : Text(verbatim: seat),
-                     isWritten: !seat.isEmpty,
-                     detail: LotteryText.seatClass(tracking.ticketClass))
+            let seat = tracking.seat.trimmingCharacters(in: .whitespacesAndNewlines)
+            TicketSlip(standing: ticketValue(tracking), tint: .trackAttended, isAhead: false) {
+                if seat.isEmpty {
+                    Text("No seat written down").foregroundStyle(.secondary)
+                } else {
+                    Text(verbatim: seat)
+                }
+            } columns: {
+                TicketSlipColumn(name: "Seat Type") { LotteryText.seatClass(tracking.ticketClass) }
+                TicketSlipColumn(name: "Price") {
+                    Text(verbatim: tracking.ticketPrice?.formatted ?? "—")
+                }
+                if let won = tracking.wonLottery, !won.round.isEmpty {
+                    TicketSlipColumn(name: "Round") { round(won) }
+                }
             }
-            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
 
             if !tracking.note.isEmpty {
                 OnThisDayNote(note: tracking.note)
@@ -144,22 +150,13 @@ struct OnThisDayView: View {
                 ReliveRow(link: link, position: playlists.count > 1 ? index + 1 : nil)
             }
 
-            HStack(spacing: 8) {
+            HStack(spacing: 24) {
                 if TicketStubFace.offered(for: tracking) {
-                    pill { stubEvent = event } label: {
-                        Label("Ticket Stub", systemImage: "ticket")
-                            .foregroundStyle(.primary)
-                    }
+                    link("Ticket Stub") { stubEvent = event }
                 }
-                pill { openEvent = event } label: {
-                    HStack(spacing: 5) {
-                        Text("Open Event")
-                        Image(systemName: "chevron.right")
-                            .font(.system(size: 10, weight: .bold))
-                    }
-                    .foregroundStyle(Color.brandTint)
-                }
+                link("Open Event") { openEvent = event }
             }
+            .padding(.top, 2)
         }
         .padding(16)
         .marksEventBeside(event.id, cornerRadius: 28)
@@ -198,61 +195,30 @@ struct OnThisDayView: View {
         return LotteryText.result(won.outcome, firstCome: !won.isLottery)
     }
 
-    /// What it cost, the round it came from and, where it was more than once,
-    /// how many times that round was applied for — whatever of it was written
-    /// down.
-    private func ticketDetail(_ tracking: Tracking) -> Text {
-        var parts: [Text] = []
-        if let price = tracking.ticketPrice { parts.append(Text(verbatim: price.formatted)) }
-        if let won = tracking.wonLottery {
-            if !won.round.isEmpty { parts.append(LotteryText.round(of: won)) }
-            if won.isLottery, won.applications > 1 {
-                parts.append(Text("^[\(won.applications) entry](inflect: true)"))
-            }
-        }
-        guard let first = parts.first else { return Text("No price written down") }
-        return parts.dropFirst().reduce(first) { Text("\($0) · \($1)") }
+    /// The round it came from and, where it was more than once, how many times
+    /// that round was applied for.
+    private func round(_ won: LotteryEntry) -> Text {
+        let round = LotteryText.round(of: won)
+        guard won.isLottery, won.applications > 1 else { return round }
+        return Text("\(round) · \(Text("^[\(won.applications) entry](inflect: true)"))")
     }
 
-    /// One of the two readings under the event, set into the card rather than
-    /// on a panel of its own. Not a button: the record is answered on the
-    /// event's sheet, which Open Event opens. Grown with the reader's text
-    /// size like the lines over it, unlike the app's other tiles: it is
-    /// sentences to read, not a count to glance at.
-    private func tile(symbol: String, tint: Color, value: Text, isWritten: Bool,
-                      detail: Text) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Image(systemName: symbol)
-                .scalingFont(size: 17)
-                .foregroundStyle(tint)
-            value
-                .scalingFont(size: 14, weight: .bold)
-                .foregroundStyle(isWritten ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-            detail
-                .scalingFont(size: 11.5)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(12)
-        .background(OnThisDayNote.fill, in: .rect(cornerRadius: 18, style: .continuous))
-        .accessibilityElement(children: .combine)
-    }
-
-    /// One of the two buttons along the foot of a card.
-    private func pill<Content: View>(action: @escaping () -> Void,
-                                     @ViewBuilder label: () -> Content) -> some View {
+    /// One of the two ways on, along the foot of a card: words, and the chevron
+    /// of what opens.
+    private func link(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            label()
-                .font(.system(size: 13.5, weight: .semibold))
-                .lineLimit(1)
-                .frame(maxWidth: .infinity)
-                .frame(height: 40)
-                .contentShape(.capsule)
+            HStack(spacing: 4) {
+                Text(title)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .accessibilityHidden(true)
+            }
+            .scalingFont(size: 14.5, weight: .semibold)
+            .foregroundStyle(Color.brandTint)
+            .lineLimit(1)
+            .widerTapArea()
         }
         .buttonStyle(.plain)
-        .capsulePanel()
     }
 }
 

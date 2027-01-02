@@ -164,6 +164,28 @@ struct CardHeader<Trailing: View>: View {
     }
 }
 
+extension View {
+    /// The line under a screen's large title. Set off from it and a size over
+    /// the system's own, which stands against the title's foot; once the title
+    /// is in the bar, the system's.
+    func largeSubtitle(_ subtitle: Text) -> some View {
+        navigationSubtitle(subtitle)
+            .toolbar {
+                ToolbarItem(placement: .largeSubtitle) {
+                    subtitle
+                        .font(.system(size: 15))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .padding(.top, 4)
+                        // The bar gives it the whole width and sets it in the
+                        // middle of that.
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+    }
+}
+
 extension CardHeader where Trailing == EmptyView {
     /// A card whose whole contents are on screen, so there is nowhere to send
     /// the reader.
@@ -185,11 +207,12 @@ extension CardHeader where Trailing == EmptyView {
 /// from the smaller chevron instead, and the words sat a point below the
 /// title beside them.
 struct SeeAllLabel: View {
+    var title: LocalizedStringKey = "See All"
     private static let font = UIFont.systemFont(ofSize: 13, weight: .semibold)
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 2) {
-            Text("See All")
+            Text(title)
                 .font(Font(Self.font))
             Image(systemName: "chevron.right")
                 .font(.system(size: 10, weight: .semibold))

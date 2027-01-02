@@ -92,7 +92,7 @@ struct FavoriteEventsView: View {
         }
         .washBackground()
         .navigationTitle("Favorite Events")
-        .navigationSubtitle(subtitle)
+        .largeSubtitle(subtitle)
         .largeTitleOnMac(Text("Favorite Events"), subtitle: subtitle)
         .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
         .toolbar {

@@ -55,7 +55,7 @@ struct FollowedPerformersView: View {
         }
         .washBackground()
         .navigationTitle("Following Performers")
-        .navigationSubtitle(subtitle)
+        .largeSubtitle(subtitle)
         .largeTitleOnMac(Text("Following Performers"), subtitle: subtitle)
         .pickingRows(isSelecting, selection: $selection)
         .sheet(item: $arranging) { _ in ArrangePerformersView().macSheetSize(.form) }

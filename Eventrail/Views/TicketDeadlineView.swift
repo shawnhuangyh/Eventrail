@@ -274,9 +274,6 @@ struct TicketDeadlineView: View {
                         .monospacedDigit()
                         .multilineTextAlignment(.trailing)
                         .fixedSize()
-                    Text(verbatim: currency)
-                        .scalingFont(size: 13)
-                        .foregroundStyle(.secondary)
                 }
             }
             TicketForm.field(stage == .payment ? "Pay At" : "Pick Up At") {

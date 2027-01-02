@@ -174,7 +174,7 @@ extension Text {
     static func rowMarks(_ marks: [Text?]) -> Text? {
         let marks = marks.compactMap(\.self)
         guard let first = marks.first else { return nil }
-        return marks.dropFirst().reduce(first) { Text("\($0)\(Text(verbatim: "\u{2003}"))\($1)") }
+        return marks.dropFirst().reduce(first) { Text("\($0)\u{2003}\($1)") }
     }
 }
 

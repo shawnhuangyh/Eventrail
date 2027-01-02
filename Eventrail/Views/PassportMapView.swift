@@ -75,7 +75,7 @@ struct PassportCountryMap: View {
                 .accessibilityLabel("Map of the venues you have been to")
                 .leftOutOfPassportImage()
                 Spacer()
-                PassportShareButton(action: share)
+                PassportShareButton(isOnMap: true, action: share)
             }
             .padding(12)
         }
@@ -535,7 +535,7 @@ private struct PassportOpenMap: View {
                         PassportRankRow(
                             row: PassportStats.Ranking(name: hall.name, count: hall.count,
                                                        detail: hall.prefecture),
-                            most: most, total: 0, tint: .brandTint, showsShare: false)
+                            most: most, total: 0, showsShare: false)
                         RowChevron()
                     }
                 }

@@ -130,84 +130,35 @@ struct EventTicketCard: View {
         let (standing, tint) = standing(tracking)
         let seatClass = tracking.ticketClass
         let applying = costOfApplying(for: tracking)
-        let paper = isAhead ? Color.orange.opacity(0.1) : tint.opacity(0.1)
         return Button { open(.details) } label: {
-            VStack(spacing: 0) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        standing
-                            .scalingFont(size: 12.5, weight: .semibold)
-                            .foregroundStyle(tint)
-                        Group {
-                            if tracking.seat.isEmpty {
-                                Text("Add Seat").foregroundStyle(Color.brandTint)
-                            } else {
-                                Text(verbatim: tracking.seat)
-                            }
-                        }
-                        .scalingFont(size: 19, weight: .bold)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    RowChevron()
+            TicketSlip(standing: standing, tint: tint, isAhead: isAhead, opens: true) {
+                if tracking.seat.isEmpty {
+                    Text("Add Seat").foregroundStyle(Color.brandTint)
+                } else {
+                    Text(verbatim: tracking.seat)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 13)
-                .padding(.bottom, 14)
-                .background(paper, in: TicketHalf(edge: .bottom))
-
-                HStack(alignment: .top, spacing: 12) {
-                    if !seatClass.isEmpty {
-                        column("Seat Type") { LotteryText.seatClass(seatClass) }
-                    }
-                    column("Price") {
-                        if let price = tracking.ticketPrice {
-                            Text(verbatim: price.formatted)
-                                .contentTransition(.numericText())
-                        } else {
-                            Text("Add Cost").foregroundStyle(Color.brandTint)
-                        }
-                    }
-                    if !applying.isEmpty {
-                        column("Lottery") {
-                            Text(verbatim: Money.totals(of: applying).map(\.formatted).joined(separator: " + "))
-                        }
+            } columns: {
+                if !seatClass.isEmpty {
+                    TicketSlipColumn(name: "Seat Type") { LotteryText.seatClass(seatClass) }
+                }
+                TicketSlipColumn(name: "Price") {
+                    if let price = tracking.ticketPrice {
+                        Text(verbatim: price.formatted)
+                            .contentTransition(.numericText())
+                    } else {
+                        Text("Add Cost").foregroundStyle(Color.brandTint)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 13)
-                .padding(.bottom, 13)
-                .background(paper, in: TicketHalf(edge: .top))
-                .overlay(alignment: .top) {
-                    TicketTear()
-                        .stroke(tint.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                        .frame(height: 1)
-                        .padding(.horizontal, TicketHalf.notch + 5)
+                if !applying.isEmpty {
+                    TicketSlipColumn(name: "Lottery") {
+                        Text(verbatim: Money.totals(of: applying).map(\.formatted).joined(separator: " + "))
+                    }
                 }
             }
-            .multilineTextAlignment(.leading)
-            .contentShape(.rect(cornerRadius: TicketHalf.radius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the ticket details"))
-    }
-
-    /// One thing the ticket says under its tear, under what it is.
-    private func column<Value: View>(_ name: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(name)
-                .scalingFont(size: 12)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-            value()
-                .scalingFont(size: 14.5, weight: .semibold)
-                .monospacedDigit()
-                .lineLimit(2)
-        }
-        .minimumScaleFactor(0.75)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The ticket's share of what its lotteries cost, in the amounts written.
@@ -533,6 +484,79 @@ extension View {
             .background(isFilled ? Color.solidTint : Color.brandTint.opacity(0.12), in: .capsule)
             .contentShape(.capsule)
             .fixedSize()
+    }
+}
+
+/// A ticket held, drawn as one: how it stands and the seat, large, and under
+/// the tear what it is and cost, each in a column under its name. On the event
+/// sheet's card and on On This Day's.
+struct TicketSlip<Seat: View, Columns: View>: View {
+    let standing: Text
+    let tint: Color
+    /// Whether the event is still to come: warm paper until it has been, then
+    /// in `tint`.
+    let isAhead: Bool
+    /// Whether the whole of it opens something, which its chevron says.
+    var opens = false
+    @ViewBuilder let seat: Seat
+    @ViewBuilder let columns: Columns
+
+    var body: some View {
+        let paper = isAhead ? Color.orange.opacity(0.1) : tint.opacity(0.1)
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    standing
+                        .scalingFont(size: 12.5, weight: .semibold)
+                        .foregroundStyle(tint)
+                    seat
+                        .scalingFont(size: 19, weight: .bold)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if opens { RowChevron() }
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 13)
+            .padding(.bottom, 14)
+            .background(paper, in: TicketHalf(edge: .bottom))
+
+            HStack(alignment: .top, spacing: 12) { columns }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 13)
+                .background(paper, in: TicketHalf(edge: .top))
+                .overlay(alignment: .top) {
+                    TicketTear()
+                        .stroke(tint.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .frame(height: 1)
+                        .padding(.horizontal, TicketHalf.notch + 5)
+                }
+        }
+        .multilineTextAlignment(.leading)
+        .contentShape(.rect(cornerRadius: TicketHalf.radius, style: .continuous))
+    }
+}
+
+/// One thing a ticket says under its tear, under what it is.
+struct TicketSlipColumn<Value: View>: View {
+    let name: LocalizedStringKey
+    @ViewBuilder let value: Value
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name)
+                .scalingFont(size: 12)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            value
+                .scalingFont(size: 14.5, weight: .semibold)
+                .monospacedDigit()
+                .lineLimit(2)
+        }
+        .minimumScaleFactor(0.75)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

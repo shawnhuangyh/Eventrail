@@ -367,7 +367,7 @@ nonisolated extension Event {
     fileprivate static func monthGroupLabel(of date: Date, in zone: TimeZone) -> String {
         var style = monthGroupStyle
         style.timeZone = zone
-        return date.formatted(style).localizedUppercase
+        return date.formatted(style)
     }
 
     fileprivate static let monthGroupStyle = Date.FormatStyle.gregorian().month(.wide).year()

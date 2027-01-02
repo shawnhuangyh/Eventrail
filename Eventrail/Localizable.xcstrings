@@ -309,6 +309,9 @@
         }
       }
     },
+    "%@ %@" : {
+      "shouldTranslate" : false
+    },
     "%@ %lld" : {
       "localizations" : {
         "ja" : {
@@ -327,29 +330,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ %lld"
-          }
-        }
-      }
-    },
-    "%@ + %@" : {
-      "comment" : "A ticket's price, and what applying in its lotteries cost beside it.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ＋ %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ＋ %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ ＋ %@"
           }
         }
       }
@@ -776,29 +756,6 @@
         }
       }
     },
-    "%@ left" : {
-      "comment" : "How long until a ticket deadline. The argument is a span such as 2 days, 6 hours.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "残り%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "还剩 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還剩 %@"
-          }
-        }
-      }
-    },
     "%@ left · ends %@" : {
       "localizations" : {
         "ja" : {
@@ -817,29 +774,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "剩餘 %@ · %@ 結束"
-          }
-        }
-      }
-    },
-    "%@ lottery cost" : {
-      "comment" : "Beside a ticket's price: what applying in its lotteries cost.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽選費用 %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽选 %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抽選 %@"
           }
         }
       }
@@ -906,6 +840,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "步行需 %@，中間沒有間隔"
+          }
+        }
+      }
+    },
+    "%@ per event on average" : {
+      "comment" : "On the Passport's time card: how long an average event runs, such as 2h 52m.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1公演あたり平均%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平均每场 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平均每場 %@"
           }
         }
       }
@@ -1271,29 +1228,6 @@
         }
       }
     },
-    "%lld in progress" : {
-      "comment" : "The Tickets screen's subtitle: how many rounds are in progress.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進行中 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 项进行中"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 項進行中"
-          }
-        }
-      }
-    },
     "%lld lost" : {
       "localizations" : {
         "ja" : {
@@ -1381,47 +1315,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "另有 %lld 項 · %@"
-          }
-        }
-      }
-    },
-    "%lld need you" : {
-      "comment" : "The Tickets screen's subtitle: how many rounds have their results out or a payment due within three days.",
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld needs you"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld need you"
-                }
-              }
-            }
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要対応 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 项需要处理"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 項需要處理"
           }
         }
       }
@@ -2401,29 +2294,6 @@
         }
       }
     },
-    "^[%lld payment](inflect: true) due soon" : {
-      "comment" : "Under the Tickets card's title, in red: payments due within three days.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期限間近の入金 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 笔付款即将到期"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 筆付款即將到期"
-          }
-        }
-      }
-    },
     "^[%lld performer](inflect: true)" : {
       "localizations" : {
         "ja" : {
@@ -2641,29 +2511,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已讀取 %lld 個結果，其餘結果中可能還有符合條件的活動。"
-          }
-        }
-      }
-    },
-    "^[%lld result](inflect: true) to record" : {
-      "comment" : "Under the Tickets card's title, in red: lottery results out with nothing written down.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記録待ちの結果 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 个结果待记录"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 個結果待記錄"
           }
         }
       }
@@ -3112,29 +2959,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 天後"
-          }
-        }
-      }
-    },
-    "+ %@" : {
-      "comment" : "Under a ticket's price, where the two have no room on one line: what applying in its lotteries cost beside it.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "＋ %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "＋ %@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "＋ %@"
           }
         }
       }
@@ -5523,28 +5347,6 @@
         }
       }
     },
-    "Avg. Time" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平均時間"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平均时长"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "平均時長"
-          }
-        }
-      }
-    },
     "Awaiting Payment" : {
       "comment" : "A ticket to-do's step: the ticket was won and is not yet paid for.",
       "localizations" : {
@@ -5927,6 +5729,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按假名"
+          }
+        }
+      }
+    },
+    "By Length" : {
+      "comment" : "The title over every timed event, longest first.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間順"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按时长"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按時長"
           }
         }
       }
@@ -6358,28 +6183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請核對：1、I 還是 l？"
-          }
-        }
-      }
-    },
-    "Choices" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "希望"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "志愿"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "志願"
           }
         }
       }
@@ -6895,51 +6698,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已拷貝"
-          }
-        }
-      }
-    },
-    "Copy" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コピー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷贝"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝"
-          }
-        }
-      }
-    },
-    "Copy & Open" : {
-      "comment" : "Copies the next serial code and opens the application page.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "コピーして開く"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷贝并打开"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "拷貝並打開"
           }
         }
       }
@@ -7591,50 +7349,6 @@
         }
       }
     },
-    "Day" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天"
-          }
-        }
-      }
-    },
-    "Days" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "天"
-          }
-        }
-      }
-    },
     "Deadline" : {
       "comment" : "A section on the New Deadline sheet: which of the ticket sale's deadlines this is.",
       "localizations" : {
@@ -7677,29 +7391,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已刪除截止時間"
-          }
-        }
-      }
-    },
-    "Deadlines" : {
-      "comment" : "The section on a won ticket's sheet with its payment and pickup deadlines.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "締切"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "截止时间"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "截止時間"
           }
         }
       }
@@ -8102,29 +7793,6 @@
         }
       }
     },
-    "Didn’t Pay in Time" : {
-      "comment" : "A button under an unpaid ticket: the payment deadline passed without paying.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "期限内に入金しなかった"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未在期限内付款"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未在期限內付款"
-          }
-        }
-      }
-    },
     "Didn’t Pay in Time…" : {
       "comment" : "The last row of a won ticket's page: marks it as never paid, after asking.",
       "localizations" : {
@@ -8511,29 +8179,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成"
-          }
-        }
-      }
-    },
-    "Done · %lld" : {
-      "comment" : "The Tickets screen's second half, with how many rounds are done: lost, paid for or issued.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "完了 · %lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已完成 · %lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已完成 · %lld"
           }
         }
       }
@@ -9099,28 +8744,6 @@
         }
       }
     },
-    "Ended at %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@終演"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 结束"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 結束"
-          }
-        }
-      }
-    },
     "Enter Codes" : {
       "comment" : "A button on a lottery round: opens putting its serial codes in on the application page, one after another.",
       "localizations" : {
@@ -9453,6 +9076,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "抽幾次才中"
+          }
+        }
+      }
+    },
+    "Equal to %@ days" : {
+      "comment" : "On the Passport's time card: the hours at events added up, in days.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@日分"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相当于 %@ 天"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相當於 %@ 天"
+          }
+        }
+      }
+    },
+    "Equal to %@ days, or %@ months" : {
+      "comment" : "On the Passport's time card: the hours at events added up, in days and in months.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@日分（%2$@か月分）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相当于 %1$@ 天，或 %2$@ 个月"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相當於 %1$@ 天，或 %2$@ 個月"
           }
         }
       }
@@ -12159,28 +11828,6 @@
         }
       }
     },
-    "In order of preference" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "希望順"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按志愿顺序"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "依志願順序"
-          }
-        }
-      }
-    },
     "In Progress" : {
       "comment" : "The half of Tickets with what is still to be dealt with.",
       "localizations" : {
@@ -12200,29 +11847,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "進行中"
-          }
-        }
-      }
-    },
-    "In Progress · %lld" : {
-      "comment" : "The Tickets screen's first half, with how many rounds are in progress.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進行中 · %lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "进行中 · %lld"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "進行中 · %lld"
           }
         }
       }
@@ -12292,29 +11916,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已出票"
-          }
-        }
-      }
-    },
-    "Issued %@" : {
-      "comment" : "The way a round came, on Tickets' Done: issued on a day, such as Nov 24.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 発券済み"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 已出票"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 已出票"
           }
         }
       }
@@ -13214,28 +12815,6 @@
         }
       }
     },
-    "Local" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "端末"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本地"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "本地"
-          }
-        }
-      }
-    },
     "Local Time" : {
       "localizations" : {
         "ja" : {
@@ -13303,24 +12882,25 @@
         }
       }
     },
-    "Longest Event" : {
+    "Longest" : {
+      "comment" : "On the Passport's time card, over the longest event.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最長のイベント"
+            "value" : "最長"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最长活动"
+            "value" : "最长"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最長活動"
+            "value" : "最長"
           }
         }
       }
@@ -13387,29 +12967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "落選"
-          }
-        }
-      }
-    },
-    "Lost %@" : {
-      "comment" : "The way a round came, on Tickets' Done: lost on a day, such as Nov 20.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 落選"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 落选"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 落選"
           }
         }
       }
@@ -14317,28 +13874,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "月份"
-          }
-        }
-      }
-    },
-    "Months" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "か月"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "月"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "月"
           }
         }
       }
@@ -15484,29 +15019,6 @@
         }
       }
     },
-    "No price written down" : {
-      "comment" : "On This Day: the reader recorded nothing about how a ticket was had or what it cost.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "価格の記録なし"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未记录价格"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未記錄價格"
-          }
-        }
-      }
-    },
     "No Result" : {
       "localizations" : {
         "ja" : {
@@ -15726,29 +15238,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒買到"
-          }
-        }
-      }
-    },
-    "No Tickets %@" : {
-      "comment" : "How a first-come ticket sale the reader planned went, on a finished round's row: no tickets, and the day it opened, such as Nov 20.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "確保できず %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 没买到"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 沒買到"
           }
         }
       }
@@ -16176,29 +15665,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未付款"
-          }
-        }
-      }
-    },
-    "Not paid by %@" : {
-      "comment" : "The way a round came, on Tickets' Done: its payment was not made by a day, such as Nov 12.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ までに未入金"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 前未付款"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 前未付款"
           }
         }
       }
@@ -17821,29 +17287,6 @@
         }
       }
     },
-    "Opens in %@" : {
-      "comment" : "How long until ticket pickup opens. The argument is a span such as 8 days, 2 hours.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "あと%@で開始"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@后开始"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@後開始"
-          }
-        }
-      }
-    },
     "Opens in ^[%lld day](inflect: true)" : {
       "comment" : "How many days until ticket pickup opens.",
       "localizations" : {
@@ -18534,29 +17977,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已付款"
-          }
-        }
-      }
-    },
-    "Paid %@" : {
-      "comment" : "The way a round came, on Tickets' Done: paid on a day, such as Nov 5.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 入金済み"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 已付款"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 已付款"
           }
         }
       }
@@ -22058,6 +21478,29 @@
         }
       }
     },
+    "See All by Length" : {
+      "comment" : "Under the longest and the shortest event: opens every timed event, longest first.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間順にすべて見る"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按时长看全部"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按時長看全部"
+          }
+        }
+      }
+    },
     "Select" : {
       "comment" : "A button in a list's bar: turns its rows into choices.",
       "localizations" : {
@@ -22444,24 +21887,25 @@
         }
       }
     },
-    "Shortest Event" : {
+    "Shortest" : {
+      "comment" : "On the Passport's time card, over the shortest event.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最短のイベント"
+            "value" : "最短"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最短活动"
+            "value" : "最短"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "最短活動"
+            "value" : "最短"
           }
         }
       }
@@ -22687,28 +22131,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "顯示已結束的活動 · %lld"
-          }
-        }
-      }
-    },
-    "Show starts at %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@開演"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 开演"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 開演"
           }
         }
       }
@@ -23476,28 +22898,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開演時間未公布"
-          }
-        }
-      }
-    },
-    "Started at %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@開演"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 开演"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 開演"
           }
         }
       }
@@ -25061,28 +24461,6 @@
         }
       }
     },
-    "Times shown in local time, %@" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時刻は端末の時間（%@）で表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时间以本地时间显示，%@"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時間以本地時間顯示，%@"
-          }
-        }
-      }
-    },
     "Times shown in the venue's own time, %@" : {
       "localizations" : {
         "ja" : {
@@ -26088,28 +25466,6 @@
         }
       }
     },
-    "Venue" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現地"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "现地"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "現地"
-          }
-        }
-      }
-    },
     "Venue changed" : {
       "comment" : "A notification's title: an event the reader keeps moved to another hall.",
       "localizations" : {
@@ -27000,28 +26356,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "年度回顧"
-          }
-        }
-      }
-    },
-    "Years" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "年"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "年"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "年"
           }
         }
       }

@@ -178,22 +178,18 @@ struct SettingsView: View {
 
     private static let systemSettings = URL(string: UIApplication.openSettingsURLString)!
 
-    /// System, Light or Dark, chosen on the row itself rather than on a
-    /// screen of its own — three answers need no more room than that.
-    ///
-    /// A segmented control rather than a menu: on iOS 26 a menu opened from
-    /// a row grew out of the glass card then holding it, and the whole General
-    /// card vanished for as long as the menu was open.
+    /// System, Light or Dark, from a menu on the row.
     private var appearanceRow: some View {
         SettingRowLabel("circle.lefthalf.filled", "Appearance") {
-            Picker("Appearance", selection: $appearance) {
-                ForEach(Appearance.allCases) { option in
-                    Text(option.label).tag(option)
+            SettingRowMenu(Text(appearance.label)) {
+                Picker("Appearance", selection: $appearance) {
+                    ForEach(Appearance.allCases) { option in
+                        Text(option.label).tag(option)
+                    }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
         }
         .settingRowPadding()
         // Here rather than in `MyApp`, where it would belong: an `onChange`
@@ -203,18 +199,17 @@ struct SettingsView: View {
     }
 
     /// Which clock event times are shown on: the hall's, or this device's.
-    /// Two answers, so on the row itself like Appearance, and segmented for
-    /// the same reason.
     private var timeDisplayRow: some View {
         SettingRowLabel("clock", "Show Event Times In") {
-            Picker("Show Event Times In", selection: $timeDisplay) {
-                ForEach(TimeDisplay.allCases) { option in
-                    Text(option.label).tag(option)
+            SettingRowMenu(Text(timeDisplay.label)) {
+                Picker("Show Event Times In", selection: $timeDisplay) {
+                    ForEach(TimeDisplay.allCases) { option in
+                        Text(option.label).tag(option)
+                    }
                 }
+                .pickerStyle(.inline)
+                .labelsHidden()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
         }
         .settingRowPadding()
     }

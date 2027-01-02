@@ -249,7 +249,7 @@ struct FollowingView: View {
             .listSearch(text: $query, isPresented: $isSearching, prompt: "Title, performer, venue or note")
             .washBackground()
             .navigationTitle("Following")
-            .navigationSubtitle(subtitle)
+            .largeSubtitle(subtitle)
             .largeTitleOnMac(Text("Following"), subtitle: subtitle)
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar { toolbar(listing) }

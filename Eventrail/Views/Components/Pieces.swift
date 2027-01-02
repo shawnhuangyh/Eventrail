@@ -31,7 +31,8 @@ struct FlyerThumbnail: View {
             }
             .clipShape(shape)
             .overlay {
-                shape.strokeBorder(.white.opacity(0.35), lineWidth: 0.5)
+                // A flyer as white as the card it lies on would have no edge.
+                shape.strokeBorder(Color.primary.opacity(0.14), lineWidth: 0.5)
             }
             .frame(width: width, height: width * 7 / 5)
             // Beside the event's name everywhere, which VoiceOver reads.
@@ -236,8 +237,6 @@ struct GroupHeader: View {
     /// Where the header sits in its `List` row, and where each event row under
     /// it sits: the two tabs' months are spaced alike only if both read these.
     static let insets = EdgeInsets(top: 4, leading: 20, bottom: 5, trailing: 20)
-    /// How near the head of what is scrolled a heading is taken to be pinned.
-    nonisolated static let pinnedReach: CGFloat = 1
     static let rowInsets = EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16)
     /// The gap a month opens with, over the rows' own insets — wider than the
     /// one between the header and its first row, so a header reads as the top
@@ -259,29 +258,6 @@ struct GroupHeader: View {
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 3)
-        .background { PinnedBand() }
-    }
-}
-
-/// What a month's heading wears once it has stopped under the bar with the
-/// rows going on beneath it: a band of the page's own ground, nearly opaque,
-/// across the whole list. Clear anywhere else, where the heading stands on the
-/// wash.
-///
-/// Told by where it is drawn rather than kept in a `@State`, which would work
-/// the whole list out again as it scrolled.
-private struct PinnedBand: View {
-    var body: some View {
-        Color.washBase.opacity(0.94)
-            .padding(.horizontal, -GroupHeader.insets.leading)
-            .padding(.top, -GroupHeader.insets.top)
-            .padding(.bottom, -GroupHeader.insets.bottom)
-            .visualEffect { band, proxy in
-                let edge = proxy.bounds(of: .scrollView)?.minY ?? -.infinity
-                return band.opacity(edge >= -GroupHeader.pinnedReach ? 1 : 0)
-            }
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }
 

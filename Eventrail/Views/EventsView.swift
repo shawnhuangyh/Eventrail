@@ -132,7 +132,7 @@ struct EventsView: View {
             .listSearch(text: $query, isPresented: $isSearching, prompt: "Title, performer, venue or note")
             .washBackground()
             .navigationTitle("My Events")
-            .navigationSubtitle(subtitle)
+            .largeSubtitle(subtitle)
             .largeTitleOnMac(Text("My Events"), subtitle: subtitle)
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar {

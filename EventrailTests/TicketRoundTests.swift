@@ -206,7 +206,7 @@ struct TicketRoundTests {
         let shanghai = try #require(TimeZone(identifier: "Asia/Shanghai"))
         let months = list.doneGroups(by: .step, in: .gregorian(in: shanghai))
         let november = Fixtures.date(2026, 11, 1).formatted(.gregorian(in: Fixtures.tokyo).month(.wide).year())
-        #expect(months.map(\.kind) == [.month(november.localizedUppercase)])
+        #expect(months.map(\.kind) == [.month(november)])
         #expect(months.first?.rounds.count == 2)
     }
 
@@ -217,7 +217,7 @@ struct TicketRoundTests {
         sale.opens = SaleOpening(day: Self.day(10, 20))
         let october = Fixtures.date(2026, 10, 20).formatted(.gregorian(in: Fixtures.tokyo).month(.wide).year())
         let months = list(["show": Tracking(lotteries: [sale])]).doneGroups(by: .step, in: .gregorian(in: Fixtures.tokyo))
-        #expect(months.map(\.kind) == [.month(october.localizedUppercase)])
+        #expect(months.map(\.kind) == [.month(october)])
     }
 
     // MARK: - From the list

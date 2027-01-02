@@ -169,10 +169,7 @@ private struct PassportTopSongRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .frame(width: 104, alignment: .leading)
-                    PassportBar(fraction: Double(song.count) / Double(most),
-                                fill: LinearGradient(colors: [.heardBright, .heard],
-                                                     startPoint: .leading, endPoint: .trailing),
-                                height: 6)
+                    PassportBar(fraction: Double(song.count) / Double(most))
                 }
             }
         }

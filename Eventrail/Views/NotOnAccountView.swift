@@ -73,7 +73,7 @@ struct NotOnAccountView: View {
         }
         .washBackground()
         .navigationTitle("Not on Your Account")
-        .navigationSubtitle(subtitle)
+        .largeSubtitle(subtitle)
         .largeTitleOnMac(Text("Not on Your Account"), subtitle: subtitle)
         .toolbar { menu }
         .eventPane($openEvent)

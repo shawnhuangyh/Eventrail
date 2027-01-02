@@ -54,14 +54,14 @@ private struct MacLargeTitle<Trailing: View>: ViewModifier {
             .padNavigationBarOnMac()
             .safeAreaBar(edge: .top, spacing: 0) {
                 HStack(alignment: .center, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 4) {
                         title
                             .font(.system(size: 30, weight: .bold))
                             .kerning(-0.4)
                             .lineLimit(1)
                         if let subtitle {
                             subtitle
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.system(size: 13, weight: .medium))
                                 .monospacedDigit()
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)

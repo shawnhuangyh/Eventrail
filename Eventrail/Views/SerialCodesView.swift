@@ -188,9 +188,11 @@ struct SerialCodesView: View {
         isEditingRound || isEditing || asking != nil || intake.isPicking || intake.source != nil
     }
 
-    /// The round, and how far it has come.
+    /// How far it has come, ahead of the round, which is what a narrow bar
+    /// cuts short.
     private func subtitle(_ entry: LotteryEntry, made: Int, of count: Int) -> Text {
-        Text("\(LotteryText.round(of: entry)) · \(Text("\(made) of \(count) entered"))")
+        count == 0 ? LotteryText.round(of: entry)
+            : Text("\(Text("\(made) of \(count) entered")) · \(LotteryText.round(of: entry))")
     }
 
     // MARK: - The application page

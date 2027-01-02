@@ -888,8 +888,8 @@ struct TicketDayTile: View {
                 if let face {
                     Text(verbatim: face.month)
                 } else {
-                    // A key of its own: "Day" alone is the Passport's, and reads
-                    // differently there.
+                    // A key of its own, the widget's too: "Day" alone could be
+                    // translated as any of several things.
                     Text(String(localized: "lottery.tile.noDay", defaultValue: "Day",
                                 comment: "Over a question mark, on a lottery round's tile where no results day was announced."))
                 }
@@ -1359,13 +1359,6 @@ struct TicketTodoUndoPill: View {
 
 /// How a to-do is named, tinted and timed, wherever one is drawn.
 enum TicketTodoText {
-    static func symbol(of kind: TicketTodo.Kind) -> String {
-        switch kind {
-        case .pay: "yensign"
-        case .pickUp: "ticket"
-        }
-    }
-
     /// Amber to pay, green to pick up: the colours the app already gives a
     /// ticket and having been.
     static func tint(of kind: TicketTodo.Kind) -> Color {
