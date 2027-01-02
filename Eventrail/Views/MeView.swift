@@ -306,14 +306,9 @@ struct MeView: View {
                     Task { await refreshLibrary() }
                 } label: {
                     Text(store.isRefreshing ? "Refreshing" : "Refresh")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.brandTint)
-                        .padding(.horizontal, 15)
-                        .padding(.vertical, 9)
-                        .contentShape(.capsule)
+                        .tintedPill()
                 }
                 .buttonStyle(.plain)
-                .capsulePanel()
                 .disabled(store.isRefreshing || handle == nil)
                 .frame(maxHeight: .infinity, alignment: .top)
             }
@@ -601,19 +596,18 @@ struct MeView: View {
             VStack(alignment: .leading, spacing: 14) {
                 CardHeader(title: "Event Passport") { SeeAllLabel() }
 
-                HStack(spacing: 0) {
+                HStack(alignment: .top, spacing: 14) {
                     let attended = library.filter(store.hasAttended)
-                    passportTile(attended.count, tint: .trackInterest,
-                                 label: "Events attended", isFirst: true)
+                    StatCell(value: attended.count.formatted(), label: "Events attended")
                     // Halls only, as the Passport counts them: a stream or an
                     // undisclosed room adds none — see ``Event/isAtHall``.
-                    passportTile(Set(attended.filter(\.isAtHall).map(\.venue)).count, tint: .trackTicket,
-                                 label: "Venues visited", isFirst: false)
+                    StatCell(value: Set(attended.filter(\.isAtHall).map(\.venue)).count.formatted(),
+                             label: "Venues visited")
                     // A group and its members once, as the Passport counts
                     // them — see ``PerformerCounting``.
                     let groups = store.performerGroups
-                    passportTile(Set(attended.flatMap { groups.names(on: $0, counting: counting) }).count,
-                                 tint: .trackAttended, label: "Performers seen", isFirst: false)
+                    StatCell(value: Set(attended.flatMap { groups.names(on: $0, counting: counting) }).count.formatted(),
+                             label: "Performers seen")
                 }
             }
             .padding(16)
@@ -622,52 +616,6 @@ struct MeView: View {
         }
         .buttonStyle(.plain)
         .panel(cornerRadius: 28)
-    }
-
-    /// One of the three counts, drawn on the card rather than in a
-    /// ``StatTile`` of its own.
-    ///
-    /// The tints are the ones this screen has always given these three numbers;
-    /// the panel is gone, because these sit *inside* one now and a panel set
-    /// in a panel reads as a box of boxes. What separates them instead is a hairline, the
-    /// same one the Passport's own Time at Events strip uses — three counts
-    /// standing loose in a row read as three things that happen to be near each
-    /// other rather than as one reading of a library.
-    ///
-    /// The dot leads the value on its own line rather than floating above it:
-    /// a mark with a number beside it is a key, and a mark with a gap under it
-    /// is a stray.
-    private func passportTile(
-        _ value: Int, tint: Color, label: LocalizedStringKey, isFirst: Bool
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            HStack(spacing: 6) {
-                RoundedRectangle(cornerRadius: 2.5, style: .continuous)
-                    .fill(tint)
-                    .frame(width: 8, height: 8)
-                Text(value.formatted())
-                    .font(.system(size: 22, weight: .bold))
-                    .monospacedDigit()
-            }
-            Text(label)
-                .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, isFirst ? 0 : 14)
-        .overlay(alignment: .leading) {
-            // A drawn hairline rather than a `Divider`: a divider left to work
-            // out its own orientation inside an overlay takes the height of
-            // the tallest line instead of the cell, and stops short above the
-            // caption.
-            if !isFirst {
-                Rectangle()
-                    .fill(.separator)
-                    .frame(width: 0.5)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Tickets
@@ -696,8 +644,7 @@ struct MeView: View {
         let open = list.inProgress
         let shown = Array(open.prefix(isGrid ? 2 : Self.ticketLimit))
         return VStack(alignment: .leading, spacing: 0) {
-            CardHeader(title: TicketsView.title, count: open.isEmpty ? nil : open.count,
-                       caption: ticketsCaption(list)) {
+            CardHeader(title: TicketsView.title, count: open.isEmpty ? nil : open.count) {
                 if !list.rounds.isEmpty || library.contains(where: {
                     store.tracking(for: $0).draws.contains(where: TicketRoundList.isTriedFor)
                 }) {
@@ -747,13 +694,13 @@ struct MeView: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.leading, 70)
+                            .padding(.leading, 68)
                             .padding(.trailing, 16)
                             .padding(.vertical, 11)
                             .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
-                        .overlay(alignment: .top) { Divider().padding(.leading, 70) }
+                        .overlay(alignment: .top) { Divider().padding(.leading, 68) }
                     }
                 }
                 .padding(.bottom, 6)
@@ -761,21 +708,6 @@ struct MeView: View {
         }
         .frame(maxHeight: cardHeight, alignment: .top)
         .panel()
-    }
-
-    /// What needs the reader now, in red under the title: results out to be
-    /// written down, and payments due within three days.
-    private func ticketsCaption(_ list: TicketRoundList) -> Text? {
-        var parts: [Text] = []
-        if list.resultsOut > 0 {
-            parts.append(Text("^[\(list.resultsOut) result](inflect: true) to record"))
-        }
-        if list.paymentsDueSoon > 0 {
-            parts.append(Text("^[\(list.paymentsDueSoon) payment](inflect: true) due soon"))
-        }
-        guard var caption = parts.first else { return nil }
-        for part in parts.dropFirst() { caption = Text("\(caption) · \(part)") }
-        return caption.fontWeight(.semibold).foregroundStyle(.red)
     }
 
     // MARK: - Favorites

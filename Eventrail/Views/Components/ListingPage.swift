@@ -384,15 +384,12 @@ struct ListingSections<Subject: Codable & Sendable, Cards: View>: View {
     // MARK: - The counts
 
     private var statistics: some View {
-        HStack(spacing: 11) {
-            StatTile(tint: .trackInterest,
-                     value: hasEveryUpcoming ? upcoming.count.formatted() : "—",
-                     label: "Upcoming dates")
-            attendedTile
-            StatTile(tint: .trackTicket, value: feed.total.formatted(),
+        StatCard {
+            StatCell(value: hasEveryUpcoming ? upcoming.count.formatted() : "—", label: "Upcoming dates")
+            attended
+            StatCell(value: feed.total.formatted(),
                      label: subject.isVenue ? "Listed events" : "Listed appearances")
         }
-        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 18)
     }
 
@@ -404,25 +401,18 @@ struct ListingSections<Subject: Codable & Sendable, Cards: View>: View {
     /// (``AttendedHistoryView``) where there are any. Not offering this page
     /// again from there, since it is the page underneath.
     @ViewBuilder
-    private var attendedTile: some View {
+    private var attended: some View {
         let groups = store.performerGroups
         let count = store.library.count {
             store.hasAttended($0) && subject.counts($0, groups: groups, counting: nil)
         }
-        let tile = StatTile(tint: .trackAttended, value: count.formatted(), label: "You attended")
+        let cell = StatCell(value: count.formatted(), label: "You attended", opens: count > 0)
         if count > 0 {
-            NavigationLink(value: AttendedLink(subject: subject, offersPage: false)) {
-                tile.overlay(alignment: .topTrailing) {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.tertiary)
-                        .padding(14)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Shows the events you went to")
+            NavigationLink(value: AttendedLink(subject: subject, offersPage: false)) { cell }
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows the events you went to")
         } else {
-            tile
+            cell
         }
     }
 

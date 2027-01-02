@@ -1,44 +1,40 @@
 import SwiftUI
 
-/// The capsule over the foot of a list, holding one menu — the ways the list
-/// can be put in order, as the system's own lists keep theirs. Over the tab
-/// bar on a tab, in the middle. A list that is narrowed opens its
-/// ``FilterSheet`` from a ``FilterButton`` in its bar instead.
-///
-/// The face is the caller's: it says what the list is held to now, so a short
-/// list is never a mystery. Everything else — the type, the glass, the room
-/// round it and the order the menu opens in — is the same on every list.
-struct ListMenu<Content: View, Face: View>: View {
+/// What a list is in order of, as a few words at the end of the line over it,
+/// opening the menu that changes it. Never a capsule over the list's foot,
+/// where it stood on the last card's button. A list that is narrowed opens its
+/// ``FilterSheet`` from a ``FilterButton`` in its bar instead, its order in
+/// the sheet.
+struct SortMenu<Content: View>: View {
     /// What the reader is choosing about, for VoiceOver.
     let describes: LocalizedStringKey
-    /// What the list is held to now, for VoiceOver.
+    /// What the list is in order of now.
     let value: Text
     @ViewBuilder var content: Content
-    @ViewBuilder var face: Face
 
     var body: some View {
         Menu {
             content
         } label: {
-            face
-                .font(.system(size: 15, weight: .semibold))
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-                .contentShape(.capsule)
+            HStack(spacing: 4) {
+                value.lineLimit(1)
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.system(size: 11, weight: .semibold))
+            }
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(Color.brandTint)
+            .frame(height: 36)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        // In the order written, whichever way the menu opens: it opens upwards
-        // from here, and would otherwise turn its sections over.
         .menuOrder(.fixed)
-        .glassCapsule(interactive: true)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+        .fixedSize()
         .accessibilityLabel(describes)
         .accessibilityValue(value)
     }
 }
 
-/// One option of a group inside a ``ListMenu``, written as a toggle rather than
+/// One option of a group inside a ``SortMenu``, written as a toggle rather than
 /// as a `Picker` row: a picker's own label goes unshown in a menu on iOS, and
 /// the design wants each group headed. On when it is the choice, and a tap on
 /// it makes it the choice — tapping the one already chosen changes nothing.
@@ -83,18 +79,12 @@ struct LibraryHalfPicker: View {
     }
 }
 
-/// The capsule at the foot of a list of events that only puts it in order —
-/// Favorite Events': how it is broken up. A list that is narrowed too opens a
-/// ``FilterSheet`` from a ``FilterButton`` in its bar instead, its order in
-/// the sheet.
-///
-/// Which half is on screen is chosen at the head of the list — see
-/// ``LibraryHalfPicker``.
+/// How a list of events is broken up, beside its halves — Favorite Events'.
 struct EventListMenu: View {
     @Binding var grouping: Grouping
 
     var body: some View {
-        ListMenu(describes: "Sort events", value: Text(grouping.label)) {
+        SortMenu(describes: "Sort events", value: Text(grouping.label)) {
             Section("Sort") {
                 ForEach(Grouping.allCases) { option in
                     Toggle(isOn: menuChoice($grouping, option)) {
@@ -102,26 +92,6 @@ struct EventListMenu: View {
                     }
                 }
             }
-        } face: {
-            SortMenuFace(label: Text(grouping.label))
-        }
-    }
-}
-
-/// The face of a ``ListMenu`` that only puts its list in order: the sort
-/// arrows, the order it is in, and the menu's chevron — Favorite Events' and
-/// the Tickets screen's alike.
-struct SortMenuFace: View {
-    let label: Text
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "arrow.up.arrow.down")
-                .foregroundStyle(.secondary)
-            label
-            Image(systemName: "chevron.down")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.secondary)
         }
     }
 }

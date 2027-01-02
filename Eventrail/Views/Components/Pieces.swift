@@ -154,44 +154,53 @@ struct FirstHeardTag: View {
     }
 }
 
-/// One cell of a three-up statistics row: a number with its caption under it.
-/// Three of these read as one row of counts, which is what the performer and
-/// venue screens show, each as tall as the tallest: the row is
-/// `.fixedSize(horizontal: false, vertical: true)`.
-struct StatTile: View {
-    let tint: Color
+/// A screen's counts side by side in one card, each a ``StatCell``, every
+/// one as wide as the next.
+struct StatCard<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) { content }
+            .padding(.horizontal, 17)
+            .padding(.vertical, 15)
+            .panel(cornerRadius: 24)
+    }
+}
+
+/// One of them: a number with its caption under it, and nothing else — a
+/// colour here would be taken for a status.
+struct StatCell: View {
     /// A formatted number, so not a localizable key.
     let value: String
     /// A second line under the value, for a fact that only qualifies it. Nil
     /// where the public page published nothing to put there.
     var sub: Text?
     let label: LocalizedStringKey
+    /// Whether it opens what it counts.
+    var opens = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .fill(tint)
-                .frame(width: 9, height: 9)
-                .padding(.bottom, 3)
+        VStack(alignment: .leading, spacing: 3) {
             Text(value)
-                .font(.system(size: 21, weight: .bold))
-                .monospacedDigit()
+                .font(.system(size: 24, weight: .bold))
+                .kerning(-0.4)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             if let sub {
                 sub
-                    .font(.system(size: 11.5, weight: .semibold))
-                    .monospacedDigit()
+                    .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)
-                    .padding(.top, -2)
             }
-            Text(label)
-                .font(.system(size: 10.5, weight: .medium))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(label)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if opens { RowChevron() }
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, 13)
-        .padding(.vertical, 15)
-        .panel(cornerRadius: 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
 }
@@ -554,8 +563,7 @@ struct VenueRow: View {
 /// that stops following them.
 ///
 /// Shared by the Me card and the full list behind its See All. The unfollow
-/// button sits beside the link rather than inside it, and is the same
-/// circular control, for the reasons ``FavoriteEventRow`` gives.
+/// button sits beside the link rather than inside it, for the reasons ``FavoriteEventRow`` gives.
 struct FollowedPerformerRow: View {
     @Environment(EventStore.self) private var store
     @Environment(FollowedDates.self) private var followed
@@ -603,13 +611,12 @@ struct FollowedPerformerRow: View {
                     isConfirmingUnfollow = true
                 } label: {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Color.trackAttended)
-                        .frame(width: 38, height: 38)
-                        .contentShape(.circle)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.brandTint)
+                        .frame(width: 38, height: 44)
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                .circlePanel()
                 .accessibilityLabel("Stop following")
                 .confirmationDialog("Stop following them?", isPresented: $isConfirmingUnfollow,
                                     titleVisibility: .visible) {

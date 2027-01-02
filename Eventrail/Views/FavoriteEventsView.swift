@@ -6,9 +6,9 @@ import SwiftUI
 /// without limit: a card that runs past the bottom of the screen stops being a
 /// summary of the library and becomes the library.
 ///
-/// It carries the same controls My Events does — the halves at its head, the
-/// capsule at its foot, and the pencil that turns a tap on a row into a choice
-/// — because by the time a list is long enough to need its own screen it is
+/// It carries the same controls My Events does — the halves at its head and
+/// how it is broken up beside them, and the button that turns a tap on a row
+/// into a choice — because by the time a list is long enough to need its own screen it is
 /// long enough to need them.
 struct FavoriteEventsView: View {
     @Environment(EventStore.self) private var store
@@ -45,9 +45,12 @@ struct FavoriteEventsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 if !favorites.isEmpty {
-                    LibraryHalfPicker(filter: $filter)
-                        .disabled(isSelecting)
-                        .padding(.horizontal, 4)
+                    HStack(spacing: 14) {
+                        LibraryHalfPicker(filter: $filter)
+                        EventListMenu(grouping: $grouping)
+                    }
+                    .disabled(isSelecting)
+                    .padding(.horizontal, 4)
                 }
                 if favorites.isEmpty {
                     // Reachable by un-hearting the last one from this screen.
@@ -78,15 +81,13 @@ struct FavoriteEventsView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
-        // Inside the room the capsule leaves, so a notice — the Me card's
-        // refresh can still be running — stands above the capsule.
+        // Inside the room the pill leaves, so a notice — the Me card's
+        // refresh can still be running — stands above it.
         .refreshNotices(aboveBar: true)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                if let removal {
-                    RemovalUndoPill(removal: removal) { self.removal = nil }
-                }
-                if !isSelecting, !groups.isEmpty { EventListMenu(grouping: $grouping) }
+            if let removal {
+                RemovalUndoPill(removal: removal) { self.removal = nil }
+                    .padding(.bottom, 8)
             }
         }
         .washBackground()

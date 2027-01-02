@@ -528,8 +528,14 @@ struct StripButton: View {
     var isFilled = false
 
     var body: some View {
-        label
-            .font(.system(size: 13, weight: .bold))
+        label.tintedPill(isFilled: isFilled)
+    }
+}
+
+extension View {
+    /// A card's small button: words on a pale blue pill, or filled.
+    func tintedPill(isFilled: Bool = false) -> some View {
+        font(.system(size: 13, weight: .bold))
             .foregroundStyle(isFilled ? Color.white : Color.brandTint)
             .padding(.horizontal, 13)
             .frame(height: 32)

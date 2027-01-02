@@ -7,13 +7,14 @@ import SwiftUI
 /// Applied through Won and Paid to Issued (``TicketRound``).
 ///
 /// Two halves at the head, as My Events keeps its two: what is in progress —
-/// by what it asks next, Needs You, This Week and Later, under chips for the
-/// step waited on — and what is done, by month. A card with a page to apply or
+/// by what it asks next, Needs You, This Week and Later, under the steps
+/// waited on — and what is done, by month. One line under them says how many
+/// there are, and ends in the order. A card with a page to apply or
 /// buy on opens it while that can still be done. A card's button takes the
 /// next step there and then: Won or Lost once the results are out, Mark as
 /// Paid, Mark as Issued, or Add Payment Deadline for a win with none written.
 /// A pill at the foot takes a result or a mark back. A done row swipes back
-/// a step. The order is the capsule's.
+/// a step.
 ///
 /// Rounds of events that are over are only looked back on (Shawn), shown by
 /// the button at the end of Done — not as the screen opens: no buttons, no
@@ -60,16 +61,20 @@ struct TicketsView: View {
             Section {
                 Picker(Self.title, selection: $half.animation(.snappy)) {
                     ForEach(TicketsHalf.allCases) { option in
-                        label(of: option, in: list).tag(option)
+                        label(of: option).tag(option)
                     }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .padding(.horizontal, 20)
-                .bareRow(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
-                if half == .inProgress, !list.inProgress.isEmpty {
-                    chips(list)
-                        .bareRow(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
+                .bareRow(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                switch half {
+                case .inProgress where !list.inProgress.isEmpty:
+                    headLine { steps(list) }
+                case .done where !list.done(showingPast: showsPast).isEmpty:
+                    headLine { doneCount(list) }
+                default:
+                    EmptyView()
                 }
             }
             .listSectionSpacing(0)
@@ -81,24 +86,14 @@ struct TicketsView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        // Inside the room the capsule leaves, so a notice — the Me card's
+        // Inside the room the pill leaves, so a notice — the Me card's
         // refresh can still be running — stands above it.
-        .refreshNotices(aboveBar: undo != nil || !list.rounds.isEmpty)
-        .safeAreaInset(edge: .bottom) {
-            VStack(spacing: 8) {
-                if let undo {
-                    TicketTodoUndoPill(undo: undo) { self.undo = nil }
-                }
-                if !list.rounds.isEmpty {
-                    TicketListMenu(half: half, order: $order)
-                }
-            }
-        }
+        .refreshNotices(aboveBar: true)
+        .undoPill($undo)
         .monthSections()
         .washBackground()
         .navigationTitle(Text(Self.title))
-        .navigationSubtitle(subtitle(list))
-        .largeTitleOnMac(Text(Self.title), subtitle: subtitle(list))
+        .largeTitleOnMac(Text(Self.title))
         .eventPane($openEvent)
         .sheet(item: $openTodo) { link in
             TicketTodoSheet(todo: link)
@@ -139,11 +134,23 @@ struct TicketsView: View {
         }
     }
 
-    private func label(of half: TicketsHalf, in list: TicketRoundList) -> Text {
+    private func label(of half: TicketsHalf) -> Text {
         switch half {
-        case .inProgress: Text("In Progress · \(list.inProgress.count)")
-        case .done: Text("Done · \(list.done(showingPast: showsPast).count)")
+        case .inProgress: Text("In Progress", comment: "The half of Tickets with what is still to be dealt with.")
+        case .done: Text(String(localized: "tickets.half.done", defaultValue: "Done",
+                                comment: "The half of Tickets with what is over and done with."))
         }
+    }
+
+    /// The one line between the halves and the list: what the list holds, and
+    /// what it is in order of.
+    private func headLine(@ViewBuilder _ holding: () -> some View) -> some View {
+        HStack(spacing: 14) {
+            holding().frame(maxWidth: .infinity, alignment: .leading)
+            TicketSortMenu(half: half, order: $order)
+        }
+        .padding(.horizontal, 20)
+        .bareRow(EdgeInsets(top: 0, leading: 0, bottom: 2, trailing: 0))
     }
 
     // MARK: - In progress
@@ -176,55 +183,50 @@ struct TicketsView: View {
                 }
             } header: {
                 GroupHeader(label: label(of: group.kind),
-                            count: Text(verbatim: group.rounds.count.formatted()),
-                            tint: group.kind == .needsYou ? .red : nil)
+                            count: Self.count(group.rounds.count))
                     .listRowInsets(GroupHeader.insets)
             }
         }
     }
 
-    /// The chips In Progress is held to: all of it, or the step waited on.
-    /// Each says how many it holds; one that holds none is left out.
-    private func chips(_ list: TicketRoundList) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                chip(nil, count: list.inProgress.count)
-                ForEach(TicketRound.Waiting.allCases) { option in
-                    let count = list.inProgress(waitingOn: option).count
-                    if count > 0 || waiting == option { chip(option, count: count) }
-                }
-            }
-            .padding(.horizontal, 16)
-        }
-        .scrollIndicators(.hidden)
+    private static func count(_ rounds: Int) -> Text {
+        Text("^[\(rounds) item](inflect: true)", comment: "Beside a heading on Tickets: how many rounds are under it.")
     }
 
-    private func chip(_ option: TicketRound.Waiting?, count: Int) -> some View {
+    /// What In Progress is held to: all of it, or the step waited on. Each
+    /// says how many it holds; one that holds none is left out.
+    private func steps(_ list: TicketRoundList) -> some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 18) {
+                step(nil, count: list.inProgress.count)
+                ForEach(TicketRound.Waiting.allCases) { option in
+                    let count = list.inProgress(waitingOn: option).count
+                    if count > 0 || waiting == option { step(option, count: count) }
+                }
+            }
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    }
+
+    /// One of them, as words alone: the one chosen in the app's blue.
+    private func step(_ option: TicketRound.Waiting?, count: Int) -> some View {
         let isOn = waiting == option
         return Button {
             withAnimation(.snappy) { waiting = option }
         } label: {
-            HStack(spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
                 option.map { TicketRoundText.chip($0) } ?? Text("All")
                 Text(count, format: .number)
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.system(size: 12, weight: .semibold))
                     .monospacedDigit()
-                    // The colour and not the style, which would be half the
-                    // tint of the word beside it.
-                    .foregroundStyle(isOn ? Color.white.opacity(0.85) : Color.secondary)
             }
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(isOn ? AnyShapeStyle(Color.white)
-                             : AnyShapeStyle(option.map { TicketRoundText.tint(of: $0) } ?? .primary))
-            .padding(.horizontal, 14)
-            .frame(height: 34)
-            .background {
-                if isOn { Capsule().fill(Color.solidTint) }
-            }
-            .contentShape(.capsule)
+            .font(.system(size: 15, weight: isOn ? .bold : .medium))
+            .foregroundStyle(isOn ? Color.brandTint : Color.secondary)
+            .frame(minWidth: 30, minHeight: 36)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .capsulePanel()
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
@@ -264,7 +266,7 @@ struct TicketsView: View {
                 }
             } header: {
                 GroupHeader(label: label(of: group.kind),
-                            count: Text(verbatim: group.rounds.count.formatted()))
+                            count: Self.count(group.rounds.count))
                     .listRowInsets(GroupHeader.insets)
             }
         }
@@ -349,20 +351,16 @@ struct TicketsView: View {
         .padding(.top, 56)
     }
 
-    /// How many the half on screen holds: in progress, and how many of those
-    /// need the reader; done, and how many tickets of those were issued.
-    private func subtitle(_ list: TicketRoundList) -> Text {
-        switch half {
-        case .inProgress:
-            let open = Text("\(list.inProgress.count) in progress")
-            let needed = list.inProgress.count { $0.urgency == .needsYou }
-            return needed > 0 ? Text("\(open) · \(Text("\(needed) need you"))") : open
-        case .done:
-            let done = list.done(showingPast: showsPast)
-            let issued = done.count { $0.stage == .issued }
-            let finished = Text("\(done.count) done")
-            return issued > 0 ? Text("\(finished) · \(Text("^[\(issued) ticket](inflect: true) issued"))") : finished
-        }
+    /// How many are done, and how many of those ended in a ticket in hand.
+    private func doneCount(_ list: TicketRoundList) -> some View {
+        let done = list.done(showingPast: showsPast)
+        let issued = done.count { $0.stage == .issued }
+        let finished = Text("\(done.count) done")
+        return (issued > 0 ? Text("\(finished) · \(Text("^[\(issued) ticket](inflect: true) issued"))") : finished)
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
     }
 }
 
@@ -385,13 +383,13 @@ private extension View {
     }
 }
 
-/// The capsule at the foot of the Tickets screen: what it is in order of.
-private struct TicketListMenu: View {
+/// What the Tickets screen is in order of.
+private struct TicketSortMenu: View {
     let half: TicketsHalf
     @Binding var order: TicketOrder
 
     var body: some View {
-        ListMenu(describes: "Sort tickets", value: label(of: order)) {
+        SortMenu(describes: "Sort tickets", value: label(of: order)) {
             Section("Sort") {
                 ForEach(TicketOrder.allCases) { option in
                     Toggle(isOn: menuChoice($order.animation(.snappy), option)) {
@@ -399,8 +397,6 @@ private struct TicketListMenu: View {
                     }
                 }
             }
-        } face: {
-            SortMenuFace(label: label(of: order))
         }
     }
 
@@ -425,10 +421,10 @@ private struct TicketListMenu: View {
 
 // MARK: - A round's card
 
-/// One round in progress: where it stands and how soon, the event, the dates
-/// still ahead with their alerts — the next one bold — the steps from the
-/// entry to the ticket, and the one button for the next step. The card above
-/// the dates opens the round (``TicketsView``), and says which page that is.
+/// One round in progress: whose it is, the one thing it asks now — and how
+/// much, and how soon — and the button that answers it. The steps it has come
+/// through are on the page a tap opens (``TicketsView``), named at the foot of
+/// what is tapped.
 struct TicketRoundCard: View {
     @Environment(EventStore.self) private var store
     let round: TicketRound
@@ -448,86 +444,110 @@ struct TicketRoundCard: View {
     let given: (TicketTodoUndo?) -> Void
 
     var body: some View {
-        let tint = TicketRoundText.tint(of: round)
-        let isOut = round.stage == .resultsOut
-        let isUrgent = round.isUrgentPayment
         VStack(alignment: .leading, spacing: 12) {
             Button(action: open) {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 8) {
-                        TicketStageBadge(round: round)
-                        Spacer(minLength: 8)
-                        TicketRoundText.cardDue(of: round)
-                            .font(.system(size: 13, weight: .bold))
-                            .monospacedDigit()
-                            .foregroundStyle(isUrgent ? AnyShapeStyle(.red)
-                                             : isOut ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.secondary))
-                            .lineLimit(1)
-                    }
-                    HStack(spacing: 11) {
-                        FlyerThumbnail(event: round.event, width: 34, cornerRadius: 8)
-                        VStack(alignment: .leading, spacing: 3) {
-                            // Two lines, as My Events gives it, here and on
-                            // the rows below: a tour's nights are rounds of
-                            // their own, and differ only in how their titles
-                            // end.
-                            Text(round.event.title)
-                                .scalingFont(size: 14.5, weight: .semibold)
-                                .foregroundStyle(Color.primary)
-                                .titleLines()
-                                .multilineTextAlignment(.leading)
-                            // A pass names its shows rather than the one day.
-                            if round.entry.isPass {
-                                Text("\(PassShows.caption(of: round.entry, from: round.event, in: store)) · \(round.event.venue)")
-                                    .lineLimit(1)
-                            } else {
-                                Text(verbatim: "\(round.event.shown(on: clock).dayLine) · \(round.event.venue)")
-                                    .lineLimit(1)
-                            }
-                            if let detail = TicketRoundText.detail(of: round, adding: .place) {
-                                detail.lineLimit(1)
-                            }
-                            HStack(spacing: 3) {
-                                destination
-                                Image(systemName: "chevron.right")
-                                    .font(.system(size: 9, weight: .bold))
-                            }
-                            .fontWeight(.semibold)
-                            .foregroundStyle(Color.brandTint)
-                            .padding(.top, 2)
-                        }
-                        .scalingFont(size: 12)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                VStack(alignment: .leading, spacing: 12) {
+                    heading
+                    Divider()
+                    ask
                 }
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
 
-            // With the result out, or the sale open, the badge and the day
-            // beside it have said the only date there is.
-            if !isOut, !round.plan.isEmpty {
-                plan(tint: tint)
-            }
-
-            TicketStepBar(steps: round.steps, tint: tint)
-                .padding(.top, 2)
-
             // The page is opened from the codes, copied one after another.
             if round.hasCodesToFillIn { fillButton } else if let page = round.page { pageLink(to: page) }
             actions
         }
-        .padding(14)
-        .background(isOut ? Color.brandTint.opacity(0.07) : .clear, in: .rect(cornerRadius: 26, style: .continuous))
+        .padding(16)
         .panel(cornerRadius: 26)
-        .overlay {
-            if isUrgent {
-                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                    .strokeBorder(Color.red.opacity(0.45), lineWidth: 1.5)
-                    .allowsHitTesting(false)
+    }
+
+    private var heading: some View {
+        HStack(spacing: 12) {
+            FlyerThumbnail(event: round.event, width: 36, cornerRadius: 8)
+            VStack(alignment: .leading, spacing: 3) {
+                // Two lines, as My Events gives it, here and on the rows
+                // below: a tour's nights are rounds of their own, and differ
+                // only in how their titles end.
+                Text(round.event.title)
+                    .scalingFont(size: 15, weight: .semibold)
+                    .foregroundStyle(Color.primary)
+                    .titleLines()
+                    .multilineTextAlignment(.leading)
+                // A pass names its shows rather than the one day.
+                Group {
+                    if round.entry.isPass {
+                        Text("\(PassShows.caption(of: round.entry, from: round.event, in: store)) · \(round.event.venue)")
+                    } else {
+                        Text(verbatim: "\(round.event.shown(on: clock).dayLine) · \(round.event.venue)")
+                    }
+                }
+                .scalingFont(size: 12)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// What it waits on, in its colour, with what is owed large under it, and
+    /// across from them how far off that is and when — red for a payment
+    /// running out and nothing else. Then any dates after that one, and what
+    /// the round is for.
+    private var ask: some View {
+        // With the result out, or the sale open, what it waits on and the day
+        // beside it have said the only date there is.
+        let dates = round.stage == .resultsOut ? [] : round.plan
+        return VStack(alignment: .leading, spacing: 9) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    TicketRoundText.ask(of: round)
+                        .scalingFont(size: 13.5, weight: .bold)
+                        .foregroundStyle(TicketRoundText.tint(of: round))
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let owed = TicketRoundText.owed(on: round) {
+                        Text(verbatim: owed)
+                            .scalingFont(size: 24, weight: .bold)
+                            .kerning(-0.5)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .trailing, spacing: 4) {
+                    TicketRoundText.cardDue(of: round)
+                        .scalingFont(size: 13.5, weight: .bold)
+                        .foregroundStyle(round.isUrgentPayment ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                    if let next = dates.first, next.day != nil {
+                        Text(verbatim: TicketRoundText.moment(next, of: round.event, on: clock))
+                            .scalingFont(size: 12)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .lineLimit(1)
+            }
+            ForEach(Array(dates.dropFirst().enumerated()), id: \.offset) { _, line in
+                TicketRoundText.line(line, of: round, on: clock)
+                    .scalingFont(size: 12)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Group {
+                    if let detail = TicketRoundText.detail(of: round, adding: .place) { detail } else { Text(verbatim: "") }
+                }
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    destination
+                    RowChevron()
+                }
+                .foregroundStyle(.secondary)
+                .fixedSize()
+            }
+            .scalingFont(size: 12)
+            .lineLimit(1)
         }
     }
 
@@ -538,48 +558,6 @@ struct TicketRoundCard: View {
             return todo.kind == .pay ? Text("Payment") : Text("Ticket Pickup")
         }
         return round.entry.isFirstCome ? Text("Ticket Purchase") : Text("Lottery Entry")
-    }
-
-    /// Every date still ahead, a line each: the next one in the round's
-    /// colour and bold, each with how far ahead its notification comes.
-    private func plan(tint: Color) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(round.plan.enumerated()), id: \.offset) { index, line in
-                let isNext = index == 0
-                HStack(spacing: 7) {
-                    Circle()
-                        .fill(isNext ? AnyShapeStyle(tint) : AnyShapeStyle(Color.primary.opacity(0.25)))
-                        .frame(width: 7, height: 7)
-                    TicketRoundText.line(line, of: round, on: clock)
-                        .fontWeight(isNext ? .semibold : .medium)
-                        // The colour, not the style: `.secondary` under the
-                        // line's own is dimmed twice, fainter than its alert.
-                        .foregroundStyle(isNext ? Color.primary : Color.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    switch TicketRoundText.alert(of: line, in: round) {
-                    case .at(let lead)?:
-                        Image(systemName: "bell")
-                        Text(verbatim: lead)
-                    case .off?:
-                        Image(systemName: "bell.slash")
-                            .accessibilityLabel(Text("No Alert"))
-                    case nil:
-                        EmptyView()
-                    }
-                }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 9)
-                .overlay(alignment: .top) {
-                    if index > 0 { Divider().padding(.leading, 11) }
-                }
-            }
-        }
-        .scalingFont(size: 12.5)
-        .monospacedDigit()
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .background(TicketForm.controlFill.opacity(0.7), in: .rect(cornerRadius: 14, style: .continuous))
     }
 
     /// The page the round is applied for on, or bought on, in the reader's
@@ -670,71 +648,6 @@ private extension View {
     }
 }
 
-/// Where a round stands, as a small capsule in its colour: Awaiting Results,
-/// Pay ¥17,600, Pick Up · Paid — filled where its results are out.
-struct TicketStageBadge: View {
-    let round: TicketRound
-
-    var body: some View {
-        let tint = TicketRoundText.tint(of: round)
-        let isFilled = round.stage == .resultsOut
-        TicketRoundText.stage(of: round)
-            .font(.system(size: 11.5, weight: .bold))
-            .lineLimit(1)
-            .foregroundStyle(isFilled ? Color.white : tint)
-            .padding(.horizontal, 9)
-            .frame(height: 22)
-            .background(isFilled ? Color.solidTint : tint.opacity(0.12), in: .capsule)
-    }
-}
-
-/// The steps from the entry to the ticket, as bars along a line with their
-/// names under them: those behind it green, the one it stands on in its
-/// colour, the rest grey.
-struct TicketStepBar: View {
-    let steps: [TicketRound.Step]
-    /// The colour of the step it stands on.
-    let tint: Color
-
-    var body: some View {
-        HStack(alignment: .top, spacing: 6) {
-            ForEach(steps) { step in
-                VStack(alignment: .leading, spacing: 5) {
-                    Capsule()
-                        .fill(fill(of: step))
-                        .frame(height: 4)
-                    TicketRoundText.name(of: step)
-                        .font(.system(size: 10.5, weight: step.status == .now ? .bold : .semibold))
-                        .foregroundStyle(ink(of: step))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Progress"))
-        .accessibilityValue((steps.first(where: { $0.status == .now }) ?? steps.last)
-            .map { TicketRoundText.name(of: $0) } ?? Text(verbatim: ""))
-    }
-
-    private func fill(of step: TicketRound.Step) -> AnyShapeStyle {
-        switch step.status {
-        case .done: AnyShapeStyle(Color.trackAttended)
-        case .now: AnyShapeStyle(tint)
-        case .ahead: AnyShapeStyle(Color(.systemGray4))
-        }
-    }
-
-    private func ink(of step: TicketRound.Step) -> AnyShapeStyle {
-        switch step.status {
-        case .done: AnyShapeStyle(Color.trackAttended)
-        case .now: AnyShapeStyle(tint)
-        case .ahead: AnyShapeStyle(.secondary)
-        }
-    }
-}
-
 // MARK: - Giving a result
 
 /// Gives a round waiting on its result one from a list, written at once
@@ -781,6 +694,7 @@ struct RoundResultControl: View {
         }
     }
 
+    /// Alike, since neither is the answer until it is given.
     private var buttons: some View {
         HStack(spacing: 8) {
             Button {
@@ -790,21 +704,13 @@ struct RoundResultControl: View {
                     give(.won(entry.choices.first?.id))
                 }
             } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "checkmark").fontWeight(.bold)
-                    LotteryText.result(.won(nil), firstCome: entry.isFirstCome)
-                }
-                .resultButton(ink: .white, fill: Color.solidWon)
+                LotteryText.result(.won(nil), firstCome: entry.isFirstCome).cardButton(filled: false)
             }
             .buttonStyle(.plain)
             Button {
                 give(.lost)
             } label: {
-                HStack(spacing: 7) {
-                    Image(systemName: "xmark").fontWeight(.bold)
-                    LotteryText.result(.lost, firstCome: entry.isFirstCome)
-                }
-                .resultButton(ink: .secondary, fill: Color.primary.opacity(0.08))
+                LotteryText.result(.lost, firstCome: entry.isFirstCome).cardButton(filled: false)
             }
             .buttonStyle(.plain)
         }
@@ -839,13 +745,7 @@ struct RoundResultControl: View {
                 Button { give(.lost) } label: { LotteryText.result(.lost, firstCome: entry.isFirstCome) }
             }
         } label: {
-            Text("Record")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 13)
-                .frame(height: 34)
-                .background(Color.solidTint, in: .capsule)
-                .contentShape(.capsule)
+            StripButton(label: Text("Record"))
         }
         .menuOrder(.fixed)
         .buttonStyle(.plain)
@@ -858,21 +758,10 @@ struct RoundResultControl: View {
     }
 }
 
-private extension View {
-    func resultButton(ink: some ShapeStyle, fill: some ShapeStyle) -> some View {
-        font(.system(size: 14.5, weight: .semibold))
-            .frame(maxWidth: .infinity)
-            .frame(height: 42)
-            .foregroundStyle(ink)
-            .background(fill, in: .capsule)
-            .contentShape(.capsule)
-    }
-}
-
 // MARK: - A done row
 
-/// One round done with: how it ended and when, the event, what it was for,
-/// and the way it came — "Applied · Won Nov 2 · Paid Nov 5 · Issued Nov 24".
+/// One round done with: how it ended and when, the event, and what it was for.
+/// The way it came is on the page a tap opens.
 struct TicketDoneRow: View {
     let round: TicketRound
     let clock: TimeDisplay
@@ -901,9 +790,6 @@ struct TicketDoneRow: View {
                             .scalingFont(size: 12)
                             .lineLimit(1)
                     }
-                    TicketRoundText.trail(of: round, on: clock)
-                        .scalingFont(size: 11.5)
-                        .lineLimit(1)
                 }
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
@@ -925,11 +811,10 @@ struct TicketDoneRow: View {
 // MARK: - The Me card's row
 
 /// One round in progress on the Tickets card on the Me tab: the day of its
-/// next date as a tile — filled where its results are out, red where its
-/// payment is close — what it waits on, the event, how long is left, and
-/// the button for the next step, in words: Enter Codes while it has serial
-/// codes to put in, Record for a result, Mark Paid or Mark Issued for a to-do's
-/// step.
+/// next date, the event, what it waits on and how long is left — the row's one
+/// line in colour — and the button for the next step, in words: Enter Codes
+/// while it has serial codes to put in, Record for a result, Mark Paid or Mark
+/// Issued for a to-do's step.
 struct TicketCardRow: View {
     /// What stands where these rows would, when there are none.
     static let emptyNote: LocalizedStringKey = "Rounds you enter for an upcoming event follow here from their results to the ticket in hand."
@@ -944,26 +829,20 @@ struct TicketCardRow: View {
     let given: (TicketTodoUndo?) -> Void
 
     var body: some View {
-        let isOut = round.stage == .resultsOut
         HStack(spacing: 12) {
             Button(action: open) {
                 HStack(spacing: 12) {
                     TicketDayTile(round: round, clock: clock)
-                    VStack(alignment: .leading, spacing: 3) {
-                        TicketRoundText.headline(of: round)
-                            .scalingFont(size: 11.5, weight: .bold)
-                            .foregroundStyle(TicketRoundText.tint(of: round))
-                            .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 4) {
                         Text(round.event.title)
                             .scalingFont(size: 14, weight: .semibold)
                             .titleLines()
                             .multilineTextAlignment(.leading)
-                        TicketRoundText.dueLine(of: round, on: clock)
-                            .scalingFont(size: 11.5, weight: .semibold)
-                            .monospacedDigit()
-                            .foregroundStyle(round.isUrgentPayment ? AnyShapeStyle(.red)
-                                             : isOut ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.secondary))
-                            .lineLimit(1)
+                        TicketRoundText.status(of: round)
+                            .scalingFont(size: 12, weight: .semibold)
+                            .foregroundStyle(round.isUrgentPayment ? .red : TicketRoundText.tint(of: round))
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -975,7 +854,7 @@ struct TicketCardRow: View {
             if round.canBeDrawn() {
                 RoundResultControl(round: round, style: .menu, given: given)
             } else if round.hasCodesToFillIn {
-                Button(action: fill) { StripButton(label: Text("Enter Codes"), isFilled: true) }
+                Button(action: fill) { StripButton(label: Text("Enter Codes")) }
                     .buttonStyle(.plain)
             } else if let todo = round.todo, let action = TicketTodoText.action(of: todo),
                       let short = TicketTodoText.shortAction(of: todo) {
@@ -987,25 +866,24 @@ struct TicketCardRow: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .overlay(alignment: .top) {
-            if showsDivider { Divider().padding(.leading, 70) }
+            if showsDivider { Divider().padding(.leading, 68) }
         }
     }
 }
 
-/// The day of a round's next date as a page off a calendar: the month over
-/// the day, on the clock the rest is printed on — filled in the app's colour
-/// once its results are out, in red where its payment is close — or a dashed
-/// outline where no date is written.
+/// The day of a round's next date as a page off a calendar: the month small
+/// over the day, on the clock the rest is printed on, and the same for every
+/// round — what it waits on is said beside it. A question mark where no date
+/// is written.
 struct TicketDayTile: View {
     let round: TicketRound
     let clock: TimeDisplay
 
-    static let size = CGSize(width: 42, height: 46)
+    static let size = CGSize(width: 40, height: 46)
 
     var body: some View {
         let face = face
-        let look = look(hasDay: face != nil)
-        VStack(spacing: 3) {
+        VStack(spacing: 2) {
             Group {
                 if let face {
                     Text(verbatim: face.month)
@@ -1016,28 +894,16 @@ struct TicketDayTile: View {
                                 comment: "Over a question mark, on a lottery round's tile where no results day was announced."))
                 }
             }
-            .font(.system(size: 9.5, weight: .bold))
-            .textCase(.uppercase)
-            .kerning(0.57)
-            .foregroundStyle(look.sub)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.secondary)
             Text(verbatim: face?.day ?? "?")
-                .font(.system(size: 18, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(look.fill)
+                .font(.system(size: 20, weight: .bold))
+                .foregroundStyle(face == nil ? .secondary : .primary)
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .frame(width: Self.size.width, height: Self.size.height)
-        .background(look.background, in: .rect(cornerRadius: 12, style: .continuous))
-        .overlay {
-            if face == nil {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.primary.opacity(0.28), style: StrokeStyle(lineWidth: 1.2, dash: [3, 2.5]))
-            } else {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.5), lineWidth: 0.5)
-            }
-        }
+        .background(Color.primary.opacity(0.05), in: .rect(cornerRadius: 10, style: .continuous))
         .accessibilityHidden(true)
     }
 
@@ -1053,32 +919,18 @@ struct TicketDayTile: View {
         }
         return (day.date().formatted(.gregorian().month(.abbreviated)), day.day.formatted())
     }
-
-    private func look(hasDay: Bool) -> (fill: AnyShapeStyle, sub: AnyShapeStyle, background: AnyShapeStyle) {
-        guard hasDay else {
-            return (AnyShapeStyle(.secondary), AnyShapeStyle(.secondary), AnyShapeStyle(.clear))
-        }
-        if round.stage == .resultsOut {
-            return (AnyShapeStyle(.white), AnyShapeStyle(.white.opacity(0.85)), AnyShapeStyle(Color.solidTint))
-        }
-        if round.isUrgentPayment {
-            return (AnyShapeStyle(.white), AnyShapeStyle(.white.opacity(0.85)), AnyShapeStyle(Color.red))
-        }
-        return (AnyShapeStyle(.primary), AnyShapeStyle(TicketRoundText.tint(of: round)),
-                AnyShapeStyle(TicketForm.controlFill.opacity(0.85)))
-    }
 }
 
 // MARK: - A round's words
 
 /// How a round is named, tinted and timed, wherever one is drawn.
 enum TicketRoundText {
-    /// Blue while it waits on its result — the app's own once the results
-    /// are out — amber to pay, green to pick up and once it is had, grey
-    /// where it came to nothing.
+    /// Grey while there is nothing to do but wait, blue once its results are
+    /// out to be written down, amber to pay, green to pick up and once it is
+    /// had, and grey again where it came to nothing.
     static func tint(of round: TicketRound) -> Color {
         switch round.stage {
-        case .awaitingResults: .trackInterest
+        case .awaitingResults: .secondary
         case .resultsOut: .brandTint
         case .won where !round.isOver, .awaitingPayment: .trackTicket
         case .awaitingPickup, .won, .paid, .issued: .trackAttended
@@ -1086,15 +938,7 @@ enum TicketRoundText {
         }
     }
 
-    static func tint(of waiting: TicketRound.Waiting) -> Color {
-        switch waiting {
-        case .results: .trackInterest
-        case .pay: .trackTicket
-        case .pickUp: .trackAttended
-        }
-    }
-
-    /// A chip's word: the step waited on.
+    /// The step waited on, as the list is held to it.
     static func chip(_ waiting: TicketRound.Waiting) -> Text {
         switch waiting {
         case .results: Text("Results")
@@ -1103,8 +947,25 @@ enum TicketRoundText {
         }
     }
 
-    /// A card's badge: "Awaiting Results", "Results Out", "Pay ¥17,600",
-    /// "Pick Up · Paid", "Won · Pay".
+    /// What a card asks: where its round stands, and as a question once the
+    /// results are out.
+    static func ask(of round: TicketRound) -> Text {
+        switch round.stage {
+        case .resultsOut where !round.entry.isFirstCome:
+            Text("Results are out. Did you win?",
+                 comment: "On a lottery round's card on Tickets, over the buttons Won and Lost.")
+        case .awaitingPayment: TicketTodoText.name(of: .awaitingPayment)
+        default: stage(of: round)
+        }
+    }
+
+    /// What is owed on a round waiting to be paid for, where it is known.
+    static func owed(on round: TicketRound) -> String? {
+        round.stage == .awaitingPayment ? round.todo?.total?.formatted : nil
+    }
+
+    /// Where a round stands in a few words: "Awaiting Results", "Results Out",
+    /// "Pay ¥17,600", "Pick Up · Paid", "Won · Pay".
     static func stage(of round: TicketRound) -> Text {
         switch round.stage {
         // A first-come round planned waits on its sale, not on a draw.
@@ -1118,12 +979,12 @@ enum TicketRoundText {
         }
     }
 
-    /// The Me card's line over the title: as the badge, save that a round
-    /// waiting on a results day still to come is named by its next date,
-    /// which is what the line under the title says — its applications
-    /// closing tonight read as results out tonight, under "Results". And one
-    /// with serial codes still to put in by that, whatever its next date:
-    /// under "Results" its button, Enter Codes, answered nothing.
+    /// What a round waits on, in a few words: as ``stage(of:)``, save that one
+    /// waiting on a results day still to come is named by its next date: its
+    /// applications closing tonight read as results out tonight, under
+    /// "Results". And one with serial codes still to put in by that, whatever
+    /// its next date: under "Results" its button, Enter Codes, answered
+    /// nothing.
     static func headline(of round: TicketRound) -> Text {
         guard round.stage == .awaitingResults else { return stage(of: round) }
         if round.hasCodesToFillIn {
@@ -1145,9 +1006,9 @@ enum TicketRoundText {
         }
     }
 
-    /// How far off the next date is, at the head of a card: as ``due(of:at:)``,
-    /// saying which date it is where the badge beside it, "Awaiting Results",
-    /// names another — "Entries Close · Today".
+    /// How far off the next date is, on a card: as ``due(of:at:)``, saying
+    /// which date it is where the words beside it, "Awaiting Results", name
+    /// another — "Entries Close · Today".
     static func cardDue(of round: TicketRound) -> Text {
         let due = due(of: round)
         return applying(round).map { Text("\($0) · \(due)") } ?? due
@@ -1178,26 +1039,14 @@ enum TicketRoundText {
         }
     }
 
-    /// The Me card's line under the title: how far off, and when — "2 days
-    /// left · Nov 29, 23:59" — or for results out, since when and the round
-    /// they are for: the day first, since the line is cut short beside the
-    /// Record button.
-    static func dueLine(of round: TicketRound, on clock: TimeDisplay) -> Text {
-        let due = due(of: round)
+    /// The Me card's line under the title: what it waits on, and how far off
+    /// that is — "Pay ¥17,600 · 2 days left" — the day itself being the
+    /// tile's. With the results out, which round they are for.
+    static func status(of round: TicketRound) -> Text {
         if round.stage == .resultsOut {
-            return Text("\(due) · \(LotteryText.round(of: round.entry))")
+            return Text("\(stage(of: round)) · \(LotteryText.round(of: round.entry))")
         }
-        // The line over the title names the codes, so this one the date.
-        if round.hasCodesToFillIn {
-            return Text("\(applying(round) ?? Text("Results")) · \(due)")
-        }
-        guard let next = round.next, let day = next.day else { return due }
-        let when = if next.minute != nil, let date = next.date {
-            round.event.printedMoment(date, on: clock)
-        } else {
-            LotteryText.short(day)
-        }
-        return Text("\(due) · \(when)")
+        return Text("\(headline(of: round)) · \(due(of: round))")
     }
 
     /// One date ahead: "Entries close Tue, Dec 1 · 23:59", "Results Thu,
@@ -1236,36 +1085,6 @@ enum TicketRoundText {
         return "\(date.formatted(.gregorian(in: zone).weekday(.abbreviated).month(.abbreviated).day())) · \(date.formatted(time))"
     }
 
-    /// What a date's line says of its notification.
-    enum AlertMark {
-        /// It comes this far ahead, as Settings says.
-        case at(String)
-        /// None will come.
-        case off
-    }
-
-    /// How far ahead of `line` its notification comes, as Settings says — a
-    /// results day alone at the evening hour its reminder keeps — and nil
-    /// where there is nothing to say: no date, or the results already out.
-    static func alert(of line: TicketRound.Line, in round: TicketRound) -> AlertMark? {
-        guard line.date != nil, round.stage != .resultsOut else { return nil }
-        let reminders = LotteryReminders.shared
-        guard reminders.isEnabled else { return .off }
-        let lead: Int? = switch line.kind {
-        case .opens: reminders.openingLead
-        case .closes: reminders.deadlineLead
-        case .results: 0
-        case .payment: TicketTodoText.lead(of: .payment)
-        case .pickup: TicketTodoText.lead(of: .pickup)
-        }
-        guard let lead else { return .off }
-        if line.kind == .results, line.minute == nil, let day = line.day,
-           let evening = LotteryReminder.evening(of: day) {
-            return .at(evening.formatted(date: .omitted, time: .shortened))
-        }
-        return .at(ReminderLead.label(of: lead))
-    }
-
     /// What a card or a done row says the round was for: the round, then
     /// what was won and, as `extra` says, where it is paid or what it cost —
     /// or, while nothing is won, how many times it was entered and the seats
@@ -1298,40 +1117,6 @@ enum TicketRoundText {
             if let seats = joined(seats, by: .comma) { parts.append(seats) }
         }
         return joined(parts, by: .dot)
-    }
-
-    /// The way a round came, for a done row: "Applied · Won Nov 2 · Paid
-    /// Nov 5 · Issued Nov 24", "Applied · Lost Nov 20", "Bought · Paid
-    /// Oct 1".
-    static func trail(of round: TicketRound, on clock: TimeDisplay) -> Text {
-        let entry = round.entry
-        let zone = clock == .local ? TimeZone.current : round.event.timeZone
-        func short(_ date: Date) -> String { date.formatted(.gregorian(in: zone).month(.abbreviated).day()) }
-        let day = entry.day.map(LotteryText.short)
-        var parts = [entry.isFirstCome ? Text("Bought") : Text("Applied")]
-        if entry.isFirstCome, !entry.isWon {
-            // A sale planned that came to nothing, or was never said of.
-            let opened = entry.opens.map { LotteryText.short($0.day) }
-            parts = [entry.outcome == .lost ? opened.map { Text("No Tickets \($0)") } ?? Text("No Tickets")
-                     : Text("No Result")]
-        } else if !entry.isFirstCome {
-            switch entry.outcome {
-            case .won: parts.append(day.map { Text("Won \($0)") } ?? Text("Won"))
-            case .lost: parts.append(day.map { Text("Lost \($0)") } ?? Text("Lost"))
-            case .pending: parts.append(Text("No Result"))
-            }
-        }
-        if entry.isWon, let payment = entry.payment {
-            if payment.missed == true {
-                parts.append(Text("Not paid by \(LotteryText.short(payment.day))"))
-            } else if let paid = payment.done {
-                parts.append(Text("Paid \(short(paid))"))
-            }
-        }
-        if entry.isWon, let pickup = entry.pickup, pickup.missed != true, let issued = pickup.done {
-            parts.append(Text("Issued \(short(issued))"))
-        }
-        return joined(parts, by: .dot) ?? Text(verbatim: "")
     }
 
     /// A done row's line over the title: how it ended and when — "Issued ·

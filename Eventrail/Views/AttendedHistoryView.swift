@@ -182,22 +182,20 @@ struct AttendedHistoryView: View {
 
     /// How many, over how many years, the first and the latest — each of the
     /// two a year over the day, as the Passport names a slice by its year.
-    /// Every tile two lines high, so the three stand level.
+    /// Every one with a second line, so the three stand level.
     private func tiles(_ events: [Event]) -> some View {
         let years = Set(events.map(PassportStats.year(of:))).count
-        return HStack(spacing: 11) {
-            StatTile(tint: .trackAttended, value: events.count.formatted(),
+        return StatCard {
+            StatCell(value: events.count.formatted(),
                      sub: years > 0 ? Text("across ^[\(years) year](inflect: true)") : nil,
                      label: "Attended")
-            dayTile(events.last, label: "First Time", tint: .brandTint)
-            dayTile(events.first, label: "Most Recent", tint: .trackTicket)
+            day(events.last, label: "First Time")
+            day(events.first, label: "Most Recent")
         }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func dayTile(_ event: Event?, label: LocalizedStringKey, tint: Color) -> some View {
-        StatTile(tint: tint,
-                 value: event.map { String(PassportStats.year(of: $0)) } ?? "—",
+    private func day(_ event: Event?, label: LocalizedStringKey) -> some View {
+        StatCell(value: event.map { String(PassportStats.year(of: $0)) } ?? "—",
                  sub: event.map { Text(verbatim: monthAndDay(of: $0)) },
                  label: label)
     }
