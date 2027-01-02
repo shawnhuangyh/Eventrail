@@ -39,13 +39,15 @@ struct EventTicketCard: View {
         let rounds = tracking.lotteriesInOrder
         VStack(alignment: .leading, spacing: 12) {
             CardHeader(title: Self.title) {
-                HStack(spacing: 10) {
+                // With a ticket, the ticket says it.
+                if TicketStubFace.offered(for: tracking) {
+                    stubButton
+                } else if !tracking.hasTicket {
                     let (standing, tint) = standing(tracking)
                     standing
                         .scalingFont(size: 13, weight: .semibold)
                         .monospacedDigit()
                         .foregroundStyle(tint)
-                    if TicketStubFace.offered(for: tracking) { stubButton }
                 }
             }
             if tracking.hasTicket { held(tracking) }
@@ -55,7 +57,6 @@ struct EventTicketCard: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                if tracking.hasTicket { Divider() }
                 VStack(spacing: 0) {
                     ForEach(Array(rounds.enumerated()), id: \.element.id) { index, round in
                         block(round, held: tracking)
@@ -64,10 +65,23 @@ struct EventTicketCard: View {
                     }
                 }
                 .padding(.vertical, -6)
+                Divider()
             }
-            TicketForm.addButton("Add Lottery or Ticket") {
+            Button {
                 if tracking.hasTicket { isConfirmingAnother = true } else { open(.adding) }
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .accessibilityHidden(true)
+                    Text("Add Lottery or Ticket")
+                }
+                .scalingFont(size: 15, weight: .semibold)
+                .foregroundStyle(Color.brandTint)
+                .frame(maxWidth: .infinity, minHeight: 26, alignment: .leading)
+                .contentShape(.interaction, Rectangle().inset(by: -10))
             }
+            .buttonStyle(.plain)
             // Asked first once there is a ticket: another round after a win or
             // a seat got is usually a slip of the thumb, but not always — a
             // second seat for a friend is one.
@@ -105,103 +119,94 @@ struct EventTicketCard: View {
 
     // MARK: - The ticket held
 
-    /// The seat, and under it its class and the price, on the ticket's own
-    /// colour — green once the reader has been. What isn't written yet asks.
-    /// Where applying cost something, that stands beside the price, named: one
-    /// figure for both was neither what the ticket prints nor what it says it
-    /// is. Whether the two are added up is the Passport's to ask
+    /// The ticket as one: that it is held and the seat, large, and under the
+    /// tear its class and what it cost, each in a column under its name — on
+    /// amber, and green once the reader has been. What isn't written yet asks.
+    /// What applying cost has a column of its own beside the price: one figure
+    /// for both was neither what the ticket prints nor what it says it is.
+    /// Whether the two are added up is the Passport's to ask
     /// (``LotteryCostChip``).
     private func held(_ tracking: Tracking) -> some View {
-        let tint: Color = isAhead ? .trackTicket : .trackAttended
+        let (standing, tint) = standing(tracking)
         let seatClass = tracking.ticketClass
-        let applying = tracking.ticketPrice == nil ? [] : costOfApplying(for: tracking)
+        let applying = costOfApplying(for: tracking)
         return Button { open(.details) } label: {
-            HStack(spacing: 13) {
-                Image(systemName: "sofa")
-                    .font(.system(size: 19))
-                    .foregroundStyle(tint)
-                    .frame(width: 28)
-                VStack(alignment: .leading, spacing: 5) {
-                    Group {
-                        if tracking.seat.isEmpty {
-                            Text("Add Seat").foregroundStyle(Color.brandTint)
-                        } else {
-                            Text(verbatim: tracking.seat)
-                        }
-                    }
-                    .scalingFont(size: 17, weight: .bold)
-                    .lineLimit(2)
-                    Group {
-                        if applying.isEmpty {
-                            classAndPrice(seatClass, tracking.ticketPrice, with: [])
-                        } else {
-                            // The badge alone says the class where its name
-                            // leaves the two amounts no room, and the second
-                            // goes under the first where that is not enough.
-                            ViewThatFits(in: .horizontal) {
-                                classAndPrice(seatClass, tracking.ticketPrice, with: applying)
-                                    .fixedSize()
-                                classAndPrice(seatClass, tracking.ticketPrice, with: applying, isNamed: false)
-                                    .fixedSize()
-                                VStack(alignment: .leading, spacing: 3) {
-                                    classAndPrice(seatClass, tracking.ticketPrice, with: [])
-                                    Text("+ \(Self.lotteryCost(applying))",
-                                         comment: "Under a ticket's price, where the two have no room on one line: what applying in its lotteries cost beside it.")
-                                        .minimumScaleFactor(0.75)
-                                }
+            VStack(spacing: 0) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        standing
+                            .scalingFont(size: 12.5, weight: .semibold)
+                            .foregroundStyle(tint)
+                        Group {
+                            if tracking.seat.isEmpty {
+                                Text("Add Seat").foregroundStyle(Color.brandTint)
+                            } else {
+                                Text(verbatim: tracking.seat)
                             }
                         }
+                        .scalingFont(size: 19, weight: .bold)
+                        .lineLimit(3)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
-                    .scalingFont(size: 13.5, weight: .medium)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    RowChevron()
                 }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                RowChevron()
+                .padding(.horizontal, 16)
+                .padding(.top, 13)
+                .padding(.bottom, 14)
+                .background(tint.opacity(0.1), in: TicketHalf(edge: .bottom))
+
+                HStack(alignment: .top, spacing: 12) {
+                    if !seatClass.isEmpty {
+                        column("Seat Type") { LotteryText.seatClass(seatClass) }
+                    }
+                    column("Price") {
+                        if let price = tracking.ticketPrice {
+                            Text(verbatim: price.formatted)
+                                .contentTransition(.numericText())
+                        } else {
+                            Text("Add Cost").foregroundStyle(Color.brandTint)
+                        }
+                    }
+                    if !applying.isEmpty {
+                        column("Lottery") {
+                            Text(verbatim: Money.totals(of: applying).map(\.formatted).joined(separator: " + "))
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 13)
+                .padding(.bottom, 13)
+                .background(tint.opacity(0.1), in: TicketHalf(edge: .top))
+                .overlay(alignment: .top) {
+                    TicketTear()
+                        .stroke(tint.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .frame(height: 1)
+                        .padding(.horizontal, TicketHalf.notch + 5)
+                }
             }
-            .padding(14)
-            .background(tint.opacity(0.1), in: .rect(cornerRadius: 18, style: .continuous))
-            .contentShape(.rect(cornerRadius: 18, style: .continuous))
+            .multilineTextAlignment(.leading)
+            .contentShape(.rect(cornerRadius: TicketHalf.radius, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the ticket details"))
     }
 
-    /// What applying cost, named: "¥3,000 lottery cost".
-    private static func lotteryCost(_ applying: [Money]) -> Text {
-        Text("\(Money.totals(of: applying).map(\.formatted).joined(separator: " + ")) lottery cost",
-             comment: "Beside a ticket's price: what applying in its lotteries cost.")
-    }
-
-    /// The class of the seat and what it cost, with what `applying` for it did.
-    private func classAndPrice(_ seatClass: String, _ price: Money?, with applying: [Money],
-                               isNamed: Bool = true) -> some View {
-        HStack(spacing: 7) {
-            if !seatClass.isEmpty {
-                TicketForm.seatClassBadge(seatClass)
-                if isNamed {
-                    LotteryText.seatClass(seatClass)
-                    Text(verbatim: "·")
-                }
-            }
-            if let price {
-                Group {
-                    if applying.isEmpty {
-                        Text(verbatim: price.formatted)
-                    } else {
-                        Text("\(price.formatted) + \(Self.lotteryCost(applying))",
-                             comment: "A ticket's price, and what applying in its lotteries cost beside it.")
-                    }
-                }
-                .contentTransition(.numericText())
-                .minimumScaleFactor(0.75)
-            } else {
-                Text("Add Cost").foregroundStyle(Color.brandTint)
-            }
+    /// One thing the ticket says under its tear, under what it is.
+    private func column<Value: View>(_ name: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(name)
+                .scalingFont(size: 12)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            value()
+                .scalingFont(size: 14.5, weight: .semibold)
+                .monospacedDigit()
+                .lineLimit(2)
         }
+        .minimumScaleFactor(0.75)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     /// The ticket's share of what its lotteries cost, in the amounts written.
@@ -256,10 +261,10 @@ struct EventTicketCard: View {
         } ?? false
         // A sale still to come waits on no result: its line says when it opens.
         let saysHow = draw.map { !isOut && !$0.isBareTicket && !(isAhead && $0.isPlannedSale) } ?? false
-        let pill = saysHow ? draw.map { LotteryResultPill(entry: $0, isEventAhead: isAhead) } : nil
+        let result = saysHow ? draw.map { LotteryResultWord(entry: $0, isEventAhead: isAhead) } : nil
         return HStack(spacing: 10) {
             Button { open(.round(round)) } label: {
-                label(RoundStanding(pill: pill, hasChevron: hasChevron && !isOut))
+                label(RoundStanding(result: result, hasChevron: hasChevron && !isOut))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect)
             }
@@ -338,8 +343,7 @@ struct EventTicketCard: View {
         if !entries.isEmpty {
             let made = entries.count(where: \.isEntered)
             Button { open(.codes(round)) } label: {
-                strip(symbol: made == entries.count ? "checkmark.circle" : "barcode",
-                      tint: made == entries.count ? .trackAttended : standing.hasCodesToFillIn ? .brandTint : .secondary) {
+                strip {
                     Text("\(made) of \(entries.count) entered")
                     if standing.hasCodesToFillIn, let next = round.nextCodeEntry {
                         Text(verbatim: next.code)
@@ -354,8 +358,9 @@ struct EventTicketCard: View {
             .accessibilityElement(children: .combine)
         } else if let page = standing.page {
             Link(destination: page) {
-                strip(symbol: round.isFirstCome ? "cart" : "square.and.pencil", tint: .brandTint) {
-                    round.isFirstCome ? Text("Open Sale Page") : Text("Open Application Page")
+                strip {
+                    (round.isFirstCome ? Text("Open Sale Page") : Text("Open Application Page"))
+                        .foregroundStyle(Color.brandTint)
                     if let host = page.host() {
                         Text(verbatim: host)
                             .scalingFont(size: 12)
@@ -400,7 +405,7 @@ struct EventTicketCard: View {
                     }
                 }
             } label: {
-                strip(symbol: TicketTodoText.symbol(of: .pay), tint: .secondary) {
+                strip {
                     Text("Payment")
                 } trailing: {
                     StripButton(label: Text("Add"))
@@ -411,21 +416,19 @@ struct EventTicketCard: View {
         }
     }
 
-    /// Small and without a fill, unlike what is still to be done: "Paid ·
-    /// Nov 5".
+    /// A line of words, unlike what is still to be done: "Paid · Nov 5", in the
+    /// app's colour since it opens — or, where it never was paid, in gray.
     private func doneLine(_ todo: TicketTodo) -> some View {
         Button { open(.todo(TicketTodoLink(todo))) } label: {
-            HStack(spacing: 6) {
-                Image(systemName: todo.state == .notPaid ? "xmark" : "checkmark")
-                    .scalingFont(size: 10, weight: .heavy)
-                    .accessibilityHidden(true)
+            HStack(spacing: 5) {
                 TicketTodoText.done(todo, on: clock)
-                    .scalingFont(size: 12.5, weight: .medium)
+                    .scalingFont(size: 12.5, weight: .semibold)
                     .monospacedDigit()
-                RowChevron()
+                Image(systemName: "chevron.right")
+                    .scalingFont(size: 10, weight: .semibold)
+                    .accessibilityHidden(true)
             }
-            .foregroundStyle(.secondary)
-            .frame(minHeight: 28)
+            .foregroundStyle(todo.state == .notPaid ? Color.secondary : Color.brandTint)
             .widerTapArea()
         }
         .buttonStyle(.plain)
@@ -435,9 +438,10 @@ struct EventTicketCard: View {
     private func todoStrip(_ todo: TicketTodo) -> some View {
         HStack(spacing: 0) {
             Button { open(.todo(TicketTodoLink(todo))) } label: {
-                strip(symbol: TicketTodoText.symbol(of: todo.kind), tint: TicketTodoText.tint(of: todo.kind), isWhole: false) {
+                strip {
                     // Paid for with a pickup to come: named for what is left.
                     TicketTodoText.name(of: todo.state == .paid ? .awaitingPickup : todo.state)
+                        .foregroundStyle(TicketTodoText.tint(of: todo.kind))
                     if let current = todo.current {
                         // Without its weekday before it is broken in two.
                         ViewThatFits(in: .horizontal) {
@@ -461,26 +465,15 @@ struct EventTicketCard: View {
                     StripButton(label: action)
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, 9)
             }
         }
-        .background(TicketForm.fieldFill, in: Self.stripShape)
     }
 
-    private static let stripShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-
-    /// One thing to be done about a round, set in from it on a fill of its own:
-    /// what it is, a line under that, and its button. Not `isWhole` where the
-    /// button is beside it, on a fill they share.
-    private func strip<Words: View, Trailing: View>(symbol: String, tint: Color, isWhole: Bool = true,
-                                                    @ViewBuilder words: () -> Words,
+    /// One thing to be done about a round, on a line under it: what it is, a
+    /// line under that, and its button at the other end.
+    private func strip<Words: View, Trailing: View>(@ViewBuilder words: () -> Words,
                                                     @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .scalingFont(size: 14, weight: .semibold)
-                .foregroundStyle(tint)
-                .frame(width: 20)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) { words() }
                 .scalingFont(size: 13.5, weight: .semibold)
                 .monospacedDigit()
@@ -489,13 +482,8 @@ struct EventTicketCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
-        .padding(.leading, 12)
-        // Less before a button beside it, which leaves its date a line.
-        .padding(.trailing, isWhole ? 12 : 4)
-        .padding(.vertical, 8)
-        .frame(minHeight: 48)
-        .background(isWhole ? AnyShapeStyle(TicketForm.fieldFill) : AnyShapeStyle(.clear), in: Self.stripShape)
-        .contentShape(Self.stripShape)
+        .frame(minHeight: 40)
+        .contentShape(.rect)
     }
 
     // MARK: - The ticket stub
@@ -507,15 +495,17 @@ struct EventTicketCard: View {
     /// ``TicketStubFace/offered(for:)``.
     private var stubButton: some View {
         Button(action: makeStub) {
-            Text("Ticket Stub")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.brandTint)
-                .lineLimit(1)
-                .padding(.horizontal, 12)
-                .frame(height: 30)
-                .background(Color.brandTint.opacity(0.12), in: .capsule)
-                .fixedSize()
-                .widerTapArea()
+            HStack(spacing: 4) {
+                Text("Ticket Stub")
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .semibold))
+                    .accessibilityHidden(true)
+            }
+            .scalingFont(size: 14, weight: .semibold)
+            .foregroundStyle(Color.brandTint)
+            .lineLimit(1)
+            .fixedSize()
+            .widerTapArea()
         }
         .buttonStyle(.plain)
     }
@@ -545,15 +535,55 @@ extension View {
     }
 }
 
+/// One half of a ticket, above or below its tear: rounded at the corners
+/// outside, and bitten into at the two on the tear.
+nonisolated struct TicketHalf: Shape {
+    static let radius: CGFloat = 16
+    static let notch: CGFloat = 7
+
+    /// The side the tear is on.
+    let edge: VerticalEdge
+
+    func path(in rect: CGRect) -> Path {
+        // Drawn with the tear at the foot, and turned over for the other half.
+        let radius = min(Self.radius, rect.height / 2), notch = min(Self.notch, rect.height / 2)
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.minY + radius))
+        path.addArc(tangent1End: CGPoint(x: rect.minX, y: rect.minY),
+                    tangent2End: CGPoint(x: rect.minX + radius, y: rect.minY), radius: radius)
+        path.addArc(tangent1End: CGPoint(x: rect.maxX, y: rect.minY),
+                    tangent2End: CGPoint(x: rect.maxX, y: rect.minY + radius), radius: radius)
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY - notch))
+        path.addArc(center: CGPoint(x: rect.maxX, y: rect.maxY), radius: notch,
+                    startAngle: .degrees(-90), endAngle: .degrees(180), clockwise: true)
+        path.addLine(to: CGPoint(x: rect.minX + notch, y: rect.maxY))
+        path.addArc(center: CGPoint(x: rect.minX, y: rect.maxY), radius: notch,
+                    startAngle: .degrees(0), endAngle: .degrees(-90), clockwise: true)
+        path.closeSubpath()
+        guard edge == .top else { return path }
+        return path.applying(CGAffineTransform(a: 1, b: 0, c: 0, d: -1, tx: 0, ty: rect.minY + rect.maxY))
+    }
+}
+
+/// The line a ticket is torn along, to be dashed.
+nonisolated struct TicketTear: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        }
+    }
+}
+
 /// How a round went and the chevron of the page it opens, on the line of its
 /// name (``EventTicketCard``).
 private struct RoundStanding: View {
-    let pill: LotteryResultPill?
+    let result: LotteryResultWord?
     let hasChevron: Bool
 
     var body: some View {
         HStack(spacing: 10) {
-            pill
+            result
             if hasChevron { RowChevron() }
         }
     }

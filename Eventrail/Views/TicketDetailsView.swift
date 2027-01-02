@@ -374,36 +374,29 @@ struct TicketDetailsView: View {
 
 // MARK: - How a round went
 
-/// How a round went, as a small capsule in its colour: waiting in the app's
-/// blue, won in green, lost in grey. A round for an event already over that
-/// was never answered is not waiting on anything, so it says so.
-struct LotteryResultPill: View {
+/// How a round went, in a word of its colour: waiting in the app's blue, won
+/// in green, lost in grey. A round for an event already over that was never
+/// answered is not waiting on anything, so it says so.
+struct LotteryResultWord: View {
     let entry: LotteryEntry
     let isEventAhead: Bool
 
     var body: some View {
-        let (label, symbol, tint) = look
-        HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .font(.system(size: 9, weight: .heavy))
-            label
-        }
-        .font(.system(size: 12.5, weight: .semibold))
-        .foregroundStyle(tint)
-        .padding(.leading, 8)
-        .padding(.trailing, 10)
-        .frame(height: 26)
-        .background(tint.opacity(0.12), in: .capsule)
-        .fixedSize()
+        let (label, tint) = look
+        label
+            .scalingFont(size: 14, weight: .semibold)
+            .foregroundStyle(tint)
+            .lineLimit(1)
+            .fixedSize()
     }
 
-    private var look: (Text, String, Color) {
+    private var look: (Text, Color) {
         let label = LotteryText.result(entry.outcome, firstCome: entry.isFirstCome)
         switch entry.outcome {
-        case .won: return (label, "checkmark", .trackAttended)
-        case .lost: return (label, "xmark", .secondary)
-        case .pending where isEventAhead: return (label, "hourglass", .trackInterest)
-        case .pending: return (Text("No Result"), "minus", .secondary)
+        case .won: return (label, .trackAttended)
+        case .lost: return (label, .secondary)
+        case .pending where isEventAhead: return (label, .trackInterest)
+        case .pending: return (Text("No Result"), .secondary)
         }
     }
 }

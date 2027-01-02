@@ -9438,6 +9438,64 @@
         }
       }
     },
+    "event.plan" : {
+      "comment" : "The event sheet's card for the reader's note and the goods sale, on an event still to come.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparation"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備"
+          }
+        }
+      }
+    },
+    "event.plan.past" : {
+      "comment" : "The same card once the event is over, when it is a record to read.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Records"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄"
+          }
+        }
+      }
+    },
     "Eventernote" : {
       "localizations" : {
         "ja" : {
@@ -12969,6 +13027,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已在「設定」中關閉即時動態"
+          }
+        }
+      }
+    },
+    "Live Activity" : {
+      "comment" : "On an event's times card, over the button that turns its Live Activity on or off.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブアクティビティ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時動態"
           }
         }
       }
@@ -22693,6 +22774,29 @@
         }
       }
     },
+    "Shows the times on the Lock Screen" : {
+      "comment" : "Under Live Activity, on an event's times card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ロック画面に時刻と進行を表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在锁定屏幕上显示进度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在鎖定畫面上顯示進度"
+          }
+        }
+      }
+    },
     "Shows what was rewritten" : {
       "comment" : "VoiceOver hint on the overview row of the card saying what changed on an event.",
       "localizations" : {
@@ -25301,6 +25405,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請換一張清楚顯示座位和票價的門票圖片再試一次。"
+          }
+        }
+      }
+    },
+    "Turn Off" : {
+      "comment" : "The button that stops an event's Live Activity.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
+    "Turn On" : {
+      "comment" : "The button that starts an event's Live Activity.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オンにする"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟"
           }
         }
       }

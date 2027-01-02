@@ -588,7 +588,7 @@ struct LotteryEntryView: View {
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if isResultGiven(for: draw) {
-                        LotteryResultPill(entry: draw, isEventAhead: event.isUpcoming)
+                        LotteryResultWord(entry: draw, isEventAhead: event.isUpcoming)
                     }
                 }
                 .frame(minHeight: 30)

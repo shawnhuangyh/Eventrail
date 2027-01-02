@@ -1,7 +1,8 @@
 import MusicKit
 import SwiftUI
 
-/// What the reader has planned around a kept event, on its sheet: the goods
+/// What the reader has planned around a kept event, on its sheet: their note
+/// on it, the goods
 /// sale at the hall (会場物販) — where it is told of (``GoodsNotice``), when
 /// its queue tickets are handed out (``EventReminder``), and the queue tickets
 /// they took (``QueueTicket``), all under the one heading — and, from the
@@ -12,10 +13,10 @@ import SwiftUI
 /// On an event gone by it stays, for what is written down afterwards, and
 /// nothing on it comes as a notification.
 ///
-/// **What nothing is written for yet takes one row, not a card** — the goods
-/// sale, and the note with it (``addRow(note:goods:)``): empty, the two were a
-/// card and a half of Add buttons between the ticket and the overview. Add
-/// Goods Sale opens the card in its place.
+/// **The note and the goods sale are one card, a line each** while nothing is
+/// written for the sale; tapped, its times and queue tickets open under it in
+/// the same card. The set list has a card of its own, being of the show rather
+/// than of getting ready for it.
 ///
 /// The sheets it opens are held by ``EventDetailView`` through these bindings,
 /// since nothing may move the page while one is up (``EventSheetsHold``).
@@ -33,8 +34,8 @@ struct EventPlanCard: View {
     @Binding var setListSheet: SetListSheet?
     /// Lets the page move again, once the last of its sheets has gone.
     let releaseHold: () -> Void
-    /// Opens writing a note on the event.
-    let addNote: () -> Void
+    /// Opens writing the note on the event.
+    let writeNote: () -> Void
     /// Handed what was just deleted here, and how to put it back.
     let removed: (RemovalUndo) -> Void
 
@@ -104,17 +105,18 @@ struct EventPlanCard: View {
         // of the day. One already kept stands wherever the event has moved.
         let showsSetLists = !tracking.setLists.isEmpty || event.dayHasCome()
         VStack(spacing: 14) {
-            if showsGoods || showsSetLists {
-                VStack(alignment: .leading, spacing: 12) {
-                    if showsGoods { goodsSale(tracking) }
-                    if showsGoods, showsSetLists { Divider() }
-                    if showsSetLists { setListPart(tracking) }
-                }
-                .padding(18)
-                .panel(cornerRadius: 28)
+            VStack(alignment: .leading, spacing: 12) {
+                CardHeader(title: event.isUpcoming ? "event.plan" : "event.plan.past")
+                noteRow(tracking.note)
+                Divider()
+                if showsGoods { goodsSale(tracking) } else { goodsRow }
             }
-            if tracking.note.isEmpty || !showsGoods {
-                addRow(note: tracking.note.isEmpty, goods: !showsGoods)
+            .padding(18)
+            .panel(cornerRadius: 28)
+            if showsSetLists {
+                setListPart(tracking)
+                    .padding(18)
+                    .panel(cornerRadius: 28)
             }
         }
         .padding(.horizontal, 18)
@@ -172,47 +174,75 @@ struct EventPlanCard: View {
         }
     }
 
-    // MARK: - What nothing is written for yet
+    // MARK: - The note and the goods sale
 
-    /// One row for what the page has nothing of: a note, the goods sale, or
-    /// both side by side.
-    private func addRow(note: Bool, goods: Bool) -> some View {
-        HStack(spacing: 0) {
-            if note { addButton("Add Note", symbol: "text.alignleft", action: addNote) }
-            if note, goods { Divider().frame(height: 22) }
-            if goods {
-                addButton("Add Goods Sale", symbol: "bag") {
-                    withAnimation(.snappy) { openedGoods = event.id }
+    /// The reader's note, whole, or a way to write one.
+    private func noteRow(_ note: String) -> some View {
+        Button(action: writeNote) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                name("Notes")
+                Group {
+                    if note.isEmpty {
+                        Text("Add").fontWeight(.medium).foregroundStyle(Color.brandTint)
+                    } else {
+                        Text(verbatim: note).lineSpacing(2)
+                    }
                 }
+                .scalingFont(size: 14.5)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                RowChevron()
             }
-        }
-        .panel(cornerRadius: 22)
-    }
-
-    private func addButton(_ title: LocalizedStringKey, symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                Image(systemName: symbol)
-                    .scalingFont(size: 13, weight: .semibold)
-                    .accessibilityHidden(true)
-                Text(title)
-                    .scalingFont(size: 14.5, weight: .medium)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-            }
-            .foregroundStyle(Color.brandTint)
-            .padding(.horizontal, 10)
-            .frame(maxWidth: .infinity, minHeight: 48)
-            .contentShape(.rect)
+            .contentShape(.interaction, Rectangle().inset(by: -10))
         }
         .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(note.isEmpty ? Text("Add Note") : Text("Notes"))
+        .accessibilityValue(Text(verbatim: note))
+        .accessibilityAddTraits(.isButton)
     }
 
-    // MARK: - The two parts of the card
+    /// The goods sale with nothing written for it, opening what can be.
+    private var goodsRow: some View {
+        Button {
+            withAnimation(.snappy) { openedGoods = event.id }
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                name("Goods Sale")
+                Text("Add")
+                    .scalingFont(size: 14.5, weight: .medium)
+                    .foregroundStyle(Color.brandTint)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Image(systemName: "chevron.down")
+                    .scalingFont(size: 11, weight: .semibold)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+            .contentShape(.interaction, Rectangle().inset(by: -10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Add Goods Sale"))
+    }
+
+    /// What a line is of, as wide as the wider of the two names, so that what
+    /// is written beside them starts at one edge.
+    private func name(_ title: LocalizedStringKey) -> some View {
+        ZStack(alignment: .leading) {
+            Text("Notes").hidden()
+            Text("Goods Sale").hidden()
+            Text(title)
+        }
+        .scalingFont(size: 14.5)
+        .foregroundStyle(.secondary)
+        .fixedSize()
+    }
 
     private func goodsSale(_ tracking: Tracking) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            CardHeader(title: "Goods Sale")
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Goods Sale")
+                .scalingFont(size: 14.5)
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
             VStack(spacing: 0) {
                 noticeRow(tracking.goodsNotice)
                 // A time gone by dims without anyone touching the sheet.
@@ -229,6 +259,7 @@ struct EventPlanCard: View {
                 }
                 addCodeControl(for: .queueTickets) { addTicketLabel }
             }
+            .padding(.bottom, -8)
         }
     }
 
@@ -291,10 +322,6 @@ struct EventPlanCard: View {
             editing = written ?? EventReminder(kind: kind, for: event)
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: "number")
-                    .scalingFont(size: 14, weight: .semibold)
-                    .foregroundStyle(written == nil ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.brandTint))
-                    .frame(width: 20)
                 Text(verbatim: kind.label)
                     .scalingFont(size: 14.5, weight: .semibold)
                     .foregroundStyle(isDimmed ? .secondary : .primary)
@@ -325,7 +352,7 @@ struct EventPlanCard: View {
     @ViewBuilder
     private func noticeRow(_ notice: GoodsNotice?) -> some View {
         if let notice {
-            linkRow(to: notice.link, symbol: "megaphone", detail: Self.shown(notice.link),
+            linkRow(to: notice.link, detail: Self.shown(notice.link),
                     hint: "Opens the goods sale's notice") {
                 deleteNotice()
             } title: {
@@ -336,10 +363,6 @@ struct EventPlanCard: View {
         } else {
             Button(action: writeNotice) {
                 HStack(spacing: 10) {
-                    Image(systemName: "megaphone")
-                        .scalingFont(size: 14, weight: .semibold)
-                        .foregroundStyle(.tertiary)
-                        .frame(width: 20)
                     Text("Sale Info")
                         .scalingFont(size: 14.5, weight: .semibold)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -442,19 +465,17 @@ struct EventPlanCard: View {
     /// width to hit, since nothing above it names the list.
     private var addTicketLabel: some View {
         HStack(spacing: 10) {
-            Group {
-                if isReading && codeList == .queueTickets {
-                    ProgressView()
-                        .controlSize(.small)
-                } else {
-                    Image(systemName: "qrcode.viewfinder")
-                        .scalingFont(size: 14, weight: .semibold)
-                }
-            }
-            .frame(width: 20)
             Text("Add Queue Ticket")
                 .scalingFont(size: 14.5, weight: .semibold)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if isReading && codeList == .queueTickets {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Image(systemName: "qrcode.viewfinder")
+                    .scalingFont(size: 15, weight: .semibold)
+                    .accessibilityHidden(true)
+            }
         }
         .foregroundStyle(Color.brandTint)
         .padding(.vertical, 8)
@@ -475,16 +496,18 @@ struct EventPlanCard: View {
     /// A page kept from a QR code, in the reader's browser. Beside it, the way
     /// to copy its link or take it out again, under anything else `actions` adds.
     private func linkRow<Title: View, Actions: View>(
-        to link: URL, symbol: String, detail: String, hint: LocalizedStringKey, remove: @escaping () -> Void,
+        to link: URL, symbol: String? = nil, detail: String, hint: LocalizedStringKey, remove: @escaping () -> Void,
         @ViewBuilder title: () -> Title, @ViewBuilder actions: () -> Actions = { EmptyView() }
     ) -> some View {
         keptRow(of: link, remove: remove) {
             Link(destination: link) {
                 HStack(spacing: 10) {
-                    Image(systemName: symbol)
-                        .scalingFont(size: 15, weight: .semibold)
-                        .foregroundStyle(Color.brandTint)
-                        .frame(width: 20)
+                    if let symbol {
+                        Image(systemName: symbol)
+                            .scalingFont(size: 15, weight: .semibold)
+                            .foregroundStyle(Color.brandTint)
+                            .frame(width: 20)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         title()
                             .scalingFont(size: 14.5, weight: .semibold)
@@ -540,7 +563,7 @@ struct EventPlanCard: View {
     /// The page the code points at, where the queue stands, named by the number
     /// on the ticket where one is written down.
     private func row(_ ticket: QueueTicket, position: Int?) -> some View {
-        linkRow(to: ticket.link, symbol: "qrcode",
+        linkRow(to: ticket.link,
                 detail: "\(ticket.link.host() ?? ticket.link.absoluteString) · \(ticket.added.formatted(date: .omitted, time: .shortened))",
                 hint: "Opens the queue status in your browser") {
             delete(ticket)

@@ -34,10 +34,8 @@ struct EventDetailView: View {
     /// for as long as the sheet is open, and never written back to Settings.
     /// Nil follows Settings. See ``clock``.
     @State private var clockChoice: TimeDisplay?
-    @Namespace private var clockSwitchSpace
     /// How a group and its members are counted — see ``PerformerCounting``.
     @AppStorage(PerformerCounting.storageKey) private var counting = PerformerCounting.groups
-    @Environment(\.colorScheme) private var colorScheme
 
     private let source: Event
     @State private var isImporting = false
@@ -570,9 +568,8 @@ struct EventDetailView: View {
                     undo = mark
                 }
             }
-            if !tracking.note.isEmpty { Apart { noteCard } }
-            // What to be there for and what is in hand, and on an event gone
-            // by, what is written down afterwards.
+            // The note, what to be there for and what is in hand, and on an
+            // event gone by, what is written down afterwards.
             EventPlanCard(event: event, clock: clock, editing: $editingReminder,
                           isPicking: $isPickingCode, isScanning: $isScanningCode,
                           setListSheet: $setListSheet, releaseHold: releaseHold) {
@@ -875,33 +872,22 @@ struct EventDetailView: View {
 
     private func timelineCard(_ progress: EventProgress, at now: Date) -> some View {
         let tint = tint(for: progress, at: now)
-        return VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 5) {
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    statusDot(tint, pulsing: progress.isUnderway)
-                    // Wraps rather than cutting off where the switch leaves it
+                    if progress.isUnderway { statusDot(tint) }
+                    // Wraps rather than cutting off where the clock leaves it
                     // too little room: a countdown is no use with its end gone.
                     headline(for: progress, at: now)
-                        .scalingFont(size: 20, weight: .bold)
-                        .kerning(-0.4)
+                        .scalingFont(size: 15.5, weight: .bold)
                         .monospacedDigit()
                         .foregroundStyle(tint)
                         .contentTransition(.numericText())
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    // The offset and the switch on one baseline, so the two
-                    // small lines read as one, and together centred on the
-                    // headline's capitals rather than sitting on its baseline,
-                    // as the dot before it is.
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        clockOffset
-                        if offersClockSwitch {
-                            clockSwitch
-                        }
-                    }
-                    .alignmentGuide(.firstTextBaseline) { $0[.firstTextBaseline] + 3 }
+                    clockMenu
                 }
                 // The hall's clock usually arrives a second after the sheet
-                // opens, and the switch goes then if it is this device's.
+                // opens, and the menu goes then if it is this device's.
                 .animation(.snappy, value: offersClockSwitch)
                 if let detail = detail(for: progress, at: now) {
                     detail
@@ -909,40 +895,26 @@ struct EventDetailView: View {
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText())
-                        // Under the words of the headline, not under its dot.
-                        .padding(.leading, 17)
                 }
             }
             .animation(.snappy, value: progress.phase)
 
-            stopsRow(progress, tint: tint)
-
-            // Side by side, or one over the other where the reader's text
-            // size leaves no room for both whole: beside the head count, the
-            // run time was cut to "Runs 1…".
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) {
-                    runLabel.fixedSize()
-                    Spacer(minLength: 0)
-                    attendeesLabel.fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 6) {
-                    runLabel
-                    attendeesLabel
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .labelStyle(FooterLabelStyle())
-            .scalingFont(size: 12.5, weight: .medium)
-            .foregroundStyle(.secondary)
-            .padding(.top, 13)
-            .overlay(alignment: .top) {
-                Rectangle()
-                    .fill(.quaternary)
-                    .frame(height: 0.5)
+            if progress.isUnderway {
+                stopsRow(progress, tint: tint)
+            } else {
+                stopColumns
             }
 
-            if offersLiveActivity { liveActivityButton }
+            footer
+                .scalingFont(size: 12.5)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if offersLiveActivity {
+                Divider()
+                liveActivityRow
+            }
         }
         .padding(18)
         // Tinted, faintly, while the event is under way: the one time the
@@ -993,11 +965,11 @@ struct EventDetailView: View {
         }
     }
 
-    /// The line under the headline on the day: what comes next, and when.
+    /// The line under the headline while the event is under way: what comes
+    /// next, and how soon. The times themselves are printed under it, so a line
+    /// that would only say one of them again is left out.
     private func detail(for progress: EventProgress, at now: Date) -> Text? {
         switch progress.phase {
-        case .beforeDoors:
-            return shown.timeLine.map { Text("Show starts at \($0)") }
         case .doorsOpen(let starts):
             return starts.timeIntervalSince(now) <= Self.startingSoon
                 ? Text("Find your seat")
@@ -1005,10 +977,6 @@ struct EventDetailView: View {
         case .onNow(let ends?):
             guard let endsLine = shown.endsLine else { return nil }
             return Text("\(Self.countdown(to: ends, from: now)) left · ends \(endsLine)")
-        case .onNow(nil):
-            return shown.timeLine.map { Text("Started at \($0)") }
-        case .wrapped:
-            return shown.endsLine.map { Text("Ended at \($0)") }
         default:
             return nil
         }
@@ -1022,114 +990,92 @@ struct EventDetailView: View {
             .formatted(.units(allowed: [.hours, .minutes], width: .narrow))
     }
 
-    /// How long the event runs, in the timeline card's footer.
-    private var runLabel: some View {
-        Label { runLine } icon: { Image(systemName: "timer") }
+    /// How long the event runs and how many are going, on one small line. The
+    /// head count is a number needing a noun, so it says where it was counted.
+    private var footer: Text {
+        guard let listed = event.listedAttendees else { return runLine }
+        return Text("\(runLine) · \(Text("\(listed.formatted()) going on Eventernote"))")
     }
 
-    /// The head count, in the timeline card's footer — a number needing a
-    /// noun, so it says where it was counted.
-    @ViewBuilder
-    private var attendeesLabel: some View {
-        if let listed = event.listedAttendees {
-            Label {
-                Text("\(listed.formatted()) going on Eventernote")
-                    .monospacedDigit()
-            } icon: {
-                Image(systemName: "person.2.fill")
-            }
-        }
-    }
-
-    /// The dot before the headline, pulsing while the event is under way.
-    private func statusDot(_ tint: Color, pulsing: Bool) -> some View {
+    /// The dot before the headline while the event is under way, pulsing.
+    private func statusDot(_ tint: Color) -> some View {
         Image(systemName: "circle.fill")
             .font(.system(size: 9))
             .foregroundStyle(tint)
-            .symbolEffect(.pulse, options: .repeating, isActive: pulsing && !reduceMotion)
+            .symbolEffect(.pulse, options: .repeating, isActive: !reduceMotion)
             // Centred on the headline's lower-case letters rather than sitting
             // on its baseline.
             .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1.5 }
             .accessibilityHidden(true)
     }
 
-    /// The offset of the clock this sheet's times are on, beside the switch
-    /// that says which clock that is.
+    /// Which clock this sheet's times are on, in the card's corner: a menu
+    /// where there are two to choose between (``offersClockSwitch``), and the
+    /// clock's offset alone where there is one.
     ///
     /// On every sheet rather than only on the events abroad. On the venue's
     /// clock the times are the hall's, as Eventernote's members wrote them —
     /// 18:00 is 18:00 at the door rather than 18:00 wherever the reader is
     /// standing — and that is as true of a Tokyo date as of a Taipei one.
     ///
+    /// What is picked stands for as long as the sheet is open. It starts on
+    /// the clock Settings names and goes back to it when the sheet closes — a
+    /// way of reading this one event, not a preference, so it moves no other
+    /// screen and not the Live Activity either.
+    @ViewBuilder private var clockMenu: some View {
+        if offersClockSwitch {
+            Menu {
+                Picker("Show Event Times In", selection: Binding(get: { clock }, set: { option in
+                    withAnimation(.snappy) { choose(option) }
+                })) {
+                    ForEach(TimeDisplay.allCases) { option in
+                        clockName(option).tag(option)
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 4) {
+                    Text(clock.label)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .accessibilityHidden(true)
+                }
+                .scalingFont(size: 13.5, weight: .semibold)
+                .foregroundStyle(Color.brandTint)
+                .lineLimit(1)
+                .fixedSize()
+                .widerTapArea()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Show Event Times In"))
+            .accessibilityValue(clockName(clock))
+        } else if let offset = offsetLine(of: clock) {
+            Text(verbatim: offset)
+                .scalingFont(size: 12.5)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .fixedSize()
+                .accessibilityLabel(Text("Times shown in the venue's own time, \(offset)"))
+        }
+    }
+
+    /// A clock by name, with its offset where that is known.
+    private func clockName(_ option: TimeDisplay) -> Text {
+        guard let offset = offsetLine(of: option) else { return Text(option.label) }
+        return Text("\(Text(option.label)) · \(offset)")
+    }
+
+    /// The offset `option` keeps on the day of the event. On the reader's own
+    /// clock it is always known: it is this device's. On the venue's, only
+    /// where there is one to give — see ``venueZone``.
+    ///
     /// The offset rather than a place name, for the reason
     /// ``Event/offsetLine(in:)`` gives: the name would be the map provider's
     /// and the provider is the reader's, so a Taipei hall comes back named for
     /// the mainland. The hall is named on this same sheet; what the offset
     /// adds is which clock it keeps.
-    @ViewBuilder private var clockOffset: some View {
-        // On the reader's own clock the offset is always known: it is this
-        // device's, on the day of the event. On the venue's, only where there
-        // is one to give — see ``venueZone``. Without it the switch alone says
-        // the times are the hall's, which is all that is known.
-        let zone = clock == .local ? TimeZone.current : venueZone
-        if let zone {
-            let offset = event.offsetLine(in: zone)
-            Text(verbatim: offset)
-                .font(.system(size: 12, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .fixedSize()
-                .accessibilityLabel(clock == .local
-                    ? Text("Times shown in local time, \(offset)")
-                    : Text("Times shown in the venue's own time, \(offset)"))
-        }
-    }
-
-    /// Venue or Local: which clock this sheet prints on, for as long as it is
-    /// open. It starts on the one Settings names and goes back to it when the
-    /// sheet closes — a way of reading this one event, not a preference, so
-    /// it moves no other screen and not the Live Activity either.
-    ///
-    /// A capsule of its own rather than a segmented picker, as the design
-    /// draws it: the system's control is too tall and too wide to sit beside
-    /// the headline. VoiceOver is handed the picker it stands for.
-    ///
-    /// Only where ``offersClockSwitch`` says there are two clocks.
-    private var clockSwitch: some View {
-        HStack(spacing: 2) {
-            ForEach(TimeDisplay.allCases) { option in
-                let isOn = clock == option
-                Button {
-                    withAnimation(.snappy) { choose(option) }
-                } label: {
-                    Text(option.shortLabel)
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundStyle(isOn ? Color.primary : .secondary)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 5)
-                        .background {
-                            if isOn {
-                                Capsule()
-                                    .fill(colorScheme == .dark ? Color.white.opacity(0.2) : .white)
-                                    .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
-                                    .matchedGeometryEffect(id: "clock", in: clockSwitchSpace)
-                            }
-                        }
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .padding(2)
-        .background(Color.primary.opacity(0.07), in: .capsule)
-        .fixedSize()
-        .accessibilityRepresentation {
-            Picker("Show Event Times In", selection: Binding(get: { clock }, set: choose)) {
-                ForEach(TimeDisplay.allCases) { option in
-                    Text(option.label).tag(option)
-                }
-            }
-        }
+    private func offsetLine(of option: TimeDisplay) -> String? {
+        (option == .local ? TimeZone.current : venueZone).map { event.offsetLine(in: $0) }
     }
 
     /// Whether the switch has two clocks to choose between: not where the
@@ -1172,17 +1118,39 @@ struct EventDetailView: View {
         return nil
     }
 
-    /// The doors, the start and the end on one line with a bar between each
-    /// two, and what each is small over it — drawn as the Live Activity draws
-    /// its times, so the sheet and the activity read the same. The first bar
+    /// The doors, the start and the end, large and in three columns: what the
+    /// card is for, until the event is under way. An em dash stands in for a
+    /// time the page does not carry. A twelve-hour clock's "10:30 PM" three
+    /// times over can outgrow the card, so the times come smaller where they
+    /// would.
+    private var stopColumns: some View {
+        ViewThatFits(in: .horizontal) {
+            stopColumns(size: 25)
+            stopColumns(size: 20)
+            stopColumns(size: 15)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func stopColumns(size: CGFloat) -> some View {
+        HStack(spacing: 8) {
+            stop("Doors", at: shown.doorsOpen, size: size, alignment: .leading)
+            Spacer(minLength: 0)
+            stop("Start", at: shown.startsAt, size: size, alignment: .center)
+            Spacer(minLength: 0)
+            stop("End", at: shown.endsAt, size: size, alignment: .trailing)
+        }
+    }
+
+    /// The same on one line with a bar between each two while the event is
+    /// under way — drawn as the Live Activity draws its times, so the sheet and
+    /// the activity read the same. The first bar
     /// fills from the doors to the start, the second from the start to the
-    /// end. An em dash stands in for a time the page does not carry.
+    /// end.
     ///
     /// The names go over the times, as in the Dynamic Island, rather than
     /// beside them as on the Lock Screen: three times with a name beside each
-    /// left the bars a couple of dashes. A twelve-hour clock's "10:30 PM"
-    /// three times over can still outgrow the card, so the times come a size
-    /// smaller wherever they would.
+    /// left the bars a couple of dashes.
     private func stopsRow(_ progress: EventProgress, tint: Color) -> some View {
         ViewThatFits(in: .horizontal) {
             stopsRow(progress, tint: tint, size: 18)
@@ -1208,9 +1176,7 @@ struct EventDetailView: View {
                       alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
             Text(label)
-                .font(.system(size: 10, weight: .semibold))
-                .kerning(0.4)
-                .textCase(.uppercase)
+                .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             clock(instant, size: size)
                 .font(.system(size: size, weight: .bold))
@@ -1254,23 +1220,6 @@ struct EventDetailView: View {
         let runs = Duration.seconds(length)
             .formatted(.units(allowed: [.hours, .minutes], width: .narrow))
         return Text("Runs \(runs)")
-    }
-
-    // MARK: - The reader's own record
-
-    /// The reader's note on the event, whole. One not written yet is offered
-    /// on ``EventPlanCard``'s row of what is still to add.
-    private var noteCard: some View {
-        let note = tracking.note
-        return Button { recordSheet = .note } label: {
-            NoteLabel(note: note)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .panel(cornerRadius: 22)
-        .padding(.horizontal, 18)
-        .accessibilityLabel(Text("Notes"))
-        .accessibilityValue(Text(verbatim: note))
     }
 
     // MARK: - Actions
@@ -1496,20 +1445,30 @@ struct EventDetailView: View {
               systemImage: EventActivities.symbol)
     }
 
-    /// The Live Activity's switch at the foot of the times' card, in words: it
-    /// is those times, on the Lock Screen. Only from the day it can be started
+    /// The Live Activity's row at the foot of the times' card: it is those
+    /// times, on the Lock Screen. Only from the day it can be started
     /// (``EventActivities/canOffer(_:tracking:inLibrary:at:)``).
-    private var liveActivityButton: some View {
-        Button(action: toggleLiveActivity) {
-            liveActivityLabel
-                .scalingFont(size: 14, weight: .semibold)
-                .foregroundStyle(Color.brandTint)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 11)
-                .background(Color.brandTint.opacity(0.12), in: .capsule)
-                .contentShape(.capsule)
+    private var liveActivityRow: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Live Activity", comment: "On an event's times card, over the button that turns its Live Activity on or off.")
+                    .scalingFont(size: 14.5, weight: .semibold)
+                Text("Shows the times on the Lock Screen", comment: "Under Live Activity, on an event's times card.")
+                    .scalingFont(size: 12.5)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityHidden(true)
+            Button(action: toggleLiveActivity) {
+                (liveActivity == nil
+                    ? Text("Turn On", comment: "The button that starts an event's Live Activity.")
+                    : Text("Turn Off", comment: "The button that stops an event's Live Activity."))
+                    .tintedPill()
+                    .widerTapArea()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(liveActivity == nil ? "Enable Live Activity" : "Disable Live Activity"))
         }
-        .buttonStyle(.plain)
     }
 
     /// What the Live Activity is made from here: the seat and the times, and
@@ -1972,10 +1931,10 @@ struct EventDetailView: View {
                                          weight: memberCount != nil ? .bold : isMember ? .medium : .semibold)
 
                         if isFollowed(performer) {
-                            Image(systemName: "person.fill.checkmark")
-                                .scalingFont(size: 12, weight: .semibold)
-                                .foregroundStyle(Color.trackAttended)
-                                .accessibilityLabel("Followed")
+                            Text("Followed")
+                                .scalingFont(size: 12)
+                                .foregroundStyle(.secondary)
+                                .fixedSize()
                         }
                     }
                     if let memberCount {
@@ -2123,19 +2082,6 @@ struct EventDetailView: View {
 private struct PageWidth: ViewModifier {
     func body(content: Content) -> some View {
         content.frame(minWidth: 0, maxWidth: .infinity)
-    }
-}
-
-/// A small symbol before a line of the timeline card's footer, drawn a step
-/// lighter than the words.
-private struct FooterLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 5) {
-            configuration.icon
-                .scalingFont(size: 11, weight: .semibold)
-                .opacity(0.8)
-            configuration.title
-        }
     }
 }
 
