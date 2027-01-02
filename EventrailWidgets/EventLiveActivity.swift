@@ -423,9 +423,10 @@ struct EventMoment {
     @ViewBuilder
     func glanceStatus(sizedFor template: String) -> some View {
         if let target = countdownTarget(at: stage) {
+            let now = Date.now
             let switchover = target.addingTimeInterval(-Self.glanceCountdown)
-            let later = switchover > .now
-            let countdown = Text(timerInterval: max(switchover, .now)...max(target, .now), countsDown: true)
+            let later = switchover > now
+            let countdown = Text(timerInterval: max(switchover, now)...max(target, now), countsDown: true)
             ZStack(alignment: .trailing) {
                 if later {
                     Text(verbatim: glanceTime(target))
@@ -810,7 +811,8 @@ struct EventMoment {
     /// at minutes spell them out in words. The timer is the one countdown the
     /// system runs as a countdown.
     private func countdown(to moment: Date) -> Text {
-        Text(timerInterval: Date.now...max(moment, .now), countsDown: true)
+        let now = Date.now
+        return Text(timerInterval: now...max(moment, now), countsDown: true)
     }
 
     private func time(_ instant: Date) -> String {
