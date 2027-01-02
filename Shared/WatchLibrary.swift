@@ -18,7 +18,7 @@ import Foundation
 nonisolated struct WatchLibrary: Codable, Equatable, Sendable {
     var events: [WatchEvent]
     /// Whether days and times are printed on the reader's own clock rather
-    /// than each hall's — Settings › Time Zone, as the phone has it.
+    /// than each hall's — Settings › Show Event Times In, as the phone has it.
     var showsLocalTime: Bool
     /// When the phone sent it: nil in a copy from a phone on a build from
     /// before the complications. See ``isNewer(than:asOf:)``.

@@ -92,6 +92,10 @@ final class EventActivities {
         #endif
     }
 
+    /// What stands for a Live Activity beside its name: the phone it shows on,
+    /// and never a clock, which is a time's.
+    static let symbol = "platter.filled.top.iphone"
+
     /// Whether the sheet offers one for `event`: kept, held a ticket for, with
     /// a start published, not yet over — and from the day it can be started:
     /// before that the button had nothing to do but say so.
@@ -181,7 +185,7 @@ final class EventActivities {
     }
 
     /// Brings what is up into line with the library a second from now, where
-    /// anything is up at all — after every write, and as Settings › Time Zone
+    /// anything is up at all — after every write, and as the clock Settings names
     /// changes the clock it is printed on.
     ///
     /// The sheet brings its own event's activity up to date while it is open;

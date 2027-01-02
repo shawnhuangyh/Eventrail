@@ -15,7 +15,7 @@ import UniformTypeIdentifiers
 /// A plain copy rather than the event: an entity is handed to the system and
 /// back, and is fingerprinted to tell whether Spotlight's copy is still right
 /// (``SpotlightIndex``), so everything Spotlight shows is worked out as it is
-/// made — the day already printed on the clock Settings › Time Zone names, in
+/// made — the day already printed on the clock Settings names, in
 /// the app's language — and a change to any of it is a change to the copy.
 nonisolated struct EventEntity: IndexedEntity, Codable, Hashable {
     static let typeDisplayRepresentation = TypeDisplayRepresentation(
@@ -25,7 +25,7 @@ nonisolated struct EventEntity: IndexedEntity, Codable, Hashable {
     /// Eventernote's event id, as the page's path carries it.
     let id: String
     let title: String
-    /// The day, printed on the clock Settings › Time Zone names.
+    /// The day, printed on the clock Settings names.
     let day: String
     let venue: String
     let address: String?
@@ -165,7 +165,7 @@ extension EventEntity {
 }
 
 /// What every entity is made from, as plain values: the events, the followed
-/// performers, the clock Settings › Time Zone names and where each hall has
+/// performers, the clock Settings names and where each hall has
 /// been placed.
 ///
 /// Read on the main actor, and the entities made from it wherever they are

@@ -66,7 +66,7 @@ nonisolated struct WidgetEvent: Codable, Hashable, Identifiable, Sendable {
     /// counted to — as `Event.daysAway` counts them.
     let day: CalendarDay
     /// The day as it is printed — on the hall's clock, or the reader's under
-    /// Settings › Time Zone (`Event.shown(on:)`) — on ``timeZone``.
+    /// Settings › Show Event Times In (`Event.shown(on:)`) — on ``timeZone``.
     let shownDay: Date
     /// The clock the day and the times are printed on.
     let timeZone: TimeZone
@@ -156,7 +156,7 @@ nonisolated struct WidgetPayment: Codable, Hashable, Identifiable, Sendable {
     /// When it must be paid by (`TicketTodo.due`).
     let due: Date
     /// The clock the deadline is printed on: the hall's, or the reader's
-    /// under Settings › Time Zone.
+    /// under Settings › Show Event Times In.
     let timeZone: TimeZone
     /// The end of the event's day on its hall's clock, when it leaves the
     /// widget, as it leaves the Tickets list.

@@ -592,7 +592,6 @@ struct FollowingView: View {
                                     billing: followed.credited(on: event, among: performers,
                                                                groups: performerGroups, order: followOrder),
                                     unread: unread,
-                                    showPerformer: { path.append($0) },
                                     open: { open(event) })
                         // In edit mode the row belongs to the selection, not to
                         // the sheet or to the controls drawn on it.
@@ -1009,50 +1008,31 @@ private enum FollowingPage: Hashable {
 
 /// One published date, captioned with whichever followed performers are billed
 /// on it, a group standing for its members
-/// (``FollowedDates/credited(on:among:groups:order:)``). Tapping the caption opens
-/// that performer; the circular control adds the event to the library, or takes
-/// it out again. The tag after the names says the reader has not looked at this
+/// (``FollowedDates/credited(on:among:groups:order:)``). The caption says why the
+/// date is here and no more: the whole row opens the event, whose page leads to
+/// each of them, and the + beside it keeps it. The tag after the names says the reader has not looked at this
 /// copy of it yet — New, or Updated where the listing changed after they did,
-/// with what changed under the date. A tag
-/// rather than a dot, because the caption above already leads with one.
+/// with what changed under the date.
 private struct FollowedDateRow: View {
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     let event: Event
     let billing: [PerformerLink]
     let unread: FollowingUnread?
-    let showPerformer: (PerformerLink) -> Void
     let open: () -> Void
 
     var body: some View {
         EventRowContent(event: event, detail: event.shown(on: timeDisplay).timeDetail,
                         changes: unread?.changes, opens: open) {
             HStack(spacing: 6) {
-                if let first = billing.first {
-                    // The whole caption leads to the first name on it. Two
-                    // followed performers sharing a bill is the uncommon case,
-                    // and a row is not the place to make the reader choose
-                    // between them — their own page is one tap further on
-                    // either way.
-                    Button {
-                        showPerformer(first)
-                    } label: {
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(Color.brandTint)
-                                .frame(width: 6, height: 6)
-                            Text(verbatim: billing.map(\.name).joined(separator: " · "))
-                                .scalingFont(size: 11.5, weight: .semibold)
-                                .foregroundStyle(Color.brandTint)
-                                .lineLimit(1)
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
+                if !billing.isEmpty {
+                    Text(verbatim: billing.map(\.name).joined(separator: " · "))
+                        .scalingFont(size: 11.5, weight: .semibold)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 // After the names, as the design has it, and held at its own
-                // size: a long bill is what gives way. Outside the button, so
-                // a tap on the tag opens the event rather than the performer.
+                // size: a long bill is what gives way.
                 if let unread { UnreadTag(unread: unread) }
             }
         } trailing: {

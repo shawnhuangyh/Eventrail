@@ -37,13 +37,16 @@ struct EventRecordPage: View {
     @Environment(EventStore.self) private var store
     let sheet: EventRecordSheet
     let event: Event
+    /// Opens putting a round's serial codes in as the round's own page closes.
+    let enterCodes: (LotteryEntry) -> Void
 
     var body: some View {
         let tracking = store.tracking(for: event)
         Group {
             switch sheet {
-            case .round(let entry): LotteryEntryView(event: event, tracking: tracking, entry: entry)
-            case .adding: LotteryEntryView(adding: event, tracking: tracking)
+            case .round(let entry): 
+                LotteryEntryView(event: event, tracking: tracking, entry: entry, enterCodes: enterCodes)
+            case .adding: LotteryEntryView(adding: event, tracking: tracking, enterCodes: enterCodes)
             case .codes(let entry): SerialCodesView(event: event, id: entry.id)
             case .details: TicketDetailsView(event: event, tracking: tracking)
             case .todo(let link): TicketTodoSheet(todo: link, isOverEvent: true)

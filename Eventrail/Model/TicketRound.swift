@@ -21,8 +21,8 @@ nonisolated struct TicketRound: Identifiable, Hashable, Sendable {
     let cost: Money?
     /// Where it stands.
     let stage: Stage
-    /// Whether the event is over. Its round is only looked back on, under
-    /// Done with Show Past: nothing on it is answered or marked.
+    /// Whether the event is over. Its round is only looked back on, at the end
+    /// of Done: nothing on it is answered or marked.
     let isOver: Bool
     /// The dates still ahead, the next first — see ``Line``.
     let plan: [Line]

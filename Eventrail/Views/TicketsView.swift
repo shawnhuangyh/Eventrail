@@ -13,11 +13,11 @@ import SwiftUI
 /// next step there and then: Won or Lost once the results are out, Mark as
 /// Paid, Mark as Issued, or Add Payment Deadline for a win with none written.
 /// A pill at the foot takes a result or a mark back. A done row swipes back
-/// a step. The order, and on Done Show Past, are the capsule's.
+/// a step. The order is the capsule's.
 ///
-/// Rounds of events that are over are only looked back on (Shawn), under
-/// Done with Show Past — off as the screen opens: no buttons, no swipe, and a
-/// tap opens the event.
+/// Rounds of events that are over are only looked back on (Shawn), shown by
+/// the button at the end of Done — not as the screen opens: no buttons, no
+/// swipe, and a tap opens the event.
 ///
 /// A `List`, for the swipes. Nothing is kept for it: see ``TicketRound``.
 struct TicketsView: View {
@@ -46,6 +46,8 @@ struct TicketsView: View {
     @State private var editing: TicketRound?
     /// The round whose serial codes are being put in.
     @State private var filling: TicketRound?
+    /// And the one whose are next, once its own page has closed.
+    @State private var fillingNext: TicketRound?
     /// The won round a payment deadline is being written for.
     @State private var adding: TicketRound?
     @State private var undo: TicketTodoUndo?
@@ -88,7 +90,7 @@ struct TicketsView: View {
                     TicketTodoUndoPill(undo: undo) { self.undo = nil }
                 }
                 if !list.rounds.isEmpty {
-                    TicketListMenu(half: half, order: $order, showsPast: half == .done ? $showsPast : nil)
+                    TicketListMenu(half: half, order: $order)
                 }
             }
         }
@@ -102,8 +104,10 @@ struct TicketsView: View {
             TicketTodoSheet(todo: link)
                 .macSheetSize(.form)
         }
-        .sheet(item: $editing) { round in
-            LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry)
+        .sheet(item: $editing, onDismiss: goOnToCodes) { round in
+            LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry) {
+                fillingNext = TicketRound(event: round.event, entry: $0, cost: nil)
+            }
                 .macSheetSize(.form)
         }
         .sheet(item: $filling) { round in
@@ -114,6 +118,12 @@ struct TicketsView: View {
             TicketDeadlineView(event: round.event, entry: round.entry, adding: .payment)
                 .macSheetSize(.form)
         }
+    }
+
+    /// Goes on from a round's page to its codes, where that was asked for.
+    private func goOnToCodes() {
+        filling = fillingNext
+        fillingNext = nil
     }
 
     /// What a round opens: the event, once it is over; its to-do's sheet
@@ -258,6 +268,39 @@ struct TicketsView: View {
                     .listRowInsets(GroupHeader.insets)
             }
         }
+        let past = list.done(showingPast: true).count - list.done(showingPast: false).count
+        if past > 0 {
+            Section {
+                pastButton(past)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .bareRow()
+            }
+        }
+    }
+
+    /// The end of Done: the rounds of events that are over, and how many there
+    /// are — shown, and put away again.
+    private func pastButton(_ count: Int) -> some View {
+        Button {
+            withAnimation(.snappy) { showsPast.toggle() }
+        } label: {
+            Group {
+                if showsPast {
+                    Text("Hide Past Events", comment: "At the end of Done on Tickets: puts the rounds of events that are over away again.")
+                } else {
+                    Text("Show Past Events · \(count)", comment: "At the end of Done on Tickets: shows the rounds of events that are over too, and how many there are.")
+                }
+            }
+            .scalingFont(size: 14, weight: .semibold)
+            .monospacedDigit()
+            .foregroundStyle(Color.brandTint)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .capsulePanel()
     }
 
     /// Not a round that lost to another group's win for the same show: that is
@@ -342,24 +385,13 @@ private extension View {
     }
 }
 
-/// The capsule at the foot of the Tickets screen: what it is in order of,
-/// and on Done whether events that are over are shown too — one switch, as
-/// Reminders' Show Completed is.
+/// The capsule at the foot of the Tickets screen: what it is in order of.
 private struct TicketListMenu: View {
     let half: TicketsHalf
     @Binding var order: TicketOrder
-    /// Nil on In Progress, which holds nothing of an event that is over.
-    var showsPast: Binding<Bool>?
 
     var body: some View {
         ListMenu(describes: "Sort tickets", value: label(of: order)) {
-            if let showsPast {
-                Section {
-                    Toggle(isOn: showsPast.animation(.snappy)) {
-                        Label("Show Past", systemImage: "clock.arrow.circlepath")
-                    }
-                }
-            }
             Section("Sort") {
                 ForEach(TicketOrder.allCases) { option in
                     Toggle(isOn: menuChoice($order.animation(.snappy), option)) {
@@ -396,7 +428,7 @@ private struct TicketListMenu: View {
 /// One round in progress: where it stands and how soon, the event, the dates
 /// still ahead with their alerts — the next one bold — the steps from the
 /// entry to the ticket, and the one button for the next step. The card above
-/// the dates opens the round (``TicketsView``).
+/// the dates opens the round (``TicketsView``), and says which page that is.
 struct TicketRoundCard: View {
     @Environment(EventStore.self) private var store
     let round: TicketRound
@@ -455,6 +487,14 @@ struct TicketRoundCard: View {
                             if let detail = TicketRoundText.detail(of: round, adding: .place) {
                                 detail.lineLimit(1)
                             }
+                            HStack(spacing: 3) {
+                                destination
+                                Image(systemName: "chevron.right")
+                                    .font(.system(size: 9, weight: .bold))
+                            }
+                            .fontWeight(.semibold)
+                            .foregroundStyle(Color.brandTint)
+                            .padding(.top, 2)
                         }
                         .scalingFont(size: 12)
                         .monospacedDigit()
@@ -489,6 +529,15 @@ struct TicketRoundCard: View {
                     .allowsHitTesting(false)
             }
         }
+    }
+
+    /// The page a tap opens, by the name it has at its head or the step it is
+    /// about: a win's payment or pickup, else the round's own.
+    private var destination: Text {
+        if let todo = round.todo {
+            return todo.kind == .pay ? Text("Payment") : Text("Ticket Pickup")
+        }
+        return round.entry.isFirstCome ? Text("Ticket Purchase") : Text("Lottery Entry")
     }
 
     /// Every date still ahead, a line each: the next one in the round's

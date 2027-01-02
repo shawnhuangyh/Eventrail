@@ -113,7 +113,7 @@ struct TicketTodoSheet: View {
                         payment(todo)
                     }
                 }
-                TicketForm.section("Reminders") {
+                TicketForm.section("Deadlines") {
                     VStack(spacing: 0) {
                         ForEach(Array(todo.stages.enumerated()), id: \.element) { index, stage in
                             stageRow(stage, of: todo)
@@ -443,14 +443,14 @@ struct TicketTodoSheet: View {
                 editing = StageEdit(stage: stage, isNew: false)
             } label: {
                 HStack(spacing: 11) {
-                    Image(systemName: isStopped || lead == nil ? "bell.slash" : "bell")
+                    Image(systemName: TicketTodoText.symbol(of: stage == .payment ? .pay : .pickUp))
                         .scalingFont(size: 15)
                         .foregroundStyle(isStopped ? AnyShapeStyle(.tertiary) : AnyShapeStyle(tint))
                         .frame(width: 20)
                     VStack(alignment: .leading, spacing: 2) {
                         TicketDeadlineView.title(of: stage)
                             .scalingFont(size: 14.5)
-                        Text(verbatim: lead.map { "\(moment) · \(ReminderLead.label(of: $0))" } ?? moment)
+                        Text(verbatim: moment)
                             .scalingFont(size: 12)
                             .monospacedDigit()
                             .strikethrough(isStopped)
@@ -458,6 +458,19 @@ struct TicketTodoSheet: View {
                     }
                     .foregroundStyle(isStopped ? .secondary : .primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    // How far ahead it is said, which is not the deadline:
+                    // apart from it, at the other end. A step reached says
+                    // that it was there instead.
+                    if !isStopped {
+                        HStack(spacing: 4) {
+                            Image(systemName: lead == nil ? "bell.slash" : "bell")
+                                .accessibilityLabel(lead == nil ? Text("No Alert") : Text("Reminder"))
+                            if let lead { Text(verbatim: ReminderLead.label(of: lead)) }
+                        }
+                        .scalingFont(size: 12)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                    }
                     RowChevron()
                 }
                 .contentShape(.rect)
@@ -613,7 +626,7 @@ struct TicketTodoSheet: View {
                 Button("Open Event", systemImage: "calendar") { openEvent = todo.event }
             }
             if todo.stages.contains(where: { todo.entry[$0]?.done != nil }), !todo.isDone {
-                Button("Undo Last Step", systemImage: "arrow.uturn.backward") {
+                Button("Back a Step", systemImage: "arrow.uturn.backward") {
                     withAnimation(.snappy) {
                         undo = nil
                         store.stepBack(todo)

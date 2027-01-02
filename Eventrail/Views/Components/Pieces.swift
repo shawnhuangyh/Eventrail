@@ -424,7 +424,8 @@ struct FlowLayout: Layout {
 }
 
 /// One favorited event: the flyer, what and where it is, and the heart that
-/// takes it back out again.
+/// takes it back out again, at one tap — handing on how to put it back, for the
+/// screen's pill (``undoPill(_:)``), since the row goes with it.
 ///
 /// Shared by the card on the Me tab and the full list behind its See All, so
 /// that the short version and the long one cannot drift apart.
@@ -447,13 +448,19 @@ struct FavoriteEventRow: View {
     var showsDivider = false
     var isSelecting = false
     var isSelected = false
+    var removed: (RemovalUndo) -> Void
     var open: () -> Void
 
     var body: some View {
         CompactEventRow(event: event, showsDivider: showsDivider,
                         isSelecting: isSelecting, isSelected: isSelected, open: open) {
             Button {
-                withAnimation(.snappy) { store.toggleFavorite(event) }
+                withAnimation(.snappy) {
+                    store.toggleFavorite(event)
+                    removed(RemovalUndo("Removed from favorites", symbol: "heart.slash") { [store, event] in
+                        if !store.isFavorite(event) { store.toggleFavorite(event) }
+                    })
+                }
             } label: {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 15))
@@ -925,6 +932,16 @@ struct VenueMap: View {
                 .annotationTitles(.hidden)
         }
         .allowsHitTesting(false)
+        // That a tap leaves for Maps, which a still map does not say.
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "arrow.up.right")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(Color.brandTint)
+                .frame(width: 28, height: 28)
+                .background(Color.washBase.opacity(0.9), in: .circle)
+                .padding(12)
+                .accessibilityHidden(true)
+        }
         .overlay {
             Button(action: open) { Color.clear.contentShape(.rect) }
                 .buttonStyle(.plain)

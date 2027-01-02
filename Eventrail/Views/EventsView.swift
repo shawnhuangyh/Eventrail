@@ -8,6 +8,7 @@ import SwiftUI
 struct EventsView: View {
     @Environment(EventStore.self) private var store
     @Environment(VenueRegions.self) private var venues
+    @Environment(RefreshNotices.self) private var notices: RefreshNotices?
     @PlaceNaming private var places
     /// Declared to be drawn again as the day turns — see ``EnvironmentValues/today``.
     @Environment(\.today) private var today
@@ -220,6 +221,20 @@ struct EventsView: View {
         }
     }
 
+    /// What Refresh on Me does, from a pull here: the account's list read, and
+    /// the pages of what is ahead. In its own task, which a pull let go of does
+    /// not end.
+    private func refresh() async {
+        guard store.eventernoteHandle != nil else {
+            notices?.post(.refused("Link your Eventernote account on Me to refresh"))
+            return
+        }
+        await Task {
+            guard await store.refresh() else { return }
+            notices?.report(.library(failure: store.refreshFailure), byHand: true)
+        }.value
+    }
+
     private func list(_ shown: Shown) -> some View {
         let clashes = clashes(in: shown.library)
         let groups = shown.groups
@@ -350,6 +365,9 @@ struct EventsView: View {
         .listSectionIndexVisibility(grouping == .performer ? .visible : .hidden)
         // Drawn here rather than by the tab, so a notice stands above the
         // tab bar.
+        // On the list itself, as on Following, so no sheet over it takes the
+        // pull for its own.
+        .refreshable { await refresh() }
         .refreshNotices(aboveBar: true)
         .monthSections()
         .pickingEditMode(isSelecting)

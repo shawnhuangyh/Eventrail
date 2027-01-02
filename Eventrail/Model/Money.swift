@@ -25,7 +25,7 @@ nonisolated enum Currencies {
     /// Settings › Locale › Default Currency: what the Event Passport adds its
     /// tickets up in, and what a cost typed on a ticket with none starts in.
     ///
-    /// Per device, as Time Zone is: it is how this reader reads money on this
+    /// Per device, as the clock event times are shown on is: it is how this reader reads money on this
     /// phone, not something about the library.
     static let storageKey = "defaultCurrency"
 

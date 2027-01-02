@@ -190,7 +190,7 @@ struct NotificationSettingsView: View {
         @Bindable var activityReminders = activityReminders
         let activitiesOff = EventActivities.shared.isEnabled
             ? nil : Refusal(status: Text("Live Activities are off in Settings"), mend: Self.appSettings)
-        return alertSwitch("clock.badge", "Live Activity Reminders",
+        return alertSwitch(EventActivities.symbol, "Live Activity Reminders",
                            detail: "On the day, for events you hold a ticket for",
                            isOn: $activityReminders.isEnabled, refusal: refusal ?? activitiesOff)
     }

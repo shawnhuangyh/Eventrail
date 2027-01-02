@@ -206,8 +206,8 @@ struct SettingsView: View {
     /// Two answers, so on the row itself like Appearance, and segmented for
     /// the same reason.
     private var timeDisplayRow: some View {
-        SettingRowLabel("clock", "Time Zone") {
-            Picker("Time Zone", selection: $timeDisplay) {
+        SettingRowLabel("clock", "Show Event Times In") {
+            Picker("Show Event Times In", selection: $timeDisplay) {
                 ForEach(TimeDisplay.allCases) { option in
                     Text(option.label).tag(option)
                 }
@@ -321,7 +321,7 @@ struct SettingsView: View {
     // MARK: - Backup
 
     @ViewBuilder private var exportRow: some View {
-        let row = SettingRowLabel("square.and.arrow.up", "Export Backup",
+        let row = SettingRowLabel("arrow.up.doc", "Export Backup",
                                   status: exportStatus, needsAttention: true)
             .settingRowPadding()
         if let exported, isMac {
@@ -378,7 +378,7 @@ struct SettingsView: View {
         Button {
             isChoosingBackup = true
         } label: {
-            SettingRowLabel("square.and.arrow.down", "Restore from Backup",
+            SettingRowLabel("arrow.down.doc", "Restore from Backup",
                             status: unreadableLibraryStatus, needsAttention: true)
                 .settingRowPadding()
         }

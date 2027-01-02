@@ -53,6 +53,8 @@ struct EventDetailView: View {
     /// What the reader's record has up over this sheet: a round's page, the
     /// ticket's seat and price, its payment, or the note.
     @State private var recordSheet: EventRecordSheet?
+    /// The round whose codes are put in next, once its own page has closed.
+    @State private var codesNext: LotteryEntry?
     /// What was last marked on the tickets' card, while it can be taken back.
     @State private var undo: TicketTodoUndo?
     /// What was last deleted on the goods sale's card, while it can be put
@@ -414,7 +416,9 @@ struct EventDetailView: View {
             }
         }
         .washBackground()
-        .sheet(item: $recordSheet, onDismiss: releaseHold) { EventRecordPage(sheet: $0, event: event) }
+        .sheet(item: $recordSheet, onDismiss: recordSheetClosed) {
+            EventRecordPage(sheet: $0, event: event) { codesNext = $0 }
+        }
         .sheet(isPresented: $isMakingStub, onDismiss: releaseHold) {
             TicketStubView(event: event)
                 .macSheetSize(.form)
@@ -775,6 +779,16 @@ struct EventDetailView: View {
         if !holdsSheet { sheetsHold?.set(holdID, holding: false) }
     }
 
+    /// Goes on from a round's page to its codes, where that was asked for.
+    private func recordSheetClosed() {
+        if let next = codesNext {
+            codesNext = nil
+            recordSheet = .codes(next)
+        } else {
+            releaseHold()
+        }
+    }
+
     /// Whether the close button floats over the top of the page, as it does
     /// on a sheet — rather than heading the system's rail, on an iPhone Duo
     /// (``closeItem``), and rather than not being there at all beside a list.
@@ -828,7 +842,7 @@ struct EventDetailView: View {
 
     // MARK: - The event's clock
 
-    /// The clock this sheet prints on: Settings › Time Zone, until the reader
+    /// The clock this sheet prints on: the one Settings names, until the reader
     /// picks the other on the timeline card's switch.
     private var clock: TimeDisplay { clockChoice ?? timeDisplay }
 
@@ -925,6 +939,8 @@ struct EventDetailView: View {
                     .fill(.quaternary)
                     .frame(height: 0.5)
             }
+
+            if offersLiveActivity { liveActivityButton }
         }
         .padding(18)
         // Tinted, faintly, while the event is under way: the one time the
@@ -1068,7 +1084,7 @@ struct EventDetailView: View {
     }
 
     /// Venue or Local: which clock this sheet prints on, for as long as it is
-    /// open. It starts on Settings › Time Zone and goes back to it when the
+    /// open. It starts on the one Settings names and goes back to it when the
     /// sheet closes — a way of reading this one event, not a preference, so
     /// it moves no other screen and not the Live Activity either.
     ///
@@ -1106,7 +1122,7 @@ struct EventDetailView: View {
         .background(Color.primary.opacity(0.07), in: .capsule)
         .fixedSize()
         .accessibilityRepresentation {
-            Picker("Time Zone", selection: Binding(get: { clock }, set: choose)) {
+            Picker("Show Event Times In", selection: Binding(get: { clock }, set: choose)) {
                 ForEach(TimeDisplay.allCases) { option in
                     Text(option.label).tag(option)
                 }
@@ -1306,15 +1322,6 @@ struct EventDetailView: View {
             .tint(store.isFavorite(event) ? .favorite : .brandTint)
         }
 
-        if offersLiveActivity, !keepsBarShort {
-            Button(action: toggleLiveActivity) {
-                Label(liveActivity == nil ? "Enable Live Activity" : "Disable Live Activity",
-                      systemImage: liveActivitySymbol)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .tint(liveActivity == .running ? .trackAttended : .brandTint)
-        }
-
         ShareLink(item: event.sourceURL)
             .tint(.brandTint)
 
@@ -1349,11 +1356,9 @@ struct EventDetailView: View {
     }
 
     /// Whether the bar keeps to keeping the event, Share and the menu, leaving
-    /// the heart and the clock to the menu, which carries them again. Beside a
-    /// list, where the close button heads the list's bar and the list's own
-    /// buttons follow: on the Duo's rail, with the clock and Share both in the
-    /// bar, Following's filter and pencil were folded into a second ⋯ to make
-    /// room for them.
+    /// the heart to the menu, which carries it again. Beside a list, where the
+    /// close button heads the list's bar and the list's own buttons follow, and
+    /// one too many folds them into a second ⋯.
     private var keepsBarShort: Bool {
         closeBeside != nil
     }
@@ -1366,10 +1371,7 @@ struct EventDetailView: View {
     private var moreMenu: some View {
         Menu {
             if offersLiveActivity {
-                Button(action: toggleLiveActivity) {
-                    Label(liveActivity == nil ? "Enable Live Activity" : "Disable Live Activity",
-                          systemImage: "clock")
-                }
+                Button(action: toggleLiveActivity) { liveActivityLabel }
             }
             Button {
                 withAnimation(.snappy) { store.toggleFavorite(event) }
@@ -1476,7 +1478,7 @@ struct EventDetailView: View {
         EventActivities.shared.statuses[event.id]
     }
 
-    /// Whether the bar and the menu offer the Live Activity: for an event the
+    /// Whether the times' card and the menu offer the Live Activity: for an event the
     /// reader holds a ticket for — see ``EventActivities/canOffer(_:tracking:inLibrary:at:)``
     /// — and, whatever has changed since, for one already asked for, so it
     /// can always be turned off from here.
@@ -1487,15 +1489,25 @@ struct EventDetailView: View {
             || EventActivities.shared.canOffer(event, tracking: tracking, inLibrary: store.isInLibrary(event))
     }
 
-    /// A clock, with a tick on it once one is scheduled and filled in the
-    /// colour of an event under way once it is on — the design's plain, pale
-    /// and filled button.
-    private var liveActivitySymbol: String {
-        switch liveActivity {
-        case nil: "clock"
-        case .scheduled: "clock.badge.checkmark"
-        case .running: "clock.fill"
+    private var liveActivityLabel: some View {
+        Label(liveActivity == nil ? "Enable Live Activity" : "Disable Live Activity",
+              systemImage: EventActivities.symbol)
+    }
+
+    /// The Live Activity's switch at the foot of the times' card, in words: it
+    /// is those times, on the Lock Screen. Only from the day it can be started
+    /// (``EventActivities/canOffer(_:tracking:inLibrary:at:)``).
+    private var liveActivityButton: some View {
+        Button(action: toggleLiveActivity) {
+            liveActivityLabel
+                .scalingFont(size: 14, weight: .semibold)
+                .foregroundStyle(Color.brandTint)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .background(Color.brandTint.opacity(0.12), in: .capsule)
+                .contentShape(.capsule)
         }
+        .buttonStyle(.plain)
     }
 
     /// What the Live Activity is made from here: the seat and the times, and

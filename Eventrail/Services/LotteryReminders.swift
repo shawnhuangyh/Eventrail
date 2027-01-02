@@ -490,7 +490,7 @@ nonisolated struct LotteryReminder: ScheduledAlert, Hashable {
 /// to come, as long before the deadline as Settings says for every round
 /// (``LotteryReminders/deadlineLead``). Its moment is an instant at the hall,
 /// so a trigger by interval; its words print the deadline on Settings' clock
-/// — the day alone where no time was written — so a change of Time Zone
+/// — the day alone where no time was written — so a change of clock
 /// reschedules it. **Time Sensitive under a day's lead**, as an event's own
 /// reminder is (``ReminderAlert/calmLead``): an hour before closing can't wait
 /// for a Focus to end, and a day before can.

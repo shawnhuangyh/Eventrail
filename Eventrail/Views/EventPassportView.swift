@@ -3043,15 +3043,17 @@ private struct PassportSpendingCard: View {
 
     private func extremes(_ styles: SeatStyles) -> some View {
         let tickets = filtered
+        let isHeaded = stats.ticketTypes.count > 1
         return VStack(alignment: .leading, spacing: 14) {
-            if stats.ticketTypes.count > 1 { chips(styles) }
+            if isHeaded { chips(styles) }
 
             if let dearest = tickets.first {
                 end(tickets.count > 1 ? "Highest Price" : "Price", opening: .highest,
-                    ticket: dearest, of: tickets, styles: styles)
+                    ticket: dearest, of: tickets, styles: styles, isHeaded: isHeaded)
             }
             if tickets.count > 1, let cheapest = tickets.last {
-                end("Lowest Price", opening: .lowest, ticket: cheapest, of: tickets, styles: styles)
+                end("Lowest Price", opening: .lowest, ticket: cheapest, of: tickets, styles: styles,
+                    isHeaded: isHeaded)
                     .padding(.top, 14)
                     .overlay(alignment: .top) { Divider() }
             }
@@ -3064,18 +3066,22 @@ private struct PassportSpendingCard: View {
     /// Tinted rather than filled, as the cadence chips on the events card are,
     /// and each with its class's dot so a chip reads as the row above it.
     ///
-    /// On one line whatever it holds: headed "Seat Type" where that fits, the
-    /// chips alone where it does not — their dots already tie them to the bar
-    /// above — and scrolling sideways where even they do not. Wrapped onto a
-    /// second line, as it was, one chip sat alone under the others.
+    /// With a heading of their own over both ends, since those two are what
+    /// they narrow and not the ranges above: beside it, or under it where the
+    /// two have no room together, scrolling sideways where the chips alone have
+    /// none. Wrapped onto a second line, as it was, one chip sat alone under
+    /// the others.
     ///
     /// In the card drawn as a picture, the chip that is on and nothing else:
     /// it says what the two ends are read over, and a row that scrolled
     /// comes out blank in a picture.
     private func chips(_ styles: SeatStyles) -> some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) {
-                seatTypeLabel
+        let title = Text("Highest and Lowest Prices", comment: "On the Passport's Ticket Spending, over the dearest and the cheapest ticket and the classes of seat they can be narrowed to.")
+            .font(.system(size: 15.5, weight: .bold))
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: 2) {
+                title.fixedSize()
+                Spacer(minLength: 8)
                 if isImage {
                     chip(filter, label: filter.map { styles[$0].label } ?? Text("All"),
                          color: filter.map { styles[$0].color } ?? .brandTint)
@@ -3083,21 +3089,15 @@ private struct PassportSpendingCard: View {
                     chipRow(styles)
                 }
             }
-            HStack(spacing: 6) { chipRow(styles) }
-            ScrollView(.horizontal) {
-                HStack(spacing: 6) { chipRow(styles) }
+            VStack(alignment: .leading, spacing: 9) {
+                title
+                ScrollView(.horizontal) {
+                    HStack(spacing: 6) { chipRow(styles) }
+                }
+                .scrollIndicators(.hidden)
             }
-            .scrollIndicators(.hidden)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var seatTypeLabel: some View {
-        Text("Seat Type")
-            .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(.secondary)
-            .padding(.trailing, 2)
-            .fixedSize()
     }
 
     @ViewBuilder
@@ -3137,15 +3137,17 @@ private struct PassportSpendingCard: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    /// One end of the filtered tickets, with a See All to the rest of them
+    /// One end of the filtered tickets — its name a step smaller under the
+    /// heading the chips have (`isHeaded`) — with a See All to the rest of them
     /// under it once there are more than the two ends show.
     private func end(
         _ title: LocalizedStringKey, opening list: TicketList, ticket: PassportStats.Ticket,
-        of tickets: [PassportStats.Ticket], styles: SeatStyles
+        of tickets: [PassportStats.Ticket], styles: SeatStyles, isHeaded: Bool
     ) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: isHeaded ? 8 : 11) {
             Text(title)
-                .font(.system(size: 15.5, weight: .bold))
+                .font(.system(size: isHeaded ? 12.5 : 15.5, weight: isHeaded ? .semibold : .bold))
+                .foregroundStyle(isHeaded ? .secondary : .primary)
             Button { open(ticket.event) } label: {
                 PassportTicketRow(ticket: ticket, currency: stats.currency,
                                   style: styles[ticket.seatClass])
@@ -3201,15 +3203,20 @@ private struct PassportPriceReading: View {
 }
 
 /// What a converted figure was as it was paid, opened from the ⓘ beside a
-/// price or a range — the figure and nothing else, since the ⓘ it hangs
-/// off already says what it is.
+/// price or a range — and that it is that: a second figure alone could be a fee
+/// or a total.
 private struct PassportPaidPopover: View {
     let paid: String
 
     var body: some View {
-        Text(verbatim: paid)
-            .font(.system(size: 15, weight: .bold))
-            .monospacedDigit()
+        VStack(alignment: .leading, spacing: 3) {
+            Text("In the currency paid", comment: "On the Passport, over a price before it was converted.")
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.secondary)
+            Text(verbatim: paid)
+                .font(.system(size: 15, weight: .bold))
+                .monospacedDigit()
+        }
             .padding(.horizontal, 14)
             .padding(.vertical, 11)
             .presentationCompactAdaptation(.popover)

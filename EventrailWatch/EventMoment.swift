@@ -11,7 +11,7 @@ struct EventMoment {
     let event: WatchEvent
     let now: Date
     /// The clock the day and the times are printed on: the hall's, or the
-    /// reader's where the phone's Settings › Time Zone says so.
+    /// reader's where the phone's Settings › Show Event Times In says so.
     let zone: TimeZone
     /// The day printed — the hall's, or on the reader's clock the day of the
     /// first time the page published, as `Event.shown(on:)` has it.

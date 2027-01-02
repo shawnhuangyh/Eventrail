@@ -24,6 +24,8 @@ struct FavoriteEventsView: View {
     @State private var isSelecting = false
     @State private var selection: Set<Event.ID> = []
     @State private var isConfirmingRemoval = false
+    /// How to put back the one just un-hearted, while the pill offers it.
+    @State private var removal: RemovalUndo?
 
     /// A favourite can be an event met in Search and never added, whose
     /// facts are kept with the heart all the same.
@@ -61,7 +63,8 @@ struct FavoriteEventsView: View {
                         EventGroupCard(group: group) { event, showsDivider in
                             FavoriteEventRow(event: event, showsDivider: showsDivider,
                                              isSelecting: isSelecting,
-                                             isSelected: selection.contains(event.id)) {
+                                             isSelected: selection.contains(event.id),
+                                             removed: { removal = $0 }) {
                                 if isSelecting {
                                     toggle(event)
                                 } else {
@@ -79,7 +82,12 @@ struct FavoriteEventsView: View {
         // refresh can still be running — stands above the capsule.
         .refreshNotices(aboveBar: true)
         .safeAreaInset(edge: .bottom) {
-            if !isSelecting, !groups.isEmpty { EventListMenu(grouping: $grouping) }
+            VStack(spacing: 8) {
+                if let removal {
+                    RemovalUndoPill(removal: removal) { self.removal = nil }
+                }
+                if !isSelecting, !groups.isEmpty { EventListMenu(grouping: $grouping) }
+            }
         }
         .washBackground()
         .navigationTitle("Favorite Events")

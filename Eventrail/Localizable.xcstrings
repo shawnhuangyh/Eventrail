@@ -5602,13 +5602,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退回一步"
+            "value" : "退回上一步"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退回一步"
+            "value" : "退回上一步"
           }
         }
       }
@@ -7566,6 +7566,29 @@
         }
       }
     },
+    "Deadlines" : {
+      "comment" : "The section on a won ticket's sheet with its payment and pickup deadlines.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "締切"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止时间"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截止時間"
+          }
+        }
+      }
+    },
     "Default Currency" : {
       "localizations" : {
         "ja" : {
@@ -8759,28 +8782,6 @@
         }
       }
     },
-    "Edit Rounds" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "受付を編集"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "编辑轮次"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "編輯輪次"
-          }
-        }
-      }
-    },
     "Edited" : {
       "comment" : "On the card saying what changed on an event: its overview (概要) was rewritten since the reader last looked. Opens the rewrite.",
       "localizations" : {
@@ -9024,6 +9025,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "去填碼 · %@"
+          }
+        }
+      }
+    },
+    "Enter the codes now?" : {
+      "comment" : "Asked as a lottery round is saved with serial codes on it: whether to go on to the page where they are copied out and put in.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コードを今入力しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现在去填码吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在去填碼嗎？"
           }
         }
       }
@@ -11583,6 +11607,29 @@
         }
       }
     },
+    "Hide Past Events" : {
+      "comment" : "At the end of Done on Tickets: puts the rounds of events that are over away again.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "終了した公演を隠す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起已结束的活动"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起已結束的活動"
+          }
+        }
+      }
+    },
     "Hides its prefectures" : {
       "localizations" : {
         "ja" : {
@@ -11646,6 +11693,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最高"
+          }
+        }
+      }
+    },
+    "Highest and Lowest Prices" : {
+      "comment" : "On the Passport's Ticket Spending, over the dearest and the cheapest ticket and the classes of seat they can be narrowed to.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高価格と最安価格"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高与最低票价"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最高與最低票價"
           }
         }
       }
@@ -11957,6 +12027,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "按發售順序"
+          }
+        }
+      }
+    },
+    "In the currency paid" : {
+      "comment" : "On the Passport, over a price before it was converted.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支払った通貨で"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按原币种支付"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "依原幣別支付"
           }
         }
       }
@@ -12677,6 +12770,29 @@
         }
       }
     },
+    "Link your Eventernote account on Me to refresh" : {
+      "comment" : "Said after the list of My Events is pulled down with no account linked.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新するには、マイページでEventernoteアカウントを連携してください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先在「我的」关联 Eventernote 账号，才能刷新"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先在「我的」關聯 Eventernote 帳號，才能重新整理"
+          }
+        }
+      }
+    },
     "Links" : {
       "comment" : "A card's title on an event's sheet, and on its Set List card the pages a QR code held, apart from the Apple Music playlists.",
       "localizations" : {
@@ -13330,6 +13446,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最低票價"
+          }
+        }
+      }
+    },
+    "Manage Rounds" : {
+      "comment" : "Beside Round on a round's page: opens the list of rounds this event's sale runs, to add to, put in order or take from.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付を管理"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理轮次"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理輪次"
           }
         }
       }
@@ -20023,7 +20162,8 @@
         }
       }
     },
-    "Reminders" : {
+    "Reminder" : {
+      "comment" : "Read by VoiceOver for the bell beside how far ahead of a deadline the reminder comes.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
@@ -20284,6 +20424,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除時間"
+          }
+        }
+      }
+    },
+    "Removed from favorites" : {
+      "comment" : "On a pill with Undo, after a heart is tapped off in a list.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お気に入りから外しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消收藏"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消收藏"
           }
         }
       }
@@ -22105,6 +22268,29 @@
         }
       }
     },
+    "Show Event Times In" : {
+      "comment" : "In Settings, and on an event's page: whether times are on the venue's clock or this device's.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公演時刻の表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活动时间显示为"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活動時間顯示為"
+          }
+        }
+      }
+    },
     "Show in %@" : {
       "localizations" : {
         "ja" : {
@@ -22216,25 +22402,25 @@
         }
       }
     },
-    "Show Past" : {
-      "comment" : "A switch in the Tickets screen's menu on Done: also show the rounds of events that are over.",
+    "Show Past Events · %lld" : {
+      "comment" : "At the end of Done on Tickets: shows the rounds of events that are over too, and how many there are.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "終了したものも表示"
+            "value" : "終了した公演を表示・%lld"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示已结束"
+            "value" : "显示已结束的活动 · %lld"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "顯示已結束"
+            "value" : "顯示已結束的活動 · %lld"
           }
         }
       }
@@ -23811,6 +23997,29 @@
         }
       }
     },
+    "The round is saved. You can also do this later, from its card." : {
+      "comment" : "Under Enter the codes now?",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受付は保存しました。あとでカードから入力することもできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这一轮已保存，之后也可以从它的卡片去填。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這一輪已儲存，之後也可以從它的卡片去填。"
+          }
+        }
+      }
+    },
     "The ticket is dated %@, and this event is on %@." : {
       "localizations" : {
         "ja" : {
@@ -24410,13 +24619,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "门票"
+            "value" : "票务"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "門票"
+            "value" : "票務"
           }
         }
       }
@@ -24484,28 +24693,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已刪除時間"
-          }
-        }
-      }
-    },
-    "Time Zone" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "タイムゾーン"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时区"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "時區"
           }
         }
       }
@@ -25082,28 +25269,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還原"
-          }
-        }
-      }
-    },
-    "Undo Last Step" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "直前の段階を取り消す"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "撤销上一步"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "還原上一步"
           }
         }
       }

@@ -145,7 +145,7 @@ final class WidgetLink {
 
 extension WidgetLibrary {
     /// The library as `store` holds it, its days and times printed on the
-    /// clock Settings › Time Zone names, as a Live Activity prints them.
+    /// clock Settings names, as a Live Activity prints them.
     init(_ store: EventStore, display: TimeDisplay) {
         let upcoming = store.upcoming
         let rounds = LotteryList(events: upcoming) { store.tracking(for: $0) }.next

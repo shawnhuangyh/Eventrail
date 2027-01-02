@@ -41,7 +41,7 @@ nonisolated struct TicketStubFace: Hashable, Sendable {
     }
 
     /// The face for `event`, its day and times on `display`'s clock — the one
-    /// Settings › Time Zone names, as the Live Activity prints on.
+    /// Settings names, as the Live Activity prints on.
     init(event: Event, tracking: Tracking, on display: TimeDisplay, at now: Date = .now) {
         let shown = event.shown(on: display)
         var calendar = Calendar(identifier: .gregorian)

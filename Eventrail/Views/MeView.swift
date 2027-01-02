@@ -29,8 +29,13 @@ struct MeView: View {
     @State private var editingRound: TicketRound?
     /// The round whose serial codes are being put in.
     @State private var fillingRound: TicketRound?
+    /// And the one whose codes are next, once its own page has closed.
+    @State private var fillingNext: TicketRound?
     /// What was last marked on the Tickets card, while it can be taken back.
     @State private var undo: TicketTodoUndo?
+    /// How to put back a favorite just un-hearted. One pill at a time: each
+    /// puts the other away.
+    @State private var removal: RemovalUndo?
     /// Which clock the card's deadlines are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     /// How a group and its members are counted in Performers Seen — see
@@ -75,8 +80,10 @@ struct MeView: View {
             } action: { isTwoColumn = $0 }
             // The tab draws the notices, save while the pill stands where it
             // would draw them.
-            .refreshNotices(aboveBar: true, showing: undo != nil)
+            .refreshNotices(aboveBar: true, showing: undo != nil || removal != nil)
             .undoPill($undo)
+            .undoPill($removal)
+            .onChange(of: undo?.id) { if undo != nil { removal = nil } }
             .washBackground()
             .navigationTitle("Me")
             .largeTitleOnMac(Text("Me"))
@@ -102,8 +109,10 @@ struct MeView: View {
                 TicketTodoSheet(todo: link)
                     .macSheetSize(.form)
             }
-            .sheet(item: $editingRound) { round in
-                LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry)
+            .sheet(item: $editingRound, onDismiss: goOnToCodes) { round in
+                LotteryEntryView(event: round.event, tracking: store.tracking(for: round.event), entry: round.entry) {
+                    fillingNext = TicketRound(event: round.event, entry: $0, cost: nil)
+                }
                     .macSheetSize(.form)
             }
             .sheet(item: $fillingRound) { round in
@@ -412,6 +421,12 @@ struct MeView: View {
         Text("^[\(library.count) event](inflect: true) · \(performers.count) following")
     }
 
+    /// Goes on from a round's page to its codes, where that was asked for.
+    private func goOnToCodes() {
+        fillingRound = fillingNext
+        fillingNext = nil
+    }
+
     /// The honest wording: the app reports when it last *succeeded*, never that
     /// the data is current.
     /// Whatever followed listings have gone stale, and nothing else.
@@ -672,7 +687,7 @@ struct MeView: View {
     /// Always there, even with nothing in progress: what the card is for is
     /// said where its rows would be. See All stands wherever there is a round
     /// at all, those of events that are over included: those are the
-    /// screen's to look back on (Show Past).
+    /// screen's to look back on, at the end of Done.
     private var ticketsCard: some View {
         // Of the events ahead alone: a round in progress is one of theirs, and
         // the rest of the library is looked through only for whether there is
@@ -790,7 +805,7 @@ struct MeView: View {
                 VStack(spacing: 0) {
                     let shown = Array(favorites.prefix(isGrid ? 2 : Self.cardLimit))
                     ForEach(Array(shown.enumerated()), id: \.element.id) { index, event in
-                        FavoriteEventRow(event: event, showsDivider: index > 0) {
+                        FavoriteEventRow(event: event, showsDivider: index > 0, removed: { (undo, removal) = (nil, $0) }) {
                             openEvent = event
                         }
                     }

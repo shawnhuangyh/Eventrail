@@ -61,11 +61,13 @@ struct RemovalUndo: Identifiable, Equatable {
     let id = UUID()
     /// What went, as the pill says it: "Queue ticket deleted".
     let words: LocalizedStringKey
+    let symbol: String
     /// Puts it back over the record as it then stands.
     let putBack: () -> Void
 
-    init(_ words: LocalizedStringKey, putBack: @escaping () -> Void) {
+    init(_ words: LocalizedStringKey, symbol: String = "trash", putBack: @escaping () -> Void) {
         self.words = words
+        self.symbol = symbol
         self.putBack = putBack
     }
 
@@ -78,7 +80,7 @@ struct RemovalUndoPill: View {
     let dismiss: () -> Void
 
     var body: some View {
-        UndoPill(id: removal.id, symbol: "trash", tint: .secondary, words: Text(removal.words),
+        UndoPill(id: removal.id, symbol: removal.symbol, tint: .secondary, words: Text(removal.words),
                  takeBack: removal.putBack, dismiss: dismiss)
     }
 }

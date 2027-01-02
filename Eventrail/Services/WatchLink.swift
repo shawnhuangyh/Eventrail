@@ -8,7 +8,7 @@ import WatchConnectivity
 /// sends, the events still to come with the reader's ticket for each. Sent as
 /// WatchConnectivity's application context, which keeps only the latest and
 /// hands it to the watch app whenever that next runs — so the phone sends a
-/// fresh copy whenever the library or the Time Zone setting changes, as the
+/// fresh copy whenever the library or the clock Settings names changes, as the
 /// app opens and comes back, and as a watch first reaches it, and the watch
 /// shows whatever it was last handed.
 ///
