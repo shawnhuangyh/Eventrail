@@ -136,7 +136,7 @@ struct EventsView: View {
             .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
             .toolbar {
                 // As on Following: picking rows is a different act from
-                // finding or narrowing them, so the pencil stands apart from
+                // finding or narrowing them, so Select stands apart from
                 // the search and the filter.
                 if !isSelecting {
                     ToolbarItem(placement: .primaryAction) {
@@ -151,7 +151,7 @@ struct EventsView: View {
                     }
                     ToolbarSpacer(.fixed, placement: .primaryAction)
                 }
-                PencilToolbar(isSelecting: $isSelecting, title: "Select Events",
+                SelectToolbar(isSelecting: $isSelecting, title: "Select Events",
                               canSelect: shown.count > 0)
                 if isSelecting {
                     SelectionToolbar(

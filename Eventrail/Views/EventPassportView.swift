@@ -973,9 +973,9 @@ struct EventPassportView: View {
             VStack(alignment: .leading, spacing: 11) {
                 Text(extreme.title)
                     .font(.system(size: 15.5, weight: .bold))
-                // The row itself is the target, with no chevron on it, the
-                // way a ranked row is: the whole line is the event.
-                Button { openEvent = first.event } label: { PassportSpanRow(span: first) }
+                // The row itself is the target, the way a ranked row is: the
+                // whole line is the event.
+                Button { openEvent = first.event } label: { PassportSpanRow(span: first).opensPassportRow() }
                     .buttonStyle(.plain)
                 if spans.count > 1 {
                     PassportSeeAll { openExtreme = extreme }
@@ -1545,6 +1545,7 @@ private struct PassportRuledRows<Item: Identifiable, Row: View>: View {
                 if index > 0 { Divider() }
                 Button { open(item) } label: {
                     row(item)
+                        .opensPassportRow()
                         .padding(.vertical, 12)
                 }
                 .buttonStyle(.plain)
@@ -1629,7 +1630,7 @@ private struct PassportRankingSheet: View {
                         NavigationLink(value: AttendedLink(
                             subject: ranking.isPerformers ? .performer(row.name) : .venue(row.name),
                             scope: ranking.scope,
-                            counting: ranking.isPerformers ? counting : nil)) { label }
+                            counting: ranking.isPerformers ? counting : nil)) { label.opensPassportRow() }
                             .buttonStyle(.plain)
                     }
                 }
@@ -2000,9 +2001,22 @@ struct PassportRowLink<Value: Hashable, Label: View>: View {
         if isImage {
             label
         } else {
-            NavigationLink(value: value) { label }
+            NavigationLink(value: value) { label.opensPassportRow() }
                 .buttonStyle(.plain)
         }
+    }
+}
+
+extension View {
+    /// A row of a card that opens what it names: the chevron every other row
+    /// in the app has, without which a line of figures with a bar under it
+    /// reads as a chart. Not in a card drawn as a picture.
+    func opensPassportRow() -> some View {
+        HStack(spacing: 10) {
+            self
+            RowChevron().leftOutOfPassportImage()
+        }
+        .contentShape(.rect)
     }
 }
 
@@ -2076,10 +2090,13 @@ private struct PassportLotteryRow: View {
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LotteryDots(rounds: row.rounds)
-                Text(row.entries.formatted())
+                Text("^[\(row.entries) time](inflect: true)",
+                     comment: "On the Passport: how many times the reader applied in an event's lotteries.")
                     .font(.system(size: 13, weight: .bold))
                     .monospacedDigit()
                     .foregroundStyle(Color.trackTicket)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             PassportBar(fraction: Double(row.entries) / Double(most), fill: Color.trackTicket.gradient)
             Text(verbatim: "\(row.event.shown(on: timeDisplay).dayLine) · \(row.event.venue)")
@@ -2120,6 +2137,24 @@ private struct LotteryListRow: Identifiable {
         event = counted.event
         entries = counted.entries
         rounds = counted.choices.map { $0.map(LotteryOutcome.init) }
+    }
+}
+
+/// What the dots and the number on a row of events applied for are
+/// (``PassportLotteryRow``), over the rows: every colour that is among them.
+private struct LotteryRowsLegend: View {
+    let rows: [LotteryListRow]
+
+    var body: some View {
+        let shown = Set(rows.lazy.flatMap { $0.rounds.joined() })
+        let kinds = [LotteryOutcome.won, .otherSeat, .lost, .unknown].filter(shown.contains)
+        FlowLayout(spacing: 14, lineSpacing: 6) {
+            ForEach(kinds, id: \.self) { LotteryLegendItem(kind: $0, label: $0.label, count: nil) }
+            Text("Number: times applied",
+                 comment: "A legend on the Passport, after a dot for Won and one for Lost: what the number at the end of each row is.")
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -2178,10 +2213,11 @@ private struct PassportLotterySheet: View {
         let most = max(1, rows.map(\.entries).max() ?? 1)
 
         PassportEventDrawer(eyebrow: eyebrow, title: title) { open in
-            VStack(spacing: 13) {
+            VStack(alignment: .leading, spacing: 13) {
+                LotteryRowsLegend(rows: rows)
                 ForEach(rows) { row in
                     Button { open(row.event) } label: {
-                        PassportLotteryRow(row: row, most: most)
+                        PassportLotteryRow(row: row, most: most).opensPassportRow()
                     }
                     .buttonStyle(.plain)
                 }
@@ -2289,7 +2325,7 @@ private struct PassportLotteryCard: View {
 
     /// A row of By Round or By Seat, opening the events it counted.
     private func listing(_ list: LotteryList, @ViewBuilder row: () -> some View) -> some View {
-        Button { openList = list } label: { row().contentShape(.rect) }
+        Button { openList = list } label: { row().opensPassportRow() }
             .buttonStyle(.plain)
             .accessibilityHint(Text("Shows the events counted here"))
     }
@@ -2333,14 +2369,23 @@ private struct PassportLotteryCard: View {
         }
     }
 
-    /// The three readings under the rate, at the time card's widths.
+    /// The readings under the rate, and how many rounds a win took in a
+    /// sentence: over the events won alone, which a figure beside the other
+    /// two could not say.
     private var readings: some View {
-        HStack(spacing: 0) {
-            reading(Text(stats.lotteryTally.rounds.formatted()), label: "Rounds", isFirst: true)
-            reading(Text(stats.lotteryEntries.formatted()), label: "Entries", isFirst: false)
-            reading(stats.roundsToWin.map { Text($0.formatted(.number.precision(.fractionLength(1)))) }
-                        ?? Text(verbatim: "–"),
-                    label: "Rounds to Win", isFirst: false)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 0) {
+                reading(Text(stats.lotteryTally.rounds.formatted()), label: "Rounds", isFirst: true)
+                reading(Text(stats.lotteryEntries.formatted()), label: "Entries", isFirst: false)
+            }
+            if let rounds = stats.roundsToWin {
+                Text("The events you won took \(rounds.formatted(.number.precision(.fractionLength(1)))) rounds on average",
+                     comment: "On the Passport's lottery card: how many rounds of the sale it took to win, averaged over the events a round was won for.")
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .padding(.top, 14)
         .overlay(alignment: .top) { Divider() }
@@ -2442,7 +2487,8 @@ private struct PassportLotteryCard: View {
                 Text("Entries to Win")
                     .font(.system(size: 15.5, weight: .bold))
                 if let average = stats.entriesToWin {
-                    Text("Avg. \(average.formatted(.number.precision(.fractionLength(1)))) across ^[\(stats.lotteryWins) win](inflect: true)")
+                    Text("\(average.formatted(.number.precision(.fractionLength(1)))) entries on average, over ^[\(stats.lotteryWins) event](inflect: true) won",
+                         comment: "Under Entries to Win on the Passport: how many applications a win took, and how many events were won.")
                         .font(.system(size: 11.5))
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
@@ -2476,14 +2522,19 @@ private struct PassportLotteryCard: View {
         let rows = Array(stats.topLotteries.prefix(limit))
         let most = max(1, rows.first?.entries ?? 1)
         return section(spacing: 11) {
-            Text("Top Lottery Entries")
-                .font(.system(size: 15.5, weight: .bold))
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Top Lottery Entries")
+                    .font(.system(size: 15.5, weight: .bold))
+                LotteryRowsLegend(rows: rows.map(LotteryListRow.init))
+            }
             ForEach(rows) { row in
                 // A row is the event it names, the way the extremes in the
                 // time card and the ranked cards below are: the whole line is
                 // the target.
-                Button { open(row.event) } label: { PassportLotteryRow(row: LotteryListRow(row), most: most) }
-                    .buttonStyle(.plain)
+                Button { open(row.event) } label: {
+                    PassportLotteryRow(row: LotteryListRow(row), most: most).opensPassportRow()
+                }
+                .buttonStyle(.plain)
             }
             if stats.topLotteries.count > limit {
                 PassportSeeAll { openList = .top }
@@ -2954,7 +3005,7 @@ private struct PassportSpendingCard: View {
                     PassportTicketTypeRow(type: type, style: styles[type.seatClass],
                                           total: stats.tickets.count, axis: axis,
                                           currency: stats.currency, showsPaid: stats.showsPaid)
-                        .contentShape(.rect)
+                        .opensPassportRow()
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Shows the tickets of this type"))
@@ -3098,6 +3149,7 @@ private struct PassportSpendingCard: View {
             Button { open(ticket.event) } label: {
                 PassportTicketRow(ticket: ticket, currency: stats.currency,
                                   style: styles[ticket.seatClass])
+                    .opensPassportRow()
             }
             .buttonStyle(.plain)
             if tickets.count > 2 {
@@ -3416,13 +3468,17 @@ private struct PassportWinTypeRow: View {
                 }
 
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text("Avg. \(Text(verbatim: type.average.formatted(.number.precision(.fractionLength(1)))).fontWeight(.semibold).foregroundStyle(.primary))")
+                    Text("Avg. \(Text(verbatim: type.average.formatted(.number.precision(.fractionLength(1)))).fontWeight(.semibold).foregroundStyle(.primary)) times",
+                         comment: "On the Passport: how many applications a win in one class of seat took on average.")
                         .frame(maxWidth: .infinity, alignment: .leading)
                     // The fewest to the most, or the one count where they
                     // are one, so the corner is never empty.
-                    Text(verbatim: type.most > type.fewest
-                         ? "\(type.fewest.formatted())–\(type.most.formatted())"
-                         : type.fewest.formatted())
+                    if type.most > type.fewest {
+                        Text("\(type.fewest)–\(type.most) times",
+                             comment: "On the Passport: the fewest and the most applications a win in one class of seat took.")
+                    } else {
+                        Text("^[\(type.fewest) time](inflect: true)")
+                    }
                 }
                 .font(.system(size: 11.5))
                 .monospacedDigit()
@@ -3466,7 +3522,14 @@ private struct PassportScaleEnds<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 4) { content }
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            content
+            // The room the rows' chevrons take, so the ends stand under the
+            // spreads' own.
+            RowChevron().hidden()
+                .padding(.leading, 6)
+                .leftOutOfPassportImage()
+        }
             .font(.system(size: 9.5, weight: .medium))
             .monospacedDigit()
             .foregroundStyle(.secondary)

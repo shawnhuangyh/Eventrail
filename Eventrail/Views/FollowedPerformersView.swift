@@ -68,7 +68,7 @@ struct FollowedPerformersView: View {
                 }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
-            PencilToolbar(isSelecting: $isSelecting, title: "Select Performers",
+            SelectToolbar(isSelecting: $isSelecting, title: "Select Performers",
                           canSelect: !performers.isEmpty)
             if isSelecting {
                 SelectionToolbar(

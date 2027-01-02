@@ -30,6 +30,8 @@ struct EventRowContent<Billing: View, Trailing: View>: View {
     /// what is new in a line under the date (``ListingChangesLine``). Only as
     /// it is now — what it was is on the sheet.
     var changes: ListingChanges?
+    /// What is wrong with the row's time, in red under the date.
+    var warning: Text?
 
     var body: some View {
         // Centred, not top-aligned: the flyer is a fixed 5:7 block and the text
@@ -70,6 +72,12 @@ struct EventRowContent<Billing: View, Trailing: View>: View {
                         }
                     }
                     .padding(.top, 1)
+                    if let warning {
+                        warning
+                            .scalingFont(size: 11.5, weight: .semibold)
+                            .foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if let changes { ListingChangesLine(changes: changes) }
                 }
                 .modifier(OpensEvent(open: opens))
@@ -88,8 +96,7 @@ struct EventRowContent<Billing: View, Trailing: View>: View {
             .foregroundStyle(style(changed: changes?.changed(.day), else: .primary))
     }
 
-    /// The start: a row prints no other time, and a clash mark after it keeps
-    /// its own red.
+    /// The start: a row prints no other time.
     private var start: some View {
         detail
             .scalingFont(size: 12, weight: .medium)
@@ -107,11 +114,12 @@ extension EventRowContent {
     /// The venue under the title, which is what places a row in every list that
     /// is not already about one place.
     init(
-        event: Event, detail: Text, changes: ListingChanges? = nil, opens: (() -> Void)? = nil,
+        event: Event, detail: Text, changes: ListingChanges? = nil, warning: Text? = nil,
+        opens: (() -> Void)? = nil,
         @ViewBuilder billing: () -> Billing, @ViewBuilder trailing: () -> Trailing
     ) {
         self.init(event: event, detail: detail, caption: Text(event.venue),
-                  billing: billing, trailing: trailing, opens: opens, changes: changes)
+                  billing: billing, trailing: trailing, opens: opens, changes: changes, warning: warning)
     }
 }
 
@@ -167,7 +175,7 @@ struct LibraryRow: View {
     /// title — nil where they have, and on every event already past.
     var unread: FollowingUnread? = nil
     /// Why it cannot be made beside another event the reader keeps that day,
-    /// for the mark after its time — see ``SameDay``. Nil where it can, as
+    /// for the line under its date — see ``SameDay``. Nil where it can, as
     /// far as is known, and on every list but My Events' Upcoming.
     var clash: SameDay.Clash? = nil
     /// How many songs the reader first heard live at this event, as far as the
@@ -182,23 +190,25 @@ struct LibraryRow: View {
     var showsStatus = true
     let open: () -> Void
 
-    /// The time, and a warning after it where the event clashes with another
-    /// of the day. Only the mark: the event's sheet says what it clashes with
-    /// and why.
-    private var detail: Text {
-        let time = event.shown(on: timeDisplay).timeDetail
-        guard let clash else { return time }
-        let mark = Text(Image(systemName: "exclamationmark.triangle.fill"))
-            .foregroundStyle(.red)
-            .accessibilityLabel(clash == .overlap
-                                ? Text("Overlaps another event that day")
-                                : Text("Not enough time to get there from another event that day"))
-        return Text("\(time) \(mark)")
+    /// Which way the event clashes with another of the day, in words: a
+    /// triangle alone said something was wrong and not what. With which event
+    /// is the sheet's to say.
+    private var warning: Text? {
+        switch clash {
+        case nil: nil
+        case .overlap:
+            Text("Overlaps another event")
+                .accessibilityLabel(Text("Overlaps another event that day"))
+        default:
+            Text("May not make it from another event")
+                .accessibilityLabel(Text("Not enough time to get there from another event that day"))
+        }
     }
 
     var body: some View {
         Button(action: open) {
-            EventRowContent(event: event, detail: detail, changes: unread?.changes) {
+            EventRowContent(event: event, detail: event.shown(on: timeDisplay).timeDetail,
+                            changes: unread?.changes, warning: warning) {
                 // Above the title, where Following carries it after the names:
                 // a library row has no billing line to put it on the end of.
                 if let unread { UnreadTag(unread: unread) }

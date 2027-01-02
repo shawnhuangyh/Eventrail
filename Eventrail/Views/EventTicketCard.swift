@@ -27,9 +27,6 @@ struct EventTicketCard: View {
     /// Handed how to take back a result given or a step marked on the card.
     let marked: (TicketTodoUndo?) -> Void
 
-    /// Whether what applying cost is counted in the price — see
-    /// ``LotteryCostChip``.
-    @AppStorage(TicketSpending.countsLotteryCostKey) private var countsLotteryCost = true
     @State private var isConfirmingAnother = false
 
     private var isAhead: Bool { event.isUpcoming }
@@ -110,8 +107,10 @@ struct EventTicketCard: View {
 
     /// The seat, and under it its class and the price, on the ticket's own
     /// colour — green once the reader has been. What isn't written yet asks.
-    /// Where applying cost something, the price is with that or without it, as
-    /// the chip beside it says (``LotteryCostChip``).
+    /// Where applying cost something, that stands beside the price, named: one
+    /// figure for both was neither what the ticket prints nor what it says it
+    /// is. Whether the two are added up is the Passport's to ask
+    /// (``LotteryCostChip``).
     private func held(_ tracking: Tracking) -> some View {
         let tint: Color = isAhead ? .trackTicket : .trackAttended
         let seatClass = tracking.ticketClass
@@ -132,23 +131,25 @@ struct EventTicketCard: View {
                     }
                     .scalingFont(size: 17, weight: .bold)
                     .lineLimit(2)
-                    HStack(spacing: 7) {
+                    Group {
                         if applying.isEmpty {
                             classAndPrice(seatClass, tracking.ticketPrice, with: [])
                         } else {
-                            // Beside the chip, the badge alone says the class
-                            // where its name leaves the price no room.
-                            let counted = countsLotteryCost ? applying : []
+                            // The badge alone says the class where its name
+                            // leaves the two amounts no room, and the second
+                            // goes under the first where that is not enough.
                             ViewThatFits(in: .horizontal) {
-                                classAndPrice(seatClass, tracking.ticketPrice, with: counted)
+                                classAndPrice(seatClass, tracking.ticketPrice, with: applying)
                                     .fixedSize()
-                                classAndPrice(seatClass, tracking.ticketPrice, with: counted, isNamed: false)
+                                classAndPrice(seatClass, tracking.ticketPrice, with: applying, isNamed: false)
+                                    .fixedSize()
+                                VStack(alignment: .leading, spacing: 3) {
+                                    classAndPrice(seatClass, tracking.ticketPrice, with: [])
+                                    Text("+ \(Self.lotteryCost(applying))",
+                                         comment: "Under a ticket's price, where the two have no room on one line: what applying in its lotteries cost beside it.")
+                                        .minimumScaleFactor(0.75)
+                                }
                             }
-                        }
-                        // The room the chip laid over it takes.
-                        if !applying.isEmpty {
-                            Spacer(minLength: 4)
-                            LotteryCostChip().hidden()
                         }
                     }
                     .scalingFont(size: 13.5, weight: .medium)
@@ -167,16 +168,12 @@ struct EventTicketCard: View {
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityHint(Text("Opens the ticket details"))
-        // A button of its own, over the end of the price's line.
-        .overlay(alignment: .bottomTrailing) {
-            if !applying.isEmpty {
-                HStack(spacing: 13) {
-                    LotteryCostChip()
-                    RowChevron().hidden()
-                }
-                .padding(14)
-            }
-        }
+    }
+
+    /// What applying cost, named: "¥3,000 lottery cost".
+    private static func lotteryCost(_ applying: [Money]) -> Text {
+        Text("\(Money.totals(of: applying).map(\.formatted).joined(separator: " + ")) lottery cost",
+             comment: "Beside a ticket's price: what applying in its lotteries cost.")
     }
 
     /// The class of the seat and what it cost, with what `applying` for it did.
@@ -191,9 +188,16 @@ struct EventTicketCard: View {
                 }
             }
             if let price {
-                Text(verbatim: Money.totals(of: [price] + applying).map(\.formatted).joined(separator: " + "))
-                    .contentTransition(.numericText())
-                    .minimumScaleFactor(0.75)
+                Group {
+                    if applying.isEmpty {
+                        Text(verbatim: price.formatted)
+                    } else {
+                        Text("\(price.formatted) + \(Self.lotteryCost(applying))",
+                             comment: "A ticket's price, and what applying in its lotteries cost beside it.")
+                    }
+                }
+                .contentTransition(.numericText())
+                .minimumScaleFactor(0.75)
             } else {
                 Text("Add Cost").foregroundStyle(Color.brandTint)
             }
@@ -263,15 +267,6 @@ struct EventTicketCard: View {
             .accessibilityHint(Text("Opens the lottery entry"))
             if let draw, isOut {
                 RoundResultControl(round: TicketRound(event: event, entry: draw, cost: nil), style: .menu, given: marked)
-            }
-        }
-        // Where a payment made and a ticket picked up are still opened from,
-        // to be read or taken back: their strip is gone by then.
-        .contextMenu {
-            if let todo = todo(of: draw, held: tracking) {
-                Button(TicketTodoText.name(of: todo.kind), systemImage: TicketTodoText.symbol(of: todo.kind)) {
-                    open(.todo(TicketTodoLink(todo)))
-                }
             }
         }
     }
@@ -388,13 +383,14 @@ struct EventTicketCard: View {
     }
 
     /// What a win of this event's still has to have done, marked with the
-    /// button beside it, and opening its to-do. **Nothing once it is paid for
-    /// and picked up** (Shawn): the card's corner says the ticket is held. For
-    /// one with neither written, while the event is ahead, a way to say it.
+    /// button beside it, and opening its to-do. Once it is paid for and picked
+    /// up, a line that says so and when, which opens the same page to read it
+    /// or take it back. For one with neither written, while the event is ahead,
+    /// a way to say it.
     @ViewBuilder
     private func step(after draw: LotteryEntry, held tracking: Tracking) -> some View {
         if let todo = todo(of: draw, held: tracking) {
-            if !todo.isDone { todoStrip(todo) }
+            if todo.isDone { doneLine(todo) } else { todoStrip(todo) }
         } else if isAhead, draw.isWon, !draw.isBareTicket, tracking.draws.contains(where: { $0.id == draw.id }) {
             Menu {
                 Button("Add Payment Deadline", systemImage: "calendar.badge.clock") { open(.deadline(draw)) }
@@ -413,6 +409,27 @@ struct EventTicketCard: View {
             .menuOrder(.fixed)
             .buttonStyle(.plain)
         }
+    }
+
+    /// Small and without a fill, unlike what is still to be done: "Paid ·
+    /// Nov 5".
+    private func doneLine(_ todo: TicketTodo) -> some View {
+        Button { open(.todo(TicketTodoLink(todo))) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: todo.state == .notPaid ? "xmark" : "checkmark")
+                    .scalingFont(size: 10, weight: .heavy)
+                    .accessibilityHidden(true)
+                TicketTodoText.done(todo, on: clock)
+                    .scalingFont(size: 12.5, weight: .medium)
+                    .monospacedDigit()
+                RowChevron()
+            }
+            .foregroundStyle(.secondary)
+            .frame(minHeight: 28)
+            .widerTapArea()
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
     }
 
     private func todoStrip(_ todo: TicketTodo) -> some View {
@@ -483,21 +500,24 @@ struct EventTicketCard: View {
 
     // MARK: - The ticket stub
 
-    /// Opens ``TicketStubView``: the ticket as a keepsake image to share, so a
-    /// share button in the card's corner rather than a row of its own (Shawn).
-    /// Offered only with a ticket — see ``TicketStubFace/offered(for:)``.
+    /// Opens ``TicketStubView``: the ticket as a keepsake image to share, in
+    /// the card's corner rather than on a row of its own (Shawn) — by its name,
+    /// since a share symbol there said the event would be sent, not that there
+    /// was a stub to look at. Offered only with a ticket — see
+    /// ``TicketStubFace/offered(for:)``.
     private var stubButton: some View {
         Button(action: makeStub) {
-            Image(systemName: "square.and.arrow.up")
-                .font(.system(size: 13, weight: .bold))
+            Text("Ticket Stub")
+                .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.brandTint)
-                .frame(width: 30, height: 30)
-                .background(Color.brandTint.opacity(0.12), in: .circle)
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .frame(height: 30)
+                .background(Color.brandTint.opacity(0.12), in: .capsule)
+                .fixedSize()
                 .widerTapArea()
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Ticket Stub"))
-        .help(Text("Ticket Stub"))
     }
 }
 

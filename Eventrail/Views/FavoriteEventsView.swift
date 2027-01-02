@@ -87,7 +87,7 @@ struct FavoriteEventsView: View {
         .largeTitleOnMac(Text("Favorite Events"), subtitle: subtitle)
         .pickingRows(isSelecting, selection: $selection, closing: $openEvent)
         .toolbar {
-            PencilToolbar(isSelecting: $isSelecting, title: "Select Events",
+            SelectToolbar(isSelecting: $isSelecting, title: "Select Events",
                           canSelect: !favorites.isEmpty)
             if isSelecting {
                 SelectionToolbar(

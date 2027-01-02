@@ -1567,6 +1567,14 @@ enum TicketTodoText {
         }
     }
 
+    /// One done with, and when: "Paid · Nov 5".
+    static func done(_ todo: TicketTodo, on clock: TimeDisplay) -> Text {
+        let name = name(of: todo.state)
+        guard let finished = todo.finished else { return name }
+        let zone = clock == .local ? TimeZone.current : todo.event.timeZone
+        return Text("\(name) · \(finished.formatted(.gregorian(in: zone).month(.abbreviated).day()))")
+    }
+
     /// What its button does, or nil once there is nothing left to mark.
     static func action(of todo: TicketTodo) -> Text? {
         switch todo.state {

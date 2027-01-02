@@ -40,14 +40,14 @@ nonisolated extension Money {
 
 /// What one ticket came to: its price, and its share of what the rounds
 /// behind it cost (``LotteryEntry/extraCost``), each in the currency it was
-/// written in. What the Passport counts as spent, and the event's tickets card
-/// says it cost — the lotteries only while the reader has them counted
-/// (``countsLotteryCostKey``). The price alone is what the ticket prints and
+/// written in. What the Passport counts as spent — the lotteries only while the
+/// reader has them counted (``countsLotteryCostKey``) — and the event's tickets
+/// card prints side by side. The price alone is what the ticket prints and
 /// what is owed.
 nonisolated struct TicketSpending {
     /// Where the device keeps whether what applying cost is counted with a
-    /// ticket's price (Shawn): one answer for the Passport and the event's
-    /// tickets card, given on either (``LotteryCostChip``). On until turned off.
+    /// ticket's price on the Passport, where it is given (``LotteryCostChip``).
+    /// On until turned off.
     static let countsLotteryCostKey = "countsLotteryCost"
 
     /// The event whose ticket it is — a pass's, the one it is counted on

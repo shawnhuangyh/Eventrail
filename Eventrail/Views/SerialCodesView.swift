@@ -451,10 +451,11 @@ struct SerialCodesView: View {
                     .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 copyButton(code)
+                moreButton(code, entries: entries, among: groups)
             }
-            FlowLayout(spacing: 7) {
+            VStack(alignment: .leading, spacing: 2) {
                 ForEach(entries) { made in
-                    groupChip(made, isNext: made.id == next?.id, among: groups)
+                    entryLine(made, isNext: made.id == next?.id, among: groups)
                 }
             }
             .padding(.leading, 32)
@@ -463,7 +464,7 @@ struct SerialCodesView: View {
         .padding(.vertical, 12)
         .panel(cornerRadius: 22, tint: isNext ? Color.brandTint.opacity(0.06) : nil)
         .contentShape([.interaction, .contextMenuPreview], .rect(cornerRadius: 22, style: .continuous))
-        .contextMenu { menu(for: code, among: groups) }
+        .contextMenu { menu(for: code, entries: entries, among: groups) }
     }
 
     private func copyButton(_ code: SerialCode) -> some View {
@@ -487,42 +488,85 @@ struct SerialCodesView: View {
         .accessibilityLabel(isCopied ? Text("Copied") : Text("Copy Code"))
     }
 
-    /// One group a code goes in for: ticked once it has, ringed where it is
-    /// what comes next. A tap marks it, or takes the mark back.
-    private func groupChip(_ made: CodeEntry, isNext: Bool, among groups: [PassShows.Group]) -> some View {
+    /// One group a code goes in for: its name, and the button that says it has
+    /// gone in — or that it has, in words and no button. Taking that back is
+    /// the code's ⋯, where a tap in passing can't do it.
+    private func entryLine(_ made: CodeEntry, isNext: Bool, among groups: [PassShows.Group]) -> some View {
         let name = CodesText.group(made.group, among: groups)
-        let ink: Color = made.isEntered ? .trackAttended : isNext ? .brandTint : .secondary
-        let fill: Color = made.isEntered ? .trackAttended.opacity(0.13)
-            : isNext ? TicketForm.controlFill : TicketForm.fieldFill
-        return Button { setEntered(!made.isEntered, made) } label: {
-            HStack(spacing: 5) {
-                if made.isEntered {
+        return HStack(spacing: 8) {
+            Group {
+                if isNext { Text("\(name) · Next") } else { Text(verbatim: name) }
+            }
+            .scalingFont(size: 13, weight: isNext ? .semibold : .medium)
+            .foregroundStyle(isNext ? Color.brandTint : .secondary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if made.isEntered {
+                HStack(spacing: 5) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 9, weight: .heavy))
                         .accessibilityHidden(true)
+                    Text("Entered")
+                        .font(.system(size: 13, weight: .semibold))
                 }
-                if isNext { Text("\(name) · Next") } else { Text(verbatim: name) }
+                .foregroundStyle(Color.trackAttended)
+                .padding(.trailing, 4)
+            } else {
+                Button { setEntered(true, made) } label: {
+                    Text("Mark Entered")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(Color.brandTint)
+                        .padding(.horizontal, 11)
+                        .frame(height: 28)
+                        .background(Color.brandTint.opacity(0.1), in: .capsule)
+                        .widerTapArea()
+                }
+                .buttonStyle(.plain)
+                .fixedSize()
+                .accessibilityLabel(Text("\(Text("Mark Entered")), \(name)"))
             }
-            .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(ink)
-            .padding(.horizontal, 10)
-            .frame(height: 28)
-            .background(fill, in: .capsule)
-            .overlay {
-                if isNext { Capsule().strokeBorder(Color.brandTint, lineWidth: 1.5) }
-            }
-            .widerTapArea()
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(made.isEntered ? .isSelected : [])
-        .accessibilityHint(made.isEntered ? Text("Entered") : Text("Not entered yet"))
+        .frame(minHeight: 34)
+        .accessibilityElement(children: .contain)
     }
 
-    /// What a swipe does and what the code goes in for, from a long press, or a
-    /// right-click on a Mac.
+    /// Everything else done to a code, in sight: the swipe and the press held
+    /// on it, which carry it again, are nowhere said.
+    private func moreButton(_ code: SerialCode, entries: [CodeEntry], among groups: [PassShows.Group]) -> some View {
+        Menu {
+            menu(for: code, entries: entries, among: groups)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(.secondary)
+                .frame(width: 32, height: 32)
+                .background(TicketForm.fieldFill, in: .circle)
+                .contentShape(.circle)
+        }
+        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("More"))
+    }
+
+    /// What a swipe does, what the code goes in for and the marks it has, from
+    /// its ⋯, a long press, or a right-click on a Mac.
     @ViewBuilder
-    private func menu(for code: SerialCode, among groups: [PassShows.Group]) -> some View {
+    private func menu(for code: SerialCode, entries: [CodeEntry], among groups: [PassShows.Group]) -> some View {
         Button("Edit Code", systemImage: "pencil") { edit(code) }
+        ForEach(entries.filter(\.isEntered)) { made in
+            Button { setEntered(false, made) } label: {
+                Label {
+                    if groups.count > 1 {
+                        Text("Mark \(CodesText.group(made.group, among: groups)) as Not Entered",
+                             comment: "In a serial code's menu: takes back that it has been put in for one show or class. The argument is which.")
+                    } else {
+                        Text("Mark as Not Entered")
+                    }
+                } icon: {
+                    Image(systemName: "arrow.uturn.backward")
+                }
+            }
+        }
         if groups.count > 1 {
             Section("Each Code Enters") {
                 ForEach(groups) { group in

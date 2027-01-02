@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// Counts what applying cost with what the tickets did, or leaves it out: one
-/// answer for the event's tickets card and the Passport's spending card
-/// (``TicketSpending/countsLotteryCostKey``), and turned with one tap on either
-/// (Shawn). Drawn only where there is a lottery's cost to count, on or off.
+/// Counts what applying cost with what the tickets did, or leaves it out of the
+/// Passport's spending card (``TicketSpending/countsLotteryCostKey``). Drawn
+/// only where there is a lottery's cost to count, on or off.
+///
+/// The Passport's alone: an event's tickets card prints the two apart
+/// (``EventTicketCard``), so there is nothing on it to switch.
 struct LotteryCostChip: View {
     @AppStorage(TicketSpending.countsLotteryCostKey) private var isCounted = true
 

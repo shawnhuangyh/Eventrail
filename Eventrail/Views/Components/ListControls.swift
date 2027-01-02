@@ -178,6 +178,7 @@ struct SelectionToolbar: ToolbarContent {
 
             asking(
                 Button(removeTitle, systemImage: "trash", role: .destructive, action: remove)
+                    .wordedInBar()
                     .disabled(!canRemove)
             )
         }
@@ -213,9 +214,40 @@ struct MarkReadButton: View {
         Button(marksRead ? "Mark as Read" : "Mark as Unread",
                systemImage: marksRead ? "envelope.open" : "envelope.badge",
                action: action)
-            .labelStyle(.iconOnly)
-            .contentTransition(.symbolEffect(.replace))
+            .wordedInBar()
             .disabled(!isEnabled)
+    }
+}
+
+/// Turns a list's rows into choices, on Following's own bar and every
+/// ``SelectToolbar``.
+struct SelectButton: View {
+    /// What is picked, as VoiceOver says it.
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button("Select", systemImage: "checkmark.circle", action: action)
+            .wordedInBar()
+            .accessibilityLabel(Text(title))
+    }
+}
+
+extension View {
+    /// A bar button by its name rather than its symbol — save down the side of
+    /// an iPhone Duo, where a bar has no room for a word.
+    func wordedInBar() -> some View { modifier(WordedInBar()) }
+}
+
+private struct WordedInBar: ViewModifier {
+    @Environment(\.verticalBarEdge) private var verticalBarEdge
+
+    func body(content: Content) -> some View {
+        if verticalBarEdge == nil {
+            content.labelStyle(.titleOnly)
+        } else {
+            content.labelStyle(.iconOnly)
+        }
     }
 }
 
@@ -256,8 +288,8 @@ struct MarkAttendedButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button("Mark as Attended", systemImage: "ticket", action: action)
-            .labelStyle(.iconOnly)
+        Button("Mark as Attended", systemImage: "checkmark.seal", action: action)
+            .wordedInBar()
             .disabled(!isEnabled)
     }
 }
@@ -296,18 +328,19 @@ struct SelectionMark: View {
     }
 }
 
-/// The one control a list carries in its navigation bar: the pencil that turns
-/// a tap on a row into a choice, and the mark that ends it.
+/// The one control a list carries in its navigation bar: Select, which turns
+/// a tap on a row into a choice, and the mark that ends it. The word, since a
+/// pencil edits everywhere else in the app.
 ///
 /// Alone up there: what a list is narrowed to and how it is ordered is in the
 /// capsule at its foot (``ListMenu``), and which half of it is on screen at its
 /// head (``LibraryHalfPicker``). Changing either mid-selection would move the
 /// ground under the choice, so both are put away or held still while picking.
-struct PencilToolbar: ToolbarContent {
+struct SelectToolbar: ToolbarContent {
     @Binding var isSelecting: Bool
-    /// What the pencil is for, as VoiceOver says it.
+    /// What is picked, as VoiceOver says it.
     let title: LocalizedStringKey
-    /// Nothing to pick from leaves the pencil in place but dimmed, rather than
+    /// Nothing to pick from leaves it in place but dimmed, rather than
     /// letting the bar rearrange itself as the list fills.
     var canSelect = true
 
@@ -318,7 +351,7 @@ struct PencilToolbar: ToolbarContent {
             }
         } else {
             ToolbarItem(placement: .primaryAction) {
-                Button(title, systemImage: "pencil") { isSelecting = true }
+                SelectButton(title: title) { isSelecting = true }
                     .disabled(!canSelect)
             }
         }
