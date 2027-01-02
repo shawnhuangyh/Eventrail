@@ -421,9 +421,10 @@ private struct PassportOpenMap: View {
     }
 
     private func map(in size: CGSize) -> some View {
-        let step = self.step ?? Self.step(of: size.width / PassportMapFrame.fitted(opening, to: size).width)
+        let step = self.step
+            ?? PassportMapFrame.step(showing: PassportMapFrame.fitted(opening, to: size), across: size.width) ?? 0
         let drawing = VenueBubbleDrawing(
-            venues, scale: pow(2, Double(step) / Self.stepsToDouble),
+            venues, scale: pow(2, Double(step) / PassportMapFrame.stepsToDouble),
             size: VenueBubbleSize(least: 12, most: 22, total: venues.reduce(0) { $0 + $1.count }),
             namesVenues: true, places: places)
         return Map(position: $camera, bounds: MapCameraBounds(minimumDistance: 400),
@@ -446,18 +447,13 @@ private struct PassportOpenMap: View {
         }
         .mapStyle(.passport)
         .onMapCameraChange(frequency: .continuous) { context in
-            let now = Self.step(of: size.width / context.rect.width)
-            if now != self.step { self.step = now }
+            guard let now = PassportMapFrame.step(showing: context.rect, across: size.width), now != self.step
+            else { return }
+            self.step = now
         }
         // Anywhere but on a bubble, the hall tapped is let go.
         .onTapGesture { withAnimation(.snappy) { shown = [] } }
         .safeAreaInset(edge: .bottom) { foot }
-    }
-
-    private static let stepsToDouble = 4.0
-
-    private static func step(of scale: Double) -> Int {
-        Int((log2(scale) * stepsToDouble).rounded())
     }
 
     /// In to a bubble's halls — or, where no closer map would part them, what

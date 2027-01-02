@@ -188,4 +188,13 @@ struct VenueBubbleTests {
             #expect(abs(fitted.width / fitted.height - size.width / size.height) < 0.0001)
         }
     }
+    /// A rect with no width made the step infinite, and making an `Int` of
+    /// that stops the app.
+    @Test func aMapShowingNothingHasNoStep() {
+        let world = MKMapRect.world
+        #expect(PassportMapFrame.step(showing: world, across: world.width) == 0)
+        #expect(PassportMapFrame.step(showing: world, across: world.width * 2) == 4)
+        #expect(PassportMapFrame.step(showing: .null, across: 390) == nil)
+        #expect(PassportMapFrame.step(showing: world, across: 0) == nil)
+    }
 }

@@ -363,6 +363,18 @@ nonisolated enum PassportMapFrame {
         return MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height)
     }
 
+    /// How many steps (``step(showing:across:)``) a map takes to be drawn
+    /// twice as close.
+    static let stepsToDouble = 4.0
+
+    /// How close a map `width` points wide is drawn when it shows `rect`, in
+    /// quarters of a doubling. Nil for a rect with no width, as MapKit's own
+    /// null rect is: its step is infinite, and no `Int` can be made of that.
+    static func step(showing rect: MKMapRect, across width: CGFloat) -> Int? {
+        let step = (log2(width / rect.width) * stepsToDouble).rounded()
+        return step.isFinite ? Int(step) : nil
+    }
+
     private static func rect(north: Double, south: Double, west: Double, east: Double) -> MKMapRect {
         let top = MKMapPoint(CLLocationCoordinate2D(latitude: north, longitude: west))
         let foot = MKMapPoint(CLLocationCoordinate2D(latitude: south, longitude: east))
