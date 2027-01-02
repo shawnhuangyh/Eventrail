@@ -1501,17 +1501,20 @@ enum TicketTodoText {
         return days <= 7 ? Text("^[\(days) day](inflect: true) left") : Text("^[In \(days) day](inflect: true)")
     }
 
-    /// The same to the hour, for the to-do's own sheet: "2 days, 6 hours
-    /// left".
-    static func countdown(of todo: TicketTodo, at now: Date = .now) -> Text {
-        guard let due = todo.due else { return Text(verbatim: "") }
-        guard due > now else { return todo.kind == .pickUp ? Text("Open now") : Text("Overdue") }
+    /// The same to the hour, for the to-do's own sheet: what is counted, and
+    /// the count — "Time Left", "2 days, 6 hours".
+    static func countdown(of todo: TicketTodo, at now: Date = .now) -> (Text, Text) {
+        let name = name(of: todo.state == .paid ? .awaitingPickup : todo.state)
+        guard let due = todo.due else { return (name, Text(verbatim: "—")) }
+        guard due > now else { return (name, todo.kind == .pickUp ? Text("Open now") : Text("Overdue")) }
         let formatter = DateComponentsFormatter()
-        formatter.unitsStyle = .full
+        formatter.unitsStyle = .short
         formatter.maximumUnitCount = 2
         formatter.allowedUnits = due.timeIntervalSince(now) < 24 * 3600 ? [.hour, .minute] : [.day, .hour]
-        let span = formatter.string(from: now, to: due) ?? ""
-        return todo.kind == .pickUp ? Text("Opens in \(span)") : Text("\(span) left")
+        return (todo.kind == .pickUp
+                    ? Text("Pickup Opens In", comment: "On a won ticket's page, over how long it is until it can be picked up.")
+                    : Text("Time Left", comment: "On a won ticket's page, over how long it is until it has to be paid."),
+                Text(verbatim: formatter.string(from: now, to: due) ?? "—"))
     }
 }
 

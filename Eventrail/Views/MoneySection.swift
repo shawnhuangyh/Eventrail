@@ -47,14 +47,12 @@ struct MoneySection: View {
                     .lineLimit(1)
             }
         } content: {
-            TicketForm.field(trailingInset: 6) {
+            TicketForm.field {
                 Text(verbatim: (isSigned ? isUnder ? "−" : "+" : "") + Currencies.symbol(of: currency))
-                    .scalingFont(size: 16, weight: .medium)
-                    .foregroundStyle(.tertiary)
+                    .fontWeight(.medium)
+                    .foregroundStyle(.secondary)
                     .fixedSize()
-                    .frame(minWidth: 20)
                     .accessibilityHidden(true)
-            } content: {
                 field
                 if isSigned { signButton }
                 currencyMenu
@@ -64,11 +62,8 @@ struct MoneySection: View {
                     if let share { share }
                     if let conversion { Text(verbatim: conversion) }
                 }
-                .scalingFont(size: 13)
                 .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
+                .formNote()
             }
         }
         .task(id: needsRates) {
@@ -132,8 +127,7 @@ struct MoneySection: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color.brandTint)
                 .frame(width: 44, height: 34)
-                .background(TicketForm.controlFill, in: .rect(cornerRadius: 10, style: .continuous))
-                .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
+                .background(TicketForm.fieldFill, in: .rect(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Below the Price",
@@ -159,8 +153,7 @@ struct MoneySection: View {
             .padding(.leading, 12)
             .padding(.trailing, 8)
             .frame(height: 34)
-            .background(TicketForm.controlFill, in: .rect(cornerRadius: 10, style: .continuous))
-            .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
+            .background(TicketForm.fieldFill, in: .rect(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Currency"))

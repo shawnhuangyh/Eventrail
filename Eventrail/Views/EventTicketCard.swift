@@ -130,6 +130,7 @@ struct EventTicketCard: View {
         let (standing, tint) = standing(tracking)
         let seatClass = tracking.ticketClass
         let applying = costOfApplying(for: tracking)
+        let paper = isAhead ? Color.orange.opacity(0.1) : tint.opacity(0.1)
         return Button { open(.details) } label: {
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
@@ -154,7 +155,7 @@ struct EventTicketCard: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 13)
                 .padding(.bottom, 14)
-                .background(tint.opacity(0.1), in: TicketHalf(edge: .bottom))
+                .background(paper, in: TicketHalf(edge: .bottom))
 
                 HStack(alignment: .top, spacing: 12) {
                     if !seatClass.isEmpty {
@@ -177,7 +178,7 @@ struct EventTicketCard: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 13)
                 .padding(.bottom, 13)
-                .background(tint.opacity(0.1), in: TicketHalf(edge: .top))
+                .background(paper, in: TicketHalf(edge: .top))
                 .overlay(alignment: .top) {
                     TicketTear()
                         .stroke(tint.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))

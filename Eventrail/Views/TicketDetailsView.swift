@@ -80,6 +80,7 @@ struct TicketDetailsView: View {
                 .padding(.bottom, 40)
             }
             .scrollDismissesKeyboard(.interactively)
+            .formGround()
             .navigationTitle("Ticket Details")
             .navigationBarTitleDisplayMode(.inline)
             .padNavigationBarOnMac()
@@ -140,14 +141,14 @@ struct TicketDetailsView: View {
     /// Where the reader sat, as the ticket printed it, and under it the class
     /// of seat it is — read from the rounds won rather than asked here
     /// (``Tracking/ticketClass``), the highest where several were won, which a
-    /// line of its own says only then. Under the field rather than in it: a
+    /// line of its own says only then. Under the seat rather than beside it: a
     /// long class left the seat too little room for its number.
     private var seatSection: some View {
         let record = settled
         return TicketForm.section("Seat") {
             scanButton
         } content: {
-            TicketForm.field(symbol: "sofa") {
+            TicketForm.field {
                 // A block, a row and a number in three languages worth of
                 // conventions: nothing the keyboard would correct here is a
                 // correction.
@@ -156,22 +157,17 @@ struct TicketDetailsView: View {
             }
 
             if !record.seatClass.isEmpty {
-                HStack(spacing: 7) {
-                    TicketForm.seatClassBadge(record.seatClass)
+                TicketForm.field("Seat Type") {
                     LotteryText.seatClass(record.seatClass)
-                        .scalingFont(size: 14.5, weight: .medium)
                         .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.trailing)
                 }
-                .padding(.horizontal, 4)
                 .accessibilityElement(children: .combine)
             }
 
             if record.roundsWon > 1, let best = record.classOfWins {
                 Text("Tickets from \(record.roundsWon) rounds — the highest class, \(LotteryText.seatClass(best)), is used.")
-                    .scalingFont(size: 13)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
+                    .formNote()
             }
         }
     }
@@ -537,17 +533,16 @@ enum LotteryText {
 // MARK: - Pieces
 
 /// What Ticket Details, a round's page and the sheets like them are built
-/// from, so they read as one form.
+/// from, so they read as one form — and as the rest of the app does: white
+/// cards on the page's light ground, a line to each thing asked, as Settings
+/// sets them out.
 enum TicketForm {
-    /// Flat rather than glass: the fields sit on the sheet itself, with
-    /// nothing under them for glass to refract.
+    /// A control or a mark set into a card: an answer not given, a stepper.
     static let fieldFill = Color(.tertiarySystemFill)
-    static let fieldShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-    /// A control inside a field — a stepper, a menu — or a list set into a
-    /// card: white on the light sheet, a lifted grey on the dark one.
-    static let controlFill = Color(.secondarySystemGroupedBackground)
 
-    /// One question: what is being asked, and under it where it is answered.
+    /// Some questions of a kind: what they are about, small, and under it the
+    /// card they are answered on, a row to each of `content`'s views
+    /// (``FormCard``).
     static func section<Content: View>(
         _ title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
@@ -555,85 +550,74 @@ enum TicketForm {
         section(title, accessory: { EmptyView() }, content: content)
     }
 
-    /// One question, with something small set on the title's baseline at the
+    /// The same, with something small set on the title's baseline at the
     /// trailing edge — a count, a hint.
     static func section<Accessory: View, Content: View>(
         _ title: LocalizedStringKey,
         @ViewBuilder accessory: () -> Accessory,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
+        section(Text(title), accessory: accessory, content: content)
+    }
+
+    static func section<Accessory: View, Content: View>(
+        _ title: Text,
+        @ViewBuilder accessory: () -> Accessory,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
             header(title, accessory: accessory)
-            content()
+            FormCard(content: content)
         }
     }
 
     /// What a section asks, on its own.
     static func header<Accessory: View>(
-        _ title: LocalizedStringKey,
+        _ title: Text,
         @ViewBuilder accessory: () -> Accessory
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(title)
-                .scalingFont(size: 16, weight: .bold)
+            title
+                .scalingFont(size: 14, weight: .semibold)
+                .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
             accessory()
         }
+        .padding(.horizontal, 16)
     }
 
-    /// A one-line field, with the symbol for what it holds at its leading edge.
-    static func field<Content: View>(
-        symbol: String,
-        trailingInset: CGFloat = 14,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        field(trailingInset: trailingInset) {
-            Image(systemName: symbol)
-                .scalingFont(size: 15)
-                .foregroundStyle(.tertiary)
-                .frame(width: 20)
-                .accessibilityHidden(true)
-        } content: {
+    /// A row answered in place, by itself under its section's name.
+    static func field<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        HStack(spacing: 10) { content() }
+            .textFieldStyle(.plain)
+            .scalingFont(size: 16)
+            .labelsHidden()
+            .frame(minHeight: 50)
+    }
+
+    /// A row that says what it asks at its leading edge, and is answered at the
+    /// other.
+    static func field<Content: View>(_ name: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
+        field {
+            Text(name)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
             content()
         }
     }
 
-    /// A one-line field, with whatever says what it holds at its leading edge.
-    static func field<Leading: View, Content: View>(
-        trailingInset: CGFloat = 14,
-        @ViewBuilder leading: () -> Leading,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        HStack(spacing: 10) {
-            leading()
-            content()
-        }
-        .textFieldStyle(.plain)
-        .scalingFont(size: 16)
-        .labelsHidden()
-        .padding(.leading, 14)
-        .padding(.trailing, trailingInset)
-        .frame(minHeight: 46)
-        .background(fieldFill, in: fieldShape)
-    }
-
-    /// One answer among a few, as a capsule: filled in the app's colour when
-    /// it is the answer given, outlined when it is not.
-    static func chip<Label: View>(
-        isOn: Bool,
-        action: @escaping () -> Void,
-        @ViewBuilder label: () -> Label
-    ) -> some View {
+    /// One answer among a few, as a capsule of words: filled in the app's
+    /// colour when it is the answer given, grey when it is not.
+    static func chip(isOn: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> Text) -> some View {
         Button(action: action) {
             label()
                 .font(.system(size: 14.5, weight: .medium))
                 .foregroundStyle(isOn ? Color.white : Color.primary)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 9)
-                .background(isOn ? Color.solidTint : Color(.systemBackground), in: .capsule)
-                .overlay {
-                    if !isOn { Capsule().strokeBorder(Color.primary.opacity(0.14), lineWidth: 1) }
-                }
+                .frame(minHeight: 36)
+                .background(isOn ? Color.solidTint : fieldFill, in: .capsule)
                 .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -641,46 +625,22 @@ enum TicketForm {
         .animation(.snappy, value: isOn)
     }
 
-    /// A seat class chip's label: its badge, then its name.
-    static func seatClassLabel(_ seatClass: SeatClass, isOn: Bool) -> some View {
-        seatClassLabel(badge: seatClass.badge, name: seatClass.label, isOn: isOn)
-    }
-
-    /// The same for a class the reader typed, named as typed.
-    static func seatClassLabel(typed seatClass: String, isOn: Bool) -> some View {
-        seatClassLabel(badge: SeatClass.badge(of: seatClass) ?? Text(verbatim: "?"),
-                       name: Text(verbatim: seatClass), isOn: isOn)
-    }
-
-    private static func seatClassLabel(badge: Text, name: Text, isOn: Bool) -> some View {
-        HStack(spacing: 7) {
-            badge
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(isOn ? Color.solidTint : Color(.systemBackground))
-                .padding(.horizontal, 4)
-                .frame(minWidth: 18, minHeight: 18)
-                .background(isOn ? Color.white : Color.primary, in: .capsule)
-            name
+    /// A few chips as one row of a card, under what they are where the section
+    /// does not say it.
+    static func chips<Content: View>(_ name: LocalizedStringKey? = nil,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let name {
+                Text(name)
+                    .scalingFont(size: 13)
+                    .foregroundStyle(.secondary)
+            }
+            FlowLayout(spacing: 8) { content() }
         }
+        .padding(.vertical, 12)
     }
 
-    /// A seat class's badge on its own, as a chip draws it unchosen — see
-    /// ``SeatClass/badge(of:)``; nothing for none.
-    @ViewBuilder
-    static func seatClassBadge(_ seatClass: String) -> some View {
-        if let badge = SeatClass.badge(of: seatClass) {
-            badge
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(Color(.systemBackground))
-                .padding(.horizontal, 4)
-                .frame(minWidth: 18, minHeight: 18)
-                .background(Color.primary, in: .capsule)
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// A full-width button that adds one more of something, in the app's
-    /// colour on a wash of it.
+    /// A row that adds one more of something, in the app's colour.
     static func addButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         addButton(Text(title), action: action)
     }
@@ -689,37 +649,55 @@ enum TicketForm {
         Button(action: action) {
             // Not a `Label`: in a `List` one stands its icon off by the list's
             // own column.
-            HStack(spacing: 8) {
+            HStack(spacing: 7) {
                 Image(systemName: "plus")
                     .font(.system(size: 13, weight: .bold))
                     .accessibilityHidden(true)
                 title
             }
-            .font(.system(size: 15, weight: .semibold))
+            .scalingFont(size: 15, weight: .semibold)
             .foregroundStyle(Color.brandTint)
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .background(Color.brandTint.opacity(0.09), in: fieldShape)
-            .contentShape(fieldShape)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
     }
 
-    /// A minus and a plus inside a field, stepping a count within its bounds.
-    /// An end that would leave the count where it is is not offered.
-    static func stepper(_ value: Binding<Int>, in range: ClosedRange<Int>,
-                        fewer: Text, more: Text) -> some View {
+    /// The card a form ends on, which takes away what it is about.
+    static func deleteButton(_ title: Text, action: @escaping () -> Void) -> some View {
+        Button(role: .destructive, action: action) {
+            title
+                .scalingFont(size: 16, weight: .medium)
+                .foregroundStyle(.red)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .panel(cornerRadius: FormCard<EmptyView>.cornerRadius)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// A count within its bounds between a minus and a plus, which step it. An
+    /// end that would leave the count where it is is not offered.
+    static func stepper(_ value: Binding<Int>, in range: ClosedRange<Int>, fewer: Text, more: Text) -> some View {
+        stepper(value, in: range, fewer: fewer, more: more) {
+            Text(value.wrappedValue.formatted())
+                .contentTransition(.numericText())
+                .frame(minWidth: 26)
+        }
+    }
+
+    /// The same, with the count itself a field to type it in.
+    static func stepper<Count: View>(_ value: Binding<Int>, in range: ClosedRange<Int>, fewer: Text, more: Text,
+                                     @ViewBuilder count: () -> Count) -> some View {
         HStack(spacing: 0) {
             step(value, by: -1, in: range, symbol: "minus", label: fewer)
-            Rectangle()
-                .fill(.quaternary)
-                .frame(width: 0.5)
-                .padding(.vertical, 8)
+            count()
+                .scalingFont(size: 16, weight: .semibold)
+                .monospacedDigit()
             step(value, by: 1, in: range, symbol: "plus", label: more)
         }
-        .frame(height: 34)
-        .background(controlFill, in: .rect(cornerRadius: 10, style: .continuous))
-        .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
+        .frame(height: 36)
+        .background(fieldFill, in: .rect(cornerRadius: 10, style: .continuous))
         .sensoryFeedback(.selection, trigger: value.wrappedValue)
     }
 
@@ -733,13 +711,66 @@ enum TicketForm {
             Image(systemName: symbol)
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(enabled ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.quaternary))
-                .frame(width: 40)
+                .frame(width: 42)
                 .frame(maxHeight: .infinity)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
         .accessibilityLabel(label)
+    }
+}
+
+/// A card of a form: each view of `content` a row of it, with a line between
+/// two, and the notes among them (``SwiftUI/View/formNote()``) under the card.
+struct FormCard<Content: View>: View {
+    nonisolated static var cornerRadius: CGFloat { 22 }
+
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        Group(subviews: content) { parts in
+            let rows = parts.filter { !$0.containerValues.isFormNote }
+            let notes = parts.filter { $0.containerValues.isFormNote }
+            VStack(alignment: .leading, spacing: 8) {
+                if !rows.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(rows) { row in
+                            if row.id != rows.first?.id { Divider().padding(.leading, 16) }
+                            row
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16)
+                        }
+                    }
+                    .panel(cornerRadius: Self.cornerRadius)
+                }
+                ForEach(notes) { note in
+                    note.padding(.horizontal, 16)
+                }
+            }
+        }
+    }
+}
+
+extension ContainerValues {
+    /// Whether a view handed to a ``FormCard`` is said under it.
+    @Entry var isFormNote = false
+}
+
+extension View {
+    /// A line or two about a card, small and under it rather than a row of it.
+    func formNote() -> some View {
+        scalingFont(size: 13)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .containerValue(\.isFormNote, true)
+    }
+
+    /// The ground a form of cards stands on.
+    func formGround() -> some View {
+        scrollContentBackground(.hidden).washBackground()
     }
 }
 

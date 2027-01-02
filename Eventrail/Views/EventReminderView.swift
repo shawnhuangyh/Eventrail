@@ -55,6 +55,7 @@ struct EventReminderView: View {
                 .padding(.top, 4)
                 .padding(.bottom, 40)
             }
+            .formGround()
             .navigationTitle(Text(verbatim: title))
             .navigationBarTitleDisplayMode(.inline)
             .padNavigationBarOnMac()
@@ -101,7 +102,7 @@ struct EventReminderView: View {
         return TicketForm.section("Time") {
             VenueTimeNote(event: event)
         } content: {
-            TicketForm.field(symbol: "clock") {
+            TicketForm.field {
                 DatePicker("Date", selection: moment,
                            in: ...event.dayEnds.addingTimeInterval(-1), displayedComponents: .date)
                 Spacer(minLength: 8)
@@ -116,7 +117,7 @@ struct EventReminderView: View {
     /// offers it back. Takes the time off the card, with any an older build
     /// wrote for the same kind.
     private var deleteButton: some View {
-        Button(role: .destructive) {
+        TicketForm.deleteButton(Text("Delete Time")) {
             if let kind = opened.goodsKind {
                 let store = store, event = event
                 let gone = store.tracking(for: event).reminders.filter { $0.goodsKind == kind }
@@ -124,13 +125,6 @@ struct EventReminderView: View {
                 removed(RemovalUndo("Time deleted") { store.putBack(gone, on: event) })
             }
             dismiss()
-        } label: {
-            Label("Delete Time", systemImage: "trash")
-                .scalingFont(size: 15, weight: .semibold)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 34)
         }
-        .buttonStyle(.bordered)
-        .tint(.red)
     }
 }

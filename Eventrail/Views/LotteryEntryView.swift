@@ -282,6 +282,7 @@ struct LotteryEntryView: View {
             .padding(.bottom, 40)
         }
         .scrollDismissesKeyboard(.interactively)
+        .formGround()
         .onAppear {
             if typedClasses.isEmpty {
                 typedClasses = Array(store.typedSeatClasses().prefix(Self.offeredTypedClasses))
@@ -386,11 +387,9 @@ struct LotteryEntryView: View {
             Apart { momentSection(.onSale, of: entry) }
             if asksPage(entry) { Apart { pageSection(entry) } }
         } else {
-            Apart { applicationsSection(entry) }
             if entry.groups.isEmpty { Apart { choicesSection(entry) } }
             Apart { codesSection(entry) }
-            Apart { momentSection(.deadline, of: entry) }
-            Apart { momentSection(.results, of: entry) }
+            Apart { datesSection(entry) }
             Apart { moreSection(entry) }
         }
         if entry.isResale { Apart { costSection(entry) } }
@@ -422,7 +421,7 @@ struct LotteryEntryView: View {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text("More")
-                            .scalingFont(size: 16, weight: .bold)
+                            .scalingFont(size: 16)
                         if !isOpen {
                             moreNames(entry)
                                 .scalingFont(size: 13)
@@ -436,7 +435,10 @@ struct LotteryEntryView: View {
                         .foregroundStyle(.tertiary)
                         .rotationEffect(.degrees(isOpen ? 90 : 0))
                 }
-                .frame(minHeight: 44)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(minHeight: 50)
+                .panel(cornerRadius: FormCard<EmptyView>.cornerRadius)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -480,16 +482,9 @@ struct LotteryEntryView: View {
     /// question asks after those.
     private func deleteButton(_ entry: LotteryEntry) -> some View {
         let record = settled { record in record.lotteries.removeAll { $0.id == entry.id } }
-        return Button(role: .destructive) {
+        return TicketForm.deleteButton(deleteLabel(entry)) {
             isConfirmingDelete = true
-        } label: {
-            Label { deleteLabel(entry) } icon: { Image(systemName: "trash") }
-                .scalingFont(size: 15, weight: .semibold)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 34)
         }
-        .buttonStyle(.bordered)
-        .tint(.red)
         .confirmationDialog(entry.isPass ? Text("Delete this pass?") : isLottery(entry)
                                 ? Text("Delete this round?") : Text("Delete this ticket?"),
                             isPresented: $isConfirmingDelete, titleVisibility: .visible) {
@@ -526,20 +521,22 @@ struct LotteryEntryView: View {
 
     // MARK: - Groups
 
-    /// What was applied for, group by group: a block each, folding down to its
-    /// heading, and a way to add the next (``LotteryGroup``).
+    /// What was applied for, group by group: a card with its name each, which
+    /// folds away the cards under it, and a way to add the next
+    /// (``LotteryGroup``).
     private func groupsSection(_ entry: LotteryEntry) -> some View {
         let shows = entry.groups.map(\.show)
-        return TicketForm.section("Lottery Groups") {
-            ForEach(Array(zip(PassShows.groups(of: entry, from: event, in: store), entry.everyDraw)), id: \.0.id) { group, draw in
-                Apart { groupBlock(group, draw, of: entry) }
+        return VStack(alignment: .leading, spacing: 8) {
+            TicketForm.header(Text("Lottery Groups")) { EmptyView() }
+            VStack(alignment: .leading, spacing: 18) {
+                ForEach(Array(zip(PassShows.groups(of: entry, from: event, in: store), entry.everyDraw)), id: \.0.id) { group, draw in
+                    Apart { groupBlock(group, draw, of: entry) }
+                }
             }
             if !entry.isFirstCome, Set(shows).count < shows.count {
                 Text("Of the groups for one show, only one can win.")
-                    .scalingFont(size: 13)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
+                    .formNote()
+                    .padding(.horizontal, 16)
             }
             addGroupButton
         }
@@ -551,20 +548,17 @@ struct LotteryEntryView: View {
                 change { $0.addGroup(on: event.id) }
             }
         }
+        .padding(.horizontal, 16)
     }
 
     private func groupBlock(_ group: PassShows.Group, _ draw: LotteryEntry, of entry: LotteryEntry) -> some View {
         let isFolded = folded.contains(group.id)
-        return VStack(alignment: .leading, spacing: 20) {
-            groupHeader(group, draw, isFolded: isFolded, isOnly: entry.groups.count == 1)
-            if !isFolded {
-                if entry.spansShows { Apart { showChips(group, draw, of: entry) } }
-                drawSections(draw)
+        return VStack(alignment: .leading, spacing: 18) {
+            FormCard {
+                groupHeader(group, draw, isFolded: isFolded, isOnly: entry.groups.count == 1)
+                if !isFolded, entry.spansShows { Apart { showChips(group, draw, of: entry) } }
             }
-        }
-        .padding(14)
-        .overlay {
-            RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(.quaternary, lineWidth: 1)
+            if !isFolded { drawSections(draw) }
         }
     }
 
@@ -591,7 +585,7 @@ struct LotteryEntryView: View {
                         LotteryResultWord(entry: draw, isEventAhead: event.isUpcoming)
                     }
                 }
-                .frame(minHeight: 30)
+                .frame(minHeight: 50)
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
@@ -608,7 +602,7 @@ struct LotteryEntryView: View {
     /// What the group is for: one of the round's shows, or a pass for all of
     /// them.
     private func showChips(_ group: PassShows.Group, _ draw: LotteryEntry, of entry: LotteryEntry) -> some View {
-        FlowLayout(spacing: 8) {
+        TicketForm.chips {
             ForEach(PassShows.targets(of: entry, from: event, in: store)) { target in
                 TicketForm.chip(isOn: draw.part?.show == target.id) {
                     withAnimation(.snappy) {
@@ -681,11 +675,9 @@ struct LotteryEntryView: View {
             }
             .buttonStyle(.plain)
         } content: {
-            VStack(alignment: .leading, spacing: 14) {
-                roundChips(rounds.filter { !$0.isFirstCome }, "Lottery", isSale: false, in: entry)
-                roundChips(rounds.filter(\.isFirstCome), "First Come", isSale: true, in: entry)
-            }
-            .sensoryFeedback(.selection, trigger: entry.round)
+            roundChips(rounds.filter { !$0.isFirstCome }, "Lottery", isSale: false, in: entry)
+            roundChips(rounds.filter(\.isFirstCome), "First Come", isSale: true, in: entry)
+                .sensoryFeedback(.selection, trigger: entry.round)
             if isUnsaid(entry) {
                 Group {
                     if isNew {
@@ -694,38 +686,29 @@ struct LotteryEntryView: View {
                         Text("Pick the lottery you won, or the sale you bought it in.")
                     }
                 }
-                .scalingFont(size: 13)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
+                .formNote()
             }
         }
     }
 
     private func roundChips(_ rounds: [SaleRound], _ kind: LocalizedStringKey, isSale: Bool,
                             in entry: LotteryEntry) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(kind)
-                .scalingFont(size: 13, weight: .medium)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 4)
-            FlowLayout(spacing: 8) {
-                ForEach(rounds) { round in
-                    TicketForm.chip(isOn: entry.round == round.name) {
-                        // One the list no longer holds keeps the rule it
-                        // was written with.
-                        guard entry.round != round.name else { return }
-                        change { $0.choose(round) }
-                    } label: {
-                        Text(verbatim: round.label)
-                    }
-                }
-                TicketForm.chip(isOn: false) {
-                    isAddingSale = isSale
-                    isAddingRound = true
+        TicketForm.chips(kind) {
+            ForEach(rounds) { round in
+                TicketForm.chip(isOn: entry.round == round.name) {
+                    // One the list no longer holds keeps the rule it
+                    // was written with.
+                    guard entry.round != round.name else { return }
+                    change { $0.choose(round) }
                 } label: {
-                    Text("Other…")
+                    Text(verbatim: round.label)
                 }
+            }
+            TicketForm.chip(isOn: false) {
+                isAddingSale = isSale
+                isAddingRound = true
+            } label: {
+                Text("Other…")
             }
         }
     }
@@ -737,33 +720,22 @@ struct LotteryEntryView: View {
     /// one in My Events or Following, and taken out again here. This one
     /// stays: the page is its. A second show makes no pass: which of them each
     /// group is for, or a pass, is the group's to say
-    /// (``showChips(_:_:of:)``).
+    /// (``showChips(_:_:of:)``). Under them, of a lottery, how many times it
+    /// was applied in (``applicationsRow(_:)``).
     private func showsSection(_ entry: LotteryEntry) -> some View {
         let shows = PassShows.events(of: entry, from: event, in: store)
         let names = shows.count > 1 ? PassShows.names(of: shows) : shows.map(\.title)
-        return TicketForm.section("Shows") {
-            VStack(spacing: 0) {
-                ForEach(Array(zip(shows, names).enumerated()), id: \.element.0.id) { index, item in
-                    showRow(item.0, name: item.1, in: entry)
-                        .overlay(alignment: .top) {
-                            if index > 0 {
-                                Rectangle().fill(.quaternary).frame(height: 0.5).padding(.leading, 44)
-                            }
-                        }
-                }
+        return TicketForm.section(entry.isFirstCome ? "Shows" : "Applied For") {
+            ForEach(Array(zip(shows, names)), id: \.0.id) { show, name in
+                showRow(show, name: name, in: entry)
             }
-            .background(TicketForm.fieldFill, in: TicketForm.fieldShape)
             TicketForm.addButton("Add Show") { isAddingShow = true }
+            if !entry.isFirstCome { applicationsRow(entry) }
         }
     }
 
     private func showRow(_ show: Event, name: String, in entry: LotteryEntry) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: "ticket")
-                .scalingFont(size: 15)
-                .foregroundStyle(.tertiary)
-                .frame(width: 20)
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 // Whole enough to tell one night from the next by.
                 Text(verbatim: name)
@@ -792,10 +764,8 @@ struct LotteryEntryView: View {
                 .accessibilityLabel(Text("Remove \(name)"))
             }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
         .padding(.vertical, 10)
-        .frame(minHeight: 46)
+        .frame(minHeight: 50)
     }
 
     // MARK: - Applications
@@ -807,23 +777,22 @@ struct LotteryEntryView: View {
     /// field too, for the reader who bought a box of singles. Empty — as a new
     /// entry opens, or emptied, or stepped down off one — it is saved as one
     /// (``Tracking/put(_:on:)``).
-    private func applicationsSection(_ entry: LotteryEntry) -> some View {
+    private func applicationsRow(_ entry: LotteryEntry) -> some View {
         let count = Binding(
             get: { entry.applications },
             set: { count in change { $0.applications = count } }
         )
-        return TicketForm.section("Entries") {
-            // The stepper sits nearer the field's edge than the text does, so
-            // it reads as a control inside the field rather than a second one.
-            TicketForm.field(symbol: "square.stack", trailingInset: 6) {
+        return TicketForm.field("Entries") {
+            TicketForm.stepper(count, in: 0...LotteryEntry.mostApplications,
+                               fewer: Text("Fewer entries"), more: Text("More entries")) {
                 TextField("Entries", value: Binding<Int?>(
                     get: { count.wrappedValue == 0 ? nil : count.wrappedValue },
                     set: { count.wrappedValue = $0 ?? 0 }
                 ), format: .entries, prompt: Text(verbatim: "—"))
                 .keyboardType(.numberPad)
-                .monospacedDigit()
-                TicketForm.stepper(count, in: 0...LotteryEntry.mostApplications,
-                                   fewer: Text("Fewer entries"), more: Text("More entries"))
+                .multilineTextAlignment(.center)
+                .frame(width: 44)
+                .frame(maxHeight: .infinity)
             }
         }
     }
@@ -846,61 +815,53 @@ struct LotteryEntryView: View {
                     .foregroundStyle(.secondary)
             }
         } content: {
-            if !entry.codes.isEmpty { codesPanel(entry) }
-            HStack(spacing: 8) {
+            if !entry.codes.isEmpty { codesRow(entry) }
+            HStack(spacing: 20) {
                 CodePhotosMenu(intake: $intake) {
-                    HStack(spacing: 7) {
-                        Image(systemName: "camera")
-                            .accessibilityHidden(true)
-                        Text("Scan or Choose Photos")
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .modifier(CodesButtonLook())
+                    Text("Scan or Choose Photos")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .contentShape(.rect)
                 }
                 Button { intake.paste() } label: {
                     Text("Paste")
-                        .padding(.horizontal, 16)
-                        .modifier(CodesButtonLook())
+                        .frame(minHeight: 48)
+                        .contentShape(.interaction, Rectangle().inset(by: -8))
                 }
                 .buttonStyle(.plain)
                 .fixedSize()
             }
+            .scalingFont(size: 15, weight: .semibold)
+            .foregroundStyle(Color.brandTint)
+            if !entry.codes.isEmpty, entry.isPending {
+                Text("Once this is saved, put them in with Enter Codes on the event’s page.")
+                    .formNote()
+            }
         }
     }
 
-    /// Every code taken in, as printed, and where they are put in from.
-    private func codesPanel(_ entry: LotteryEntry) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            FlowLayout(spacing: 7) {
-                ForEach(entry.codes) { code in
-                    HStack(spacing: 5) {
-                        if code.isFinished {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 9, weight: .heavy))
-                                .accessibilityLabel(Text("Entered"))
-                        }
-                        Text(verbatim: code.code)
-                            .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
-                            .lineLimit(1)
+    /// Every code taken in, as printed.
+    private func codesRow(_ entry: LotteryEntry) -> some View {
+        FlowLayout(spacing: 7) {
+            ForEach(entry.codes) { code in
+                HStack(spacing: 5) {
+                    if code.isFinished {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 9, weight: .heavy))
+                            .accessibilityLabel(Text("Entered"))
                     }
-                    .foregroundStyle(code.isFinished ? Color.trackAttended : .primary)
-                    .padding(.horizontal, 10)
-                    .frame(height: 28)
-                    .background(TicketForm.controlFill, in: .capsule)
+                    Text(verbatim: code.code)
+                        .font(.system(size: 12.5, weight: .semibold, design: .monospaced))
+                        .lineLimit(1)
                 }
-            }
-            if entry.isPending {
-                Text("Once this is saved, put them in with Enter Codes on the event’s page.")
-                    .scalingFont(size: 12.5)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                .foregroundStyle(code.isFinished ? Color.trackAttended : .primary)
+                .padding(.horizontal, 10)
+                .frame(height: 28)
+                .background(TicketForm.fieldFill, in: .capsule)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(14)
-        .background(TicketForm.fieldFill, in: .rect(cornerRadius: 18, style: .continuous))
+        .padding(.vertical, 12)
     }
 
     // MARK: - Days and times
@@ -944,16 +905,46 @@ struct LotteryEntryView: View {
         }
     }
 
-    /// When the round opens, when it stops taking applications (申込締切) and
-    /// when its results come out, asked alike: a day, and beside it a time
-    /// where the notice gives one, with how far off the day is set on the
-    /// title.
+    /// When it stops taking applications (申込締切) and when its results come
+    /// out, on one card (``momentRow(_:of:)``).
     ///
     /// The deadline is for one more 申込券 before it closes
     /// (``LotteryDeadlineAlert``). How long before it the notification comes is
     /// one answer in Settings for every round
     /// (``LotteryReminders/deadlineLead``), not asked here. The deadline falls
     /// on an earlier day than the results — see ``selectableDays(_:of:)``.
+    private func datesSection(_ entry: LotteryEntry) -> some View {
+        TicketForm.section("Dates") {
+            momentRow(.deadline, of: entry)
+            momentRow(.results, of: entry)
+            if [.deadline, .results].contains(where: { writtenMinute($0, in: entry) != nil }) {
+                VenueTimeNote(event: event)
+                    .formNote()
+            }
+        }
+    }
+
+    /// A moment among others: what it is and how far off its day, small, and
+    /// under it the day and its time.
+    private func momentRow(_ moment: Moment, of entry: LotteryEntry) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(moment.title)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let day = writtenDay(moment, in: entry) {
+                    Text(verbatim: LotteryText.relative(day))
+                        .monospacedDigit()
+                }
+            }
+            .scalingFont(size: 13)
+            .foregroundStyle(.secondary)
+            .padding(.top, 11)
+            momentField(moment, of: entry)
+        }
+    }
+
+    /// A moment on a card of its own, asked alike: when the round opens, or
+    /// goes on sale.
     private func momentSection(_ moment: Moment, of entry: LotteryEntry) -> some View {
         TicketForm.section(moment.title) {
             if let day = writtenDay(moment, in: entry) {
@@ -966,7 +957,7 @@ struct LotteryEntryView: View {
             momentField(moment, of: entry)
             if writtenMinute(moment, in: entry) != nil {
                 VenueTimeNote(event: event)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .formNote()
             }
         }
     }
@@ -981,7 +972,7 @@ struct LotteryEntryView: View {
     private func momentField(_ moment: Moment, of entry: LotteryEntry) -> some View {
         let day = writtenDay(moment, in: entry)
         let minute = writtenMinute(moment, in: entry)
-        return TicketForm.field(symbol: "calendar", trailingInset: day != nil && minute != nil ? 6 : 14) {
+        return TicketForm.field {
             Button {
                 let range = selectableDays(moment, of: entry)
                 let shown = day?.date() ?? Calendar.gregorian().startOfDay(for: .now)
@@ -996,7 +987,7 @@ struct LotteryEntryView: View {
                             .monospacedDigit()
                     } else {
                         Text("Not Set")
-                            .foregroundStyle(.tertiary)
+                            .foregroundStyle(Color.brandTint)
                     }
                 }
                 .lineLimit(1)
@@ -1171,7 +1162,7 @@ struct LotteryEntryView: View {
                     .foregroundStyle(.secondary)
             }
         } content: {
-            TicketForm.field(symbol: "link", trailingInset: 6) {
+            TicketForm.field {
                 TextField("Page", text: $page, prompt: Text(verbatim: "https://"))
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -1229,24 +1220,18 @@ struct LotteryEntryView: View {
 
     // MARK: - Choices
 
-    /// What was applied for, most wanted first: a card each, with the class
-    /// as chips and how many as a stepper, and a way to add the next. A
-    /// first-come round asks for one seat, with nothing to rank.
+    /// What was applied for, most wanted first: a card each under its rank,
+    /// with the class as chips and how many as a stepper, and a way to add the
+    /// next. A first-come round asks for one seat, with nothing to rank.
     ///
     /// The class chips are the three nearly every ticket prints, the ones the
     /// reader typed before, and Other… for one they have not: SS席, 注釈付き
     /// 指定席, 立見 — kept as typed (``SeatClass/typed(_:)``), and ranked after
     /// the three wherever classes are.
     private func choicesSection(_ entry: LotteryEntry) -> some View {
-        TicketForm.section(entry.isFirstCome ? "Seat" : "Choices") {
-            if !entry.isFirstCome {
-                Text("In order of preference")
-                    .scalingFont(size: 13, weight: .medium)
-                    .foregroundStyle(.secondary)
-            }
-        } content: {
+        VStack(alignment: .leading, spacing: 18) {
             ForEach(Array(entry.choices.enumerated()), id: \.element.id) { index, choice in
-                choiceCard(choice, at: index, in: entry)
+                choiceSection(choice, at: index, in: entry)
             }
             if entry.choices.count < (entry.isFirstCome ? 1 : LotteryEntry.mostChoices) {
                 TicketForm.addButton(entry.isFirstCome
@@ -1258,23 +1243,34 @@ struct LotteryEntryView: View {
                         entry.choices.append(LotteryChoice(quantity: entry.choices.last?.quantity ?? 1))
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.vertical, -10)
             }
         }
     }
 
-    private func choiceCard(_ choice: LotteryChoice, at index: Int, in entry: LotteryEntry) -> some View {
+    /// One choice: its rank, Won where it was won with, and the button that
+    /// takes it out where there is another to keep; then its class and how
+    /// many. A first-come round's one seat has no rank to head it, and its win
+    /// is said under the result. One that came over from a lottery with several
+    /// choices keeps them ranked, so they can be taken down to one.
+    private func choiceSection(_ choice: LotteryChoice, at index: Int, in entry: LotteryEntry) -> some View {
         let isWon = entry.outcome == .won(choice.id)
         let place = ChoicePlace(part: entry.part, choice: choice.id)
-        return VStack(alignment: .leading, spacing: 12) {
-            // A first-come round's one seat has no rank to head it, and its
-            // win is said under the result. One that came over from a lottery
-            // with several choices keeps them ranked, so they can be taken
-            // down to one.
-            if !entry.isFirstCome || entry.choices.count > 1 {
-                choiceHeader(choice, at: index, in: entry, isWon: isWon)
+        let isRanked = !entry.isFirstCome || entry.choices.count > 1
+        return TicketForm.section(isRanked ? Text("\(LotteryChoice.ordinal(index)) Choice") : Text("Seat")) {
+            if isRanked, isWon {
+                Text("Won")
+                    .scalingFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Color.trackAttended)
             }
-
-            FlowLayout(spacing: 8) {
+            if entry.choices.count > 1 {
+                removeButton(Text("Remove \(LotteryChoice.ordinal(index)) Choice")) {
+                    change(entry.part) { $0.removeChoice(choice.id) }
+                }
+            }
+        } content: {
+            TicketForm.chips {
                 ForEach(SeatClass.allCases) { seatClass in
                     let isOn = choice.seatClass == seatClass.rawValue
                     // A second tap takes the class back, for a lottery that
@@ -1282,7 +1278,7 @@ struct LotteryEntryView: View {
                     TicketForm.chip(isOn: isOn) {
                         setClass(isOn ? "" : seatClass.rawValue, of: place)
                     } label: {
-                        TicketForm.seatClassLabel(seatClass, isOn: isOn)
+                        seatClass.label
                     }
                 }
                 ForEach(offeredClasses, id: \.self) { seatClass in
@@ -1290,7 +1286,7 @@ struct LotteryEntryView: View {
                     TicketForm.chip(isOn: isOn) {
                         setClass(isOn ? "" : seatClass, of: place)
                     } label: {
-                        TicketForm.seatClassLabel(typed: seatClass, isOn: isOn)
+                        Text(verbatim: seatClass)
                     }
                 }
                 TicketForm.chip(isOn: false) {
@@ -1303,11 +1299,7 @@ struct LotteryEntryView: View {
             }
             .sensoryFeedback(.selection, trigger: choice.seatClass)
 
-            HStack(spacing: 10) {
-                Text("^[\(choice.quantity) ticket](inflect: true)")
-                    .scalingFont(size: 15.5)
-                    .monospacedDigit()
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            TicketForm.field("Tickets") {
                 TicketForm.stepper(Binding(
                     get: { choice.quantity },
                     set: { count in
@@ -1318,15 +1310,7 @@ struct LotteryEntryView: View {
                     }
                 ), in: 1...LotteryChoice.most, fewer: Text("Fewer tickets"), more: Text("More tickets"))
             }
-            .padding(.top, 12)
-            .overlay(alignment: .top) {
-                Rectangle().fill(.quaternary).frame(height: 0.5)
-            }
         }
-        .padding(.vertical, 12)
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
-        .background(TicketForm.fieldFill, in: .rect(cornerRadius: 16, style: .continuous))
     }
 
     /// The classes offered after the three the chips always offer: the ones
@@ -1353,25 +1337,6 @@ struct LotteryEntryView: View {
         }
     }
 
-    /// A choice's rank, Won where it was won with, and the button that takes
-    /// it out where there is another to keep.
-    private func choiceHeader(_ choice: LotteryChoice, at index: Int, in entry: LotteryEntry,
-                              isWon: Bool) -> some View {
-        HStack(spacing: 8) {
-            Text("\(LotteryChoice.ordinal(index)) Choice")
-                .scalingFont(size: 15, weight: .semibold)
-                .foregroundStyle(isWon ? Color.trackAttended : .primary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            if isWon { wonBadge }
-            if entry.choices.count > 1 {
-                removeButton(Text("Remove \(LotteryChoice.ordinal(index)) Choice")) {
-                    change(entry.part) { $0.removeChoice(choice.id) }
-                }
-            }
-        }
-        .frame(minHeight: 30)
-    }
-
     /// The ✕ in a choice's heading, and in a group's.
     private func removeButton(_ label: Text, remove: @escaping () -> Void) -> some View {
         Button(action: remove) {
@@ -1379,26 +1344,14 @@ struct LotteryEntryView: View {
                 .font(.system(size: 11, weight: .bold))
                 .foregroundStyle(.secondary)
                 .frame(width: 30, height: 30)
-                .background(TicketForm.controlFill, in: .circle)
-                .shadow(color: .black.opacity(0.1), radius: 1.5, y: 1)
+                .background(TicketForm.fieldFill, in: .circle)
                 .frame(width: 44, height: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .padding(.vertical, -7)
+        .padding(.vertical, -12)
         .padding(.trailing, -7)
         .accessibilityLabel(label)
-    }
-
-    private var wonBadge: some View {
-        Label("Won", systemImage: "checkmark")
-            .labelStyle(BadgeLabelStyle())
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(Color.trackAttended)
-            .padding(.leading, 7)
-            .padding(.trailing, 9)
-            .frame(height: 24)
-            .background(Color.trackAttended.opacity(0.12), in: .capsule)
     }
 
     // MARK: - Result
@@ -1412,7 +1365,7 @@ struct LotteryEntryView: View {
     /// picked: nothing has been drawn to win or lose.
     private func resultSection(_ entry: LotteryEntry) -> some View {
         TicketForm.section("Result") {
-            FlowLayout(spacing: 8) {
+            TicketForm.chips {
                 resultChip(Text("Pending"), .pending, in: entry)
                 if entry.choices.count > 1 {
                     ForEach(Array(entry.choices.enumerated()), id: \.element.id) { index, choice in
@@ -1427,25 +1380,16 @@ struct LotteryEntryView: View {
 
             if entry.part?.isShutOut == true {
                 Text("Another group for this show won.")
-                    .scalingFont(size: 13)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
+                    .formNote()
             } else if isAhead(entry) {
                 Text("Won and Lost can be picked once the results are out.")
-                    .scalingFont(size: 13)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
+                    .formNote()
             }
 
             if entry.isWon {
                 wonPanel(entry)
                 Text("Its payment, pickup, seat and price are on the event’s page.")
-                    .scalingFont(size: 13)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
+                    .formNote()
             }
         }
     }
@@ -1454,7 +1398,7 @@ struct LotteryEntryView: View {
     /// Tickets — with the seat written — or No Tickets.
     private func saleResultSection(_ entry: LotteryEntry) -> some View {
         TicketForm.section("Result") {
-            FlowLayout(spacing: 8) {
+            TicketForm.chips {
                 resultChip(Text("Pending"), .pending, in: entry)
                 resultChip(LotteryText.result(.won(nil), firstCome: true), .won(entry.choices.first?.id), in: entry)
                 resultChip(LotteryText.result(.lost, firstCome: true), .lost, in: entry)
@@ -1463,10 +1407,7 @@ struct LotteryEntryView: View {
 
             if isAhead(entry) {
                 Text("Got Tickets and No Tickets can be picked once the sale opens.")
-                    .scalingFont(size: 13)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.horizontal, 4)
+                    .formNote()
             }
         }
     }
@@ -1502,7 +1443,7 @@ struct LotteryEntryView: View {
     private func wonPanel(_ entry: LotteryEntry) -> some View {
         let won = entry.wonChoice
         let index = won.flatMap { choice in entry.choices.firstIndex { $0.id == choice.id } }
-        return VStack(alignment: .leading, spacing: 5) {
+        return VStack(alignment: .leading, spacing: 3) {
             Group {
                 if let won { Text("Won \(LotteryText.won(won))") } else { Text("Won") }
             }
@@ -1516,9 +1457,7 @@ struct LotteryEntryView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 58)
-        .background(Color.trackAttended.opacity(0.09), in: .rect(cornerRadius: 16, style: .continuous))
+        .padding(.vertical, 11)
     }
 
     /// Which choice it was won with, and the day the result came out.
@@ -1533,32 +1472,6 @@ struct LotteryEntryView: View {
         }
     }
 
-}
-
-/// The two buttons that add codes: the app's colour on a wash of it, as Add
-/// Show's is, side by side.
-private struct CodesButtonLook: ViewModifier {
-    func body(content: Content) -> some View {
-        content
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundStyle(Color.brandTint)
-            .frame(height: 40)
-            .background(Color.brandTint.opacity(0.1), in: .capsule)
-            .contentShape(.capsule)
-    }
-}
-
-/// A small symbol and a few words, set tight beside each other, as a badge
-/// sets them.
-private struct BadgeLabelStyle: LabelStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        HStack(spacing: 4) {
-            configuration.icon
-                .imageScale(.small)
-                .fontWeight(.bold)
-            configuration.title
-        }
-    }
 }
 
 #Preview {

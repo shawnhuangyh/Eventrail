@@ -5095,6 +5095,29 @@
         }
       }
     },
+    "Applied For" : {
+      "comment" : "Over the shows a lottery round was applied for and how many times.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申込内容"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申請內容"
+          }
+        }
+      }
+    },
     "Around %@ · ^[%lld event](inflect: true) across ^[%lld year](inflect: true)" : {
       "comment" : "The On This Day screen's subtitle: today's month and day, how many events the reader went to in the days around it in earlier years, and over how many different years — “Around October 10 · 2 events across 2 years”.",
       "localizations" : {
@@ -6718,6 +6741,29 @@
         }
       }
     },
+    "Code %lld of %lld" : {
+      "comment" : "Over the serial code to put in next: which of them it is, and how many there are.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%2$lld件中%1$lld件目"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 个，共 %lld 个"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 個，共 %lld 個"
+          }
+        }
+      }
+    },
     "Code deleted" : {
       "comment" : "The pill after a lottery round's serial code is deleted, beside Undo.",
       "localizations" : {
@@ -6894,6 +6940,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拷貝並打開"
+          }
+        }
+      }
+    },
+    "Copy and Open Page" : {
+      "comment" : "Copies the serial code to put in next, and opens the page it goes in on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "コピーして申込ページを開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝并打开申请页"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷貝並打開申請頁"
           }
         }
       }
@@ -7499,6 +7568,29 @@
         }
       }
     },
+    "Dates" : {
+      "comment" : "Over a lottery round's application deadline and results day.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日程"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日期"
+          }
+        }
+      }
+    },
     "Day" : {
       "localizations" : {
         "ja" : {
@@ -8029,6 +8121,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未在期限內付款"
+          }
+        }
+      }
+    },
+    "Didn’t Pay in Time…" : {
+      "comment" : "The last row of a won ticket's page: marks it as never paid, after asking.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "期限内に入金できなかった…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能按时付款…"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沒能按時付款…"
           }
         }
       }
@@ -9086,13 +9201,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已填写"
+            "value" : "已填"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已填寫"
+            "value" : "已填"
           }
         }
       }
@@ -13634,13 +13749,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把 %@ 改回未填写"
+            "value" : "把 %@ 改回未填"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "把 %@ 改回未填寫"
+            "value" : "把 %@ 改回未填"
           }
         }
       }
@@ -13702,13 +13817,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "改回未填写"
+            "value" : "改回未填"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "改回未填寫"
+            "value" : "改回未填"
           }
         }
       }
@@ -13813,13 +13928,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "标为已填写"
+            "value" : "标为已填"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "標為已填寫"
+            "value" : "標為已填"
           }
         }
       }
@@ -19373,6 +19488,29 @@
         }
       }
     },
+    "Pickup Opens In" : {
+      "comment" : "On a won ticket's page, over how long it is until it can be picked up.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "発券開始まで"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距开始取票"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "距開始取票"
+          }
+        }
+      }
+    },
     "Planning" : {
       "localizations" : {
         "ja" : {
@@ -24873,6 +25011,29 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已刪除時間"
+          }
+        }
+      }
+    },
+    "Time Left" : {
+      "comment" : "On a won ticket's page, over how long it is until it has to be paid.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "締切まで"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还剩"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "還剩"
           }
         }
       }

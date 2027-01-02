@@ -341,7 +341,7 @@ private struct OnThisDayNote: View {
     /// The fill of anything set into a card here — the note, and the
     /// screen's ticket and seat — rather than a panel in a panel, which reads
     /// as a box of boxes.
-    static let fill = TicketForm.controlFill.opacity(0.6)
+    static let fill = Color(.secondarySystemGroupedBackground).opacity(0.6)
 
     let note: String
 

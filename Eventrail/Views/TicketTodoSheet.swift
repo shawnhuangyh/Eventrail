@@ -1,11 +1,11 @@
 import SwiftUI
 
-/// One to-do on a sheet of its own, as `TodoPay.dc.html` and
-/// `TodoPaid.dc.html` draw it: the event, how long is left, the way the ticket
-/// has come and has still to go, what is to be paid and where, and the
-/// notifications behind it — as long ahead as Settings says, and stopped once
-/// its step is reached. The button at its foot marks the step waited on; a
-/// pill over it takes that back.
+/// One to-do on a sheet of its own: the event, how long is left and what is
+/// to be paid, with the way the ticket has come and has still to go on one
+/// line; then, a row each, the round, where it is paid and its deadlines, with
+/// how far ahead the notification of each comes — as Settings says, and
+/// stopped once its step is reached. The button in the bar at its foot marks
+/// the step waited on; a pill over it takes that back.
 ///
 /// **Written as answered**: there is no copy here to throw away. A step itself
 /// is changed, or the one not written yet added, on ``TicketDeadlineView``,
@@ -101,36 +101,13 @@ struct TicketTodoSheet: View {
 
     private func page(_ todo: TicketTodo) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 16) {
                 header(todo)
                 // The hours move without anyone touching the sheet.
                 TimelineView(.everyMinute) { context in
                     status(todo, at: context.date)
                 }
-                TicketForm.section("Progress") { timeline(todo) }
-                if todo.total != nil || todo.place != nil || todo.link != nil {
-                    TicketForm.section(todo.kind == .pickUp && todo.payment == nil ? "Ticket Pickup" : "Payment") {
-                        payment(todo)
-                    }
-                }
-                TicketForm.section("Deadlines") {
-                    VStack(spacing: 0) {
-                        ForEach(Array(todo.stages.enumerated()), id: \.element) { index, stage in
-                            stageRow(stage, of: todo)
-                                .overlay(alignment: .top) {
-                                    if index > 0 { Divider().padding(.leading, 15) }
-                                }
-                        }
-                        // The other of the two, where it was never written.
-                        if todo.state != .notPaid, todo.event.isUpcoming {
-                            ForEach(TicketStage.allCases.filter { todo.entry[$0] == nil }) { stage in
-                                addRow(stage)
-                                    .overlay(alignment: .top) { Divider().padding(.leading, 15) }
-                            }
-                        }
-                    }
-                    .panel(cornerRadius: 22)
-                }
+                FormCard { rows(todo) }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -182,313 +159,216 @@ struct TicketTodoSheet: View {
         .contentShape(.rect)
     }
 
+    /// How long is left beside what is owed, both large, then the day it falls
+    /// on and the way the ticket has come.
     private func status(_ todo: TicketTodo, at now: Date) -> some View {
-        let state = todo.state
-        let isUrgent = todo.isUrgent(at: now)
-        let tint: Color = switch state {
-        case .notPaid: Color(.systemGray)
-        case .paid: .brandTint
-        case .issued: .trackAttended
-        default: TicketTodoText.tint(of: todo.kind)
-        }
         let zone = timeDisplay == .local ? TimeZone.current : todo.event.timeZone
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                if todo.steps.contains(where: { $0.name == state && $0.status == .now }) {
-                    Circle().fill(tint).frame(width: 7, height: 7)
-                } else {
-                    Image(systemName: state == .notPaid ? "xmark" : "checkmark")
-                        .font(.system(size: 10, weight: .heavy))
-                }
-                TicketTodoText.name(of: state)
-            }
-            .font(.system(size: 12.5, weight: .bold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 10)
-            .frame(height: 26)
-            .background(tint.opacity(0.12), in: .capsule)
-
-            Group {
-                // When it was reached, alone: the pill over it says what was.
-                if let reached = todo.isDone ? todo.finished : state == .paid ? todo.payment?.done : nil {
-                    Text(verbatim: reached.formatted(.gregorian(in: zone).month(.abbreviated).day().hour().minute()))
-                } else {
-                    TicketTodoText.countdown(of: todo, at: now)
-                        .foregroundStyle(isUrgent ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+        // When it was reached, alone: the line over it says what was.
+        let reached = todo.isDone ? todo.finished : todo.state == .paid ? todo.payment?.done : nil
+        let (caption, left) = reached.map {
+            (TicketTodoText.name(of: todo.state),
+             Text(verbatim: $0.formatted(.gregorian(in: zone).month(.abbreviated).day())))
+        } ?? TicketTodoText.countdown(of: todo, at: now)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 14) {
+                figure(caption, left, alignment: .leading)
+                    .foregroundStyle(todo.isUrgent(at: now) ? AnyShapeStyle(.red) : AnyShapeStyle(.primary))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let total = todo.total {
+                    figure(Text("Amount"), Text(verbatim: total.formatted), under: madeUp(todo), alignment: .trailing)
+                        .layoutPriority(1)
                 }
             }
-            .scalingFont(size: 26, weight: .bold)
-            .monospacedDigit()
-            .minimumScaleFactor(0.7)
-            .lineLimit(2)
-            .padding(.top, 6)
-
             if let current = todo.current {
-                Group {
-                    if state == .paid {
-                        Text("Next: \(TicketTodoText.when(current, of: todo, on: timeDisplay))")
-                            .foregroundStyle(Color.trackAttended)
-                    } else {
-                        TicketTodoText.when(current, of: todo, on: timeDisplay)
-                    }
-                }
-                .scalingFont(size: 14, weight: .semibold)
-                .monospacedDigit()
+                let when = TicketTodoText.when(current, of: todo, on: timeDisplay)
+                let line = todo.state == .paid ? Text("Next: \(when)") : when
                 // Said only where it could be taken for the reader's own.
-                if zone.identifier != TimeZone.current.identifier {
-                    Text("Venue Time · \(todo.event.offsetLine(in: zone))")
-                        .scalingFont(size: 12)
-                        .foregroundStyle(.secondary)
-                }
+                (zone.identifier == TimeZone.current.identifier ? line : Text("\(line) · \(Text("Venue Time"))"))
+                    .scalingFont(size: 13.5)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            way(todo)
+        }
+        .padding(18)
+        .panel(cornerRadius: 24)
+    }
+
+    private func figure(_ caption: Text, _ value: Text, under: Text? = nil, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            caption
+                .scalingFont(size: 13)
+                .foregroundStyle(Color.secondary)
+            value
+                .scalingFont(size: 25, weight: .bold)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if let under {
+                under
+                    .scalingFont(size: 12.5)
+                    .monospacedDigit()
+                    .foregroundStyle(Color.secondary)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .panel(cornerRadius: 22)
-        .overlay {
-            if isUrgent {
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(Color.red.opacity(0.4), lineWidth: 1.5)
-            }
-        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// How the sum is made up, where it was worked out: "¥8,800 × 2".
+    private func madeUp(_ todo: TicketTodo) -> Text? {
+        guard todo.payment?.owed == nil, let cost = todo.cost, let quantity = todo.entry.wonChoice?.quantity,
+              quantity > 1 else { return nil }
+        return Text("\(cost.formatted) × \(quantity)")
     }
 
     // MARK: - The way it has come
 
-    /// Having applied and having won — or, first come, having bought, which is
-    /// both at once.
-    private func entered(_ entry: LotteryEntry) -> [TimelineRow] {
-        let round = LotteryText.round(of: entry)
-        let won = entry.wonChoice.map(LotteryText.won)
-        guard !entry.isFirstCome else {
-            return [TimelineRow(id: "bought", name: Text("Bought"), detail: won.map { Text("\(round) · \($0)") } ?? round,
-                                status: .done, isMissed: false)]
-        }
-        let day = entry.day.map { Text("Results \(LotteryText.short($0))") }
-        let wonDetail: Text? = switch (day, won) {
-        case let (day?, won?): Text("\(day) · \(won)")
-        case let (day?, nil): day
-        case let (nil, won?): won
-        default: nil
-        }
-        return [
-            TimelineRow(id: "applied", name: Text("Applied"), detail: round, status: .done, isMissed: false),
-            TimelineRow(id: "won", name: Text("Won"), detail: wonDetail, status: .done, isMissed: false),
-        ]
-    }
-
-    /// How the round was entered, then the to-do's own steps: each with what
-    /// is known of it.
-    private func timeline(_ todo: TicketTodo) -> some View {
-        var rows = entered(todo.entry)
-        for step in todo.steps {
-            rows.append(TimelineRow(id: "\(step.name)", name: TicketTodoText.name(of: step.name),
-                                    detail: detail(of: step, in: todo), status: step.status,
-                                    isMissed: step.name == .notPaid))
-        }
-        let tint = TicketTodoText.tint(of: todo.kind)
-        return VStack(alignment: .leading, spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
-                HStack(alignment: .top, spacing: 12) {
-                    VStack(spacing: 0) {
-                        dot(row, tint: tint)
-                        if index < rows.count - 1 {
-                            Rectangle()
-                                .fill(row.status == .done ? AnyShapeStyle(Color.trackAttended) : AnyShapeStyle(Color(.systemGray4)))
-                                .frame(width: 2)
-                                .frame(minHeight: 16)
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        row.name
-                            .scalingFont(size: 14.5, weight: row.status == .now ? .bold : .medium)
-                            .foregroundStyle(row.status == .now ? AnyShapeStyle(tint)
-                                             : row.status == .done ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                        if let detail = row.detail {
-                            detail
-                                .scalingFont(size: 12)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.top, 1)
-                    .padding(.bottom, index < rows.count - 1 ? 14 : 0)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .fixedSize(horizontal: false, vertical: true)
+    /// Applied, won, paid and picked up, on one line: what is behind in the
+    /// ink of the words, what is waited on in the to-do's colour.
+    private func way(_ todo: TicketTodo) -> some View {
+        var steps: [(name: Text, status: TicketTodo.Step.Status)] = todo.entry.isFirstCome
+            ? [(Text("Bought"), .done)] : [(Text("Applied"), .done), (Text("Won"), .done)]
+        if todo.state == .notPaid {
+            steps.append((TicketTodoText.name(of: .notPaid), .done))
+        } else {
+            for (stage, kind) in [(TicketStage.payment, TicketTodo.Kind.pay), (.pickup, .pickUp)]
+            where todo.entry[stage] != nil {
+                let isDone = todo.entry[stage]?.done != nil
+                steps.append((isDone ? TicketTodoText.name(of: stage == .payment ? .paid : .issued)
+                                     : Text(TicketTodoText.chip(kind)),
+                              isDone ? .done : todo.current == stage ? .now : .ahead))
             }
         }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 16)
-        .panel(cornerRadius: 22)
+        return HStack(spacing: 6) {
+            ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                if index > 0 {
+                    Rectangle()
+                        .fill(step.status == .ahead ? Color(.systemGray4) : Color.secondary)
+                        .frame(minWidth: 8, maxWidth: .infinity)
+                        .frame(height: 1)
+                }
+                step.name
+                    .fontWeight(step.status == .now ? .bold : .regular)
+                    .foregroundStyle(step.status == .now ? AnyShapeStyle(TicketTodoText.tint(of: todo.kind))
+                                     : step.status == .done ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .layoutPriority(1)
+            }
+        }
+        .scalingFont(size: 13)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text("Progress"))
     }
 
-    private struct TimelineRow: Identifiable {
-        let id: String
-        let name: Text
-        let detail: Text?
-        let status: TicketTodo.Step.Status
-        let isMissed: Bool
-    }
+    // MARK: - What there is to know of it
 
     @ViewBuilder
-    private func dot(_ row: TimelineRow, tint: Color) -> some View {
-        switch row.status {
-        case .done:
-            Image(systemName: row.isMissed ? "xmark" : "checkmark")
-                .font(.system(size: 10, weight: .heavy))
-                .foregroundStyle(.white)
-                .frame(width: 20, height: 20)
-                .background(row.isMissed ? Color(.systemGray) : Color.solidWon, in: .circle)
-        case .now:
-            Circle()
-                .fill(tint)
-                .frame(width: 7, height: 7)
-                .frame(width: 20, height: 20)
-                .background(TicketForm.controlFill, in: .circle)
-                .overlay { Circle().strokeBorder(tint, lineWidth: 2.5) }
-        case .ahead:
-            Circle()
-                .fill(Color(.systemGray4))
-                .frame(width: 20, height: 20)
+    private func rows(_ todo: TicketTodo) -> some View {
+        TicketForm.field("Round") {
+            (todo.entry.wonChoice.map { Text("\(LotteryText.round(of: todo.entry)) · \(LotteryText.won($0))") }
+                ?? LotteryText.round(of: todo.entry))
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(2)
         }
-    }
-
-    /// When a step falls, or when it was reached.
-    private func detail(of step: TicketTodo.Step, in todo: TicketTodo) -> Text? {
-        let zone = timeDisplay == .local ? TimeZone.current : todo.event.timeZone
-        func reached(_ moment: TicketMoment?) -> Text? {
-            moment?.done.map {
-                Text(verbatim: $0.formatted(.gregorian(in: zone).month(.abbreviated).day().hour().minute()))
+        .accessibilityElement(children: .combine)
+        if let place = todo.place {
+            TicketForm.field(todo.kind == .pickUp && todo.payment == nil ? "Pick Up At" : "Pay At") {
+                Text(verbatim: place)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
             }
+            .accessibilityElement(children: .combine)
         }
-        switch step.name {
-        case .awaitingPayment, .awaitingPickup:
-            return step.stage.map { TicketTodoText.when($0, of: todo, on: timeDisplay) }
-        case .paid: return reached(todo.payment)
-        case .notPaid: return reached(todo.payment ?? todo.pickup)
-        case .issued:
-            return reached(todo.pickup) ?? step.stage.map { TicketTodoText.when($0, of: todo, on: timeDisplay) }
-        }
-    }
-
-    // MARK: - What is to be paid
-
-    private func payment(_ todo: TicketTodo) -> some View {
-        VStack(spacing: 0) {
-            if let total = todo.total {
-                row(first: true) {
-                    Text("Amount")
-                    Spacer(minLength: 8)
-                    // The sum, then how it is made up where it was worked out.
-                    if todo.payment?.owed == nil, let cost = todo.cost, let quantity = todo.entry.wonChoice?.quantity {
-                        Text("\(Text(verbatim: total.formatted).fontWeight(.bold).foregroundStyle(.primary)) · \(cost.formatted) × \(quantity)")
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(verbatim: total.formatted).fontWeight(.bold)
-                    }
+        if let link = todo.link {
+            Link(destination: link) {
+                TicketForm.field {
+                    Text("Open \(link.host() ?? link.absoluteString)")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "arrow.up.right")
+                        .scalingFont(size: 11, weight: .semibold)
                 }
-            }
-            if let place = todo.place {
-                row(first: todo.total == nil) {
-                    todo.kind == .pickUp && todo.payment == nil ? Text("Pick Up At") : Text("Pay At")
-                    Spacer(minLength: 8)
-                    Text(verbatim: place).foregroundStyle(.secondary)
-                }
-            }
-            if let link = todo.link {
-                Link(destination: link) {
-                    row(first: todo.total == nil && todo.place == nil) {
-                        Image(systemName: "link")
-                        Text("Open \(link.host() ?? link.absoluteString)")
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                        Spacer(minLength: 8)
-                        Image(systemName: "arrow.up.right")
-                            .scalingFont(size: 11, weight: .semibold)
-                    }
-                    .fontWeight(.medium)
-                    .foregroundStyle(Color.brandTint)
-                }
-                .accessibilityHint(Text("Opens in your browser"))
-            }
-        }
-        .monospacedDigit()
-        .panel(cornerRadius: 22)
-    }
-
-    private func row<Content: View>(first: Bool, @ViewBuilder content: () -> Content) -> some View {
-        HStack(spacing: 11) { content() }
-            .scalingFont(size: 14.5)
-            .padding(.horizontal, 15)
-            .padding(.vertical, 12)
-            .contentShape(.rect)
-            .overlay(alignment: .top) {
-                if !first { Divider().padding(.leading, 15) }
-            }
-    }
-
-    // MARK: - Its notifications
-
-    /// One step: its name, when it falls and how far ahead its notification
-    /// comes, as Settings says — or, once it is reached, that it was stopped.
-    /// The words open it to be changed.
-    private func stageRow(_ stage: TicketStage, of todo: TicketTodo) -> some View {
-        let isStopped = todo.entry[stage]?.done != nil
-        let tint: Color = stage == .payment ? .trackTicket : .trackAttended
-        let lead = TicketTodoText.lead(of: stage)
-        let moment = TicketTodoText.moment(stage, of: todo, on: timeDisplay)
-        return HStack(spacing: 11) {
-            Button {
-                editing = StageEdit(stage: stage, isNew: false)
-            } label: {
-                HStack(spacing: 11) {
-                    Image(systemName: TicketTodoText.symbol(of: stage == .payment ? .pay : .pickUp))
-                        .scalingFont(size: 15)
-                        .foregroundStyle(isStopped ? AnyShapeStyle(.tertiary) : AnyShapeStyle(tint))
-                        .frame(width: 20)
-                    VStack(alignment: .leading, spacing: 2) {
-                        TicketDeadlineView.title(of: stage)
-                            .scalingFont(size: 14.5)
-                        Text(verbatim: moment)
-                            .scalingFont(size: 12)
-                            .monospacedDigit()
-                            .strikethrough(isStopped)
-                            .foregroundStyle(.secondary)
-                    }
-                    .foregroundStyle(isStopped ? .secondary : .primary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    // How far ahead it is said, which is not the deadline:
-                    // apart from it, at the other end. A step reached says
-                    // that it was there instead.
-                    if !isStopped {
-                        HStack(spacing: 4) {
-                            Image(systemName: lead == nil ? "bell.slash" : "bell")
-                                .accessibilityLabel(lead == nil ? Text("No Alert") : Text("Reminder"))
-                            if let lead { Text(verbatim: ReminderLead.label(of: lead)) }
-                        }
-                        .scalingFont(size: 12)
-                        .foregroundStyle(.secondary)
-                        .fixedSize()
-                    }
-                    RowChevron()
-                }
+                .foregroundStyle(Color.brandTint)
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint(Text("Edits this deadline"))
-
-            if isStopped {
-                Text("Stopped · \(stoppedBy(stage, of: todo))")
-                    .font(.system(size: 11.5, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 9)
-                    .frame(height: 24)
-                    .background(Color.primary.opacity(0.08), in: .capsule)
-            }
+            .accessibilityHint(Text("Opens in your browser"))
         }
-        .padding(.horizontal, 15)
-        .padding(.vertical, 12)
+        ForEach(todo.stages, id: \.self) { stageRow($0, of: todo) }
+        // The other of the two, where it was never written.
+        if todo.state != .notPaid, todo.event.isUpcoming {
+            ForEach(TicketStage.allCases.filter { todo.entry[$0] == nil }) { addRow($0) }
+        }
+        if todo.state == .awaitingPayment { giveUpRow(todo) }
+    }
+
+    /// The last of the rows rather than a button by the one that says it was
+    /// paid, and asked about first.
+    private func giveUpRow(_ todo: TicketTodo) -> some View {
+        Button { isConfirmingGiveUp = true } label: {
+            Text("Didn’t Pay in Time…")
+                .scalingFont(size: 16)
+                .foregroundStyle(Color.brandTint)
+                .frame(maxWidth: .infinity, minHeight: 50, alignment: .leading)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        // Asked from the button, so the dialog points at it.
+        .confirmationDialog("Mark this ticket as not paid?", isPresented: $isConfirmingGiveUp,
+                            titleVisibility: .visible) {
+            Button("Mark as Not Paid", role: .destructive) {
+                withAnimation(.snappy) { marked(store.giveUp(todo)) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Its reminders stop and it moves to Done. The lottery round stays as you recorded it.")
+        }
+    }
+
+    /// One step: its name with how far ahead its notification comes, as
+    /// Settings says — or, once it is reached, that it was stopped — and when
+    /// it falls. It opens to be changed.
+    private func stageRow(_ stage: TicketStage, of todo: TicketTodo) -> some View {
+        let isStopped = todo.entry[stage]?.done != nil
+        let lead = TicketTodoText.lead(of: stage)
+        return Button {
+            editing = StageEdit(stage: stage, isNew: false)
+        } label: {
+            TicketForm.field {
+                VStack(alignment: .leading, spacing: 2) {
+                    TicketDeadlineView.title(of: stage)
+                    // How far ahead it is said, which is not the deadline:
+                    // apart from it, under the name.
+                    Group {
+                        if isStopped {
+                            Text("Stopped · \(stoppedBy(stage, of: todo))")
+                        } else if let lead {
+                            Text("\(Text("Reminder")) · \(ReminderLead.label(of: lead))")
+                        } else {
+                            Text("No Alert")
+                        }
+                    }
+                    .scalingFont(size: 12.5)
+                    .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Text(verbatim: TicketTodoText.moment(stage, of: todo, on: timeDisplay))
+                    .scalingFont(size: 14.5)
+                    .monospacedDigit()
+                    .strikethrough(isStopped)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.trailing)
+                RowChevron()
+            }
+            .padding(.vertical, 6)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Edits this deadline"))
     }
 
     /// A step not written yet: when it falls, still to be said.
@@ -496,21 +376,13 @@ struct TicketTodoSheet: View {
         Button {
             editing = StageEdit(stage: stage, isNew: true)
         } label: {
-            HStack(spacing: 11) {
-                Image(systemName: "plus")
-                    .scalingFont(size: 14, weight: .semibold)
-                    .foregroundStyle(Color.brandTint)
-                    .frame(width: 20)
+            TicketForm.field {
                 TicketDeadlineView.title(of: stage)
-                    .scalingFont(size: 14.5)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text("Add")
-                    .scalingFont(size: 14.5, weight: .medium)
                     .foregroundStyle(Color.brandTint)
                 RowChevron()
             }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 14)
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -526,8 +398,7 @@ struct TicketTodoSheet: View {
     // MARK: - The foot
 
     /// The pill that takes the last mark back, or puts back the step just
-    /// deleted, the button for the next one, and under an unpaid ticket the
-    /// way to say it never was paid.
+    /// deleted, over a bar with the button for the next one.
     private func foot(_ todo: TicketTodo) -> some View {
         VStack(spacing: 10) {
             if let undo {
@@ -535,77 +406,45 @@ struct TicketTodoSheet: View {
             } else if let removal {
                 RemovalUndoPill(removal: removal) { self.removal = nil }
             }
-            if let action = TicketTodoText.action(of: todo) {
-                let isLeading = todo.state != .paid
-                Button {
-                    withAnimation(.snappy) { marked(store.advance(todo)) }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "checkmark").fontWeight(.bold)
-                        action
+            Group {
+                if let action = TicketTodoText.action(of: todo) {
+                    Button {
+                        withAnimation(.snappy) { marked(store.advance(todo)) }
+                    } label: {
+                        footLabel(action, isLeading: todo.state != .paid)
                     }
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .foregroundStyle(isLeading ? Color.white : Color.brandTint)
-                        .background(isLeading ? AnyShapeStyle(Color.solidTint) : AnyShapeStyle(Color.washBase), in: .capsule)
-                        .background(Color.brandTint.opacity(isLeading ? 0 : 0.12), in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-            } else {
-                Button {
-                    withAnimation(.snappy) {
-                        undo = nil
-                        store.stepBack(todo)
+                } else {
+                    Button {
+                        withAnimation(.snappy) {
+                            undo = nil
+                            store.stepBack(todo)
+                        }
+                    } label: {
+                        footLabel(Text("Back a Step"), isLeading: false)
                     }
-                } label: {
-                    Label("Back a Step", systemImage: "arrow.uturn.backward")
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 52)
-                        .foregroundStyle(Color.brandTint)
-                        .background(Color.washBase, in: .capsule)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .capsulePanel()
-            }
-            if todo.state == .awaitingPayment {
-                Button { isConfirmingGiveUp = true } label: {
-                    Text("Didn’t Pay in Time")
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundStyle(.red)
-                        // Wider than its words, and no taller: the button that
-                        // says it was paid is close above.
-                        .padding(.horizontal, 24)
-                        .frame(minHeight: 30)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                // Asked from the button, so the dialog points at it.
-                .confirmationDialog("Mark this ticket as not paid?", isPresented: $isConfirmingGiveUp,
-                                    titleVisibility: .visible) {
-                    Button("Mark as Not Paid", role: .destructive) {
-                        withAnimation(.snappy) { marked(store.giveUp(todo)) }
-                    }
-                    Button("Cancel", role: .cancel) {}
-                } message: {
-                    Text("Its reminders stop and it moves to Done. The lottery round stays as you recorded it.")
                 }
             }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            // Solid, so nothing of the page is read through the button.
+            .background {
+                Color(.secondarySystemGroupedBackground)
+                    .overlay(alignment: .top) { Divider() }
+                    .ignoresSafeArea(edges: .bottom)
+            }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 18)
-        .padding(.bottom, 8)
-        // The page fades out under it, as the design draws the foot.
-        .background {
-            LinearGradient(stops: [.init(color: Color.washBase.opacity(0), location: 0),
-                                   .init(color: Color.washBase.opacity(0.96), location: 0.3)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea(edges: .bottom)
-                .allowsHitTesting(false)
-        }
+    }
+
+    private func footLabel(_ title: Text, isLeading: Bool) -> some View {
+        title
+            .font(.system(size: 16, weight: .semibold))
+            .frame(maxWidth: .infinity)
+            .frame(height: 50)
+            .foregroundStyle(isLeading ? Color.white : Color.brandTint)
+            .background(isLeading ? Color.solidTint : Color.brandTint.opacity(0.12), in: .capsule)
+            .contentShape(.capsule)
     }
 
     /// Stands the pill for a mark just made, where one was.

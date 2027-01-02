@@ -49,7 +49,6 @@ struct SerialCodesView: View {
 
     /// What sets the page's parts apart, and one code from the next.
     private static let gap: CGFloat = 14
-    private static let codeGap: CGFloat = 8
 
     private var round: LotteryEntry? { store.tracking(for: event).round(holding: id) }
 
@@ -99,24 +98,24 @@ struct SerialCodesView: View {
         let next = entry.nextCodeEntry
         // A list, for the swipes on its codes.
         return List {
-            Apart { pageRow(entry) }
-                .codesRow(top: 8)
             if let next {
-                Apart { nextCard(next, of: entry, among: groups) }
-                    .codesRow(top: Self.gap)
+                Apart { nextCard(next, at: (entries.firstIndex(of: next) ?? 0) + 1, of: entries.count, in: entry, among: groups) }
+                    .codesRow(top: 8)
             } else if !entries.isEmpty {
                 Apart { doneCard(entries.count, of: entry) }
-                    .codesRow(top: Self.gap)
+                    .codesRow(top: 8)
             }
             if !entries.isEmpty {
                 if groups.count > 1 {
                     Apart { groupsPanel(groups, of: entry) }
                         .codesRow(top: Self.gap)
                 }
-                Apart { progress(made: made, of: entries.count, in: entry) }
+                SectionLabel(text: CodesText.count(of: entry))
                     .codesRow(top: Self.gap)
                 codeRows(entries, of: entry, next: next, among: groups)
             }
+            Apart { pageRow(entry) }
+                .codesRow(top: Self.gap)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -222,25 +221,20 @@ struct SerialCodesView: View {
 
     private func pageLabel<Trailing: View>(detail: Text, @ViewBuilder trailing: () -> Trailing) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "link")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Color.brandTint)
-                .frame(width: 36, height: 36)
-                .background(Color.brandTint.opacity(0.12), in: .rect(cornerRadius: 10, style: .continuous))
-                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Application Page")
-                    .scalingFont(size: 14.5, weight: .semibold)
+                    .scalingFont(size: 15, weight: .medium)
                 detail
-                    .scalingFont(size: 12)
+                    .scalingFont(size: 12.5)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
+            .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
             trailing()
         }
-        .padding(.horizontal, 14)
+        .padding(.horizontal, 16)
         .padding(.vertical, 12)
         .panel(cornerRadius: 22)
         .contentShape(.rect(cornerRadius: 22, style: .continuous))
@@ -255,90 +249,72 @@ struct SerialCodesView: View {
 
     // MARK: - What to put in next
 
-    private func nextCard(_ next: CodeEntry, of entry: LotteryEntry, among groups: [PassShows.Group]) -> some View {
-        let isCopied = copied == next.codeID
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Next Up")
-                    .textCase(.uppercase)
-                    .kerning(0.5)
-                    .scalingFont(size: 11, weight: .bold)
-                Spacer(minLength: 0)
-                if let show = groups.first(where: { $0.id == next.group })?.show {
-                    Text(verbatim: "\(show.shown(on: timeDisplay).dayLine) · \(show.venue)")
-                        .scalingFont(size: 12, weight: .semibold)
-                        .monospacedDigit()
+    /// The code to go in next, large, with the one button that is for: to copy
+    /// it, and to open the application page on it where the round has one. The
+    /// code's own row under it says that it has gone in.
+    private func nextCard(_ next: CodeEntry, at position: Int, of count: Int, in entry: LotteryEntry,
+                          among groups: [PassShows.Group]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("\(Text("Next Up")) · \(Text("Code \(position) of \(count)", comment: "Over the serial code to put in next: which of them it is, and how many there are."))")
+                    .scalingFont(size: 13, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                // Which it goes in for, where the round has more than one.
+                if groups.count > 1, let show = groups.first(where: { $0.id == next.group })?.show {
+                    Text(verbatim: "\(CodesText.group(next.group, among: groups)) · \(show.shown(on: timeDisplay).dayLine)")
+                        .scalingFont(size: 13)
+                        .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
-            }
-            .foregroundStyle(Color.brandTint)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: CodesText.name(of: next, among: groups))
-                    .scalingFont(size: 13, weight: .semibold)
-                    .foregroundStyle(.secondary)
                 Text(verbatim: next.code)
-                    .kerning(1)
+                    .kerning(0.5)
                     .scalingFont(size: 24, weight: .semibold, design: .monospaced)
                     .lineLimit(1)
                     .minimumScaleFactor(0.5)
                     .textSelection(.enabled)
             }
-            HStack(spacing: 8) {
-                Button { copy(next.code, of: next.codeID) } label: {
-                    Label(isCopied ? "Copied" : "Copy Code", systemImage: isCopied ? "checkmark" : "doc.on.doc")
-                        .foregroundStyle(Color.brandTint)
-                        .modifier(NextButtonLook(fill: TicketForm.controlFill))
-                }
+            Group {
                 if let link = entry.link {
-                    Button { copyAndOpen(next, at: link) } label: {
-                        Label("Copy & Open", systemImage: "arrow.up.right.square")
-                            .foregroundStyle(.white)
-                            .modifier(NextButtonLook(fill: .solidTint))
-                    }
+                    Button { copyAndOpen(next, at: link) } label: { nextLabel(Text("Copy and Open Page")) }
                 } else {
-                    // With no page to come back from, said here.
-                    Button { setEntered(true, next) } label: {
-                        Label("Mark Entered", systemImage: "checkmark")
-                            .foregroundStyle(.white)
-                            .modifier(NextButtonLook(fill: .solidWon))
+                    Button { copy(next.code, of: next.codeID) } label: {
+                        nextLabel(copied == next.codeID ? Text("Copied") : Text("Copy Code"))
                     }
                 }
             }
             .buttonStyle(.plain)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background {
-            shape.fill(LinearGradient(colors: [.brandTint.opacity(0.14), .brandTint.opacity(0.06)],
-                                      startPoint: .topLeading, endPoint: .bottomTrailing))
-            shape.strokeBorder(Color.brandTint.opacity(0.25), lineWidth: 0.5)
-        }
+        .background(Color.brandTint.opacity(0.1), in: .rect(cornerRadius: 22, style: .continuous))
+    }
+
+    private func nextLabel(_ title: Text) -> some View {
+        title
+            .font(.system(size: 16, weight: .semibold))
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(Color.solidTint, in: .capsule)
+            .contentShape(.capsule)
     }
 
     private func doneCard(_ count: Int, of entry: LotteryEntry) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
-        return HStack(spacing: 12) {
-            Image(systemName: "checkmark")
-                .font(.system(size: 15, weight: .heavy))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(Color.solidWon, in: .circle)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Every entry is in")
-                    .scalingFont(size: 15, weight: .bold)
-                Text("\(Text("^[\(count) entry](inflect: true)")) · \(Text("Entries on the round set to \(entry.applications)"))")
-                    .scalingFont(size: 12.5)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            Text("Every entry is in")
+                .scalingFont(size: 16, weight: .bold)
+                .foregroundStyle(Color.trackAttended)
+            Text("\(Text("^[\(count) entry](inflect: true)")) · \(Text("Entries on the round set to \(entry.applications)"))")
+                .scalingFont(size: 13)
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background {
-            shape.fill(Color.trackAttended.opacity(0.1))
-            shape.strokeBorder(Color.trackAttended.opacity(0.25), lineWidth: 0.5)
-        }
+        .background(Color.trackAttended.opacity(0.1), in: .rect(cornerRadius: 22, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 
@@ -371,36 +347,18 @@ struct SerialCodesView: View {
 
     // MARK: - Every code
 
-    private func progress(made: Int, of count: Int, in entry: LotteryEntry) -> some View {
-        VStack(spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                SectionLabel(text: CodesText.count(of: entry))
-                Spacer(minLength: 8)
-                Text("\(made) of \(count) entered")
-                    .scalingFont(size: 12, weight: .semibold)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .padding(.trailing, 6)
-            }
-            ProgressView(value: Double(made), total: Double(max(count, 1)))
-                .linearProgressAsOnPad()
-                .tint(Color.trackAttended)
-                .padding(.horizontal, 4)
-                .accessibilityHidden(true)
-        }
-        .padding(.top, 4)
-    }
-
-    /// Every code, a panel each, as a swiped row leaves its place on its own.
+    /// Every code, a row each of one card, as a swiped row leaves its place on
+    /// its own.
     private func codeRows(_ entries: [CodeEntry], of entry: LotteryEntry, next: CodeEntry?, among groups: [PassShows.Group]) -> some View {
         let ofCode = Dictionary(grouping: entries, by: \.codeID)
         return ForEach(Array(entry.codes.enumerated()), id: \.element.id) { index, code in
-            codeRow(code, number: index + 1, entries: ofCode[code.id] ?? [], next: next, among: groups)
+            codeRow(code, number: index + 1, of: entry.codes.count, entries: ofCode[code.id] ?? [],
+                    next: next, among: groups)
                 // Either way, and never by the swipe alone: a code gone takes
                 // with it what it was marked as having gone in for.
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) { swipeButtons(for: code) }
                 .swipeActions(edge: .leading, allowsFullSwipe: false) { swipeButtons(for: code) }
-                .codesRow(top: Self.codeGap)
+                .codesRow(top: index == 0 ? 8 : 0)
         }
     }
 
@@ -428,106 +386,97 @@ struct SerialCodesView: View {
         }
     }
 
-    private func codeRow(_ code: SerialCode, number: Int, entries: [CodeEntry], next: CodeEntry?,
+    /// One code: its number, itself — copied at a tap — and the button that
+    /// says it has gone in, or that it has, in grey and no button. Where it goes
+    /// in for several groups, a line for each with its own. Taking that back is
+    /// the code's ⋯, where a tap in passing can't do it.
+    private func codeRow(_ code: SerialCode, number: Int, of count: Int, entries: [CodeEntry], next: CodeEntry?,
                          among groups: [PassShows.Group]) -> some View {
-        let isNext = next?.codeID == code.id
         let isDone = code.isFinished
-        return VStack(alignment: .leading, spacing: 9) {
-            HStack(spacing: 10) {
-                Text(verbatim: "\(number)")
-                    .font(.system(size: 11.5, weight: .bold))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.7)
-                    .foregroundStyle(isDone || isNext ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                    .frame(width: 22, height: 22)
-                    .background(isDone ? AnyShapeStyle(Color.solidWon)
-                                : isNext ? AnyShapeStyle(Color.solidTint) : AnyShapeStyle(TicketForm.fieldFill),
-                                in: .circle)
-                Text(verbatim: code.code)
-                    .kerning(0.6)
-                    .scalingFont(size: 16, weight: .semibold, design: .monospaced)
-                    .foregroundStyle(isDone ? .secondary : .primary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                copyButton(code)
+        let isCopied = copied == code.id
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 12) {
+                Button { copy(code.code, of: code.id) } label: {
+                    HStack(spacing: 12) {
+                        Text(verbatim: "\(number)")
+                            .scalingFont(size: 13)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 16, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: code.code)
+                                .kerning(0.4)
+                                .scalingFont(size: 16, weight: .semibold, design: .monospaced)
+                                .foregroundStyle(isDone ? .secondary : .primary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            if isCopied {
+                                Text("Copied")
+                                    .scalingFont(size: 12.5, weight: .medium)
+                                    .foregroundStyle(Color.trackAttended)
+                            } else if entries.count == 1, groups.count > 1, let only = entries.first {
+                                Text(verbatim: CodesText.group(only.group, among: groups))
+                                    .scalingFont(size: 12.5)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint(Text("Copy Code"))
+                if entries.count == 1, let only = entries.first { enteredMark(only, among: groups) }
                 moreButton(code, entries: entries, among: groups)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                ForEach(entries) { made in
-                    entryLine(made, isNext: made.id == next?.id, among: groups)
+            if entries.count > 1 {
+                VStack(spacing: 2) {
+                    ForEach(entries) { made in
+                        HStack(spacing: 8) {
+                            let name = CodesText.group(made.group, among: groups)
+                            (made.id == next?.id ? Text("\(name) · Next") : Text(verbatim: name))
+                                .scalingFont(size: 13.5)
+                                .foregroundStyle(made.id == next?.id ? Color.brandTint : .secondary)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            enteredMark(made, among: groups)
+                        }
+                        .frame(minHeight: 34)
+                        .accessibilityElement(children: .contain)
+                    }
                 }
+                .padding(.leading, 28)
+                .padding(.trailing, 44)
             }
-            .padding(.leading, 32)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .panel(cornerRadius: 22, tint: isNext ? Color.brandTint.opacity(0.06) : nil)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 6)
+        .panelRow(isFirst: number == 1, isLast: number == count)
         .contentShape([.interaction, .contextMenuPreview], .rect(cornerRadius: 22, style: .continuous))
         .contextMenu { menu(for: code, entries: entries, among: groups) }
     }
 
-    private func copyButton(_ code: SerialCode) -> some View {
-        let isCopied = copied == code.id
-        let tint: Color = isCopied ? .trackAttended : .brandTint
-        return Button { copy(code.code, of: code.id) } label: {
-            HStack(spacing: 5) {
-                Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
-                    .font(.system(size: 12, weight: .semibold))
-                Text(isCopied ? "Copied" : "Copy")
-            }
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(tint)
-            .padding(.horizontal, 11)
-            .frame(height: 32)
-            .background(tint.opacity(isCopied ? 0.12 : 0.1), in: .capsule)
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .fixedSize()
-        .accessibilityLabel(isCopied ? Text("Copied") : Text("Copy Code"))
-    }
-
-    /// One group a code goes in for: its name, and the button that says it has
-    /// gone in — or that it has, in words and no button. Taking that back is
-    /// the code's ⋯, where a tap in passing can't do it.
-    private func entryLine(_ made: CodeEntry, isNext: Bool, among groups: [PassShows.Group]) -> some View {
-        let name = CodesText.group(made.group, among: groups)
-        return HStack(spacing: 8) {
-            Group {
-                if isNext { Text("\(name) · Next") } else { Text(verbatim: name) }
-            }
-            .scalingFont(size: 13, weight: isNext ? .semibold : .medium)
-            .foregroundStyle(isNext ? Color.brandTint : .secondary)
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if made.isEntered {
-                HStack(spacing: 5) {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .heavy))
-                        .accessibilityHidden(true)
-                    Text("Entered")
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundStyle(Color.trackAttended)
-                .padding(.trailing, 4)
-            } else {
-                Button { setEntered(true, made) } label: {
-                    Text("Mark Entered")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(Color.brandTint)
-                        .padding(.horizontal, 11)
-                        .frame(height: 28)
-                        .background(Color.brandTint.opacity(0.1), in: .capsule)
-                        .widerTapArea()
-                }
-                .buttonStyle(.plain)
+    @ViewBuilder
+    private func enteredMark(_ made: CodeEntry, among groups: [PassShows.Group]) -> some View {
+        if made.isEntered {
+            Text("Entered")
+                .scalingFont(size: 14)
+                .foregroundStyle(.secondary)
                 .fixedSize()
-                .accessibilityLabel(Text("\(Text("Mark Entered")), \(name)"))
+        } else {
+            Button { setEntered(true, made) } label: {
+                Text("Mark Entered")
+                    .scalingFont(size: 14, weight: .semibold)
+                    .foregroundStyle(Color.brandTint)
+                    .fixedSize()
+                    .contentShape(.interaction, Rectangle().inset(by: -10))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(Text("Mark Entered")), \(CodesText.group(made.group, among: groups))"))
         }
-        .frame(minHeight: 34)
-        .accessibilityElement(children: .contain)
     }
 
     /// Everything else done to a code, in sight: the swipe and the press held
@@ -539,9 +488,8 @@ struct SerialCodesView: View {
             Image(systemName: "ellipsis")
                 .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(.secondary)
-                .frame(width: 32, height: 32)
-                .background(TicketForm.fieldFill, in: .circle)
-                .contentShape(.circle)
+                .frame(width: 36, height: 44)
+                .contentShape(.rect)
         }
         .menuOrder(.fixed)
         .buttonStyle(.plain)
@@ -591,22 +539,6 @@ private extension View {
     /// A row of the page, set `top` under the one before it.
     func codesRow(top: CGFloat) -> some View {
         bareRow(EdgeInsets(top: top, leading: 16, bottom: 0, trailing: 16))
-    }
-}
-
-private struct NextButtonLook: ViewModifier {
-    let fill: Color
-
-    func body(content: Content) -> some View {
-        content
-            .font(.system(size: 15, weight: .semibold))
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background(fill, in: .capsule)
-            .contentShape(.capsule)
     }
 }
 

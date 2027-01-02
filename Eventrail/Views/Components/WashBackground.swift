@@ -91,6 +91,22 @@ extension View {
                                    tint: tint))
     }
 
+    /// One row of a card whose rows are a list's own, so that each can be
+    /// swiped: the piece of ``panel(cornerRadius:tint:)`` it stands on, with
+    /// the card's corners and rim only where the card has them, and a line over
+    /// every row but the first.
+    func panelRow(isFirst: Bool, isLast: Bool, cornerRadius: CGFloat = 22) -> some View {
+        background {
+            PanelBackground(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous), tint: nil)
+                .padding(.top, isFirst ? 0 : -2 * cornerRadius)
+                .padding(.bottom, isLast ? 0 : -2 * cornerRadius)
+                .clipped()
+        }
+        .overlay(alignment: .top) {
+            if !isFirst { Divider().padding(.leading, 16) }
+        }
+    }
+
     /// A pill drawn as ``panel(cornerRadius:tint:)`` draws a card.
     func capsulePanel() -> some View {
         background(PanelBackground(shape: Capsule(), tint: nil))

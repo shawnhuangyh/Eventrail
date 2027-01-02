@@ -151,6 +151,7 @@ struct TicketDeadlineView: View {
                 .padding(.bottom, 40)
             }
             .scrollDismissesKeyboard(.interactively)
+            .formGround()
             .navigationTitle(isNew ? Text("New Deadline") : Self.title(of: stage))
             .navigationBarTitleDisplayMode(.inline)
             .padNavigationBarOnMac()
@@ -186,40 +187,17 @@ struct TicketDeadlineView: View {
 
     private var kindSection: some View {
         TicketForm.section("Deadline") {
-            HStack(spacing: 8) {
+            TicketForm.chips {
                 ForEach(TicketStage.allCases) { option in
-                    kindTile(option)
+                    TicketForm.chip(isOn: stage == option) {
+                        withAnimation(.snappy) { stage = option }
+                    } label: {
+                        Self.title(of: option)
+                    }
                 }
             }
+            .sensoryFeedback(.selection, trigger: stage)
         }
-    }
-
-    private func kindTile(_ option: TicketStage) -> some View {
-        let isOn = stage == option
-        let kind: TicketTodo.Kind = option == .payment ? .pay : .pickUp
-        let fill: Color = option == .payment ? .solidTicket : .solidWon
-        return Button {
-            withAnimation(.snappy) { stage = option }
-        } label: {
-            VStack(spacing: 6) {
-                Image(systemName: TicketTodoText.symbol(of: kind))
-                    .font(.system(size: 18, weight: .medium))
-                Self.title(of: option)
-                    .font(.system(size: 12, weight: .semibold))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-            }
-            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: 70)
-            .padding(.horizontal, 4)
-            .background(isOn ? AnyShapeStyle(fill) : AnyShapeStyle(TicketForm.fieldFill),
-                        in: .rect(cornerRadius: 16, style: .continuous))
-            .contentShape(.rect(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     // MARK: - When
@@ -233,7 +211,7 @@ struct TicketDeadlineView: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         } content: {
-            TicketForm.field(symbol: "calendar", trailingInset: draft.minute == nil ? 14 : 6) {
+            TicketForm.field {
                 Button {
                     pickedDay = min(draft.day.date(), lastDay)
                     isPickingDay = true
@@ -252,7 +230,7 @@ struct TicketDeadlineView: View {
             }
             if draft.minute != nil {
                 VenueTimeNote(event: event)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .formNote()
             }
         }
     }
@@ -288,24 +266,23 @@ struct TicketDeadlineView: View {
     private var placeSection: some View {
         TicketForm.section(stage == .payment ? "Payment" : "Ticket Pickup") {
             if stage == .payment {
-                TicketForm.field {
+                TicketForm.field("Amount") {
                     Text(verbatim: Currencies.symbol(of: currency))
-                        .scalingFont(size: 15)
                         .foregroundStyle(.secondary)
-                        .frame(width: 20)
-                } content: {
-                    TextField("Amount", value: $amount, format: .money(in: currency), prompt: Text("Amount"))
+                    TextField("Amount", value: $amount, format: .money(in: currency), prompt: Text(verbatim: "0"))
                         .keyboardType(Currencies.fractionDigits(of: currency) > 0 ? .decimalPad : .numberPad)
                         .monospacedDigit()
+                        .multilineTextAlignment(.trailing)
+                        .fixedSize()
                     Text(verbatim: currency)
                         .scalingFont(size: 13)
                         .foregroundStyle(.secondary)
                 }
             }
-            TicketForm.field(symbol: "storefront", trailingInset: 6) {
-                TextField("Where", text: $place,
-                          prompt: stage == .payment ? Text("Pay At") : Text("Pick Up At"))
+            TicketForm.field(stage == .payment ? "Pay At" : "Pick Up At") {
+                TextField("Where", text: $place, prompt: Text("Not Set"))
                     .submitLabel(.done)
+                    .multilineTextAlignment(.trailing)
                 Menu {
                     ForEach(Self.places, id: \.self) { option in
                         Button(option) { place = option }
@@ -324,7 +301,7 @@ struct TicketDeadlineView: View {
 
     private var pageSection: some View {
         TicketForm.section("Page") {
-            TicketForm.field(symbol: "link") {
+            TicketForm.field {
                 TextField("Page", text: $page, prompt: Text(verbatim: "https://"))
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
@@ -333,9 +310,7 @@ struct TicketDeadlineView: View {
             }
             if isPageUnreadable {
                 Text("That isn’t a web address.")
-                    .scalingFont(size: 12.5, weight: .medium)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .formNote()
             }
         }
     }
@@ -343,18 +318,11 @@ struct TicketDeadlineView: View {
     /// Not asked about first, as a reminder's own delete is not: the to-do's
     /// sheet offers it back.
     private var deleteButton: some View {
-        Button(role: .destructive) {
+        TicketForm.deleteButton(Text("Delete Deadline")) {
             let store = store, event = event, entryID = entryID, stage = stage, gone = opened
             store.setTracking(tracking.updatingLottery(entryID) { $0[stage] = nil }, for: event)
             removed(RemovalUndo("Deadline deleted") { store.putBack(gone, as: stage, of: entryID, on: event) })
             dismiss()
-        } label: {
-            Label("Delete Deadline", systemImage: "trash")
-                .scalingFont(size: 15, weight: .semibold)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: 34)
         }
-        .buttonStyle(.bordered)
-        .tint(.red)
     }
 }
