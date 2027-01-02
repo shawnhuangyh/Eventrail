@@ -1619,7 +1619,7 @@ struct PassShowPicker: View {
 
     private func row(_ show: Event) -> some View {
         HStack(spacing: 11) {
-            FlyerThumbnail(url: show.imageURL, width: 34, cornerRadius: 8)
+            FlyerThumbnail(event: show, width: 34, cornerRadius: 8)
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: show.title)
                     .scalingFont(size: 15, weight: .semibold)

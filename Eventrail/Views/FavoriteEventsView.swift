@@ -61,7 +61,7 @@ struct FavoriteEventsView: View {
                 } else {
                     ForEach(groups) { group in
                         EventGroupCard(group: group) { event, showsDivider in
-                            FavoriteEventRow(event: event, showsDivider: showsDivider,
+                            FavoriteEventRow(event: event, showsYear: grouping != .date, showsDivider: showsDivider,
                                              isSelecting: isSelecting,
                                              isSelected: selection.contains(event.id),
                                              removed: { removal = $0 }) {

@@ -313,6 +313,12 @@ nonisolated extension Event {
         formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).year())
     }
 
+    /// The same without its year: "Sun, Jan 3", "1月3日(日)". Only for a row
+    /// under a heading that has just said which year it is.
+    var dayLineWithoutYear: String {
+        formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+    }
+
     /// Nil whenever Eventernote has not published the time yet.
     var timeLine: String? { startsAt.map(time(of:)) }
     var doorsLine: String? { doorsOpen.map(time(of:)) }

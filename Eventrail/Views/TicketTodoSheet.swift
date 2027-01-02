@@ -159,7 +159,7 @@ struct TicketTodoSheet: View {
 
     private func headerLabel(_ todo: TicketTodo) -> some View {
         HStack(spacing: 13) {
-            FlyerThumbnail(url: todo.event.imageURL, width: 50, cornerRadius: 11)
+            FlyerThumbnail(event: todo.event, width: 50, cornerRadius: 11)
             VStack(alignment: .leading, spacing: 4) {
                 Text(todo.event.title)
                     .scalingFont(size: 17, weight: .bold)

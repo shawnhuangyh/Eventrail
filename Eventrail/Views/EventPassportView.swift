@@ -2448,8 +2448,8 @@ private struct PassportLotteryCard: View {
                 }
                 .padding(.top, 4)
             }
-            // Badged and named as the spending card's classes are, from the
-            // same styles, so an S seat is the same red letter on both.
+            // Coloured and named as the spending card's classes are, from the
+            // same styles.
             let styles = SeatStyle.styles(for: stats)
             ForEach(stats.lotterySeats) { seat in
                 let style = styles[seat.seatClass]
@@ -2458,10 +2458,10 @@ private struct PassportLotteryCard: View {
                         rate: seat.winRate,
                         parts: [(.won, seat.won), (.otherSeat, seat.otherSeat), (.lost, seat.lost),
                                 (.unknown, seat.unknown)],
-                        badge: SeatBadge(style: style)
+                        badge: SeatSwatch(style: style)
                     ) {
                         style.label
-                            .font(Font(SeatBadge.nameFont))
+                            .font(Font(SeatSwatch.nameFont))
                             .lineLimit(1)
                     } line: {
                         LotteryLine.join([
@@ -2678,9 +2678,7 @@ private struct LotteryTallyRow<Badge: View, Name: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // Centred on the name and the line under it, which it heads
-            // together, as the spending card centres its own.
-            HStack(spacing: 8) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 badge
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     VStack(alignment: .leading, spacing: 3) {
@@ -3235,57 +3233,50 @@ private func exchangeRatesLine() -> Text? {
     return Text("At exchange rates of \(rates.published.formatted(day))")
 }
 
-/// How the card draws one class of seat: its name in the reader's language,
-/// the letter on its badge and its colour.
+/// How the card draws one class of seat: its name in the reader's language and
+/// its shade.
 private struct SeatStyle {
     let label: Text
-    let badge: Text
     let color: Color
 
-    /// The tickets that name no class: a dash rather than a letter, and grey,
-    /// since what they share is that nothing was written.
-    static let unspecified = SeatStyle(label: Text("Unspecified"),
-                                       badge: Text(verbatim: "–"),
-                                       color: Color(.systemGray))
+    /// The tickets that name no class: grey, since what they share is that
+    /// nothing was written.
+    static let unspecified = SeatStyle(label: Text("Unspecified"), color: Color(.systemGray))
 
     /// A style for every class in the slice — the spending card's and the
     /// lottery card's alike, so the two draw a class the same way.
     ///
-    /// The three classes a round's page offers keep one colour each whatever
-    /// the year, so an S seat is the same red on every slice. A class the
-    /// reader typed is named as typed, badged as ``SeatClass/badge(of:)`` has
-    /// it, and given the next of the spare colours: the spending card's
-    /// classes in the order it lists them first, so its colours do not move
-    /// for the lottery card's, and then the classes only a lottery asked for.
+    /// All of them blue, the class with the most tickets the strongest and
+    /// each one after it paler: red, amber and green are a deadline, a payment
+    /// owed and a win everywhere else, and a seat is none of them. The spending
+    /// card's classes come first, in the order it lists them, so its shades do
+    /// not move for the lottery card's, and then those only a lottery asked for.
     static func styles(for stats: PassportStats) -> SeatStyles {
-        var styles: [String: SeatStyle] = [:]
-        var spare = 0
-        let classes = stats.ticketTypes.map(\.seatClass) + stats.lotterySeats.map(\.seatClass)
-            + stats.winTypes.map(\.seatClass)
-        for seatClass in classes where !seatClass.isEmpty && styles[seatClass] == nil {
-            if let listed = SeatClass(rawValue: seatClass) {
-                styles[seatClass] = SeatStyle(label: listed.label, badge: listed.badge,
-                                              color: color(of: listed))
-            } else {
-                styles[seatClass] = SeatStyle(
-                    label: Text(verbatim: seatClass),
-                    badge: SeatClass.badge(of: seatClass) ?? Text(verbatim: "?"),
-                    color: spareColors[spare % spareColors.count])
-                spare += 1
-            }
+        var classes: [String] = []
+        for seatClass in stats.ticketTypes.map(\.seatClass) + stats.lotterySeats.map(\.seatClass)
+            + stats.winTypes.map(\.seatClass) where !seatClass.isEmpty && !classes.contains(seatClass) {
+            classes.append(seatClass)
         }
-        return SeatStyles(styles: styles)
+        let styles = classes.enumerated().map { place, seatClass in
+            (seatClass, SeatStyle(label: SeatClass(rawValue: seatClass)?.label ?? Text(verbatim: seatClass),
+                                  color: shade(place, of: classes.count)))
+        }
+        return SeatStyles(styles: Dictionary(uniqueKeysWithValues: styles))
     }
 
-    private static func color(of seatClass: SeatClass) -> Color {
-        switch seatClass {
-        case .s: .favorite
-        case .a: .trackTicket
-        case .general: .brandTint
-        }
+    /// The `place`th of `count` blues, strongest first: dark to pale on a
+    /// light page, and bright to deep on a dark one. Two classes stand as far
+    /// apart as the first and second of three do.
+    private static func shade(_ place: Int, of count: Int) -> Color {
+        let share = Double(place) / Double(max(count - 1, 2))
+        return Color(uiColor: UIColor { traits in
+            let ends: (from: [Double], to: [Double]) = traits.userInterfaceStyle == .dark
+                ? ([0.62, 0.79, 1.00], [0.17, 0.32, 0.52])
+                : ([0.11, 0.30, 0.54], [0.70, 0.80, 0.93])
+            let mixed = zip(ends.from, ends.to).map { $0 + ($1 - $0) * share }
+            return UIColor(red: mixed[0], green: mixed[1], blue: mixed[2], alpha: 1)
+        })
     }
-
-    private static let spareColors: [Color] = [.trackAttended, .indigo, .teal, .brown]
 }
 
 /// The styles of one slice's classes, read by the class as written.
@@ -3295,34 +3286,21 @@ private struct SeatStyles {
     subscript(seatClass: String) -> SeatStyle { styles[seatClass] ?? .unspecified }
 }
 
-/// A class of seat's badge: its letter on its colour.
-///
-/// At the largest of a few sizes that stands inside the circle, each drawn
-/// whole: 一般 at a letter's size is exactly as wide as the circle, and left
-/// to `minimumScaleFactor` it ran to the edges, or was cut to 一….
-private struct SeatBadge: View {
+/// A class of seat's shade, as a small square ahead of its name — the key to
+/// the bar over it. Its name is written beside it, so it carries no letter.
+private struct SeatSwatch: View {
     let style: SeatStyle
 
     /// The name it stands beside.
     static let nameFont = UIFont.systemFont(ofSize: 13.5, weight: .semibold)
-
-    private static let sizes: [CGFloat] = [11, 10, 8.5, 6.5]
+    static let width: CGFloat = 12
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            ForEach(Self.sizes, id: \.self) { size in
-                style.badge
-                    .font(.system(size: size, weight: .bold))
-                    .fixedSize()
-            }
-        }
-        // White on the colour, and black on the dark one, as the map's
-        // bubbles are.
-        .foregroundStyle(Color(.systemBackground))
-        .padding(.horizontal, 1.5)
-        .frame(width: 22, height: 22)
-        .background(style.color, in: .circle)
-        .accessibilityHidden(true)
+        RoundedRectangle(cornerRadius: 4, style: .continuous)
+            .fill(style.color)
+            .frame(width: Self.width, height: Self.width)
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+            .accessibilityHidden(true)
     }
 }
 
@@ -3377,11 +3355,8 @@ private struct PassportTicketTypeRow: View {
     @Environment(\.drawsPassportImage) private var isImage
 
     var body: some View {
-        // The badge centred on everything it heads — the name, the spread
-        // and the average — as the lottery card centres its own on the two
-        // lines beside it.
-        HStack(spacing: 8) {
-            SeatBadge(style: style)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            SeatSwatch(style: style)
             details
         }
         .accessibilityElement(children: .combine)
@@ -3464,8 +3439,8 @@ private struct PassportWinTypeRow: View {
     let scale: ClosedRange<Double>?
 
     var body: some View {
-        HStack(spacing: 8) {
-            SeatBadge(style: style)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            SeatSwatch(style: style)
             VStack(alignment: .leading, spacing: 8) {
                 PassportTypeHeading(style: style, count: type.count, total: total)
 
@@ -3508,7 +3483,7 @@ private struct PassportTypeHeading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             style.label
-                .font(Font(SeatBadge.nameFont))
+                .font(Font(SeatSwatch.nameFont))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(count.formatted())
@@ -3524,7 +3499,7 @@ private struct PassportTypeHeading: View {
 }
 
 /// The two ends of a section's scale, small under its last row behind a
-/// dashed rule, and set in from the badges so they stand under the spreads.
+/// dashed rule, and set in from the swatches so they stand under the spreads.
 private struct PassportScaleEnds<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -3546,7 +3521,7 @@ private struct PassportScaleEnds<Content: View>: View {
                     .stroke(.quaternary, style: StrokeStyle(lineWidth: 0.5, dash: [3, 2]))
                     .frame(height: 0.5)
             }
-            .padding(.leading, 30)
+            .padding(.leading, SeatSwatch.width + 8)
             .padding(.top, -4)
     }
 }
@@ -3606,8 +3581,8 @@ private struct PassportTicketRow: View {
     let style: SeatStyle
 
     var body: some View {
-        HStack(spacing: 11) {
-            SeatBadge(style: style)
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            SeatSwatch(style: style)
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: ticket.event.title)
                     .font(.system(size: 14, weight: .semibold))

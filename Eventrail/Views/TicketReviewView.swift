@@ -64,9 +64,13 @@ struct TicketReviewView: View {
                 ForEach(groups) { group in
                     Section {
                         ForEach(group.events) { event in
-                            EventRowContent(event: event, detail: event.shown(on: timeDisplay).timeDetail) {
-                                if unpaid.contains(event.id) { NotPaidTag() }
-                            }
+                            EventRowContent(
+                                event: event, detail: event.shown(on: timeDisplay).timeDetail, showsYear: false,
+                                // A win never marked paid, as the event sheet's
+                                // ticket says it once the event is over.
+                                marks: unpaid.contains(event.id)
+                                    ? Text("Not Paid").fontWeight(.semibold).foregroundStyle(Color.trackTicket) : nil
+                            )
                             .panel()
                             .pickedByClickOnMac(true, isPicked: selection.contains(event.id)) {
                                 selection.toggle(event.id)
@@ -150,20 +154,6 @@ struct TicketReviewView: View {
         reviewed = Date.now.timeIntervalSinceReferenceDate
         unpaidReviewed = reviewed
         dismiss()
-    }
-}
-
-/// Not Paid, beside a past event whose win was never marked paid — as the
-/// event sheet's ticket tile says it once the event is over.
-private struct NotPaidTag: View {
-    var body: some View {
-        Text("Not Paid")
-            .font(.system(size: 10.5, weight: .semibold))
-            .foregroundStyle(Color.trackInterest)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 4)
-            .background(Color.trackInterest.opacity(0.12), in: .capsule)
-            .fixedSize()
     }
 }
 

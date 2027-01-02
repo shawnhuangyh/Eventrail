@@ -1,10 +1,10 @@
 import MapKit
 import SwiftUI
 
-/// The event flyer Eventernote hosts, with the placeholder the design uses
-/// until it loads — or for the events the site has no artwork for.
+/// The event flyer Eventernote hosts — or, for the events the site has no
+/// artwork for, the performer's own card (``NameCard``).
 struct FlyerThumbnail: View {
-    var url: URL?
+    let event: Event
     var width: CGFloat = 58
     var cornerRadius: CGFloat = 15
 
@@ -16,15 +16,17 @@ struct FlyerThumbnail: View {
         shape
             .fill(.quaternary)
             .overlay {
-                // Flyers are listed as squares and printed 5:7, so the artwork
-                // fills the frame and is cropped rather than letterboxed.
-                // Decoded no larger than a row draws it, up to the widest.
-                CachedImage(url: url, fit: width <= 58 ? .row : .whole) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: {
-                    Image(systemName: "music.microphone")
-                        .font(.system(size: width * 0.34, weight: .light))
-                        .foregroundStyle(.tertiary)
+                if let url = event.imageURL {
+                    // Flyers are listed as squares and printed 5:7, so the artwork
+                    // fills the frame and is cropped rather than letterboxed.
+                    // Decoded no larger than a row draws it, up to the widest.
+                    CachedImage(url: url, fit: width <= 58 ? .row : .whole) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        LateNameCard(event: event, width: width)
+                    }
+                } else {
+                    NameCard(event: event, width: width)
                 }
             }
             .clipShape(shape)
@@ -77,99 +79,53 @@ struct CloseButton: View {
     }
 }
 
-/// The single collapsed tracking badge on an event row.
-struct StatusBadge: View {
-    let status: TrackingStatus
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(status.tint)
-                .frame(width: 6, height: 6)
-            Text(status.label)
-                .font(.system(size: 10.5, weight: .semibold))
-                .foregroundStyle(status.tint)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 4)
-        .capsulePanel()
-        .accessibilityElement(children: .combine)
+extension TrackingStatus {
+    /// Where an event stands, as the last line of its row says it: a word in
+    /// its own colour, with no pill round it, since a pill is a thing to tap.
+    var rowText: Text {
+        Text(label).fontWeight(.semibold).foregroundStyle(tint)
     }
 }
 
-/// How long until an event, as a count of days over the word for them.
+/// How long until an event, in words, at the end of its row's first line.
 ///
 /// The one thing a row about the future can say that a row about the past
-/// cannot, and the thing a reader with a ticket actually wants off a list: not
-/// which day it is — the row says that already — but how far off it is. Read
-/// as a number rather than as a phrase, because a column of them is scanned
-/// rather than read.
+/// cannot: not which day it is — the row says that already — but how far off.
 struct DaysAway: View {
     /// Whole days, as ``Event/daysAway`` counts them.
     let days: Int
 
-    /// The last week reads in the app's own colour and everything further out
-    /// in grey. Nothing is filtered or sorted by it; it is the row telling the
-    /// eye where to stop.
-    private var isSoon: Bool { days <= 7 }
-
     var body: some View {
-        // Centred on each other rather than set against the chevron: "DAYS"
-        // is about as wide as two digits and hid the difference, but 天 and
-        // 日 are one narrow character and sat off to the side of the number.
-        VStack(alignment: .center, spacing: -1) {
-            if days == 0 {
-                // The day itself has no number worth printing, and "0" would
-                // be the wrong answer to how far off it is.
-                Text("Today")
-                    .font(.system(size: 13, weight: .heavy))
-                    .foregroundStyle(Color.brandTint)
-            } else {
-                Text(days, format: .number)
-                    .font(.system(size: 21, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(isSoon ? AnyShapeStyle(Color.brandTint) : AnyShapeStyle(.primary))
-                Text(days == 1 ? "Day" : "Days")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(isSoon ? AnyShapeStyle(Color.brandTint.opacity(0.85)) : AnyShapeStyle(.secondary))
-            }
+        text
+            .scalingFont(size: 12.5, weight: .semibold)
+            // The last week in the text's own colour, and the rest in gray.
+            .foregroundStyle(days <= 7 ? .primary : .secondary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var text: Text {
+        switch days {
+        case 0: Text("Today")
+        case 1: Text("Tomorrow")
+        default: Text("^[In \(days) day](inflect: true)")
         }
-        // Set in caps here rather than in the string, so a language that has
-        // no cases is handed its own word untouched.
-        .textCase(.uppercase)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(days == 0 ? Text("Today") : Text("^[In \(days) day](inflect: true)"))
     }
 }
 
-/// What a row the reader has not looked at yet says about itself — New, or
-/// Updated where the page changed after they did. See ``FollowingRead``.
+/// The dot ahead of the day on a row the reader has not looked at yet, as in
+/// Mail, and as the Unread pill on Following wears it. See ``FollowingRead``.
 /// Following and My Events both draw it, off the same record, so a date read
 /// in one is read in the other.
-struct UnreadTag: View {
-    let unread: FollowingUnread
-
+struct UnreadDot: View {
     var body: some View {
-        label
-            .textCase(.uppercase)
-            .font(.system(size: 9.5, weight: .bold))
-            .tracking(0.5)
-            .foregroundStyle(Color.brandTint)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
-            .background(Color.brandTint.opacity(0.13),
-                        in: .rect(cornerRadius: 5, style: .continuous))
-            .fixedSize()
+        Circle()
+            .fill(Color.brandTint)
+            .frame(width: 7, height: 7)
+            // Level with the middle of the words beside it.
+            .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1.2 }
+            .accessibilityLabel(Text("Unread"))
             .transition(.scale.combined(with: .opacity))
-    }
-
-    private var label: Text {
-        switch unread {
-        // Keyed in capitals as the design writes them, and apart from the
-        // refresh notice's "Updated", which is a sentence rather than a tag.
-        case .new: Text("NEW")
-        case .updated: Text("UPDATED")
-        }
     }
 }
 
@@ -195,31 +151,6 @@ struct FirstHeardTag: View {
         .background(Color.firstHeard, in: .capsule)
         .fixedSize()
         .accessibilityElement(children: .combine)
-    }
-}
-
-/// An event the reader went to whose songs are not counted, since no playlist
-/// is kept as its set list (``EventStore/lacksPlaylist(_:)``): drawn as a place
-/// still to fill, where ``FirstHeardTag`` stands on the rest.
-struct NoPlaylistTag: View {
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "music.note.list")
-                .font(.system(size: 9.5, weight: .bold))
-            Text("No Playlist")
-                .font(.system(size: 10.5, weight: .bold))
-        }
-        .foregroundStyle(.secondary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
-        .overlay {
-            Capsule()
-                .strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-                .foregroundStyle(.tertiary)
-        }
-        .fixedSize()
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("No Apple Music playlist: its songs aren't counted"))
     }
 }
 
@@ -265,19 +196,14 @@ struct StatTile: View {
     }
 }
 
-/// The section header pills that stand over a month of events.
+/// The line that stands over a month of events: the month large, and how many
+/// are under it small and gray beside it.
 ///
 /// It reads the same wherever it is used, which takes saying twice: a `List`
 /// section header arrives with the system's own uppercased, secondary styling,
 /// and a header pinned over a scrolling list has the rows passing behind it.
 /// Both are answered here rather than at each call site, so the Events tab and
 /// the Following tab cannot drift apart again.
-///
-/// Two pills rather than one and a bare line of text. The count used to sit
-/// loose beside the month in tertiary grey, which is legible over the wash and
-/// not over a flyer — and a pinned header has flyers going past under it all
-/// day. So it wears the month's own backing, and is kept the smaller of the
-/// two by its size and its weight instead.
 struct GroupHeader: View {
     /// A formatted month, an imported artist name, or the filter's own name.
     let label: Text
@@ -301,6 +227,8 @@ struct GroupHeader: View {
     /// Where the header sits in its `List` row, and where each event row under
     /// it sits: the two tabs' months are spaced alike only if both read these.
     static let insets = EdgeInsets(top: 4, leading: 20, bottom: 5, trailing: 20)
+    /// How near the head of what is scrolled a heading is taken to be pinned.
+    nonisolated static let pinnedReach: CGFloat = 1
     static let rowInsets = EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 16)
     /// The gap a month opens with, over the rows' own insets — wider than the
     /// one between the header and its first row, so a header reads as the top
@@ -308,38 +236,43 @@ struct GroupHeader: View {
     static let sectionSpacing: CGFloat = 20
 
     var body: some View {
-        HStack(spacing: 7) {
-            pill {
-                label
-                    .font(.system(size: 12, weight: .bold))
-                    .kerning(0.24)
-                    .foregroundStyle(tint.map(AnyShapeStyle.init) ?? AnyShapeStyle(.primary))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-            }
-            pill {
-                count
-                    .font(.system(size: 11, weight: .semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-            }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            label
+                .scalingFont(size: 17, weight: .bold)
+                // The colours and not the styles: a `List` dims its headers'
+                // own, and a style inside one is dimmed with it.
+                .foregroundStyle(tint ?? Color.primary)
+            count
+                .scalingFont(size: 12.5, weight: .medium)
+                .foregroundStyle(Color.secondary)
         }
         .textCase(nil)
-        .foregroundStyle(.primary)
-        .padding(.vertical, 2)
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 3)
+        .background { PinnedBand() }
     }
+}
 
-    /// The pill both halves are set in.
-    ///
-    /// The wash goes *under* the pill: the pill is drawn translucent, and over
-    /// an opaque slice of the wash a flyer scrolling behind a pinned header
-    /// cannot show through it.
-    private func pill<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        content()
-            .capsulePanel()
-            .background(Color.washBase, in: .capsule)
+/// What a month's heading wears once it has stopped under the bar with the
+/// rows going on beneath it: a band of the page's own ground, nearly opaque,
+/// across the whole list. Clear anywhere else, where the heading stands on the
+/// wash.
+///
+/// Told by where it is drawn rather than kept in a `@State`, which would work
+/// the whole list out again as it scrolled.
+private struct PinnedBand: View {
+    var body: some View {
+        Color.washBase.opacity(0.94)
+            .padding(.horizontal, -GroupHeader.insets.leading)
+            .padding(.top, -GroupHeader.insets.top)
+            .padding(.bottom, -GroupHeader.insets.bottom)
+            .visualEffect { band, proxy in
+                let edge = proxy.bounds(of: .scrollView)?.minY ?? -.infinity
+                return band.opacity(edge >= -GroupHeader.pinnedReach ? 1 : 0)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -430,9 +363,6 @@ struct FlowLayout: Layout {
 /// Shared by the card on the Me tab and the full list behind its See All, so
 /// that the short version and the long one cannot drift apart.
 ///
-/// The heart is the same circular control the Following tab's rows carry, so
-/// the one gesture that takes a row out of a list looks the same wherever the
-/// list is.
 struct FavoriteEventRow: View {
     @Environment(EventStore.self) private var store
 
@@ -445,6 +375,7 @@ struct FavoriteEventRow: View {
     static let emptyNote: LocalizedStringKey = "Tap the heart on an event's page, or in its ⋯ menu, to keep it here."
 
     let event: Event
+    var showsYear = true
     var showsDivider = false
     var isSelecting = false
     var isSelected = false
@@ -452,7 +383,7 @@ struct FavoriteEventRow: View {
     var open: () -> Void
 
     var body: some View {
-        CompactEventRow(event: event, showsDivider: showsDivider,
+        CompactEventRow(event: event, showsYear: showsYear, showsDivider: showsDivider,
                         isSelecting: isSelecting, isSelected: isSelected, open: open) {
             Button {
                 withAnimation(.snappy) {
@@ -465,28 +396,30 @@ struct FavoriteEventRow: View {
                 Image(systemName: "heart.fill")
                     .font(.system(size: 15))
                     .foregroundStyle(Color.favorite)
-                    .frame(width: 38, height: 38)
-                    .contentShape(.circle)
+                    .frame(width: 38, height: 44)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .circlePanel()
             .accessibilityLabel("Remove from favorites")
         }
     }
 }
 
-/// A short row inside a card — flyer, title, day and hall — with one round
-/// control beside it: Favorite Events' heart, Not on Your Account's way to
-/// the site.
+/// An event's row inside a card, with one control at its end: Favorite Events'
+/// heart, Not on Your Account's way to the site. The row itself is every other
+/// list's (``EventRowContent``), on a smaller flyer.
 ///
 /// The control is a sibling of the row's own button rather than a button
 /// inside its label. Nested, the row's tap target covers it and a tap on the
 /// heart opens the event instead of un-favoriting it.
 struct CompactEventRow<Control: View>: View {
+    @Environment(EventStore.self) private var store
     /// Which clock the day is printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
 
     let event: Event
+    /// Whether its day says its year: not under a month that has.
+    var showsYear = true
     /// Drawn above the row rather than below it, so a list ends on a row and
     /// not on a line.
     var showsDivider = false
@@ -500,28 +433,17 @@ struct CompactEventRow<Control: View>: View {
     @ViewBuilder var control: Control
 
     var body: some View {
-        HStack(spacing: 12) {
+        let status = store.status(for: event)
+        HStack(spacing: 8) {
             Button(action: open) {
                 HStack(spacing: 12) {
                     if isSelecting {
                         SelectionMark(isSelected: isSelected)
                     }
-
-                    FlyerThumbnail(url: event.imageURL, width: 38, cornerRadius: 10)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        // Two lines, as My Events gives it: a tour's nights
-                        // differ only in how their titles end.
-                        Text(event.title)
-                            .scalingFont(size: 14, weight: .semibold)
-                            .titleLines()
-                            .multilineTextAlignment(.leading)
-                        Text(verbatim: "\(event.shown(on: timeDisplay).dayLine) · \(event.venue)")
-                            .scalingFont(size: 11.5)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    EventRowContent(event: event, detail: event.shown(on: timeDisplay).timeDetail,
+                                    showsYear: showsYear,
+                                    marks: status == .untracked ? nil : status.rowText,
+                                    flyerWidth: 46, margins: 0)
                 }
                 .contentShape(.rect)
             }
@@ -529,12 +451,13 @@ struct CompactEventRow<Control: View>: View {
 
             if !isSelecting { control }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.leading, 16)
+        .padding(.trailing, isSelecting ? 16 : 8)
+        .padding(.vertical, 11)
         // A row inside its card rather than a card of its own.
         .marksEventBeside(event.id, cornerRadius: 20)
         .overlay(alignment: .top) {
-            if showsDivider { Divider().padding(.leading, 66) }
+            if showsDivider { Divider().padding(.leading, 75) }
         }
     }
 }

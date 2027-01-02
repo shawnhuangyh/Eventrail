@@ -776,9 +776,11 @@ struct SearchResultRow: View {
     }
 
     var body: some View {
-        EventRowContent(event: event, detail: detail, opens: open) {
+        let status = store.status(for: event)
+        EventRowContent(event: event, detail: detail,
+                        marks: status == .untracked ? nil : status.rowText, opens: open, trailing: {
             LibraryToggle(event: event)
-        }
+        })
         .contentShape(.rect)
         .onTapGesture(perform: open)
         .marksEventBeside(event.id)

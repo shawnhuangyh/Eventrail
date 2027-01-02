@@ -592,8 +592,8 @@ enum TrackingStatus: Hashable {
 
     var tint: Color {
         switch self {
-        case .untracked, .unticketed: .secondary
-        case .planned: .trackInterest
+        // Gray, since blue is what is tapped.
+        case .untracked, .unticketed, .planned: .secondary
         case .ticketed: .trackTicket
         case .attended: .trackAttended
         }

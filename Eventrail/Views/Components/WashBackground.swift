@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// The soft three-corner colour wash the glass panels sit on.
-///
-/// Each blob mirrors one radial gradient from the design: the frame is twice the
-/// gradient's radii scaled by the stop where it reaches transparent.
+/// What every page sits on: a soft blue at the head of the screen, gone by the
+/// middle of it into a plain gray-white. One colour and no other, so the ones
+/// on a page are its flyers' and its statuses'.
 struct WashBackground: View {
     /// The screen this wash is a piece of, where a screen parted at the fold
     /// draws one in each half — see ``EnvironmentValues/washCanvas``.
@@ -12,15 +11,13 @@ struct WashBackground: View {
     var body: some View {
         GeometryReader { proxy in
             if let canvas {
-                // One piece of a wider picture: the blobs stand where they
-                // stand on that picture, and each piece shows its own part of
-                // it and no more — the blobs that reach past it are drawn by
-                // the piece beside it, and drawn twice over they darken.
+                // One piece of a wider picture, which shows its own part of it
+                // and no more.
                 let own = proxy.frame(in: .global)
                 let picture = canvas.offsetBy(dx: -own.minX, dy: -own.minY)
                 ZStack(alignment: .topLeading) {
                     Color.washBase
-                    Self.blobs(in: picture.size)
+                    Self.wash(in: picture.size)
                         .frame(width: picture.width, height: picture.height)
                         .offset(x: picture.minX, y: picture.minY)
                 }
@@ -29,39 +26,27 @@ struct WashBackground: View {
             } else {
                 ZStack {
                     Color.washBase
-                    Self.blobs(in: proxy.size)
+                    Self.wash(in: proxy.size)
                 }
             }
         }
         .ignoresSafeArea()
         // Something to look at, never to touch. A piece of a wider picture
-        // keeps its blobs' whole frames for hit-testing however it is
+        // keeps the picture's whole frame for hit-testing however it is
         // clipped, so the list beside an open iPhone Duo's fold — laid out
         // over the event beside it — took every touch meant for the event.
         .allowsHitTesting(false)
     }
 
-    private static func blobs(in size: CGSize) -> some View {
-        ZStack {
-            blob(.washOne, at: UnitPoint(x: 0.12, y: 0), radii: (0.58, 0.38), fade: 0.70, in: size)
-            blob(.washTwo, at: UnitPoint(x: 0.92, y: 0.06), radii: (0.52, 0.34), fade: 0.70, in: size)
-            blob(.washThree, at: UnitPoint(x: 0.48, y: 1.02), radii: (0.64, 0.40), fade: 0.72, in: size)
-        }
-    }
-
-    /// One radial gradient of the design's, in a frame of `size`: centred at
-    /// `center`, its radii fractions of the frame, transparent at `fade`.
-    private static func blob(
-        _ color: Color, at center: UnitPoint,
-        radii: (x: CGFloat, y: CGFloat), fade: CGFloat, in size: CGSize
-    ) -> some View {
+    /// Widest over the middle, so the head of the screen is not a flat band of
+    /// it, and running under the large title and no further than the first rows.
+    private static func wash(in size: CGSize) -> some View {
         EllipticalGradient(
-            stops: [.init(color: color, location: 0), .init(color: color.opacity(0), location: 1)],
+            stops: [.init(color: .washOne, location: 0), .init(color: .washOne.opacity(0), location: 1)],
             center: .center
         )
-        .frame(width: size.width * radii.x * 2 * fade,
-               height: size.height * radii.y * 2 * fade)
-        .position(x: size.width * center.x, y: size.height * center.y)
+        .frame(width: size.width * 2.6, height: min(size.height, 1100) * 0.92)
+        .position(x: size.width * 0.5, y: 0)
     }
 }
 

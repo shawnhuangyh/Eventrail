@@ -77,7 +77,7 @@ struct OnThisDayView: View {
         return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 14) {
                 Button { openEvent = event } label: {
-                    FlyerThumbnail(url: event.imageURL, width: 92, cornerRadius: 13)
+                    FlyerThumbnail(event: event, width: 92, cornerRadius: 13)
                 }
                 .buttonStyle(.plain)
                 .shadow(color: .black.opacity(0.1), radius: 9, y: 8)
@@ -307,7 +307,7 @@ struct OnThisDayCard: View {
     /// One memory: how long ago, then what and where.
     private func row(_ memory: OnThisDay.Memory, showsDivider: Bool) -> some View {
         HStack(spacing: 12) {
-            FlyerThumbnail(url: memory.event.imageURL, width: 38, cornerRadius: 10)
+            FlyerThumbnail(event: memory.event, width: 38, cornerRadius: 10)
             VStack(alignment: .leading, spacing: 3) {
                 memory.whenText
                     .scalingFont(size: 11.5, weight: .bold)

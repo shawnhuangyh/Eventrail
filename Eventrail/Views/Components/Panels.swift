@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The circular control that puts an event in the reader's library — and, once
-/// it is there, where it stands, as My Events says it.
+/// The + that puts an event in the reader's library.
 ///
 /// It is the one gesture that turns something published into something the
 /// reader has decided about, and it is offered in two places that are not the
@@ -9,30 +8,28 @@ import SwiftUI
 /// read the same in both.
 ///
 /// Always an explicit choice: nothing found on Eventernote joins the library by
-/// being looked at. **No button once it is kept**: a mark that says an event is
-/// in has no business taking it out. That is the row's swipe, or a press held
-/// on it, and the event's own sheet.
+/// being looked at. **No button once it is kept**, where the row's last line
+/// says how it stands instead: a mark that says an event is in has no business
+/// taking it out. That is the row's swipe, or a press held on it, and the
+/// event's own sheet.
 struct LibraryToggle: View {
     @Environment(EventStore.self) private var store
 
     let event: Event
 
     var body: some View {
-        if store.isInLibrary(event) {
-            StatusBadge(status: store.status(for: event))
-                .transition(.scale(scale: 0.8).combined(with: .opacity))
-        } else {
+        if !store.isInLibrary(event) {
             Button {
                 withAnimation(.snappy) { store.toggleLibraryMembership(event) }
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.system(size: 19, weight: .semibold))
                     .foregroundStyle(Color.brandTint)
-                    .frame(width: 38, height: 38)
-                    .contentShape(.circle)
+                    .frame(width: 38, height: 44)
+                    .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .circlePanel()
+            .transition(.scale(scale: 0.8).combined(with: .opacity))
             .accessibilityLabel("Add to my events")
         }
     }

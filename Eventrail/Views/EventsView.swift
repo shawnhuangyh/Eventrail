@@ -295,7 +295,8 @@ struct EventsView: View {
                         let unread = event.isUpcoming ? store.unread(event) : nil
                         let firsts = firstHeard(at: event)
                         LibraryRow(event: event, unread: unread, clash: clashes[event.id], firsts: firsts,
-                                   lacksPlaylist: firsts == nil && marksLacking && store.lacksPlaylist(event)) {
+                                   lacksPlaylist: firsts == nil && marksLacking && store.lacksPlaylist(event),
+                                   showsYear: grouping != .date) {
                             if event.isUpcoming { mark(event, read: true) }
                             openEvent = event
                         }
@@ -405,7 +406,7 @@ struct EventsView: View {
         let picked = chosen.filter(\.isUpcoming)
         let marksRead = picked.isEmpty || picked.contains(where: store.isUnread)
         return MarkReadButton(marksRead: marksRead, isEnabled: !picked.isEmpty) {
-            // One transaction for both. Here, unlike on Following, the tag
+            // One transaction for both. Here, unlike on Following, the dot
             // changes the row's height, and a List resizing its rows in an
             // animation left the edit-mode circles in place when edit mode was
             // ended outside it.

@@ -592,6 +592,7 @@ struct FollowingView: View {
                                     billing: followed.credited(on: event, among: performers,
                                                                groups: performerGroups, order: followOrder),
                                     unread: unread,
+                                    showsYear: order != .date,
                                     open: { open(event) })
                         // In edit mode the row belongs to the selection, not to
                         // the sheet or to the controls drawn on it.
@@ -1010,30 +1011,29 @@ private enum FollowingPage: Hashable {
 /// on it, a group standing for its members
 /// (``FollowedDates/credited(on:among:groups:order:)``). The caption says why the
 /// date is here and no more: the whole row opens the event, whose page leads to
-/// each of them, and the + beside it keeps it. The tag after the names says the reader has not looked at this
-/// copy of it yet — New, or Updated where the listing changed after they did,
-/// with what changed under the date.
+/// each of them, and the + beside it keeps it, its last line saying how it
+/// stands once kept. The dot says the reader has not looked at this copy of it
+/// yet, or not since the listing changed.
 private struct FollowedDateRow: View {
+    @Environment(EventStore.self) private var store
     /// Which clock the day and times are printed on — see ``TimeDisplay``.
     @AppStorage(TimeDisplay.storageKey) private var timeDisplay = TimeDisplay.venue
     let event: Event
     let billing: [PerformerLink]
     let unread: FollowingUnread?
+    let showsYear: Bool
     let open: () -> Void
 
     var body: some View {
+        let status = store.status(for: event)
         EventRowContent(event: event, detail: event.shown(on: timeDisplay).timeDetail,
-                        changes: unread?.changes, opens: open) {
-            HStack(spacing: 6) {
-                if !billing.isEmpty {
-                    Text(verbatim: billing.map(\.name).joined(separator: " · "))
-                        .scalingFont(size: 11.5, weight: .semibold)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                // After the names, as the design has it, and held at its own
-                // size: a long bill is what gives way.
-                if let unread { UnreadTag(unread: unread) }
+                        showsYear: showsYear, unread: unread,
+                        marks: status == .untracked ? nil : status.rowText, opens: open) {
+            if !billing.isEmpty {
+                Text(verbatim: billing.map(\.name).joined(separator: " · "))
+                    .scalingFont(size: 12, weight: .medium)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         } trailing: {
             LibraryToggle(event: event)

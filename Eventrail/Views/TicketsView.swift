@@ -465,7 +465,7 @@ struct TicketRoundCard: View {
                             .lineLimit(1)
                     }
                     HStack(spacing: 11) {
-                        FlyerThumbnail(url: round.event.imageURL, width: 34, cornerRadius: 8)
+                        FlyerThumbnail(event: round.event, width: 34, cornerRadius: 8)
                         VStack(alignment: .leading, spacing: 3) {
                             // Two lines, as My Events gives it, here and on
                             // the rows below: a tour's nights are rounds of

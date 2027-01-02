@@ -151,7 +151,7 @@ struct AttendedHistoryView: View {
                             GroupHeader(label: Text(verbatim: String(year.year)), count: year.events.count)
                                 .padding(.leading, 4)
                             ForEach(year.events) { event in
-                                LibraryRow(event: event, showsStatus: false) { openEvent = event }
+                                LibraryRow(event: event, showsStatus: false, showsYear: false) { openEvent = event }
                             }
                         }
                     }

@@ -48,17 +48,16 @@ struct NotOnAccountView: View {
                 } else {
                     ForEach(groups) { group in
                         EventGroupCard(group: group) { event, showsDivider in
-                            CompactEventRow(event: event, showsDivider: showsDivider,
+                            CompactEventRow(event: event, showsYear: false, showsDivider: showsDivider,
                                             open: { openEvent = event }) {
                                 Link(destination: event.sourceURL) {
                                     Image(systemName: "arrow.up.forward.app")
-                                        .font(.system(size: 15, weight: .medium))
+                                        .font(.system(size: 16, weight: .medium))
                                         .foregroundStyle(Color.brandTint)
-                                        .frame(width: 38, height: 38)
-                                        .contentShape(.circle)
+                                        .frame(width: 38, height: 44)
+                                        .contentShape(.rect)
                                 }
                                 .buttonStyle(.plain)
-                                .circlePanel()
                                 .accessibilityLabel("Add on Eventernote")
                             }
                         }

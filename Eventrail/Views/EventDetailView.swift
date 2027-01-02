@@ -691,12 +691,14 @@ struct EventDetailView: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(.quaternary)
                 .overlay {
-                    CachedImage(url: event.imageURL) { image in
-                        image.resizable().scaledToFill()
-                    } placeholder: {
-                        Image(systemName: "music.microphone")
-                            .font(.system(size: 22, weight: .light))
-                            .foregroundStyle(.tertiary)
+                    if let url = event.imageURL {
+                        CachedImage(url: url) { image in
+                            image.resizable().scaledToFill()
+                        } placeholder: {
+                            LateNameCard(event: event, width: 76)
+                        }
+                    } else {
+                        NameCard(event: event, width: 76)
                     }
                 }
                 .frame(width: 76, height: 106)

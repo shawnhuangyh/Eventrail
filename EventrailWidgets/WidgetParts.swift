@@ -4,10 +4,9 @@ import WidgetKit
 
 // MARK: - The wash
 
-/// What every home-screen widget sits on, as the design's widget boards draw
-/// it: the app's three-corner wash, its ellipses sized to the widget rather
-/// than to a phone's screen — and on the day of the next event, warmed with
-/// the ticket's amber.
+/// What every home-screen widget sits on: the app's ground with its one soft
+/// blue at the head — and on the day of the next event the ticket's amber in
+/// the blue's place.
 struct WidgetWash: View {
     var warm = false
 
@@ -16,14 +15,7 @@ struct WidgetWash: View {
             let size = proxy.size
             ZStack {
                 Color.washBase
-                if warm {
-                    Self.blob(.washAmber, at: UnitPoint(x: 0.20, y: 0), radii: (0.90, 0.70), in: size)
-                    Self.blob(Color.washThree.opacity(0.8), at: UnitPoint(x: 0.48, y: 1.05), radii: (0.80, 0.55), in: size)
-                } else {
-                    Self.blob(.washOne, at: UnitPoint(x: 0.12, y: 0), radii: (0.70, 0.55), in: size)
-                    Self.blob(.washTwo, at: UnitPoint(x: 0.95, y: 0.08), radii: (0.60, 0.50), in: size)
-                    Self.blob(.washThree, at: UnitPoint(x: 0.48, y: 1.05), radii: (0.80, 0.55), in: size)
-                }
+                Self.blob(warm ? .washAmber : .washOne, at: UnitPoint(x: 0.5, y: 0), radii: (1.1, 0.75), in: size)
             }
         }
     }

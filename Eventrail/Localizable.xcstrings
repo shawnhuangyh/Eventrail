@@ -14323,28 +14323,6 @@
         }
       }
     },
-    "NEW" : {
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新着"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新"
-          }
-        }
-      }
-    },
     "New date" : {
       "comment" : "A notification's title: a date newly published for somebody followed.",
       "localizations" : {
@@ -25589,22 +25567,29 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新"
+            "value" : "更新あり"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新"
+            "value" : "已更新"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "更新"
+            "value" : "已更新"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updated"
           }
         }
-      }
+      },
+      "comment" : "On an event's row, after its day: its page has changed since the reader last looked."
     },
     "Updated %@." : {
       "localizations" : {
