@@ -3,6 +3,7 @@ import CoreData
 import Foundation
 import OSLog
 import SwiftData
+import Synchronization
 import UIKit
 
 /// Where the reader's library is kept, and how it reaches their other devices.
@@ -176,6 +177,9 @@ final class LibraryDatabase {
     /// them to succeed did — see ``importEnded(at:succeeded:)``.
     @ObservationIgnored private var owedImport: (since: ContinuousClock.Instant, end: Date, fetched: Date?)?
     @ObservationIgnored private var pendingImport: Task<Void, Never>?
+    /// Whether the file was written since ``takeDeletions()`` last looked, by
+    /// this app or by the mirror.
+    @ObservationIgnored private let fileWrites = FileWrites()
     /// Run when iCloud stops the library syncing — the account changed, or
     /// the reader deleted its data there — to turn the switch off, which
     /// opens the store without CloudKit. Without it the store is simply
@@ -597,6 +601,11 @@ final class LibraryDatabase {
     }
 
     private func observeSyncEvents() {
+        // Told on the thread that wrote, and only noted there: brought to the
+        // main actor first, it could come after the write it is to stop.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: .NSPersistentStoreRemoteChange, object: nil, queue: nil
+        ) { [fileWrites] _ in fileWrites.note() })
         observers.append(NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main
         ) { [weak self] note in
@@ -692,6 +701,18 @@ final class LibraryDatabase {
         if let fetched = owed.fetched { lastFetched = fetched }
         // Where nothing syncs there is nothing to say: only a test gets here.
         if isSyncing { syncStatus = outcomes.status }
+    }
+
+    /// ``takeImport()``, and the rows read again too where an import still
+    /// going on has taken one out: that is known here only as it ends, and an
+    /// edit made meanwhile went to the row already gone.
+    ///
+    /// **Only as an edit begins**, with no row in hand yet: the mirror writes
+    /// on a thread of its own, so this can find something between any two
+    /// lines, and a row held from before it would be the one gone.
+    func takeDeletions() {
+        takeImport()
+        if fileWrites.take(), history.hasLostRows(in: context) { readAgain() }
     }
 
     private func readAgain() {
@@ -1564,6 +1585,17 @@ final class LibraryDatabase {
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
         try? FileManager.default.removeItem(at: url)
     }
+}
+
+/// Whether the library's file has been written, noted on whichever thread
+/// wrote it.
+private nonisolated final class FileWrites: Sendable {
+    private let isNoted = Atomic(false)
+
+    func note() { isNoted.store(true, ordering: .releasing) }
+
+    /// Whether it has been since this was last asked.
+    func take() -> Bool { isNoted.exchange(false, ordering: .acquiringAndReleasing) }
 }
 
 /// Every row of the library, each kind read once.

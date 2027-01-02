@@ -30,6 +30,9 @@ struct LibraryHistory {
     /// How far into the history the rows in hand were read, once an import has
     /// had it looked through.
     private var readUpTo: DefaultHistoryToken?
+    /// How far into the history rows taken out have been looked for while an
+    /// import was going on (``hasLostRows(in:)``).
+    private var lookedUpTo: DefaultHistoryToken?
     /// Whether the history has been seen to hold an import.
     private var tellsOfImports = false
 
@@ -45,6 +48,7 @@ struct LibraryHistory {
     mutating func begin(at now: Date = .now) {
         readSince = now.addingTimeInterval(-Self.margin)
         readUpTo = nil
+        lookedUpTo = nil
     }
 
     /// Whether the rows have to be read again for an import that ended at
@@ -72,6 +76,35 @@ struct LibraryHistory {
             return !tellsOfImports
         } catch {
             // The history this counts from may have been cut off.
+            Self.log.error("The library's history could not be read: \(error.localizedDescription, privacy: .public)")
+            begin()
+            return true
+        }
+    }
+
+    /// Whether somebody else has taken out a row since the rows in hand were
+    /// read, asked while the import that did it may still be going on: that
+    /// row may be one in hand, and what is written to it is saved nowhere and
+    /// said by nothing — no error, and the row still looks like any other.
+    ///
+    /// Leaves everything to be found again by ``hasNews(ofImportEndedAt:in:)``
+    /// as the import ends.
+    mutating func hasLostRows(in context: ModelContext) -> Bool {
+        guard let readSince, readSince <= .now else {
+            begin()
+            return true
+        }
+        do {
+            let written = try context.fetchHistory(HistoryDescriptor<DefaultHistoryTransaction>(
+                predicate: [readUpTo, lookedUpTo].compactMap(\.self).max().map { place in #Predicate { $0.token > place } }
+                    ?? #Predicate { $0.timestamp >= readSince }))
+            if let last = written.lazy.map(\.token).max() { lookedUpTo = last }
+            return written.contains { transaction in
+                Self.isFromElsewhere(transaction) && transaction.changes.contains {
+                    if case .delete = $0 { true } else { false }
+                }
+            }
+        } catch {
             Self.log.error("The library's history could not be read: \(error.localizedDescription, privacy: .public)")
             begin()
             return true

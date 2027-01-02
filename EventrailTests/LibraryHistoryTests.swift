@@ -304,6 +304,56 @@ struct LibraryImportTests {
         }
     }
 
+    /// The same while the import that took it out is still going on, which
+    /// nothing says until it ends.
+    @Test func anEditMadeWhileAnImportGoesOnIsKept() async throws {
+        try await keepingLastFetched {
+            let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
+                                   pageReads: nil, editHistories: nil, readCopies: nil)
+            let event = Fixtures.event(id: "1")
+            store.toggleLibraryMembership(event)
+            store.saveNow()
+            let held = try #require(try mirror.fetch(FetchDescriptor<LibraryEntry>()).first)
+            mirror.delete(held)
+            try land("1")
+
+            store.setTracking(Tracking(seat: "A1", note: "Bring the light"), for: event)
+            store.toggleFavorite(event)
+            store.saveNow()
+            database.importEnded(at: .now, succeeded: true)
+            database.takeImport()
+            #expect(store.tracking(for: event).seat == "A1")
+            #expect(store.tracking(for: event).note == "Bring the light")
+            #expect(store.isFavorite(event))
+            let kept = try ModelContext(database.container).fetch(FetchDescriptor<LibraryEntry>())
+            #expect(kept.map(\.seat) == ["A1"])
+        }
+    }
+
+    /// Only a row taken out has the library read again before an import ends:
+    /// one added is read as it does, with the rest.
+    @Test func anEditReadsNothingAgainForARowAdded() throws {
+        var reads = 0
+        let store = EventStore(database: database, libraryFile: nil, calendar: nil, venues: nil,
+                               pageReads: nil, editHistories: nil, readCopies: nil)
+        let event = Fixtures.event(id: "1")
+        store.toggleLibraryMembership(event)
+        store.saveNow()
+        database.onRemoteChanges = { reads += 1 }
+        try land("2")
+        store.toggleFavorite(event)
+        store.saveNow()
+        store.toggleFavorite(event)
+        #expect(reads == 0)
+
+        let added = try #require(try mirror.fetch(FetchDescriptor<LibraryEntry>()).first { $0.eventID == "2" })
+        mirror.delete(added)
+        try mirror.save()
+        store.toggleFavorite(event)
+        store.toggleFavorite(event)
+        #expect(reads == 1)
+    }
+
     /// A screen makes its edit from the record it drew: what another device
     /// wrote on the event since, not read yet, is no part of the edit.
     @Test func anEditTakesOutNothingThatLandedMeanwhile() async throws {

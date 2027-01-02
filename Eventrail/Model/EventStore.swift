@@ -756,7 +756,7 @@ final class EventStore {
     /// no list it reads holds (``LibraryDatabase/writeLotteries``).
     private func edit(_ event: Event, keepingFacts: Bool = true, clearing: Bool = false,
                       _ change: (inout LibraryEntry.Answers) -> Void) {
-        database.takeImport()
+        database.takeDeletions()
         let held = entries[event.id]
         let heldAnswers = answers(of: event.id)
         var answers = heldAnswers
@@ -1180,7 +1180,7 @@ final class EventStore {
     /// had just sent would be one taken out here, and go from every device.
     func setTracking(_ tracking: Tracking, for event: Event) {
         let drawn = self.tracking(for: event)
-        database.takeImport()
+        database.takeDeletions()
         let before = self.tracking(for: event)
         let tracking = before == drawn ? tracking : before.applying(changesFrom: drawn, to: tracking)
         edit(event) { $0.tracking = tracking }

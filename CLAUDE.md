@@ -82,7 +82,7 @@ SwiftData with its own CloudKit mirroring. **Don't add a merge layer**: CloudKit
 - **One store per process**, from `Launch.shared`: a second mirror of the file fails (134422).
 - Don't reopen the container to force a fetch.
 - An import is read only where the store's history shows somebody else wrote (`LibraryHistory`), so whatever writes to the store signs itself `LibraryHistory.author` — and reindexes by itself if it is not the main context.
-- It is read a moment after it ends: an `EventStore` write calls `database.takeImport()` before it looks at a row.
+- It is read a moment after it ends: an `EventStore` write calls `database.takeImport()` before it looks at a row, and an edit of an event `takeDeletions()` as it begins, never with a row in hand.
 - Restore backups with `restoring(_:)`, not `merging(_:)`. The backup type conforms to `public.data`, not `public.archive`.
 - Device-only findings go in a `KeptFile`; `UserDefaults` holds settings only.
 - An event's Edit History (`EditHistories`) is recorded only in `EventStore.apply`, never synced, and left alone by Clear Cache: the site can't be asked for an old version again.
